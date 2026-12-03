@@ -456,6 +456,13 @@ def main():
             for u in unwrapped[:50]:
                 print('  ' + u)
             bad = 1
+        # hằng chuỗi Pascal > 255 byte làm hỏng bảng dịch nhúng (không tra được) → bắt chia câu
+        long = [k for k in ids if len(k.encode('utf-8')) > 255]
+        if long:
+            print(f'Lỗi: {len(long)} chuỗi dài quá 255 byte – chia thành 2 chuỗi _() ngắn hơn:')
+            for k in long:
+                print('  ' + ids[k][0] + ': ' + k[:70] + '…')
+            bad = 1
         for code, n, tot in stats:
             if n < tot:
                 print(f'Lỗi: lang/{code}.po còn {tot - n}/{tot} chuỗi chưa dịch – chạy: python3 scripts/i18n.py --todo {code}')

@@ -17,6 +17,9 @@ type
     FY: Integer;
     FLabelW, FFieldW: Integer;
     FLastNote: TLabel;
+    FBtnOk, FBtnCancel: TControl;
+    procedure BarResize(Sender: TObject);
+    procedure FormShow(Sender: TObject);
     procedure OkClick(Sender: TObject);
     procedure CancelClick(Sender: TObject);
   protected
@@ -36,6 +39,9 @@ type
 
 function EditChannel(AOwner: TComponent; C: TChannel; IsNew: Boolean): Boolean;
 function EditRule(AOwner: TComponent; R: TRule; IsNew: Boolean): Boolean;
+{ Tuỳ chọn tải: loại (video / MP3 / M4A / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, lưu tại, tự cập nhật – sửa Store.Settings }
+function EditDownloadOptions(AOwner: TComponent): Boolean;
+function DownloadOptionsSummary: string;
 procedure ShowAbout(AOwner: TComponent);
 
 implementation
@@ -59,7 +65,7 @@ begin
   Font.Size := FS(9);
   Color := clWhite;
   ClientWidth := S(AWidth);
-  FLabelW := S(170);
+  FLabelW := S(200);
   FFieldW := ClientWidth - FLabelW - S(56);
   bar := TPanel.Create(Self);
   bar.Parent := Self;
@@ -73,16 +79,19 @@ begin
   b.Upper := True;
   b.Icon := 'check';
   b.Caption := _('Lưu');
-  b.SetBounds(ClientWidth - S(250), S(10), S(110), S(36));
-  b.Anchors := [akTop, akRight];
+  b.SetBounds(S(10), S(10), S(110), S(36));
   b.OnClick := @OkClick;
+  FBtnOk := b;
   b := TTvaButton.Create(Self);
   b.Parent := bar;
   b.Kind := bkLight;
   b.Caption := _('Huỷ');
-  b.SetBounds(ClientWidth - S(130), S(10), S(110), S(36));
-  b.Anchors := [akTop, akRight];
+  b.SetBounds(S(130), S(10), S(110), S(36));
   b.OnClick := @CancelClick;
+  FBtnCancel := b;
+  // xếp nút theo bề rộng thật của thanh (Windows co giãn DPI sau khi tạo → neo phải bị lệch ra ngoài)
+  bar.OnResize := @BarResize;
+  BarResize(bar);
   FBox := TScrollBox.Create(Self);
   FBox.Parent := Self;
   FBox.Align := alClient;
@@ -132,7 +141,9 @@ begin
   l.Caption := AText;
   l.Font.Size := FS(8);
   l.Font.Color := Clr;
-  l.SetBounds(S(20) + FLabelW, FY - S(4), FFieldW, S(18) * (1 + Length(AText) div 80));
+  // ước số dòng theo số ký tự (không theo byte UTF-8) và bề rộng ô
+  l.SetBounds(S(20) + FLabelW, FY - S(4), FFieldW,
+    S(18) * (1 + (Length(UnicodeString(AText)) * S(7)) div Max(S(100), FFieldW)));
   Inc(FY, l.Height + S(4));
   FLastNote := l;
 end;
@@ -208,6 +219,26 @@ end;
 procedure TFieldForm.Finish;
 begin
   ClientHeight := Min(FY + S(20) + S(56), Screen.WorkAreaHeight - S(80));
+  OnShow := @FormShow;
+end;
+
+procedure TFieldForm.BarResize(Sender: TObject);
+var
+  w: Integer;
+begin
+  if (FBtnOk = nil) or (FBtnCancel = nil) then
+    Exit;
+  w := TControl(Sender).ClientWidth;
+  if w < S(260) then
+    w := ClientWidth;
+  FBtnCancel.SetBounds(w - FBtnCancel.Width - S(20), S(10), FBtnCancel.Width, S(36));
+  FBtnOk.SetBounds(FBtnCancel.Left - FBtnOk.Width - S(10), S(10), FBtnOk.Width, S(36));
+end;
+
+procedure TFieldForm.FormShow(Sender: TObject);
+begin
+  if FBtnOk <> nil then
+    BarResize(FBtnOk.Parent);
 end;
 
 function TFieldForm.Validate: Boolean;
@@ -525,6 +556,160 @@ begin
       R.DeleteAfterUpload := xDel.Checked;
       R.ProcSpec := NormalizeSpec(f.EProc.Text);
       R.ProcKeep := xKeep.Checked;
+    end;
+  finally
+    f.Free;
+  end;
+end;
+
+{ ---------- tuỳ chọn tải ---------- }
+
+type
+  TDlOptForm = class(TFieldForm)
+  public
+    CType, CQual, CFmt: TComboBox;
+    EOut: TEdit;
+    procedure TypeChange(Sender: TObject);
+    procedure BrowseClick(Sender: TObject);
+  protected
+    function Validate: Boolean; override;
+  end;
+
+procedure TDlOptForm.TypeChange(Sender: TObject);
+begin
+  CQual.Enabled := CType.ItemIndex = 0;
+  CFmt.Enabled := CType.ItemIndex = 0;
+end;
+
+procedure TDlOptForm.BrowseClick(Sender: TObject);
+var
+  d: TSelectDirectoryDialog;
+begin
+  d := TSelectDirectoryDialog.Create(Self);
+  try
+    d.InitialDir := EOut.Text;
+    if d.Execute then
+      EOut.Text := d.FileName;
+  finally
+    d.Free;
+  end;
+end;
+
+function TDlOptForm.Validate: Boolean;
+begin
+  Result := (Trim(EOut.Text) = '') or ForceDirectories(Trim(EOut.Text));
+  if not Result then
+    MessageDlg(AppName, _('Không tạo được thư mục: ') + EOut.Text, mtError, [mbOK], 0);
+end;
+
+function DownloadOptionsSummary: string;
+var
+  st: TSettings;
+  i: Integer;
+begin
+  st := Store.Settings;
+  if st.DefQuality = qAudio then
+    Result := _('Âm thanh') + ' ' + UpperCase(st.AudioFormat)
+  else
+    Result := _(QualityNames[st.DefQuality]) + ' · ' + IfThen(st.VideoFormat = 'auto', _('định dạng tự động'),
+      UpperCase(st.VideoFormat));
+  if st.Thumbnail then
+    Result := Result + ' · ' + _('ảnh bìa');
+  for i := 1 to High(SubLangKeys) do
+    if st.SubLangs = SubLangKeys[i] then
+      Result := Result + ' · ' + _('phụ đề') + ' ' + _(SubLangNames[i]);
+end;
+
+function EditDownloadOptions(AOwner: TComponent): Boolean;
+var
+  f: TDlOptForm;
+  st: TSettings;
+  quals, subs: array of string;
+  q: TQuality;
+  i, ti, si, ui: Integer;
+  cUpd, cSub: TComboBox;
+  xThumb: TCheckBox;
+  b: TTvaButton;
+begin
+  st := Store.Settings;
+  SetLength(quals, Ord(qAudio));            // chỉ chất lượng video
+  for q := Low(TQuality) to Pred(qAudio) do
+    quals[Ord(q)] := _(QualityNames[q]);
+  SetLength(subs, Length(SubLangKeys));
+  si := 0;
+  for i := 0 to High(SubLangKeys) do
+  begin
+    subs[i] := _(SubLangNames[i]);
+    if SubLangKeys[i] = st.SubLangs then
+      si := i;
+  end;
+  ti := 0;
+  if st.DefQuality = qAudio then
+    for i := 0 to High(AudioFormats) do
+      if AudioFormats[i] = st.AudioFormat then
+        ti := i + 1;
+  if not st.AutoUpdateTools then
+    ui := 2
+  else if st.UpdateDays >= 7 then
+    ui := 1
+  else
+    ui := 0;
+  f := TDlOptForm.CreateDlg(AOwner, _('Tuỳ chọn tải'), 640);
+  try
+    f.Section(_('Tải xuống'));
+    f.CType := f.AddCombo(_('Loại'), [_('Video'), _('Âm thanh MP3'), _('Âm thanh M4A'), _('Âm thanh WAV')], ti,
+      _('MP3 hợp mọi máy; M4A giữ nguyên chất lượng gốc (không nén lại); WAV không nén – file lớn, để biên tập.'));
+    f.CType.OnChange := @f.TypeChange;
+    f.CQual := f.AddCombo(_('Chất lượng'), quals, IfThen(st.DefQuality = qAudio, 0, Ord(st.DefQuality)),
+      _('Video không có chất lượng đã chọn thì lấy mức cao nhất thấp hơn. Hình và tiếng được ghép tự động.'));
+    i := 0;
+    if st.VideoFormat = 'mp4' then i := 1 else if st.VideoFormat = 'mkv' then i := 2;
+    f.CFmt := f.AddCombo(_('Định dạng video'), [_('Tự động (theo quy tắc – thường là MP4)'), 'MP4', 'MKV'], i,
+      _('Chỉ đổi vỏ, không nén lại – không giảm chất lượng. MP4 mở được mọi nơi; MKV chứa được mọi loại hình / tiếng (4K/8K AV1, VP9). Không dùng AVI: cũ, phải nén lại.'));
+    xThumb := f.AddCheck(_('Tải ảnh bìa (thumbnail)'), st.Thumbnail,
+      _('Lưu file .jpg cùng tên cạnh video. Âm thanh MP3 / M4A luôn được gắn ảnh bìa & tên bài vào file.'));
+    cSub := f.AddCombo(_('Phụ đề'), subs, si,
+      _('Lưu file .srt cùng tên cạnh video (VLC, TV tự nhận). Tiếng Việt / English lấy cả phụ đề tự tạo của YouTube.'));
+    f.Section(_('Lưu trữ & cập nhật'));
+    f.FFieldW := f.FFieldW - S(46);
+    f.EOut := f.AddEdit(_('Lưu tại'), st.OutputDir, _('Quy tắc tạo thư mục con bên trong (theo nền tảng / nhóm / kênh / tháng).'));
+    f.FFieldW := f.FFieldW + S(46);
+    b := TTvaButton.Create(f);
+    b.Parent := f.FBox;
+    b.Kind := bkLight;
+    b.Icon := 'folder-open';
+    b.IconOnly := True;
+    b.Hint := _('Chọn thư mục');
+    b.ShowHint := True;
+    b.SetBounds(f.EOut.Left + f.EOut.Width + S(8), f.EOut.Top - S(3), S(36), S(34));
+    b.OnClick := @f.BrowseClick;
+    cUpd := f.AddCombo(_('Tự cập nhật yt-dlp'), [_('Mỗi ngày'), _('Mỗi tuần'), _('Tắt')], ui,
+      _('Nền tảng hay đổi cách phát video – yt-dlp mới nhất giúp tải ổn định.'));
+    f.TypeChange(nil);
+    f.Finish;
+    Result := f.ShowModal = mrOk;
+    if Result then
+    begin
+      Store.Lock;
+      try
+        if f.CType.ItemIndex > 0 then
+        begin
+          st.DefQuality := qAudio;
+          st.AudioFormat := AudioFormats[f.CType.ItemIndex - 1];
+        end
+        else
+          st.DefQuality := TQuality(Max(0, f.CQual.ItemIndex));
+        st.VideoFormat := VideoFormats[Max(0, f.CFmt.ItemIndex)];
+        st.Thumbnail := xThumb.Checked;
+        st.SubLangs := SubLangKeys[Max(0, cSub.ItemIndex)];
+        if Trim(f.EOut.Text) <> '' then
+          st.OutputDir := Trim(f.EOut.Text);
+        st.AutoUpdateTools := cUpd.ItemIndex <> 2;
+        st.UpdateDays := IfThen(cUpd.ItemIndex = 1, 7, 1);
+      finally
+        Store.Unlock;
+      end;
+      Store.Save;
     end;
   finally
     f.Free;

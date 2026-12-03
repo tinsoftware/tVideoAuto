@@ -15,7 +15,7 @@ type
 
   TPlatform = (plUnknown, plTikTok, plYouTube, plFacebook, plInstagram, plTwitch, plKick, plDouyin, plBilibili);
 
-  TQuality = (qBest, q2160, q1440, q1080, q720, q480, qAudio);
+  TQuality = (qBest, q4320, q2160, q1440, q1080, q720, q480, q360, qAudio);
 
   { TChannel – một dòng trong bảng mapping kênh }
 
@@ -99,6 +99,13 @@ type
     AutoStart: Boolean;        // khởi động cùng máy (chạy ẩn ở khay, tham số --tray)
     NewWindow: string;         // khung giờ tải video mới (lập lịch), trống = bất cứ lúc nào
     AutoUpdateTools: Boolean;
+    UpdateDays: Integer;       // tự cập nhật yt-dlp mỗi N ngày (1 = mỗi ngày, 7 = mỗi tuần); AutoUpdateTools = False → tắt
+    LastToolUpdate: TDateTime;
+    DefQuality: TQuality;      // chất lượng mặc định ở thanh tải nhanh (qAudio = chỉ âm thanh)
+    AudioFormat: string;       // mp3 | m4a | wav – khi tải "chỉ âm thanh"
+    VideoFormat: string;       // auto (theo quy tắc) | mp4 | mkv
+    Thumbnail: Boolean;        // lưu ảnh bìa .jpg cạnh video (âm thanh MP3/M4A: gắn luôn ảnh bìa vào file)
+    SubLangs: string;          // '' = không tải phụ đề · vi · en · vi,en · all
     MinimizeToTray: Boolean;
     StartMinimized: Boolean;
     NotifyLive: Boolean;
@@ -142,8 +149,14 @@ type
 const
   PlatformKeys: array[TPlatform] of string = ('other', 'tiktok', 'youtube', 'facebook', 'instagram', 'twitch', 'kick', 'douyin', 'bilibili');
   PlatformNames: array[TPlatform] of string = ('Khác', 'TikTok', 'YouTube', 'Facebook', 'Instagram', 'Twitch', 'Kick', 'Douyin', 'Bilibili');
-  QualityKeys: array[TQuality] of string = ('best', '2160', '1440', '1080', '720', '480', 'audio');
-  QualityNames: array[TQuality] of string = ('Tốt nhất theo nguồn', '4K (2160p)', '2K (1440p)', 'Full HD (1080p)', 'HD (720p)', '480p', 'Chỉ âm thanh (M4A)');
+  QualityKeys: array[TQuality] of string = ('best', '4320', '2160', '1440', '1080', '720', '480', '360', 'audio');
+  QualityNames: array[TQuality] of string = ('Tốt nhất theo nguồn', '8K (4320p)', '4K (2160p)', '2K (1440p)', 'Full HD (1080p)',
+    'HD (720p)', '480p', '360p', 'Chỉ âm thanh');
+  { tuỳ chọn tải (Cài đặt › Tải xuống, hộp Tuỳ chọn tải) }
+  AudioFormats: array[0..2] of string = ('mp3', 'm4a', 'wav');
+  VideoFormats: array[0..2] of string = ('auto', 'mp4', 'mkv');
+  SubLangKeys: array[0..4] of string = ('', 'vi', 'en', 'vi,en', 'all');
+  SubLangNames: array[0..4] of string = ('Không tải', 'Tiếng Việt', 'English', 'Tiếng Việt + English', 'Tất cả (phụ đề gốc)');
   { nền tảng có trang live riêng mà tVideoAuto theo dõi được }
   LivePlatforms = [plTikTok, plYouTube, plTwitch, plKick, plFacebook, plDouyin, plBilibili];
 
@@ -777,6 +790,10 @@ begin
   PreferH264 := True;
   MonitorOn := True;
   AutoUpdateTools := True;
+  UpdateDays := 1;
+  DefQuality := qBest;
+  AudioFormat := 'mp3';
+  VideoFormat := 'auto';
   MinimizeToTray := True;
   NotifyLive := True;
   Lang := 'auto';
@@ -799,6 +816,13 @@ begin
   Result.Add('monitorWindow', MonitorWindow);
   Result.Add('autoStart', AutoStart);
   Result.Add('autoUpdateTools', AutoUpdateTools);
+  Result.Add('updateDays', UpdateDays);
+  Result.Add('lastToolUpdate', LastToolUpdate);
+  Result.Add('quality', QualityKeys[DefQuality]);
+  Result.Add('audioFormat', AudioFormat);
+  Result.Add('videoFormat', VideoFormat);
+  Result.Add('thumbnail', Thumbnail);
+  Result.Add('subLangs', SubLangs);
   Result.Add('minimizeToTray', MinimizeToTray);
   Result.Add('startMinimized', StartMinimized);
   Result.Add('notifyLive', NotifyLive);
@@ -824,6 +848,19 @@ begin
   MonitorWindow := JStr(O, 'monitorWindow', '');
   AutoStart := JBool(O, 'autoStart', False);
   AutoUpdateTools := JBool(O, 'autoUpdateTools', True);
+  UpdateDays := JInt(O, 'updateDays', 1);
+  if UpdateDays < 1 then
+    UpdateDays := 1;
+  LastToolUpdate := O.Get('lastToolUpdate', Double(0));
+  DefQuality := QualityFromKey(JStr(O, 'quality', 'best'));
+  AudioFormat := LowerCase(JStr(O, 'audioFormat', 'mp3'));
+  if (AudioFormat <> 'm4a') and (AudioFormat <> 'wav') then
+    AudioFormat := 'mp3';
+  VideoFormat := LowerCase(JStr(O, 'videoFormat', 'auto'));
+  if (VideoFormat <> 'mp4') and (VideoFormat <> 'mkv') then
+    VideoFormat := 'auto';
+  Thumbnail := JBool(O, 'thumbnail', False);
+  SubLangs := JStr(O, 'subLangs', '');
   MinimizeToTray := JBool(O, 'minimizeToTray', True);
   StartMinimized := JBool(O, 'startMinimized', False);
   NotifyLive := JBool(O, 'notifyLive', True);

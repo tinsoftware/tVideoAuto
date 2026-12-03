@@ -33,6 +33,15 @@ ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine
   -c:v libx264 -c:a aac "$W/srv/clip.mp4"
 ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=550 -t 3 \
   -c:v libx264 -c:a aac "$W/srv/clip2.mp4"
+cp "$W/srv/clip.mp4" "$W/srv/a3.mp4"; cp "$W/srv/clip.mp4" "$W/srv/a4.mp4"
+# trang web có <video> + ảnh bìa + phụ đề tiếng Việt (kiểm tra Tuỳ chọn tải)
+ffmpeg -loglevel error -f lavfi -i color=red:size=320x180 -frames:v 1 "$W/srv/th.png"
+printf '1\n00:00:00,000 --> 00:00:02,000\nXin chào\n' > "$W/srv/x.srt"
+cat > "$W/srv/p.html" <<H
+<html><head><meta property="og:title" content="Trang thu"><meta property="og:image" content="http://127.0.0.1:$PORT/th.png"></head>
+<body><video poster="http://127.0.0.1:$PORT/th.png"><source src="http://127.0.0.1:$PORT/clip2.mp4" type="video/mp4">
+<track kind="subtitles" srclang="vi" src="http://127.0.0.1:$PORT/x.srt"></video></body></html>
+H
 (cd "$W/srv" && exec python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1) &
 sleep 1
 
@@ -69,6 +78,36 @@ P=$(find "$OUT/doc" -name 'clip (9x16 360p).mp4' | head -1)
 [ -n "$P" ] || fail "không có file đã xử lý"
 [ "$(dims "$P")" = "360x640" ] || fail "sai khung hình: $(dims "$P")"
 echo "✅ Xử lý tự động sau khi tải OK"
+
+echo "== 1d. Tuỳ chọn tải: ảnh bìa + phụ đề, MP3, MKV =="
+TO=$W/opt-out
+python3 - "$TVA_DATA/settings.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))
+d.update(thumbnail=True, subLangs='vi', audioFormat='mp3', videoFormat='auto')
+json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+PY
+"$CLI" --download "http://127.0.0.1:$PORT/p.html" --rule "Dọc" --out "$TO" | tail -2
+ls "$TO/doc"
+[ -f "$TO/doc/clip.jpg" ] || fail "không có ảnh bìa cùng tên video gốc"
+[ -f "$TO/doc/clip.vi.srt" ] || fail "không có phụ đề .vi.srt"
+"$CLI" --download "http://127.0.0.1:$PORT/a3.mp4" --quality audio --out "$TO" | tail -1
+[ -n "$(find "$TO" -name '*.mp3')" ] || fail "không tải được MP3"
+python3 - "$TVA_DATA/settings.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))
+d.update(thumbnail=False, subLangs='', videoFormat='mkv')
+json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+PY
+"$CLI" --download "http://127.0.0.1:$PORT/a4.mp4" --out "$TO" | tail -1
+[ -n "$(find "$TO" -name '*.mkv')" ] || fail "không ra MKV"
+python3 - "$TVA_DATA/settings.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))
+d.update(videoFormat='auto')
+json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+PY
+echo "✅ Tuỳ chọn tải OK"
 
 echo "== 1c. Bộ xử lý video (--process) =="
 PW=$W/proc

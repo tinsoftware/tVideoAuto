@@ -49,6 +49,8 @@ procedure BuildLiveArgs(A: TStrings; const Url: string; Q: TQuality; P: TPlatfor
 
 function CheckLive(C: TChannel): TLiveInfo;
 function CheckLiveUrl(const Url: string; P: TPlatform): TLiveInfo;
+{ trang kênh của một video (channel_url / uploader_url); '' nếu không lấy được }
+function ChannelUrlOf(const VideoUrl: string): string;
 function ListRecent(const Url: string; P: TPlatform; Count: Integer; out Err: string): TRecentItems;
 
 function ArchiveFile: string;
@@ -82,11 +84,13 @@ var
   h: string;
 begin
   case Q of
+    q4320: h := '4320';
     q2160: h := '2160';
     q1440: h := '1440';
     q1080: h := '1080';
     q720: h := '720';
     q480: h := '480';
+    q360: h := '360';
   else
     h := '';
   end;
@@ -156,7 +160,17 @@ begin
   begin
     A.Add('-x');
     A.Add('--audio-format');
-    A.Add('m4a');
+    A.Add(Store.Settings.AudioFormat);
+    if Store.Settings.AudioFormat = 'mp3' then
+    begin
+      A.Add('--audio-quality');
+      A.Add('0');            // MP3 VBR chất lượng cao nhất
+    end;
+    if Store.Settings.AudioFormat <> 'wav' then
+    begin
+      A.Add('--embed-thumbnail');   // ảnh bìa trong file nhạc
+      A.Add('--embed-metadata');    // tên bài, kênh, ngày
+    end;
   end
   else
   begin
@@ -166,11 +180,46 @@ begin
       A.Add('-S');
       A.Add('res,vcodec:h264,acodec:m4a');
     end;
-    if ToMp4 then
+    // định dạng video: tự động = theo quy tắc (Đổi sang MP4); MP4 / MKV = luôn đổi vỏ (không nén lại)
+    if Store.Settings.VideoFormat = 'mkv' then
+    begin
+      A.Add('--merge-output-format');
+      A.Add('mkv');
+      A.Add('--remux-video');
+      A.Add('mkv');
+    end
+    else if (Store.Settings.VideoFormat = 'mp4') or ToMp4 then
     begin
       A.Add('--merge-output-format');
       A.Add('mp4');
+      if Store.Settings.VideoFormat = 'mp4' then
+      begin
+        A.Add('--remux-video');
+        A.Add('mp4');
+      end;
     end;
+  end;
+  // ảnh bìa: lưu .jpg cạnh video (tVideoAuto đổi tên cùng file video)
+  if Store.Settings.Thumbnail then
+  begin
+    A.Add('--write-thumbnail');
+    A.Add('--convert-thumbnails');
+    A.Add('jpg');
+  end;
+  // phụ đề: .srt cạnh video (VLC, trình phát TV tự nhận khi cùng tên)
+  if Store.Settings.SubLangs <> '' then
+  begin
+    A.Add('--write-subs');
+    A.Add('--sub-langs');
+    if Store.Settings.SubLangs = 'all' then
+      A.Add('all,-live_chat')
+    else
+    begin
+      A.Add(StringReplace(Store.Settings.SubLangs, ',', '.*,', [rfReplaceAll]) + '.*');
+      A.Add('--write-auto-subs');   // YouTube thường chỉ có phụ đề tự tạo
+    end;
+    A.Add('--convert-subs');
+    A.Add('srt');
   end;
   if Playlist then
     A.Add('--yes-playlist')
@@ -194,7 +243,7 @@ begin
   A.Add('download:' + PROG_TAG + '%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|' +
     '%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress.elapsed)s');
   A.Add('--print');
-  A.Add('after_move:' + FILE_TAG + '%(.{id,title,uploader,channel,upload_date,timestamp,duration,webpage_url,extractor_key,ext,filepath,width,height})j');
+  A.Add('after_move:' + FILE_TAG + '%(.{id,title,uploader,channel,channel_url,uploader_url,upload_date,timestamp,duration,webpage_url,extractor_key,ext,filepath,width,height})j');
   A.Add('--');
   A.Add(Url);
 end;
@@ -220,6 +269,33 @@ begin
   A.Add('before_dl:' + FILE_TAG + '%(.{id,title,uploader,channel,timestamp,webpage_url,extractor_key,ext,width,height})j');
   A.Add('--');
   A.Add(Url);
+end;
+
+function ChannelUrlOf(const VideoUrl: string): string;
+var
+  A: TStringList;
+  outp, ln: string;
+begin
+  Result := '';
+  if FindTool('yt-dlp') = '' then
+    Exit;
+  A := TStringList.Create;
+  try
+    AddCommonArgs(A, DetectPlatform(VideoUrl));
+    A.Add('--skip-download');
+    A.Add('--no-playlist');
+    A.Add('--no-warnings');
+    A.Add('--print');
+    A.Add('%(channel_url,uploader_url)s');
+    A.Add('--');
+    A.Add(VideoUrl);
+    if RunCapture(FindTool('yt-dlp'), A.ToStringArray, outp, 45000) = 0 then
+      for ln in outp.Split([#10]) do
+        if StartsText('http', Trim(ln)) then
+          Exit(Trim(ln));
+  finally
+    A.Free;
+  end;
 end;
 
 function CheckLiveUrl(const Url: string; P: TPlatform): TLiveInfo;

@@ -55,7 +55,7 @@ begin
   WriteLn(AppTaglineFull + ' ' + AppVersion);
   WriteLn('');
   WriteLn(_('Cách dùng:'));
-  WriteLn(_('  tVideoAuto --download <URL> [--quality best|2160|1440|1080|720|480|audio] [--rule <tên>] [--out <thư mục>]'));
+  WriteLn(_('  tVideoAuto --download <URL> [--quality best|4320|2160|1440|1080|720|480|360|audio] [--rule <tên>] [--out <thư mục>]'));
   WriteLn(_('  tVideoAuto --all <URL kênh / playlist>     ') + _('tải toàn bộ (bỏ qua video đã tải)'));
   WriteLn(_('  tVideoAuto --check-live <URL | @kênh>      ') + _('kiểm tra kênh có đang live không'));
   WriteLn('  tVideoAuto --watch                         ' + _('theo dõi kênh & tự ghi live, chạy tới khi Ctrl+C'));
@@ -259,9 +259,9 @@ begin
       if not ToolsReady then
         InstallTools(False, @lg.Log);
       if HasOpt('--all') then
-        JobMgr.AddUrl(OptVal('--all'), jkPlaylist, QualityFromKey(OptVal('--quality', 'best')), OptVal('--rule'))
+        JobMgr.AddUrl(OptVal('--all'), jkPlaylist, QualityFromKey(OptVal('--quality', QualityKeys[Store.Settings.DefQuality])), OptVal('--rule'))
       else
-        JobMgr.AddUrl(OptVal('--download'), jkVideo, QualityFromKey(OptVal('--quality', 'best')), OptVal('--rule'));
+        JobMgr.AddUrl(OptVal('--download'), jkVideo, QualityFromKey(OptVal('--quality', QualityKeys[Store.Settings.DefQuality])), OptVal('--rule'));
       Result := WaitJobs;
     end
     else if HasOpt('--startup') then

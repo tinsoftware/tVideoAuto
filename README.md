@@ -23,6 +23,12 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
 
 - **Tải nhanh**: dán link → chọn chất lượng (Tốt nhất · 4K · 2K · 1080p · 720p · 480p · Chỉ âm thanh) → **TẢI XUỐNG**.
   Hình và tiếng được ghép tự động thành **MP4** (ưu tiên H.264 + AAC để mở được mọi nơi). Dán nhiều link cùng lúc được.
+- **Tuỳ chọn tải** (nút cạnh ô chất lượng): loại **Video / Âm thanh MP3 / M4A / WAV**, chất lượng tới **8K**, định dạng
+  **Tự động / MP4 / MKV** (chỉ đổi vỏ, không nén lại – không có AVI vì phải nén lại, giảm chất lượng), **ảnh bìa** (.jpg cùng tên;
+  nhạc MP3 / M4A được gắn ảnh bìa & tên bài), **phụ đề** (.srt cùng tên: Tiếng Việt / English / cả hai / tất cả), nơi lưu,
+  **tự cập nhật yt-dlp** mỗi ngày / mỗi tuần / tắt.
+- **Lịch sử → Theo dõi kênh**: chọn một hay nhiều video đã tải → đưa kênh của chúng vào *Kênh theo dõi* (tự tải video mới,
+  tự ghi live nếu nền tảng có live); kênh đã có thì bỏ qua.
 - **Tải toàn bộ kênh / playlist**, bỏ qua video đã tải (danh sách `archive.txt` – không bao giờ tải trùng).
 - **Bảng mapping kênh** (thẻ *Kênh theo dõi*): mỗi kênh có nền tảng, tên hiển thị, **nhóm**, theo dõi live / video mới,
   chất lượng, **quy tắc xử lý**, chu kỳ kiểm tra, **khung giờ** (VD chỉ kiểm tra `19:00-23:59`), ghi chú.
@@ -71,7 +77,7 @@ Giới hạn của Google: project **chưa được YouTube kiểm duyệt** ch�
 ## Dòng lệnh (máy chủ, Task Scheduler, launchd)
 
 ```
-tVideoAuto-cli --download <URL> [--quality best|2160|1440|1080|720|480|audio] [--rule <tên>] [--out <thư mục>]
+tVideoAuto-cli --download <URL> [--quality best|4320|2160|1440|1080|720|480|360|audio] [--rule <tên>] [--out <thư mục>]
 tVideoAuto-cli --all <URL kênh / playlist>
 tVideoAuto-cli --check-live @kenh            # mã thoát 0 = đang live
 tVideoAuto-cli --watch                       # theo dõi bảng kênh & tự ghi live tới khi Ctrl+C

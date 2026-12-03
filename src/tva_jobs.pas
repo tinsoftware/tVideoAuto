@@ -1084,6 +1084,36 @@ begin
   ForceDirectories(Result);
 end;
 
+{ chuyển các file đi kèm (ảnh bìa, phụ đề) "Stem.<đuôi>" trong Dir thành "DstStem.<đuôi>" }
+procedure MoveSidecars(const Dir, Stem, DstStem: string);
+const
+  SIDE_EXT: array[0..7] of string = ('.jpg', '.jpeg', '.png', '.webp', '.srt', '.vtt', '.ass', '.lrc');
+var
+  sr: TSearchRec;
+  e, dst: string;
+  ok: Boolean;
+  k: Integer;
+begin
+  if FindFirst(IncludeTrailingPathDelimiter(Dir) + Stem + '.*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      e := LowerCase(ExtractFileExt(sr.Name));
+      ok := False;
+      for k := 0 to High(SIDE_EXT) do
+        if e = SIDE_EXT[k] then
+          ok := True;
+      if not ok then
+        Continue;
+      dst := UniqueName(DstStem + Copy(sr.Name, Length(Stem) + 1, MaxInt));   // giữ ".vi.srt"
+      if not RenameFile(IncludeTrailingPathDelimiter(Dir) + sr.Name, dst) then
+        if CopyFileTo(IncludeTrailingPathDelimiter(Dir) + sr.Name, dst) then
+          DeleteFile(IncludeTrailingPathDelimiter(Dir) + sr.Name);
+    until FindNext(sr) <> 0;
+  finally
+    FindClose(sr);
+  end;
+end;
+
 procedure TJobThread.ProcessFile(const Src: string; Meta: TJSONObject; IsLive: Boolean);
 var
   rule: TRule;
@@ -1149,7 +1179,8 @@ begin
     ext := LowerCase(ExtractFileExt(Src));
     // 1. đổi vỏ sang MP4 (bản ghi live là .flv / .ts)
     f := Src;
-    if rule.ToMp4 and (FJob.Quality <> qAudio) and (ext <> '.mp4') and (ext <> '.m4a') then
+    if rule.ToMp4 and (FJob.Quality <> qAudio) and (ext <> '.mp4') and (ext <> '.m4a') and
+      (IsLive or (Store.Settings.VideoFormat <> 'mkv')) then
     begin
       SetMsg(FJob, _('Đổi sang MP4…'));
       mp4 := ChangeFileExt(Src, '.mp4');
@@ -1245,6 +1276,10 @@ begin
           dst := orig;
       outs.Add(dst);
     end;
+    // 3b. ảnh bìa (.jpg) & phụ đề (.vi.srt…) của yt-dlp → đặt cùng tên file video để trình phát tự nhận
+    if outs.Count > 0 then
+      MoveSidecars(ExtractFilePath(Src), ChangeFileExt(ExtractFileName(Src), ''),
+        ChangeFileExt(outs[IfThen(orig <> '', outs.Count - 1, 0)], ''));   // giữ file gốc → theo file gốc
     // 4. tải lên YouTube + ghi lịch sử
     for i := 0 to outs.Count - 1 do
     begin
@@ -1258,6 +1293,8 @@ begin
       h.Channel := vars.Values['channel'];
       h.Title := title;
       h.Url := IfThen(Meta <> nil, Meta.Get('webpage_url', FJob.Url), FJob.Url);
+      if Meta <> nil then
+        h.ChannelUrl := Meta.Get('channel_url', Meta.Get('uploader_url', ''));
       h.FilePath := outs[i];
       h.Size := FileSizeOf(outs[i]);
       h.Duration := Round(FFDuration(outs[i]));

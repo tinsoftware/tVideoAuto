@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history;
 
 type
   { TBgTask – việc chạy nền ngắn (cài công cụ, đăng nhập YouTube) để cửa sổ không bị đơ }
@@ -35,10 +35,12 @@ type
     QuickBar: TPanel;
     EUrl: TEdit;
     CQuality, CRule: TComboBox;
-    BtnGo, BtnAll, BtnPaste: TTvaButton;
+    BtnGo, BtnAll, BtnPaste, BtnOpts: TTvaButton;
+    LblDlOpts: TLabel;
     Pages: TPageControl;
     TsQueue, TsChannels, TsHistory, TsRules, TsProc, TsSettings: TTabSheet;
     LvQueue, LvChannels, LvHistory, LvRules: TListView;
+    FHist: THistItems;
     StatusBar: TPanel;
     LblStatus: TLabel;
     BtnMonitor, BtnOut: TTvaButton;
@@ -54,7 +56,7 @@ type
     SetBox: TScrollBox;
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
     SPar, SLive: TSpinEdit;
-    XH264, XMonitor, XTray, XStartMin, XNotify, XAutoUpd, XAutoStart: TCheckBox;
+    XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart: TCheckBox;
     EMonWin: TEdit;
     CCookie, CLang, CZoom: TComboBox;
     LblTools, LblAccounts: TLabel;
@@ -98,6 +100,10 @@ type
     procedure GoClick(Sender: TObject);
     procedure AllClick(Sender: TObject);
     procedure PasteClick(Sender: TObject);
+    procedure OptsClick(Sender: TObject);
+    procedure QualityChange(Sender: TObject);
+    procedure FillQualityCombo;
+    procedure ShotDialog(Data: PtrInt);
     procedure UrlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure QStop(Sender: TObject);
     procedure QRetry(Sender: TObject);
@@ -119,6 +125,7 @@ type
     procedure HRefresh(Sender: TObject);
     procedure HClear(Sender: TObject);
     procedure HProcess(Sender: TObject);
+    procedure HWatch(Sender: TObject);
     procedure PAddFiles(Sender: TObject);
     procedure PRemove(Sender: TObject);
     procedure PClearList(Sender: TObject);
@@ -166,7 +173,7 @@ var
 implementation
 
 uses
-  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_history, tva_monitor, tva_youtube, tva_dialogs, tva_assets;
+  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_dialogs, tva_assets;
 
 { TBgTask }
 
@@ -363,10 +370,14 @@ begin
   CQuality := TComboBox.Create(Self);
   CQuality.Parent := QuickBar;
   CQuality.Style := csDropDownList;
-  for q := Low(TQuality) to High(TQuality) do
-    CQuality.Items.Add(_(QualityNames[q]));
-  CQuality.ItemIndex := 0;
   CQuality.SetBounds(S(626), S(18), S(170), S(28));
+  CQuality.DropDownCount := 12;
+  FillQualityCombo;
+  CQuality.OnChange := @QualityChange;
+  BtnOpts := MkBtn(QuickBar, '', 'sliders-horizontal', bkLight, @OptsClick);
+  BtnOpts.IconOnly := True;
+  BtnOpts.Hint := _('Tuỳ chọn tải: loại (video / MP3 / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, nơi lưu');
+  BtnOpts.ShowHint := True;
   CRule := TComboBox.Create(Self);
   CRule.Parent := QuickBar;
   CRule.Style := csDropDownList;
@@ -456,10 +467,16 @@ begin
   MkBtn(bar, _('Mở thư mục'), 'folder-open', bkLight, @HOpenDir);
   MkBtn(bar, _('Mở trên YouTube'), 'external-link', bkLight, @HOpenYt);
   MkBtn(bar, _('Xử lý video'), 'wand-sparkles', bkLight, @HProcess);
+  with MkBtn(bar, _('Theo dõi kênh'), 'radio', bkPrimary, @HWatch) do
+  begin
+    Hint := _('Đưa kênh của các video đang chọn vào Kênh theo dõi: tự tải video mới, tự ghi live');
+    ShowHint := True;
+  end;
   MkBtn(bar, _('Làm mới'), 'refresh-cw', bkLight, @HRefresh);
   MkBtn(bar, _('Xoá lịch sử'), 'trash-2', bkLight, @HClear);
   LvHistory := MkList(TsHistory, [_('Thời gian'), _('Loại'), _('Kênh'), _('Tiêu đề'), _('Dung lượng'), _('Thời lượng'),
     _('YouTube'), _('File')], [140, 70, 140, 300, 90, 80, 180, 400]);
+  LvHistory.MultiSelect := True;
   LvHistory.OnDblClick := @HOpenFile;
 
   // ---- Quy tắc
@@ -488,6 +505,13 @@ begin
   // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..5
   if GetEnvironmentVariable('TVA_TAB') <> '' then
     Pages.ActivePageIndex := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_TAB'), 0), 0, Pages.PageCount - 1);
+  // TVA_DLG=opts: mở hộp Tuỳ chọn tải ngay khi hiện cửa sổ (chụp ảnh)
+  if GetEnvironmentVariable('TVA_DLG') = 'opts' then
+    Application.QueueAsyncCall(@ShotDialog, 0)
+  else if GetEnvironmentVariable('TVA_DLG') = 'watch' then
+    Application.QueueAsyncCall(@ShotDialog, 1)
+  else if GetEnvironmentVariable('TVA_DLG') = 'channel' then
+    Application.QueueAsyncCall(@ShotDialog, 2);
   FillRuleCombo;
 
   // khay hệ thống
@@ -677,6 +701,16 @@ begin
   XNotify := Cb(_('Thông báo khi kênh bắt đầu live / có video mới'));
 
   Sec(_('Tải xuống'));
+  Lb(_('Tuỳ chọn tải'));
+  LblDlOpts := TLabel.Create(Self);
+  LblDlOpts.Parent := SetBox;
+  LblDlOpts.ShowAccelChar := False;
+  LblDlOpts.Font.Color := ClrText;
+  LblDlOpts.SetBounds(fx, y + S(4), fw - S(150), S(20));
+  b := Bt(_('Thay đổi…'), 'sliders-horizontal', bkLight, @OptsClick, fx + fw - S(140));
+  b.Top := y - S(3);
+  Inc(y, S(36));
+  Note(_('Loại (video / MP3 / M4A / WAV), chất lượng tới 8K, định dạng MP4 / MKV, ảnh bìa, phụ đề, tự cập nhật yt-dlp.'));
   SPar := Sp(_('Số video tải cùng lúc'), 1, 10);
   SLive := Sp(_('Số livestream ghi cùng lúc'), 1, 50, _('Live luôn được ưu tiên, không phải chờ video thường.'));
   XH264 := Cb(_('Ưu tiên H.264 + AAC khi cùng độ phân giải'), _('Mở được trên mọi máy / TV, đăng lại không lỗi. Bỏ chọn để lấy bản AV1/VP9 nhẹ hơn.'));
@@ -701,7 +735,7 @@ begin
   Bt(_('Cài / cài lại'), 'download', bkLight, @SInstall, fx);
   Bt(_('Cập nhật yt-dlp'), 'refresh-cw', bkLight, @SUpdate, fx + S(150));
   Inc(y, S(44));
-  XAutoUpd := Cb(_('Tự cập nhật yt-dlp mỗi ngày'), _('Nền tảng đổi cách phát video thường xuyên – yt-dlp mới nhất giúp tải ổn định.'));
+  Note(_('Tự cập nhật yt-dlp: chỉnh trong Tuỳ chọn tải (mục Tải xuống).'));
   MemoLog := TMemo.Create(Self);
   MemoLog.Parent := SetBox;
   MemoLog.ReadOnly := True;
@@ -980,7 +1014,7 @@ begin
   CCookie.ItemIndex := Max(0, CCookie.Items.IndexOf(IfThen(s.CookiesBrowser = '', '-',
     UpperCase(Copy(s.CookiesBrowser, 1, 1)) + Copy(s.CookiesBrowser, 2, 99))));
   ECookieFile.Text := s.CookiesFile;
-  XAutoUpd.Checked := s.AutoUpdateTools;
+  LblDlOpts.Caption := DownloadOptionsSummary;
   EClientId.Text := s.GoogleClientId;
   EClientSecret.Text := s.GoogleClientSecret;
   XMonitor.Checked := s.MonitorOn;
@@ -1172,6 +1206,7 @@ var
   it: TListItem;
 begin
   h := HistLoad(2000);
+  FHist := h;
   LvHistory.Items.BeginUpdate;
   try
     LvHistory.Items.Clear;
@@ -1179,6 +1214,7 @@ begin
     begin
       it := LvHistory.Items.Add;
       it.Caption := h[i].Time;
+      it.Data := Pointer(PtrInt(i + 1));   // vị trí trong FHist (+1 để khác nil)
       it.SubItems.Add(h[i].Kind);
       it.SubItems.Add(h[i].Channel);
       it.SubItems.Add(h[i].Title);
@@ -1353,6 +1389,8 @@ begin
   x := BtnGo.Left - S(10);
   CRule.SetBounds(x - S(170), S(18), S(170), S(28));
   x := CRule.Left - S(6);
+  BtnOpts.SetBounds(x - S(36), S(14), S(36), S(36));
+  x := BtnOpts.Left - S(6);
   CQuality.SetBounds(x - S(170), S(18), S(170), S(28));
   x := CQuality.Left - S(8);
   EUrl.SetBounds(S(56), S(16), Max(S(120), x - S(56)), S(32));
@@ -1394,9 +1432,16 @@ begin
   if FTick mod 20 = 0 then
     if JobMgr.CountState([jsDone]) > 0 then
       ; // giữ trong hàng đợi để người dùng xem – lịch sử làm mới khi chuyển thẻ
-  // cập nhật yt-dlp tự động: 60 giây sau khi mở, rồi mỗi 24 giờ
-  if Store.Settings.AutoUpdateTools and ((FTick = 120) or (FTick mod (2 * 86400) = 0)) and ToolsReady then
+  // cập nhật yt-dlp tự động theo lịch (mỗi ngày / mỗi tuần): kiểm tra mỗi phút, bắt đầu từ 60 giây sau khi mở
+  if (FTick >= 120) and (FTick mod 120 = 0) and Store.Settings.AutoUpdateTools and (FBg = nil) and
+    (Now - Store.Settings.LastToolUpdate >= Store.Settings.UpdateDays - 0.02) and ToolsReady then
+  begin
+    Store.Lock;
+    Store.Settings.LastToolUpdate := Now;
+    Store.Unlock;
+    Store.Save;
     StartBg(2);
+  end;
   // việc nền xong
   if (FBg <> nil) then
   begin
@@ -1525,6 +1570,69 @@ procedure TMainForm.PasteClick(Sender: TObject);
 begin
   EUrl.Text := Trim(Clipboard.AsText);
   EUrl.SetFocus;
+end;
+
+procedure TMainForm.ShotDialog(Data: PtrInt);
+var
+  i: Integer;
+begin
+  if Data = 1 then
+  begin
+    // TVA_DLG=watch: chọn hết Lịch sử rồi bấm "Theo dõi kênh" (kiểm thử / ảnh chụp)
+    Pages.ActivePage := TsHistory;
+    for i := 0 to LvHistory.Items.Count - 1 do
+      LvHistory.Items[i].Selected := True;
+    HWatch(nil);
+  end
+  else if Data = 2 then
+  begin
+    Pages.ActivePage := TsChannels;
+    CAdd(nil);
+  end
+  else
+    OptsClick(nil);
+end;
+
+procedure TMainForm.FillQualityCombo;
+var
+  q: TQuality;
+begin
+  CQuality.Items.BeginUpdate;
+  try
+    CQuality.Items.Clear;
+    for q := Low(TQuality) to High(TQuality) do
+      if q = qAudio then
+        CQuality.Items.Add(_(QualityNames[q]) + ' (' + UpperCase(Store.Settings.AudioFormat) + ')')
+      else
+        CQuality.Items.Add(_(QualityNames[q]));
+  finally
+    CQuality.Items.EndUpdate;
+  end;
+  CQuality.ItemIndex := Ord(Store.Settings.DefQuality);
+end;
+
+procedure TMainForm.QualityChange(Sender: TObject);
+begin
+  // nhớ lựa chọn cho lần sau
+  if (CQuality.ItemIndex >= 0) and (TQuality(CQuality.ItemIndex) <> Store.Settings.DefQuality) then
+  begin
+    Store.Lock;
+    Store.Settings.DefQuality := TQuality(CQuality.ItemIndex);
+    Store.Unlock;
+    Store.Save;
+    LblDlOpts.Caption := DownloadOptionsSummary;
+  end;
+end;
+
+procedure TMainForm.OptsClick(Sender: TObject);
+begin
+  if EditDownloadOptions(Self) then
+  begin
+    FillQualityCombo;
+    LblDlOpts.Caption := DownloadOptionsSummary;
+    EOut.Text := Store.Settings.OutputDir;
+    RefreshStatus;
+  end;
 end;
 
 procedure TMainForm.UrlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -1849,6 +1957,125 @@ begin
   if (LvHistory.Selected <> nil) and FileExists(LvHistory.Selected.SubItems[6]) then
     ProcAddFiles([LvHistory.Selected.SubItems[6]]);
   Pages.ActivePage := TsProc;
+end;
+
+{ Lịch sử → Kênh theo dõi: lấy trang kênh của video đã tải (lưu sẵn trong lịch sử; bản ghi cũ thì hỏi yt-dlp) }
+procedure TMainForm.HWatch(Sender: TObject);
+var
+  urls, names, skipped: TStringList;
+  i, k, added: Integer;
+  hi: THistItem;
+  u, hd: string;
+  p: TPlatform;
+  c: TChannel;
+  dup: Boolean;
+begin
+  urls := TStringList.Create;
+  names := TStringList.Create;
+  skipped := TStringList.Create;
+  try
+    Screen.Cursor := crHourGlass;
+    try
+      for i := 0 to LvHistory.Items.Count - 1 do
+        if LvHistory.Items[i].Selected and (LvHistory.Items[i].Data <> nil) then
+        begin
+          k := PtrInt(LvHistory.Items[i].Data) - 1;
+          if (k < 0) or (k > High(FHist)) then
+            Continue;
+          hi := FHist[k];
+          u := hi.ChannelUrl;
+          if u = '' then
+          begin
+            // TikTok /@kenh/video/… → @kenh ; còn lại hỏi yt-dlp
+            p := DetectPlatform(hi.Url);
+            hd := ExtractHandle(p, hi.Url);
+            if (hd <> '') and (hd[1] = '@') and (p = plTikTok) then
+              u := 'https://www.tiktok.com/' + hd
+            else if Pos('://', hi.Url) > 0 then
+            begin
+              LblStatus.Caption := _('Đang tìm kênh của video…') + ' ' + hi.Title;
+              Application.ProcessMessages;
+              u := ChannelUrlOf(hi.Url);
+            end;
+          end;
+          if u = '' then
+            skipped.Add(hi.Title)
+          else if urls.IndexOf(u) < 0 then
+          begin
+            urls.Add(u);
+            names.Add(hi.Channel);
+          end;
+        end;
+    finally
+      Screen.Cursor := crDefault;
+      RefreshStatus;
+    end;
+    if (urls.Count = 0) and (skipped.Count = 0) then
+    begin
+      MessageDlg(AppName, _('Chọn một hoặc nhiều video trong Lịch sử (giữ Ctrl / Shift để chọn nhiều).'), mtInformation, [mbOK], 0);
+      Exit;
+    end;
+    added := 0;
+    for i := 0 to urls.Count - 1 do
+    begin
+      p := DetectPlatform(urls[i]);
+      hd := ExtractHandle(p, urls[i]);
+      // đã có trong bảng kênh → bỏ qua
+      dup := False;
+      Store.Lock;
+      try
+        for k := 0 to Store.Channels.Count - 1 do
+          if SameText(Store.Channel(k).Url, urls[i]) or ((hd <> '') and (Store.Channel(k).Platform = p) and
+            SameText(Store.Channel(k).Handle, hd)) then
+            dup := True;
+      finally
+        Store.Unlock;
+      end;
+      if dup then
+      begin
+        skipped.Add(names[i] + ' – ' + _('đã có trong Kênh theo dõi'));
+        Continue;
+      end;
+      c := TChannel.Create;
+      c.Url := urls[i];
+      c.Platform := p;
+      c.Handle := hd;
+      c.Name := names[i];
+      c.WatchNew := True;                       // tự tải video mới đăng (lần đầu chỉ đánh dấu video cũ)
+      c.WatchLive := p in LivePlatforms;        // tự ghi live nếu nền tảng có live
+      c.Rule := CRule.Text;
+      c.Quality := Store.Settings.DefQuality;
+      // một kênh → mở hộp thoại để xem lại / chỉnh; nhiều kênh → thêm luôn
+      if (urls.Count = 1) and not EditChannel(Self, c, True) then
+      begin
+        c.Free;
+        Continue;
+      end;
+      Store.Lock;
+      try
+        Store.Channels.Add(c);
+      finally
+        Store.Unlock;
+      end;
+      Inc(added);
+      if ChanMonitor <> nil then
+        ChanMonitor.CheckNow(c.Id);
+    end;
+    if added > 0 then
+    begin
+      Store.Save;
+      RefreshChannels;
+      Pages.ActivePage := TsChannels;
+    end;
+    if (urls.Count > 1) or (skipped.Count > 0) then
+      MessageDlg(AppName, Format(_('Đã thêm %d kênh vào Kênh theo dõi (tự tải video mới, tự ghi live).'), [added]) +
+        IfThen(skipped.Count > 0, LineEnding + LineEnding + _('Bỏ qua:') + LineEnding + skipped.Text, ''),
+        mtInformation, [mbOK], 0);
+  finally
+    urls.Free;
+    names.Free;
+    skipped.Free;
+  end;
 end;
 
 procedure TMainForm.FormDropFiles(Sender: TObject; const FileNames: array of string);
@@ -2239,7 +2466,6 @@ begin
     s.NewWindow := Trim(EWindow.Text);
     s.CookiesBrowser := Browsers[Max(0, CCookie.ItemIndex)];
     s.CookiesFile := Trim(ECookieFile.Text);
-    s.AutoUpdateTools := XAutoUpd.Checked;
     s.GoogleClientId := Trim(EClientId.Text);
     s.GoogleClientSecret := Trim(EClientSecret.Text);
     s.MonitorOn := XMonitor.Checked;

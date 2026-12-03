@@ -16,6 +16,7 @@ type
     Channel: string;
     Title: string;
     Url: string;
+    ChannelUrl: string;  // trang kênh (yt-dlp channel_url / uploader_url) – để "Theo dõi kênh" từ Lịch sử
     FilePath: string;
     Size: Int64;
     Duration: Integer;
@@ -61,6 +62,8 @@ begin
     o.Add('duration', H.Duration);
     o.Add('status', H.Status);
     o.Add('upload', H.Upload);
+    if H.ChannelUrl <> '' then
+      o.Add('channelUrl', H.ChannelUrl);
     o.Add('error', H.Error);
     EnterCriticalSection(HLock);
     try
@@ -124,6 +127,7 @@ begin
           Duration := o.Get('duration', 0);
           Status := o.Get('status', '');
           Upload := o.Get('upload', '');
+          ChannelUrl := o.Get('channelUrl', '');
           Error := o.Get('error', '');
         end;
         Inc(n);
