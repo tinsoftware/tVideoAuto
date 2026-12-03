@@ -146,15 +146,17 @@ jobs:
   macos:
     runs-on: macos-latest
     continue-on-error: true   # chưa kiểm chứng trên máy Mac thật – không chặn bản Windows
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - uses: gcarreno/setup-lazarus@v3
-        with:
-          lazarus-version: stable
-          with-cache: true
+      - name: Cài Free Pascal + Lazarus (Homebrew)
+        run: |
+          brew install fpc
+          brew install --cask lazarus
+          echo "/Applications/Lazarus" >> $GITHUB_PATH
       - name: Build (Cocoa)
         run: |
-          lazbuild --ws=cocoa tva.lpi
+          lazbuild --ws=cocoa --lazarusdir=/Applications/Lazarus tva.lpi
           mkdir -p lib/cli && fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr
           mv bin/tvacli bin/tVideoAuto-cli
       - name: Đóng gói .app

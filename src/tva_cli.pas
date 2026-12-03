@@ -27,8 +27,8 @@ function HasOpt(const Name: string): Boolean;
 var
   i: Integer;
 begin
-  for i := 1 to ParamCount do
-    if SameText(ParamStr(i), Name) then
+  for i := 1 to ArgCount do
+    if SameText(Arg(i), Name) then
       Exit(True);
   Result := False;
 end;
@@ -37,9 +37,9 @@ function OptVal(const Name: string; const Def: string = ''): string;
 var
   i: Integer;
 begin
-  for i := 1 to ParamCount - 1 do
-    if SameText(ParamStr(i), Name) then
-      Exit(ParamStr(i + 1));
+  for i := 1 to ArgCount - 1 do
+    if SameText(Arg(i), Name) then
+      Exit(Arg(i + 1));
   Result := Def;
 end;
 

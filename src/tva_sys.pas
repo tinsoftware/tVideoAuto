@@ -43,6 +43,9 @@ function RunCapture(const Exe: string; const Args: array of string; out Output: 
 function ExeDir: string;
 { biến môi trường dạng UTF-8 (Windows: đọc bản Unicode – đường dẫn có dấu không hỏng) }
 function EnvUtf8(const Name: string): string;
+{ tham số dòng lệnh dạng UTF-8 (Windows: ParamStr là bảng mã ANSI → "Kênh thử" thành "K?nh th?") }
+function ArgCount: Integer;
+function Arg(I: Integer): string;
 function DataDir: string;          // cấu hình, lịch sử, danh sách đã tải
 function ToolsDir: string;         // yt-dlp, ffmpeg, deno tải về tự động
 function IsPortable: boolean;
@@ -292,6 +295,55 @@ function IsPortable: boolean;
 begin
   // bản portable: có file portable.txt (hoặc thư mục data) cạnh exe
   Result := FileExists(ExeDir + 'portable.txt') or DirectoryExists(ExeDir + 'data');
+end;
+
+{$IFDEF WINDOWS}
+function CommandLineToArgvW(lpCmdLine: PWideChar; out pNumArgs: Integer): PPWideChar; stdcall; external 'shell32.dll';
+
+var
+  GArgs: array of string;
+  GArgsOk: Boolean = False;
+
+procedure LoadArgs;
+var
+  p: PPWideChar;
+  n, i: Integer;
+begin
+  GArgsOk := True;
+  p := CommandLineToArgvW(GetCommandLineW, n);
+  if p = nil then
+    Exit;
+  SetLength(GArgs, n);
+  for i := 0 to n - 1 do
+    GArgs[i] := UTF8Encode(WideString(p[i]));
+  LocalFree(HLOCAL(p));
+end;
+{$ENDIF}
+
+function ArgCount: Integer;
+begin
+  {$IFDEF WINDOWS}
+  if not GArgsOk then
+    LoadArgs;
+  if Length(GArgs) > 0 then
+    Exit(Length(GArgs) - 1);
+  {$ENDIF}
+  Result := ParamCount;
+end;
+
+function Arg(I: Integer): string;
+begin
+  {$IFDEF WINDOWS}
+  if not GArgsOk then
+    LoadArgs;
+  if Length(GArgs) > 0 then
+  begin
+    if (I >= 0) and (I < Length(GArgs)) then
+      Exit(GArgs[I]);
+    Exit('');
+  end;
+  {$ENDIF}
+  Result := ParamStr(I);
 end;
 
 function EnvUtf8(const Name: string): string;
