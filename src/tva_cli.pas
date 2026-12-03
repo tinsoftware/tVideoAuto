@@ -1,0 +1,289 @@
+{ tVideoAuto – chế độ dòng lệnh (không mở cửa sổ). Dùng cho máy chủ, Task Scheduler / launchd, hoặc thử nhanh. }
+unit tva_cli;
+
+{$mode objfpc}{$H+}
+
+interface
+
+function IsCliMode: Boolean;
+function RunCli: Integer;
+
+implementation
+
+uses
+  Classes, SysUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_i18n;
+
+type
+  TCliLog = class
+    procedure Log(const S: string);
+  end;
+
+procedure TCliLog.Log(const S: string);
+begin
+  WriteLn(S);
+end;
+
+function HasOpt(const Name: string): Boolean;
+var
+  i: Integer;
+begin
+  for i := 1 to ParamCount do
+    if SameText(ParamStr(i), Name) then
+      Exit(True);
+  Result := False;
+end;
+
+function OptVal(const Name: string; const Def: string = ''): string;
+var
+  i: Integer;
+begin
+  for i := 1 to ParamCount - 1 do
+    if SameText(ParamStr(i), Name) then
+      Exit(ParamStr(i + 1));
+  Result := Def;
+end;
+
+function IsCliMode: Boolean;
+begin
+  Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or
+    HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
+    HasOpt('--import') or HasOpt('--export') or HasOpt('--all');
+end;
+
+procedure Help;
+begin
+  WriteLn(AppTaglineFull + ' ' + AppVersion);
+  WriteLn('');
+  WriteLn(_('Cách dùng:'));
+  WriteLn(_('  tVideoAuto --download <URL> [--quality best|2160|1440|1080|720|480|audio] [--rule <tên>] [--out <thư mục>]'));
+  WriteLn(_('  tVideoAuto --all <URL kênh / playlist>     ') + _('tải toàn bộ (bỏ qua video đã tải)'));
+  WriteLn(_('  tVideoAuto --check-live <URL | @kênh>      ') + _('kiểm tra kênh có đang live không'));
+  WriteLn('  tVideoAuto --watch                         ' + _('theo dõi kênh & tự ghi live, chạy tới khi Ctrl+C'));
+  WriteLn('  tVideoAuto --channels                      ' + _('liệt kê bảng kênh'));
+  WriteLn(_('  tVideoAuto --add-channel <URL | @kênh> [--name <tên>] [--group <nhóm>] [--new] [--no-live]'));
+  WriteLn('  tVideoAuto --import <file.csv> | --export <file.csv>   ' + _('nhập / xuất bảng mapping kênh'));
+  WriteLn('  tVideoAuto --install-tools [--force]       ' + _('tải yt-dlp, ffmpeg, deno'));
+  WriteLn('');
+  WriteLn(_('Dữ liệu: ') + DataDir);
+  WriteLn(RightsNote);
+end;
+
+procedure PrintJobs(var LastLine: string);
+var
+  i: Integer;
+  j: TJob;
+  s: string;
+begin
+  JobMgr.Lock;
+  try
+    for i := 0 to JobMgr.Jobs.Count - 1 do
+    begin
+      j := JobMgr.Job(i);
+      if not j.Active then
+        Continue;
+      s := Format('#%d %s · %s · %s', [j.Id, j.StateText, Copy(j.Title, 1, 50), HumanBytes(j.Bytes)]);
+      if j.Pct >= 0 then
+        s := s + Format(' · %.1f%%', [j.Pct]);
+      if j.Speed > 0 then
+        s := s + ' · ' + HumanBytes(Round(j.Speed)) + '/s';
+      if s <> LastLine then
+      begin
+        WriteLn(s);
+        LastLine := s;
+      end;
+    end;
+  finally
+    JobMgr.Unlock;
+  end;
+end;
+
+function WaitJobs: Integer;
+var
+  last, ev: string;
+  i: Integer;
+  j: TJob;
+  busy: Boolean;
+  lastPrint: QWord;
+begin
+  last := '';
+  lastPrint := 0;
+  repeat
+    JobMgr.Tick;
+    CheckSynchronize(200);
+    for ev in JobMgr.PopEvents do
+      WriteLn('» ' + ev);
+    if GetTickCount64 - lastPrint > 2000 then
+    begin
+      PrintJobs(last);
+      lastPrint := GetTickCount64;
+    end;
+    busy := JobMgr.CountState([jsQueued, jsRunning, jsWaiting, jsProcessing, jsUploading]) > 0;
+  until not busy;
+  Result := 0;
+  JobMgr.Lock;
+  try
+    for i := 0 to JobMgr.Jobs.Count - 1 do
+    begin
+      j := JobMgr.Job(i);
+      WriteLn(Format('#%d %s: %s', [j.Id, j.StateText, j.Title]));
+      for ev in j.Files do
+        WriteLn('   → ' + ev);
+      if j.Msg <> '' then
+        WriteLn('   ' + j.Msg);
+      if j.Error <> '' then
+        WriteLn('   ' + j.Error);
+      if j.State = jsFailed then
+        Result := 1;
+    end;
+  finally
+    JobMgr.Unlock;
+  end;
+end;
+
+function RunCli: Integer;
+var
+  lg: TCliLog;
+  li: TLiveInfo;
+  c: TChannel;
+  i, a, u: Integer;
+  url, err: string;
+  t: TToolInfo;
+begin
+  Result := 0;
+  if not IsCliMode then
+  begin
+    Help;
+    Exit;
+  end;
+  I18nInit(OptVal('--lang', GetEnvironmentVariable('TVA_LANG')));
+  Store.Load;
+  if OptVal('--out') <> '' then
+    Store.Settings.OutputDir := OptVal('--out');
+  lg := TCliLog.Create;
+  try
+    if HasOpt('--help') or HasOpt('-h') then
+      Help
+    else if HasOpt('--version') then
+    begin
+      t := ToolInfo(True);
+      WriteLn(AppName + ' ' + AppVersion);
+      WriteLn('yt-dlp: ' + t.YtDlpVer + '  (' + t.YtDlp + ')');
+      WriteLn('ffmpeg: ' + t.FFmpegVer + '  (' + t.FFmpeg + ')');
+      WriteLn('deno:   ' + t.Deno);
+    end
+    else if HasOpt('--install-tools') then
+    begin
+      if not InstallTools(HasOpt('--force'), @lg.Log) then
+        Result := 1;
+    end
+    else if HasOpt('--check-live') then
+    begin
+      url := OptVal('--check-live');
+      if (url <> '') and (url[1] = '@') then
+      begin
+        c := TChannel.Create;
+        try
+          c.Platform := DetectPlatform(url);
+          c.Handle := url;
+          url := c.LiveUrl;
+        finally
+          c.Free;
+        end;
+      end;
+      li := CheckLiveUrl(url, DetectPlatform(url));
+      case li.State of
+        lsLive: WriteLn(_('ĐANG LIVE: ') + li.Title);
+        lsOffline: WriteLn(_('Không live.'));
+      else
+        begin
+          WriteLn(_('Lỗi: ') + li.Message);
+          Result := 2;
+        end;
+      end;
+      if li.State <> lsLive then
+        Result := Result + 1;
+    end
+    else if HasOpt('--channels') then
+    begin
+      for i := 0 to Store.Channels.Count - 1 do
+      begin
+        c := Store.Channel(i);
+        WriteLn(Format('%s  %-9s  %-30s  %-15s  live:%s  new:%s  %s', [BoolToStr(c.Enabled, '●', '○'),
+          PlatformNames[c.Platform], c.DisplayName, c.Group, BoolToStr(c.WatchLive, 'x', '-'),
+          BoolToStr(c.WatchNew, 'x', '-'), c.LiveUrl]));
+      end;
+      WriteLn(Format(_('%d kênh.'), [Store.Channels.Count]));
+    end
+    else if HasOpt('--add-channel') then
+    begin
+      url := OptVal('--add-channel');
+      c := TChannel.Create;
+      c.Url := url;
+      c.Platform := DetectPlatform(url);
+      c.Handle := ExtractHandle(c.Platform, url);
+      c.Name := OptVal('--name');
+      c.Group := OptVal('--group');
+      c.WatchNew := HasOpt('--new');
+      c.WatchLive := not HasOpt('--no-live');
+      Store.Channels.Add(c);
+      Store.Save;
+      WriteLn(_('Đã thêm: ') + c.DisplayName + ' – ' + c.LiveUrl);
+    end
+    else if HasOpt('--import') then
+    begin
+      err := Store.ImportCsv(OptVal('--import'), a, u);
+      if err <> '' then
+      begin
+        WriteLn(err);
+        Result := 1;
+      end
+      else
+      begin
+        Store.Save;
+        WriteLn(Format(_('Thêm %d kênh, cập nhật %d kênh.'), [a, u]));
+      end;
+    end
+    else if HasOpt('--export') then
+    begin
+      Store.ExportCsv(OptVal('--export'));
+      WriteLn(_('Đã xuất: ') + OptVal('--export'));
+    end
+    else if HasOpt('--download') or HasOpt('--all') then
+    begin
+      if not ToolsReady then
+        InstallTools(False, @lg.Log);
+      if HasOpt('--all') then
+        JobMgr.AddUrl(OptVal('--all'), jkPlaylist, QualityFromKey(OptVal('--quality', 'best')), OptVal('--rule'))
+      else
+        JobMgr.AddUrl(OptVal('--download'), jkVideo, QualityFromKey(OptVal('--quality', 'best')), OptVal('--rule'));
+      Result := WaitJobs;
+    end
+    else if HasOpt('--watch') then
+    begin
+      if not ToolsReady then
+        InstallTools(False, @lg.Log);
+      WriteLn(Format(_('Theo dõi %d kênh – nhấn Ctrl+C để dừng. Lưu vào: %s'),
+        [Store.Channels.Count, Store.Settings.OutputDir]));
+      if not AcquireInstanceLock then
+      begin
+        WriteLn(_('tVideoAuto đang chạy với cùng thư mục dữ liệu – không chạy thêm phiên theo dõi.'));
+        Exit(3);
+      end;
+      JobMgr.RecoverOrphans;
+      StartMonitor;
+      ChanMonitor.Enabled := True;
+      url := '';
+      repeat
+        CheckSynchronize(500);
+        for err in JobMgr.PopEvents do
+          WriteLn(FormatDateTime('hh:nn:ss', Now) + ' » ' + err);
+        PrintJobs(url);
+        Flush(Output);
+      until False;
+    end;
+  finally
+    lg.Free;
+  end;
+end;
+
+end.

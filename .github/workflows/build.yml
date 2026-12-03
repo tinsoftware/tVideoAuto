@@ -1,0 +1,183 @@
+# tVideoAuto (Lazarus / Free Pascal) – giai đoạn 1: bản máy tính Windows + macOS.
+#  - Tự chạy mỗi lần push / Pull Request, hoặc bấm "Run workflow" (tab Actions › tVideoAuto).
+#  - linux-test: build trên Linux + chạy thử trọn quy trình bằng máy chủ video giả (không cần mạng ngoài):
+#    tải video → đổi MP4 → đặt tên / thư mục theo quy tắc → chống tải trùng; ghi livestream HLS giả bị ngắt giữa chừng → nối 2 phần.
+#  - windows: build exe portable, tự cài yt-dlp + ffmpeg, thử tải thật, chụp ảnh giao diện, đóng gói zip.
+#  - macos: build bản .app (chưa ký – mở lần đầu: chuột phải › Open).
+name: tVideoAuto
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Tạo GitHub Release với thẻ (VD v0.1.0) – để trống nếu chỉ build'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tva-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài Lazarus, ffmpeg, yt-dlp
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends lazarus-3.0 lcl-gtk2-3.0 lcl-units-3.0 fpc ffmpeg xvfb imagemagick
+          pip install -q yt-dlp
+      - name: Kiểm tra bản dịch (i18n)
+        run: python3 scripts/i18n.py --check
+      - name: Build
+        run: |
+          lazbuild --ws=gtk2 tva.lpi
+          mkdir -p lib/cli && fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr
+      - name: Chạy thử trọn quy trình (máy chủ video giả)
+        run: bash tests/e2e.sh
+      - name: Chụp ảnh giao diện
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          export TVA_DATA=$PWD/tests/demo
+          for t in 0 1 2 3 4; do
+            TVA_TAB=$t timeout 15 xvfb-run -a -s "-screen 0 1360x860x24" bash -c "./bin/tVideoAuto & sleep 7; import -window root shots/tab$t.png; kill %1" || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tVideoAuto-linux-anh-chup
+          path: shots/
+          if-no-files-found: ignore
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gcarreno/setup-lazarus@v3
+        with:
+          lazarus-version: stable
+          with-cache: true
+      - name: Build tVideoAuto.exe (giao diện)
+        run: |
+          lazbuild --build-all tva.lpi
+          if (-not (Test-Path bin/tVideoAuto.exe)) { throw 'Không có bin/tVideoAuto.exe' }
+      - name: Build tVideoAuto-cli.exe (dòng lệnh)
+        run: |
+          New-Item -ItemType Directory -Force lib/cli | Out-Null
+          fpc -O2 -Xs -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr
+          if ($LASTEXITCODE -ne 0) { throw 'fpc lỗi' }
+          Move-Item -Force bin/tvacli.exe bin/tVideoAuto-cli.exe
+      - name: Tự cài công cụ + chạy thử
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $env:TVA_DATA = "$PWD\out\data"
+          ./bin/tVideoAuto-cli.exe --install-tools
+          if ($LASTEXITCODE -ne 0) { throw "--install-tools mã thoát $LASTEXITCODE" }
+          ./bin/tVideoAuto-cli.exe --version
+          ./bin/tVideoAuto-cli.exe --add-channel "https://www.tiktok.com/@tiktok" --name "Kênh thử" --group "Nhóm A"
+          ./bin/tVideoAuto-cli.exe --channels
+          ./bin/tVideoAuto-cli.exe --export out/kenh.csv
+          if (-not (Select-String -Path out/kenh.csv -Pattern 'Kênh thử' -Encoding utf8)) { throw 'CSV thiếu tên kênh có dấu' }
+      - name: Tải thật (mạng của CI có thể bị nền tảng chặn – không bắt buộc)
+        continue-on-error: true
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $env:TVA_DATA = "$PWD\out\data"
+          ./bin/tVideoAuto-cli.exe --download "https://www.youtube.com/watch?v=jNQXAC9IVRw" --quality 480 --out out/video
+          ./bin/tVideoAuto-cli.exe --check-live "@tiktok"
+          Get-ChildItem -Recurse out/video | Format-Table FullName, Length
+      - name: Chụp ảnh giao diện
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $env:TVA_DATA = (Resolve-Path tests/demo).Path
+          foreach ($t in 0, 1, 3, 4) {
+            $env:TVA_TAB = "$t"
+            $p = Start-Process ./bin/tVideoAuto.exe -PassThru
+            Start-Sleep -Seconds 8
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("shots/tab$t.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 1
+          }
+      - name: Đóng gói portable
+        run: |
+          New-Item -ItemType Directory -Force pkg | Out-Null
+          Copy-Item bin/tVideoAuto.exe, bin/tVideoAuto-cli.exe, README.md, docs/kenh-mau.csv pkg/
+          Copy-Item assets/fonts/OFL-*.txt pkg/
+          Compress-Archive -Path pkg/* -DestinationPath tVideoAuto-win64.zip -Force
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ inputs.release }}'
+          if (-not $tag) { $tag = '${{ github.ref_name }}' }
+          $notes = "tVideoAuto $tag – bản Windows 64-bit portable. Giải nén, chạy tVideoAuto.exe; lần đầu app tự tải yt-dlp + ffmpeg."
+          gh release create $tag tVideoAuto-win64.zip --title "tVideoAuto $tag" --notes $notes --latest --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { gh release upload $tag tVideoAuto-win64.zip --clobber }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tVideoAuto-win64
+          path: tVideoAuto-win64.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tVideoAuto-win-anh-chup
+          path: shots/
+          if-no-files-found: ignore
+
+  macos:
+    runs-on: macos-latest
+    continue-on-error: true   # chưa kiểm chứng trên máy Mac thật – không chặn bản Windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gcarreno/setup-lazarus@v3
+        with:
+          lazarus-version: stable
+          with-cache: true
+      - name: Build (Cocoa)
+        run: |
+          lazbuild --ws=cocoa tva.lpi
+          mkdir -p lib/cli && fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr
+          mv bin/tvacli bin/tVideoAuto-cli
+      - name: Đóng gói .app
+        run: |
+          APP=pkg/tVideoAuto.app/Contents
+          mkdir -p $APP/MacOS $APP/Resources
+          cp bin/tVideoAuto bin/tVideoAuto-cli $APP/MacOS/
+          cp assets/brand/tva.icns $APP/Resources/ 2>/dev/null || true
+          cat > $APP/Info.plist <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>tVideoAuto</string>
+            <key>CFBundleIdentifier</key><string>net.tinsoftware.tvideoauto</string>
+            <key>CFBundleExecutable</key><string>tVideoAuto</string>
+            <key>CFBundleIconFile</key><string>tva</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>0.1.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          EOF
+          cd pkg && ditto -c -k --keepParent tVideoAuto.app ../tVideoAuto-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tVideoAuto-macos
+          path: tVideoAuto-macos.zip

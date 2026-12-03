@@ -1,0 +1,340 @@
+{ tVideoAuto – theo dõi kênh chạy nền:
+  - Live: đến chu kỳ (mặc định 60 giây ± 20%) và trong khung giờ của kênh → hỏi trang live; đang live mà chưa ghi → thêm việc ghi.
+  - Video mới: đến chu kỳ (mặc định 30 phút) và trong khung giờ lập lịch chung → lấy 15 video mới nhất; video chưa có
+    trong danh sách đã tải → thêm việc tải. Lần đầu (Baseline) chỉ đánh dấu video cũ, không tải lại cả kênh.
+  Kiểm tra chạy song song tối đa 4 kênh, không khoá dữ liệu trong lúc chờ mạng. Không phụ thuộc LCL. }
+unit tva_monitor;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils;
+
+type
+  TCheckKind = (ckLive, ckNew);
+
+  { TMonitor }
+
+  TMonitor = class(TThread)
+  private
+    FRunning: Integer;     // số luồng kiểm tra đang chạy
+  protected
+    procedure Execute; override;
+  public
+    Enabled: Boolean;
+    constructor Create;
+    { kiểm tra ngay (bỏ qua chu kỳ) – ChannelId = '' → tất cả }
+    procedure CheckNow(const ChannelId: string);
+  end;
+
+var
+  ChanMonitor: TMonitor = nil;
+
+const
+  MAX_CHECKS = 4;
+
+procedure StartMonitor;
+procedure StopMonitor;
+
+implementation
+
+uses
+  DateUtils, Math, tva_model, tva_ytdlp, tva_jobs, tva_i18n;
+
+type
+  TCheckThread = class(TThread)
+  private
+    FMon: TMonitor;
+    FId: string;
+    FKind: TCheckKind;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AMon: TMonitor; const AId: string; AKind: TCheckKind);
+  end;
+
+function InWindowSpec(const Spec: string): Boolean;
+var
+  c: TChannel;
+begin
+  // dùng lại bộ đọc khung giờ của TChannel
+  c := TChannel.Create;
+  try
+    c.Hours := Spec;
+    Result := c.InHours(Now);
+  finally
+    c.Free;
+  end;
+end;
+
+{ TCheckThread }
+
+constructor TCheckThread.Create(AMon: TMonitor; const AId: string; AKind: TCheckKind);
+begin
+  FMon := AMon;
+  FId := AId;
+  FKind := AKind;
+  FreeOnTerminate := True;
+  InterLockedIncrement(AMon.FRunning);
+  inherited Create(False);
+end;
+
+procedure TCheckThread.Execute;
+var
+  c: TChannel;
+  url, err, name: string;
+  plat: TPlatform;
+  q: TQuality;
+  li: TLiveInfo;
+  items: TRecentItems;
+  i, added: Integer;
+  baseline: Boolean;
+  jitter: Integer;
+begin
+  try
+    Store.Lock;
+    try
+      c := Store.ChannelById(FId);
+      if c = nil then
+        Exit;
+      plat := c.Platform;
+      q := c.Quality;
+      name := c.DisplayName;
+      baseline := c.Baseline;
+      if FKind = ckLive then
+        url := c.LiveUrl
+      else
+        url := c.VideosUrl;
+    finally
+      Store.Unlock;
+    end;
+
+    if FKind = ckLive then
+    begin
+      li := CheckLiveUrl(url, plat);
+      Store.Lock;
+      try
+        c := Store.ChannelById(FId);
+        if c = nil then
+          Exit;
+        c.LastLiveCheck := Now;
+        jitter := Max(15, c.LiveEverySec);
+        jitter := jitter + Random(jitter div 5 + 1) - jitter div 10;
+        c.NextLiveCheck := IncSecond(Now, jitter);
+        c.IsLive := li.State = lsLive;
+        case li.State of
+          lsLive:
+            begin
+              c.LiveTitle := li.Title;
+              c.StatusText := _('ĐANG LIVE');
+              if not JobMgr.HasActiveLive(c.Id) then
+                JobMgr.AddUrl(url, jkLive, q, c.Rule, c);
+            end;
+          lsOffline:
+            begin
+              c.LiveTitle := '';
+              c.StatusText := _('Không live');
+            end;
+          lsError:
+            begin
+              c.StatusText := _('Lỗi: ') + li.Message;
+              // lỗi (mạng, chặn tạm) → giãn chu kỳ để không bị nền tảng chặn lâu hơn
+              c.NextLiveCheck := IncSecond(Now, Min(600, jitter * 3));
+            end;
+        end;
+      finally
+        Store.Unlock;
+      end;
+    end
+    else
+    begin
+      items := ListRecent(url, plat, 15, err);
+      added := 0;
+      if (Length(items) > 0) and not baseline then
+      begin
+        // lần đầu: đánh dấu video hiện có là "đã có" – chỉ tải video đăng sau thời điểm thêm kênh
+        for i := 0 to High(items) do
+          ArchiveAdd(items[i].Extractor, items[i].Id);
+      end
+      else
+        for i := High(items) downto 0 do   // cũ trước, mới sau
+          if not ArchiveHas(items[i].Extractor, items[i].Id) then
+          begin
+            if items[i].Url = '' then
+              Continue;
+            if JobMgr.HasUrl(items[i].Url) then
+              Continue;
+            Store.Lock;
+            try
+              c := Store.ChannelById(FId);
+              if c <> nil then
+              begin
+                JobMgr.AddUrl(items[i].Url, jkVideo, q, c.Rule, c).Title := items[i].Title;
+                Inc(added);
+              end;
+            finally
+              Store.Unlock;
+            end;
+          end;
+      Store.Lock;
+      try
+        c := Store.ChannelById(FId);
+        if c = nil then
+          Exit;
+        c.LastNewCheck := Now;
+        if err <> '' then
+          c.StatusText := _('Lỗi: ') + err
+        else if not baseline then
+        begin
+          if Length(items) > 0 then
+            c.Baseline := True;
+          c.StatusText := Format(_('Đã đánh dấu %d video có sẵn – sẽ tải video mới'), [Length(items)]);
+        end
+        else if added > 0 then
+          c.StatusText := Format(_('%d video mới'), [added])
+        else if c.StatusText = '' then
+          c.StatusText := _('Chưa có video mới');
+      finally
+        Store.Unlock;
+      end;
+      if (not baseline) and (Length(items) > 0) then
+        Store.Save;
+      if added > 0 then
+        JobMgr.Event(Format(_('%s: %d video mới'), [name, added]));
+    end;
+  finally
+    Store.Lock;
+    try
+      c := Store.ChannelById(FId);
+      if c <> nil then
+        c.Checking := False;
+    finally
+      Store.Unlock;
+    end;
+    InterLockedDecrement(FMon.FRunning);
+    JobMgr.Changed;
+  end;
+end;
+
+{ TMonitor }
+
+constructor TMonitor.Create;
+begin
+  FreeOnTerminate := False;
+  Enabled := True;
+  inherited Create(False);
+end;
+
+procedure TMonitor.CheckNow(const ChannelId: string);
+var
+  i: Integer;
+  c: TChannel;
+begin
+  Store.Lock;
+  try
+    for i := 0 to Store.Channels.Count - 1 do
+    begin
+      c := Store.Channel(i);
+      if (ChannelId = '') or (c.Id = ChannelId) then
+      begin
+        c.NextLiveCheck := 0;
+        c.LastNewCheck := 0;
+      end;
+    end;
+  finally
+    Store.Unlock;
+  end;
+end;
+
+procedure TMonitor.Execute;
+var
+  i: Integer;
+  c: TChannel;
+  todo: TStringList;
+  k: Integer;
+  newOk: Boolean;
+begin
+  Randomize;
+  todo := TStringList.Create;
+  try
+    while not Terminated do
+    begin
+      JobMgr.Tick;
+      if Enabled and not JobMgr.Shutdown then
+      begin
+        todo.Clear;
+        newOk := InWindowSpec(Store.Settings.NewWindow);
+        Store.Lock;
+        try
+          for i := 0 to Store.Channels.Count - 1 do
+          begin
+            c := Store.Channel(i);
+            if (not c.Enabled) or c.Checking then
+              Continue;
+            if c.WatchLive and c.InHours(Now) and (Now >= c.NextLiveCheck) and
+              not JobMgr.HasActiveLive(c.Id) then
+              todo.Add('L' + c.Id)
+            else if c.WatchNew and newOk and c.InHours(Now) and
+              ((c.LastNewCheck = 0) or (MinutesBetween(Now, c.LastNewCheck) >= Max(5, c.NewEveryMin))) then
+              todo.Add('N' + c.Id);
+          end;
+          // ưu tiên live (không xem lại được)
+          todo.Sort;
+          for k := 0 to todo.Count - 1 do
+          begin
+            if FRunning >= MAX_CHECKS then
+              Break;
+            c := Store.ChannelById(Copy(todo[k], 2, MaxInt));
+            if c = nil then
+              Continue;
+            c.Checking := True;
+            if todo[k][1] = 'L' then
+              TCheckThread.Create(Self, c.Id, ckLive)
+            else
+              TCheckThread.Create(Self, c.Id, ckNew);
+          end;
+        finally
+          Store.Unlock;
+        end;
+      end;
+      for i := 1 to 10 do
+      begin
+        if Terminated then
+          Break;
+        Sleep(100);
+      end;
+    end;
+    // chờ các luồng kiểm tra kết thúc
+    i := 0;
+    while (FRunning > 0) and (i < 100) do
+    begin
+      Sleep(100);
+      Inc(i);
+    end;
+  finally
+    todo.Free;
+  end;
+end;
+
+procedure StartMonitor;
+begin
+  if ChanMonitor = nil then
+  begin
+    ChanMonitor := TMonitor.Create;
+    ChanMonitor.Enabled := Store.Settings.MonitorOn;
+  end;
+end;
+
+procedure StopMonitor;
+begin
+  if ChanMonitor <> nil then
+  begin
+    ChanMonitor.Terminate;
+    ChanMonitor.WaitFor;
+    FreeAndNil(ChanMonitor);
+  end;
+end;
+
+end.

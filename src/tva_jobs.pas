@@ -1,0 +1,1169 @@
+{ tVideoAuto – hàng đợi công việc: tải video / playlist / cả kênh, ghi livestream, xử lý sau tải
+  (đổi vỏ MP4, nối phần live khi rớt mạng, cắt đoạn, đặt tên & thư mục theo quy tắc, tải lên YouTube).
+  Mỗi công việc chạy trong một luồng riêng; giao diện / CLI đọc trạng thái qua JobMgr (có khoá), không gọi ngược. }
+unit tva_jobs;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, Contnrs, fpjson, jsonparser, tva_model, tva_sys;
+
+type
+  TJobKind = (jkVideo, jkPlaylist, jkLive);
+  TJobState = (jsQueued, jsRunning, jsWaiting, jsProcessing, jsUploading, jsDone, jsFailed, jsStopped, jsSkipped);
+
+  TJob = class;
+
+  { TJobThread }
+
+  TJobThread = class(TThread)
+  private
+    FJob: TJob;
+    FProc: TLineProcess;
+    FPending: TStringList;     // JSON của từng video đã tải xong (chờ xử lý)
+    FLiveMeta: string;
+    FLiveFile: string;
+    FDoneBytes: Int64;         // live: dung lượng các phần đã ghi xong
+    FRule: TRule;              // bản sao quy tắc lúc bắt đầu (người dùng sửa / xoá quy tắc không ảnh hưởng)
+    procedure OnLine(const S: string);
+    procedure RunVod;
+    procedure RunLive;
+    function RecordPart(const WorkDir: string): string;
+    procedure ProcessFile(const Src: string; Meta: TJSONObject; IsLive: Boolean);
+    procedure UploadPct(Pct: Double);
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AJob: TJob);
+    destructor Destroy; override;
+  end;
+
+  { TJob }
+
+  TJob = class
+  public
+    Id: Integer;
+    Kind: TJobKind;
+    State: TJobState;
+    Url: string;
+    Platform: TPlatform;
+    ChannelId: string;
+    ChannelName: string;
+    Group: string;
+    Title: string;
+    Quality: TQuality;
+    RuleName: string;
+    Auto: Boolean;            // do theo dõi kênh tự thêm
+    Pct: Double;              // -1 = không biết tổng
+    Bytes, Total: Int64;
+    Speed: Double;            // byte/giây
+    Eta: Integer;
+    Started, Finished: TDateTime;
+    Done, Count: Integer;     // playlist: số video xong / tổng (nếu biết)
+    Parts: Integer;           // live: số phần đã ghi
+    Files: TStringList;       // file kết quả
+    Upload: string;           // link YouTube
+    Msg: string;              // dòng trạng thái chi tiết
+    Error: string;
+    Log: TStringList;         // 200 dòng cuối của yt-dlp
+    StopReq: Boolean;
+    Thread: TJobThread;
+    constructor Create;
+    destructor Destroy; override;
+    function StateText: string;
+    function KindText: string;
+    function Active: Boolean;
+    function Finished_: Boolean;
+  end;
+
+  { TJobMgr }
+
+  TJobMgr = class
+  private
+    FLock: TRTLCriticalSection;
+    FNextId: Integer;
+    FEvents: TStringList;
+    FShutdown: Boolean;
+  public
+    Jobs: TObjectList;
+    Version: Integer;          // tăng mỗi khi có thay đổi – giao diện so sánh để vẽ lại
+    constructor Create;
+    destructor Destroy; override;
+    procedure Lock;
+    procedure Unlock;
+    procedure Changed;
+    procedure Event(const S: string);          // thông báo cho người dùng (live bắt đầu, lỗi…)
+    function PopEvents: TStringArray;
+    function Job(I: Integer): TJob;
+    function ById(AId: Integer): TJob;
+    function AddUrl(const AUrl: string; AKind: TJobKind; Q: TQuality; const ARule: string; C: TChannel = nil): TJob;
+    function HasActiveLive(const ChannelId: string): Boolean;
+    function HasUrl(const AUrl: string): Boolean;
+    procedure Tick;                            // khởi động việc đang chờ theo giới hạn song song
+    procedure Stop(AId: Integer);
+    procedure Retry(AId: Integer);
+    procedure ClearFinished;
+    procedure StopAll(WaitMs: Integer);
+    { lần chạy trước bị tắt ngang (mất điện, tắt máy): chuyển file trong thư mục tạm ra "_Chưa xử lý" }
+    function RecoverOrphans: Integer;
+    function CountState(States: array of TJobState): Integer;
+    function CountLive: Integer;
+    property Shutdown: Boolean read FShutdown;
+  end;
+
+var
+  JobMgr: TJobMgr;
+
+function StateColorKey(S: TJobState): Char;
+
+implementation
+
+uses
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_history, tva_youtube, tva_i18n;
+
+function StateColorKey(S: TJobState): Char;
+begin
+  case S of
+    jsRunning, jsUploading, jsProcessing: Result := 'B';
+    jsWaiting: Result := 'G';
+    jsDone: Result := 'O';
+    jsFailed: Result := 'R';
+  else
+    Result := 'M';
+  end;
+end;
+
+{ TJob }
+
+constructor TJob.Create;
+begin
+  Files := TStringList.Create;
+  Log := TStringList.Create;
+  Pct := -1;
+  Eta := -1;
+end;
+
+destructor TJob.Destroy;
+begin
+  Files.Free;
+  Log.Free;
+  inherited Destroy;
+end;
+
+function TJob.StateText: string;
+begin
+  case State of
+    jsQueued: Result := _('Đang chờ');
+    jsRunning: if Kind = jkLive then Result := _('Đang ghi live') else Result := _('Đang tải');
+    jsWaiting: Result := _('Chờ live nối lại');
+    jsProcessing: Result := _('Đang xử lý');
+    jsUploading: Result := _('Đang tải lên YouTube');
+    jsDone: Result := _('Xong');
+    jsFailed: Result := _('Lỗi');
+    jsStopped: Result := _('Đã dừng');
+    jsSkipped: Result := _('Bỏ qua');
+  end;
+end;
+
+function TJob.KindText: string;
+begin
+  case Kind of
+    jkVideo: Result := _('Video');
+    jkPlaylist: Result := _('Kênh / playlist');
+    jkLive: Result := _('Livestream');
+  end;
+end;
+
+function TJob.Active: Boolean;
+begin
+  Result := State in [jsRunning, jsWaiting, jsProcessing, jsUploading];
+end;
+
+function TJob.Finished_: Boolean;
+begin
+  Result := State in [jsDone, jsFailed, jsStopped, jsSkipped];
+end;
+
+{ TJobMgr }
+
+constructor TJobMgr.Create;
+begin
+  InitCriticalSection(FLock);
+  Jobs := TObjectList.Create(True);
+  FEvents := TStringList.Create;
+  FNextId := 1;
+end;
+
+destructor TJobMgr.Destroy;
+begin
+  StopAll(15000);
+  Jobs.Free;
+  FEvents.Free;
+  DoneCriticalSection(FLock);
+  inherited Destroy;
+end;
+
+procedure TJobMgr.Lock;
+begin
+  EnterCriticalSection(FLock);
+end;
+
+procedure TJobMgr.Unlock;
+begin
+  LeaveCriticalSection(FLock);
+end;
+
+procedure TJobMgr.Changed;
+begin
+  InterLockedIncrement(Version);
+end;
+
+procedure TJobMgr.Event(const S: string);
+begin
+  Lock;
+  try
+    FEvents.Add(S);
+  finally
+    Unlock;
+  end;
+  Changed;
+end;
+
+function TJobMgr.PopEvents: TStringArray;
+begin
+  Lock;
+  try
+    Result := FEvents.ToStringArray;
+    FEvents.Clear;
+  finally
+    Unlock;
+  end;
+end;
+
+function TJobMgr.Job(I: Integer): TJob;
+begin
+  Result := TJob(Jobs[I]);
+end;
+
+function TJobMgr.ById(AId: Integer): TJob;
+var
+  i: Integer;
+begin
+  for i := 0 to Jobs.Count - 1 do
+    if Job(i).Id = AId then
+      Exit(Job(i));
+  Result := nil;
+end;
+
+function TJobMgr.AddUrl(const AUrl: string; AKind: TJobKind; Q: TQuality; const ARule: string; C: TChannel): TJob;
+begin
+  Result := TJob.Create;
+  Result.Kind := AKind;
+  Result.Url := Trim(AUrl);
+  Result.Quality := Q;
+  Result.RuleName := ARule;
+  Result.Platform := DetectPlatform(AUrl);
+  Result.Title := Result.Url;
+  if C <> nil then
+  begin
+    Result.ChannelId := C.Id;
+    Result.ChannelName := C.DisplayName;
+    Result.Group := C.Group;
+    Result.Platform := C.Platform;
+    Result.Auto := True;
+    if Result.RuleName = '' then
+      Result.RuleName := C.Rule;
+  end;
+  Lock;
+  try
+    Result.Id := FNextId;
+    Inc(FNextId);
+    Jobs.Add(Result);
+  finally
+    Unlock;
+  end;
+  Changed;
+end;
+
+function TJobMgr.HasActiveLive(const ChannelId: string): Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+      if (Job(i).Kind = jkLive) and (Job(i).ChannelId = ChannelId) and
+        (Job(i).State in [jsQueued, jsRunning, jsWaiting]) then
+        Exit(True);
+  finally
+    Unlock;
+  end;
+end;
+
+function TJobMgr.HasUrl(const AUrl: string): Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+      if SameText(Job(i).Url, AUrl) and not (Job(i).State in [jsFailed, jsStopped]) then
+        Exit(True);
+  finally
+    Unlock;
+  end;
+end;
+
+function TJobMgr.CountState(States: array of TJobState): Integer;
+var
+  i: Integer;
+  s: TJobState;
+begin
+  Result := 0;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+      for s in States do
+        if Job(i).State = s then
+          Inc(Result);
+  finally
+    Unlock;
+  end;
+end;
+
+function TJobMgr.CountLive: Integer;
+var
+  i: Integer;
+begin
+  Result := 0;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+      if (Job(i).Kind = jkLive) and (Job(i).State in [jsRunning, jsWaiting]) then
+        Inc(Result);
+  finally
+    Unlock;
+  end;
+end;
+
+procedure TJobMgr.Tick;
+var
+  i, vod, live: Integer;
+  j: TJob;
+begin
+  if FShutdown then
+    Exit;
+  Lock;
+  try
+    vod := 0;
+    live := 0;
+    for i := 0 to Jobs.Count - 1 do
+    begin
+      j := Job(i);
+      if j.State in [jsRunning, jsWaiting, jsProcessing, jsUploading] then
+        if j.Kind = jkLive then Inc(live) else Inc(vod);
+    end;
+    for i := 0 to Jobs.Count - 1 do
+    begin
+      j := Job(i);
+      if (j.State <> jsQueued) or (j.Thread <> nil) then
+        Continue;
+      // live ưu tiên: không chờ video thường (live không xem lại được)
+      if (j.Kind = jkLive) and (live < Store.Settings.MaxLive) then
+        Inc(live)
+      else if (j.Kind <> jkLive) and (vod < Store.Settings.MaxParallel) then
+        Inc(vod)
+      else
+        Continue;
+      j.State := jsRunning;
+      j.Started := Now;
+      j.Thread := TJobThread.Create(j);
+    end;
+  finally
+    Unlock;
+  end;
+  Changed;
+end;
+
+procedure TJobMgr.Stop(AId: Integer);
+var
+  j: TJob;
+begin
+  Lock;
+  try
+    j := ById(AId);
+    if j = nil then
+      Exit;
+    j.StopReq := True;
+    if j.State = jsQueued then
+      j.State := jsStopped;
+  finally
+    Unlock;
+  end;
+  Changed;
+end;
+
+procedure TJobMgr.Retry(AId: Integer);
+var
+  j: TJob;
+begin
+  Lock;
+  try
+    j := ById(AId);
+    if (j = nil) or not j.Finished_ or ((j.Thread <> nil) and not j.Thread.Finished) then
+      Exit;
+    if j.Thread <> nil then
+    begin
+      j.Thread.WaitFor;
+      FreeAndNil(j.Thread);
+    end;
+    j.State := jsQueued;
+    j.StopReq := False;
+    j.Error := '';
+    j.Msg := '';
+    j.Pct := -1;
+    j.Bytes := 0;
+    j.Files.Clear;
+  finally
+    Unlock;
+  end;
+  Changed;
+end;
+
+procedure TJobMgr.ClearFinished;
+var
+  i: Integer;
+  j: TJob;
+begin
+  Lock;
+  try
+    for i := Jobs.Count - 1 downto 0 do
+    begin
+      j := Job(i);
+      if j.Finished_ and ((j.Thread = nil) or j.Thread.Finished) then
+      begin
+        if j.Thread <> nil then
+        begin
+          j.Thread.WaitFor;
+          FreeAndNil(j.Thread);
+        end;
+        Jobs.Delete(i);
+      end;
+    end;
+  finally
+    Unlock;
+  end;
+  Changed;
+end;
+
+procedure TJobMgr.StopAll(WaitMs: Integer);
+var
+  i: Integer;
+  t: QWord;
+  busy: Boolean;
+begin
+  FShutdown := True;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+    begin
+      Job(i).StopReq := True;
+      if Job(i).State = jsQueued then
+        Job(i).State := jsStopped;
+    end;
+  finally
+    Unlock;
+  end;
+  t := GetTickCount64;
+  repeat
+    busy := False;
+    Lock;
+    try
+      for i := 0 to Jobs.Count - 1 do
+        if (Job(i).Thread <> nil) and not Job(i).Thread.Finished then
+          busy := True;
+    finally
+      Unlock;
+    end;
+    if busy then
+    begin
+      CheckSynchronize(50);
+      Sleep(50);
+    end;
+  until (not busy) or (GetTickCount64 - t > QWord(WaitMs));
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+      if (Job(i).Thread <> nil) and Job(i).Thread.Finished then
+        FreeAndNil(Job(i).Thread);
+  finally
+    Unlock;
+  end;
+end;
+
+function TJobMgr.RecoverOrphans: Integer;
+var
+  work, dst: string;
+  d, f: TSearchRec;
+begin
+  Result := 0;
+  work := IncludeTrailingPathDelimiter(Store.Settings.OutputDir) + '.tva-work' + PathDelim;
+  if not DirectoryExists(work) then
+    Exit;
+  dst := IncludeTrailingPathDelimiter(Store.Settings.OutputDir) + _('_Chưa xử lý') + PathDelim;
+  if FindFirst(work + '*', faDirectory, d) = 0 then
+  try
+    repeat
+      if (d.Name = '.') or (d.Name = '..') or ((d.Attr and faDirectory) = 0) then
+        Continue;
+      if FindFirst(work + d.Name + PathDelim + '*', faAnyFile, f) = 0 then
+      try
+        repeat
+          if ((f.Attr and faDirectory) <> 0) or (f.Size = 0) then
+            Continue;
+          ForceDirectories(dst);
+          if RenameFile(work + d.Name + PathDelim + f.Name, dst + f.Name) then
+            Inc(Result);
+        until FindNext(f) <> 0;
+      finally
+        FindClose(f);
+      end;
+      RemoveDir(work + d.Name);
+    until FindNext(d) <> 0;
+  finally
+    FindClose(d);
+  end;
+  RemoveDir(ExcludeTrailingPathDelimiter(work));
+  if Result > 0 then
+    Event(Format(_('Khôi phục %d file ghi dở từ lần chạy trước → thư mục "%s".'), [Result, _('_Chưa xử lý')]));
+end;
+
+{ TJobThread }
+
+constructor TJobThread.Create(AJob: TJob);
+begin
+  FJob := AJob;
+  FPending := TStringList.Create;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+destructor TJobThread.Destroy;
+begin
+  FPending.Free;
+  FRule.Free;
+  inherited Destroy;
+end;
+
+procedure SetMsg(J: TJob; const M: string);
+begin
+  JobMgr.Lock;
+  try
+    J.Msg := M;
+  finally
+    JobMgr.Unlock;
+  end;
+  JobMgr.Changed;
+end;
+
+procedure SetState(J: TJob; S: TJobState; const Err: string = '');
+begin
+  JobMgr.Lock;
+  try
+    J.State := S;
+    if Err <> '' then
+      J.Error := Err;
+    if S in [jsDone, jsFailed, jsStopped, jsSkipped] then
+      J.Finished := Now;
+  finally
+    JobMgr.Unlock;
+  end;
+  JobMgr.Changed;
+end;
+
+function NumOr(const S: string; Def: Double): Double;
+begin
+  if (S = '') or (S = 'NA') or (S = 'None') then
+    Result := Def
+  else
+    Result := StrToFloatDef(S, Def, DefaultFormatSettings);
+end;
+
+procedure TJobThread.OnLine(const S: string);
+var
+  f: TStringArray;
+  tot: Double;
+  j: TJob;
+begin
+  j := FJob;
+  if StartsStr(PROG_TAG, S) then
+  begin
+    // status|downloaded|total|estimate|speed|eta|elapsed
+    f := Copy(S, Length(PROG_TAG) + 1, MaxInt).Split(['|']);
+    if Length(f) < 7 then
+      Exit;
+    JobMgr.Lock;
+    try
+      if j.Kind <> jkLive then   // live: đo dung lượng file trên đĩa (RecordPart)
+        j.Bytes := Round(NumOr(f[1], 0));
+      tot := NumOr(f[2], NumOr(f[3], 0));
+      j.Total := Round(tot);
+      j.Speed := NumOr(f[4], 0);
+      j.Eta := Round(NumOr(f[5], -1));
+      if (tot > 0) and (j.Kind <> jkLive) then
+        j.Pct := Min(100, j.Bytes * 100 / tot)
+      else
+        j.Pct := -1;
+    finally
+      JobMgr.Unlock;
+    end;
+    JobMgr.Changed;
+    Exit;
+  end;
+  if StartsStr(FILE_TAG, S) then
+  begin
+    if j.Kind = jkLive then
+      FLiveMeta := Copy(S, Length(FILE_TAG) + 1, MaxInt)
+    else
+      FPending.Add(Copy(S, Length(FILE_TAG) + 1, MaxInt));
+    Exit;
+  end;
+  JobMgr.Lock;
+  try
+    j.Log.Add(S);
+    while j.Log.Count > 200 do
+      j.Log.Delete(0);
+    if StartsStr('ERROR', S) then
+      j.Error := S;
+    // "[download] Downloading item 3 of 120"
+    if Pos('Downloading item ', S) > 0 then
+    begin
+      f := S.Split([' ']);
+      if Length(f) >= 6 then
+      begin
+        j.Count := StrToIntDef(f[High(f)], j.Count);
+        j.Msg := Format(_('Video %s / %s'), [f[High(f) - 2], f[High(f)]]);
+      end;
+    end;
+    if (Pos('[download] Destination:', S) > 0) and (j.Kind = jkLive) then
+      FLiveFile := Trim(Copy(S, Pos(':', S) + 1, MaxInt));
+  finally
+    JobMgr.Unlock;
+  end;
+  JobMgr.Changed;
+end;
+
+procedure TJobThread.UploadPct(Pct: Double);
+begin
+  JobMgr.Lock;
+  try
+    FJob.Pct := Pct;
+  finally
+    JobMgr.Unlock;
+  end;
+  JobMgr.Changed;
+end;
+
+procedure TJobThread.Execute;
+begin
+  try
+    FRule := TRule.Create;
+    Store.Lock;
+    try
+      FRule.Assign(Store.RuleByName(FJob.RuleName));
+    finally
+      Store.Unlock;
+    end;
+    if FindTool('yt-dlp') = '' then
+    begin
+      SetState(FJob, jsFailed, _('Chưa có yt-dlp – vào Cài đặt › Công cụ để cài.'));
+      Exit;
+    end;
+    if FJob.Kind = jkLive then
+      RunLive
+    else
+      RunVod;
+  except
+    on E: Exception do
+      SetState(FJob, jsFailed, E.Message);
+  end;
+end;
+
+function WorkDirFor(J: TJob): string;
+begin
+  Result := IncludeTrailingPathDelimiter(Store.Settings.OutputDir) + '.tva-work' + PathDelim + IntToStr(J.Id) + '-' +
+    FormatDateTime('hhnnss', Now) + PathDelim;
+  ForceDirectories(Result);
+end;
+
+procedure RemoveDirIfEmpty(const D: string);
+begin
+  RemoveDir(ExcludeTrailingPathDelimiter(D));
+  RemoveDir(ExcludeTrailingPathDelimiter(ExtractFilePath(ExcludeTrailingPathDelimiter(D))));
+end;
+
+procedure TJobThread.RunVod;
+var
+  args: TStringList;
+  work, js: string;
+  d: TJSONData;
+  toMp4: Boolean;
+begin
+  work := WorkDirFor(FJob);
+  toMp4 := FRule.ToMp4;
+  args := TStringList.Create;
+  try
+    BuildVodArgs(args, FJob.Url, FJob.Quality, FJob.Platform, toMp4, FJob.Kind = jkPlaylist, work);
+    FProc := TLineProcess.Create(FindTool('yt-dlp'), args);
+  finally
+    args.Free;
+  end;
+  try
+    FProc.OnLine := @OnLine;
+    FProc.Start;
+    while FProc.Pump do
+    begin
+      if FJob.StopReq then
+        FProc.Stop(3000);
+      // video tải xong → xử lý ngay (playlist dài không phải chờ hết)
+      while FPending.Count > 0 do
+      begin
+        js := FPending[0];
+        FPending.Delete(0);
+        try
+          d := GetJSON(js);
+        except
+          d := nil;
+        end;
+        if d is TJSONObject then
+          ProcessFile(TJSONObject(d).Get('filepath', ''), TJSONObject(d), False);
+        d.Free;
+        SetState(FJob, jsRunning);
+      end;
+      Sleep(150);
+    end;
+    while FPending.Count > 0 do
+    begin
+      js := FPending[0];
+      FPending.Delete(0);
+      try
+        d := GetJSON(js);
+      except
+        d := nil;
+      end;
+      if d is TJSONObject then
+        ProcessFile(TJSONObject(d).Get('filepath', ''), TJSONObject(d), False);
+      d.Free;
+    end;
+    if FJob.StopReq then
+      SetState(FJob, jsStopped)
+    else if (FProc.ExitCode <> 0) and (FJob.Files.Count = 0) then
+    begin
+      if FJob.Error = '' then
+        FJob.Error := _('yt-dlp lỗi, mã ') + IntToStr(FProc.ExitCode);
+      SetState(FJob, jsFailed);
+    end
+    else if (FJob.Files.Count = 0) and (FJob.Error = '') then
+    begin
+      // đã có trong danh sách tải → yt-dlp bỏ qua
+      FJob.Msg := _('Đã tải trước đó – bỏ qua (tránh tải trùng).');
+      SetState(FJob, jsSkipped);
+    end
+    else
+      SetState(FJob, jsDone);
+  finally
+    FreeAndNil(FProc);
+    RemoveDirIfEmpty(work);
+  end;
+end;
+
+{ ghi một phần live; trả về đường dẫn file đã ghi ('' nếu không ghi được gì) }
+function TJobThread.RecordPart(const WorkDir: string): string;
+var
+  args: TStringList;
+  base: string;
+  sr: TSearchRec;
+  t0: QWord;
+  sz: Int64;
+begin
+  Result := '';
+  base := SafeFileName(FJob.ChannelName, 60) + '_' + FormatDateTime('yyyymmdd_hhnnss', Now);
+  FLiveFile := '';
+  args := TStringList.Create;
+  try
+    BuildLiveArgs(args, FJob.Url, FJob.Quality, FJob.Platform, WorkDir, base);
+    FProc := TLineProcess.Create(FindTool('yt-dlp'), args);
+  finally
+    args.Free;
+  end;
+  try
+    FProc.OnLine := @OnLine;
+    FProc.Start;
+    t0 := GetTickCount64;
+    while FProc.Pump do
+    begin
+      if FJob.StopReq then
+        FProc.Stop(6000);
+      // đo dung lượng thật trên đĩa (trình tải ffmpeg không báo tiến độ)
+      if FindFirst(WorkDir + base + '.*', faAnyFile, sr) = 0 then
+      begin
+        sz := sr.Size;
+        FindClose(sr);
+        JobMgr.Lock;
+        try
+          FJob.Bytes := FDoneBytes + sz;
+          FJob.Eta := (GetTickCount64 - t0) div 1000;
+        finally
+          JobMgr.Unlock;
+        end;
+        JobMgr.Changed;
+      end;
+      Sleep(500);
+    end;
+  finally
+    FreeAndNil(FProc);
+  end;
+  if FindFirst(WorkDir + base + '.*', faAnyFile, sr) = 0 then
+  begin
+    if sr.Size > 0 then
+      Result := WorkDir + sr.Name;
+    Inc(FDoneBytes, sr.Size);
+    FindClose(sr);
+  end;
+end;
+
+procedure TJobThread.RunLive;
+var
+  work, part, merged, ext: string;
+  parts: TStringList;
+  rule: TRule;
+  gapEnd: TDateTime;
+  li: TLiveInfo;
+  meta: TJSONObject;
+  d: TJSONData;
+  err: string;
+  dur: Double;
+begin
+  work := WorkDirFor(FJob);
+  rule := FRule;
+  parts := TStringList.Create;
+  meta := nil;
+  try
+    JobMgr.Event(Format(_('%s đang livestream – bắt đầu ghi.'), [FJob.ChannelName]));
+    repeat
+      SetState(FJob, jsRunning);
+      part := RecordPart(work);
+      if part <> '' then
+      begin
+        parts.Add(part);
+        JobMgr.Lock;
+        FJob.Parts := parts.Count;
+        JobMgr.Unlock;
+        if (meta = nil) and (FLiveMeta <> '') then
+        begin
+          try
+            d := GetJSON(FLiveMeta);
+          except
+            d := nil;
+          end;
+          if d is TJSONObject then
+          begin
+            meta := TJSONObject(d);
+            JobMgr.Lock;
+            FJob.Title := meta.Get('title', FJob.Title);
+            JobMgr.Unlock;
+          end
+          else
+            d.Free;
+        end;
+      end;
+      if FJob.StopReq or JobMgr.Shutdown or (rule.MergeGapMin <= 0) then
+        Break;
+      // live rớt mạng / bị ngắt: chờ một lúc, lên lại thì ghi tiếp phần sau rồi nối thành một file
+      SetState(FJob, jsWaiting);
+      gapEnd := IncMinute(Now, rule.MergeGapMin);
+      li.State := lsOffline;
+      while (Now < gapEnd) and not FJob.StopReq and not JobMgr.Shutdown do
+      begin
+        SetMsg(FJob, Format(_('Live đã ngắt – chờ nối lại thêm %s'), [HumanDuration(SecondsBetween(gapEnd, Now))]));
+        li := CheckLiveUrl(FJob.Url, FJob.Platform);
+        if li.State = lsLive then
+          Break;
+        Sleep(20000);
+      end;
+      SetMsg(FJob, '');
+      if li.State <> lsLive then
+        Break;
+    until False;
+
+    if parts.Count = 0 then
+    begin
+      if FJob.StopReq then
+        SetState(FJob, jsStopped)
+      else
+        SetState(FJob, jsFailed, IfThen(FJob.Error <> '', FJob.Error, _('Không ghi được dữ liệu nào từ livestream.')));
+      Exit;
+    end;
+    SetState(FJob, jsProcessing);
+    if parts.Count > 1 then
+    begin
+      SetMsg(FJob, Format(_('Nối %d phần livestream…'), [parts.Count]));
+      ext := ExtractFileExt(parts[0]);
+      merged := ChangeFileExt(parts[0], '') + '_noi' + ext;
+      if FFConcat(parts, merged, err) then
+      begin
+        for part in parts do
+          DeleteFile(part);
+        parts.Clear;
+        parts.Add(merged);
+      end
+      else
+        JobMgr.Event(_('Không nối được các phần live, giữ riêng từng phần: ') + err);
+    end;
+    for part in parts do
+    begin
+      dur := FFDuration(part);
+      if (rule.MinLiveSec > 0) and (dur >= 0) and (dur < rule.MinLiveSec) then
+      begin
+        SetMsg(FJob, Format(_('Bản ghi chỉ %d giây (< %d giây) – bỏ.'), [Round(dur), rule.MinLiveSec]));
+        DeleteFile(part);
+        Continue;
+      end;
+      ProcessFile(part, meta, True);
+    end;
+    if FJob.Files.Count = 0 then
+      SetState(FJob, jsSkipped)
+    else if FJob.StopReq and (FJob.State <> jsFailed) then
+      SetState(FJob, jsDone)   // người dùng dừng ghi: vẫn giữ phần đã ghi
+    else if FJob.State <> jsFailed then
+      SetState(FJob, jsDone);
+  finally
+    parts.Free;
+    meta.Free;
+    RemoveDirIfEmpty(work);
+  end;
+end;
+
+function UniqueName(const FN: string): string;
+var
+  i: Integer;
+begin
+  Result := FN;
+  i := 2;
+  while FileExists(Result) do
+  begin
+    Result := ChangeFileExt(FN, '') + ' (' + IntToStr(i) + ')' + ExtractFileExt(FN);
+    Inc(i);
+  end;
+end;
+
+function CopyFileTo(const Src, Dst: string): Boolean;
+var
+  a, b: TFileStream;
+begin
+  Result := False;
+  try
+    a := TFileStream.Create(Src, fmOpenRead or fmShareDenyNone);
+    try
+      b := TFileStream.Create(Dst, fmCreate);
+      try
+        b.CopyFrom(a, 0);
+      finally
+        b.Free;
+      end;
+    finally
+      a.Free;
+    end;
+    Result := True;
+  except
+    Result := False;
+  end;
+end;
+
+{ ghép thư mục từ mẫu, bỏ đoạn rỗng (VD kênh không có nhóm) }
+function BuildDir(const Tpl: string; Vars: TStrings): string;
+var
+  seg: string;
+begin
+  Result := IncludeTrailingPathDelimiter(Store.Settings.OutputDir);
+  for seg in ExpandTpl(Tpl, Vars).Split(['/', '\']) do
+    if Trim(seg) <> '' then
+      Result := Result + SafeFileName(seg, 80) + PathDelim;
+  ForceDirectories(Result);
+end;
+
+procedure TJobThread.ProcessFile(const Src: string; Meta: TJSONObject; IsLive: Boolean);
+var
+  rule: TRule;
+  vars, outs: TStringList;
+  dt: TDateTime;
+  s, title, dir, base, ext, mp4, err, f, dst, vid, utitle: string;
+  ts: Int64;
+  i: Integer;
+  h: THistItem;
+  dur: Double;
+begin
+  if (Src = '') or not FileExists(Src) then
+    Exit;
+  rule := FRule;
+  SetState(FJob, jsProcessing);
+  vars := TStringList.Create;
+  outs := TStringList.Create;
+  try
+    dt := Now;
+    title := FJob.Title;
+    if Meta <> nil then
+    begin
+      title := Meta.Get('title', title);
+      ts := Round(NumOr(Meta.Get('timestamp', ''), 0));
+      if (not IsLive) and (ts > 0) then
+        dt := UniversalTimeToLocal(UnixToDateTime(ts))
+      else
+      begin
+        // chỉ có ngày đăng (không có giờ) → lấy ngày đăng + giờ tải
+        s := Meta.Get('upload_date', '');
+        if (not IsLive) and (Length(s) = 8) then
+          dt := EncodeDate(StrToIntDef(Copy(s, 1, 4), 2000), StrToIntDef(Copy(s, 5, 2), 1), StrToIntDef(Copy(s, 7, 2), 1)) +
+            Frac(Now);
+      end;
+    end;
+    if IsLive then
+      dt := FJob.Started;
+    if (title = '') or (title = FJob.Url) then
+      title := IfThen(IsLive, 'Live', 'Video');
+    JobMgr.Lock;
+    FJob.Title := title;
+    JobMgr.Unlock;
+    vars.Values['platform'] := PlatformNames[FJob.Platform];
+    vars.Values['channel'] := IfThen(FJob.ChannelName <> '', FJob.ChannelName,
+      IfThen(Meta <> nil, Meta.Get('uploader', Meta.Get('channel', '')), ''));
+    if vars.Values['channel'] = '' then
+      vars.Values['channel'] := _('Khác');
+    vars.Values['group'] := FJob.Group;
+    vars.Values['title'] := title;
+    vars.Values['id'] := IfThen(Meta <> nil, Meta.Get('id', ''), '');
+    vars.Values['date'] := FormatDateTime('yyyy-mm-dd', dt);
+    vars.Values['time'] := FormatDateTime('hh"h"nn', dt);
+    vars.Values['yyyy'] := FormatDateTime('yyyy', dt);
+    vars.Values['mm'] := FormatDateTime('mm', dt);
+    vars.Values['dd'] := FormatDateTime('dd', dt);
+    vars.Values['hh'] := FormatDateTime('hh', dt);
+    vars.Values['nn'] := FormatDateTime('nn', dt);
+    vars.Values['kind'] := IfThen(IsLive, 'Live', 'Video');
+    dir := BuildDir(rule.FolderTpl, vars);
+    base := SafeFileName(ExpandTpl(rule.FileTpl, vars), 150);
+    ext := LowerCase(ExtractFileExt(Src));
+    // 1. đổi vỏ sang MP4 (bản ghi live là .flv / .ts)
+    f := Src;
+    if rule.ToMp4 and (FJob.Quality <> qAudio) and (ext <> '.mp4') and (ext <> '.m4a') then
+    begin
+      SetMsg(FJob, _('Đổi sang MP4…'));
+      mp4 := ChangeFileExt(Src, '.mp4');
+      if FFRemuxMp4(Src, mp4, err) then
+      begin
+        DeleteFile(Src);
+        f := mp4;
+      end
+      else
+        JobMgr.Event(_('Không đổi được sang MP4, giữ file gốc: ') + err);
+    end;
+    ext := ExtractFileExt(f);
+    // 2. cắt thành từng phần (live dài nhiều giờ)
+    dur := -1;
+    if rule.SplitMin > 0 then
+      dur := FFDuration(f);
+    if (rule.SplitMin > 0) and (dur > rule.SplitMin * 60 + 60) then
+    begin
+      SetMsg(FJob, Format(_('Cắt thành từng phần %d phút…'), [rule.SplitMin]));
+      if FFSplit(f, rule.SplitMin, ChangeFileExt(f, '') + '_p', Copy(ext, 2, 9), outs, err) then
+        DeleteFile(f)
+      else
+      begin
+        outs.Clear;
+        outs.Add(f);
+      end;
+    end
+    else
+      outs.Add(f);
+    // 3. chuyển vào thư mục lưu trữ theo quy tắc
+    for i := 0 to outs.Count - 1 do
+    begin
+      if outs.Count > 1 then
+        dst := UniqueName(dir + base + Format(_(' - phần %d'), [i + 1]) + ext)
+      else
+        dst := UniqueName(dir + base + ext);
+      if not RenameFile(outs[i], dst) then
+      begin
+        // khác ổ đĩa → chép rồi xoá
+        if CopyFileTo(outs[i], dst) then
+          DeleteFile(outs[i])
+        else
+          dst := outs[i];
+      end;
+      outs[i] := dst;
+    end;
+    // 4. tải lên YouTube + ghi lịch sử
+    for i := 0 to outs.Count - 1 do
+    begin
+      JobMgr.Lock;
+      FJob.Files.Add(outs[i]);
+      JobMgr.Unlock;
+      FillChar(h, SizeOf(h), 0);
+      h.Time := NowStamp;
+      h.Kind := IfThen(IsLive, 'live', IfThen(FJob.Kind = jkPlaylist, 'playlist', 'video'));
+      h.Platform := PlatformKeys[FJob.Platform];
+      h.Channel := vars.Values['channel'];
+      h.Title := title;
+      h.Url := IfThen(Meta <> nil, Meta.Get('webpage_url', FJob.Url), FJob.Url);
+      h.FilePath := outs[i];
+      h.Size := FileSizeOf(outs[i]);
+      h.Duration := Round(FFDuration(outs[i]));
+      h.Status := 'done';
+      if rule.Upload and (rule.UploadAccount <> '') and not JobMgr.Shutdown then
+      begin
+        SetState(FJob, jsUploading);
+        SetMsg(FJob, ExtractFileName(outs[i]));
+        utitle := ExpandTpl(rule.UploadTitle, vars);
+        if outs.Count > 1 then
+          utitle := utitle + Format(' (%d/%d)', [i + 1, outs.Count]);
+        if YtUpload(rule.UploadAccount, outs[i], utitle, ExpandTpl(rule.UploadDesc, vars), ExpandTpl(rule.UploadTags, vars),
+          rule.UploadPrivacy, rule.UploadPlaylist, @UploadPct, vid, err) then
+        begin
+          h.Upload := 'https://youtu.be/' + vid;
+          JobMgr.Lock;
+          FJob.Upload := h.Upload;
+          JobMgr.Unlock;
+          JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [h.Upload]));
+          if rule.DeleteAfterUpload then
+            DeleteFile(outs[i]);
+        end
+        else
+        begin
+          h.Error := err;
+          JobMgr.Lock;
+          FJob.Error := err;
+          JobMgr.Unlock;
+          JobMgr.Event(_('Tải lên YouTube lỗi: ') + err);
+        end;
+      end
+      else if rule.Upload and JobMgr.Shutdown then
+        h.Error := _('Chưa tải lên YouTube (đã thoát app).');
+      HistAdd(h);
+    end;
+    SetMsg(FJob, '');
+  finally
+    vars.Free;
+    outs.Free;
+  end;
+end;
+
+initialization
+  JobMgr := TJobMgr.Create;
+
+finalization
+  JobMgr.Free;
+end.

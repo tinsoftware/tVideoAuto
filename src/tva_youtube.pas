@@ -1,0 +1,699 @@
+{ tVideoAuto – tải video lên YouTube (YouTube Data API v3).
+  - Đăng nhập OAuth 2.0 kiểu "Desktop app": mở trình duyệt, nhận mã qua địa chỉ vòng lặp http://127.0.0.1:<cổng>.
+  - Client ID / Secret là của chính người dùng (Google Cloud › Credentials › OAuth client ID › Desktop app) –
+    tinsoftware không giữ tài khoản hay token của ai.
+  - Refresh token lưu trong DataDir/youtube/<id>.json; Windows mã hoá bằng DPAPI (chỉ tài khoản Windows này mở được).
+  - Gọi HTTP bằng curl (có sẵn trong Windows 10+ / macOS) – không cần kèm thư viện OpenSSL.
+  Không phụ thuộc LCL. }
+unit tva_youtube;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, fpjson, jsonparser;
+
+type
+  TYtAccount = record
+    Id: string;          // ID kênh (UC…)
+    Title: string;       // tên kênh
+  end;
+  TYtAccounts = array of TYtAccount;
+
+  TPctEvent = procedure(Pct: Double) of object;
+
+function YtAccounts: TYtAccounts;
+function YtAccountTitle(const Id: string): string;
+procedure YtRemoveAccount(const Id: string);
+{ đăng nhập (chặn tới khi xong / quá 5 phút) – gọi từ luồng phụ; OpenUrl dùng để mở trình duyệt }
+function YtAuthorize(out Acc: TYtAccount; out Err: string): Boolean;
+function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string;
+  OnPct: TPctEvent; out VideoId, Err: string): Boolean;
+
+implementation
+
+uses
+  base64, ssockets, StrUtils, tva_sys, tva_model, tva_i18n;
+
+const
+  AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
+  TOKEN_URL = 'https://oauth2.googleapis.com/token';
+  // youtube.upload: tải video lên; youtube: thêm vào playlist (playlistItems.insert) + đọc tên kênh. readonly không đủ cho playlist.
+  SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube';
+
+function AccDir: string;
+begin
+  Result := DataDir + 'youtube' + PathDelim;
+  ForceDirectories(Result);
+end;
+
+function Curl: string;
+begin
+  Result := FindTool('curl');
+  {$IFDEF WINDOWS}
+  if Result = '' then
+    Result := GetEnvironmentVariable('SystemRoot') + '\System32\curl.exe';
+  {$ENDIF}
+end;
+
+function UrlEnc(const S: string): string;
+const
+  Safe = ['A'..'Z', 'a'..'z', '0'..'9', '-', '_', '.', '~'];
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 1 to Length(S) do
+    if S[i] in Safe then
+      Result := Result + S[i]
+    else
+      Result := Result + '%' + IntToHex(Ord(S[i]), 2);
+end;
+
+function RandomToken(Len: Integer): string;
+const
+  Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+var
+  i: Integer;
+begin
+  Randomize;
+  SetLength(Result, Len);
+  for i := 1 to Len do
+    Result[i] := Chars[Random(Length(Chars)) + 1];
+end;
+
+{ ---------- lưu bí mật ---------- }
+
+{$IFDEF WINDOWS}
+type
+  DATA_BLOB = record
+    cbData: DWORD;
+    pbData: PByte;
+  end;
+  PDATA_BLOB = ^DATA_BLOB;
+
+function CryptProtectData(pDataIn: PDATA_BLOB; szDataDescr: PWideChar; pOptionalEntropy: PDATA_BLOB;
+  pvReserved: Pointer; pPromptStruct: Pointer; dwFlags: DWORD; pDataOut: PDATA_BLOB): LongBool; stdcall;
+  external 'crypt32.dll';
+function CryptUnprotectData(pDataIn: PDATA_BLOB; ppszDataDescr: PPWideChar; pOptionalEntropy: PDATA_BLOB;
+  pvReserved: Pointer; pPromptStruct: Pointer; dwFlags: DWORD; pDataOut: PDATA_BLOB): LongBool; stdcall;
+  external 'crypt32.dll';
+// khai báo riêng thay vì dùng unit Windows (unit đó che DeleteFile / FindClose… của SysUtils)
+function LocalFree(hMem: Pointer): Pointer; stdcall; external 'kernel32.dll';
+{$ENDIF}
+
+function Protect(const S: string): string;
+{$IFDEF WINDOWS}
+var
+  inb, outb: DATA_BLOB;
+  r: string;
+{$ENDIF}
+begin
+  {$IFDEF WINDOWS}
+  inb.cbData := Length(S);
+  inb.pbData := PByte(PChar(S));
+  if CryptProtectData(@inb, nil, nil, nil, nil, 1 {UI_FORBIDDEN}, @outb) then
+  begin
+    SetLength(r, outb.cbData);
+    Move(outb.pbData^, r[1], outb.cbData);
+    LocalFree(outb.pbData);
+    Exit('dpapi:' + EncodeStringBase64(r));
+  end;
+  {$ENDIF}
+  Result := 'b64:' + EncodeStringBase64(S);
+end;
+
+function Unprotect(const S: string): string;
+{$IFDEF WINDOWS}
+var
+  inb, outb: DATA_BLOB;
+  raw: string;
+{$ENDIF}
+begin
+  Result := '';
+  if Copy(S, 1, 4) = 'b64:' then
+    Exit(DecodeStringBase64(Copy(S, 5, MaxInt)));
+  {$IFDEF WINDOWS}
+  if Copy(S, 1, 6) = 'dpapi:' then
+  begin
+    raw := DecodeStringBase64(Copy(S, 7, MaxInt));
+    inb.cbData := Length(raw);
+    inb.pbData := PByte(PChar(raw));
+    if CryptUnprotectData(@inb, nil, nil, nil, nil, 1, @outb) then
+    begin
+      SetLength(Result, outb.cbData);
+      Move(outb.pbData^, Result[1], outb.cbData);
+      LocalFree(outb.pbData);
+    end;
+  end;
+  {$ENDIF}
+end;
+
+procedure WriteSecretFile(const FN, Content: string);
+var
+  sl: TStringList;
+  o: string;
+begin
+  sl := TStringList.Create;
+  try
+    sl.Text := Content;
+    sl.SaveToFile(FN);
+  finally
+    sl.Free;
+  end;
+  {$IFDEF UNIX}
+  RunCapture('chmod', ['600', FN], o, 5000);
+  {$ENDIF}
+end;
+
+{ ---------- gọi HTTP bằng curl ---------- }
+
+function CurlJson(const Args: array of string; out Code: Integer; out Body: string): TJSONData;
+var
+  outp, tmp: string;
+  a: array of string;
+  i: Integer;
+  sl: TStringList;
+begin
+  Result := nil;
+  Body := '';
+  tmp := DataDir + 'yt-resp-' + RandomToken(6) + '.json';
+  SetLength(a, Length(Args) + 4);
+  a[0] := '-sS';
+  a[1] := '-o';
+  a[2] := tmp;
+  a[3] := '-w%{http_code}';
+  for i := 0 to High(Args) do
+    a[4 + i] := Args[i];
+  RunCapture(Curl, a, outp, 120000);
+  Code := StrToIntDef(RightStr(Trim(outp), 3), 0);
+  if FileExists(tmp) then
+  begin
+    sl := TStringList.Create;
+    try
+      sl.LoadFromFile(tmp);
+      Body := sl.Text;
+    finally
+      sl.Free;
+    end;
+    DeleteFile(tmp);
+  end;
+  try
+    if Body <> '' then
+      Result := GetJSON(Body);
+  except
+    Result := nil;
+  end;
+end;
+
+function PostForm(const Url, Form: string; out Code: Integer): TJSONData;
+var
+  fn, body: string;
+begin
+  // dữ liệu bí mật ghi ra file tạm (không lộ trên dòng lệnh)
+  fn := DataDir + 'yt-form-' + RandomToken(6) + '.txt';
+  WriteSecretFile(fn, Form);
+  try
+    Result := CurlJson(['-X', 'POST', '-H', 'Content-Type: application/x-www-form-urlencoded', '--data-binary', '@' + fn, Url],
+      Code, body);
+  finally
+    DeleteFile(fn);
+  end;
+end;
+
+function ApiError(D: TJSONData; Code: Integer): string;
+var
+  e: TJSONData;
+begin
+  Result := 'HTTP ' + IntToStr(Code);
+  if D is TJSONObject then
+  begin
+    e := TJSONObject(D).Find('error');
+    if e is TJSONObject then
+      Result := Result + ': ' + TJSONObject(e).Get('message', '')
+    else if e <> nil then
+      Result := Result + ': ' + e.AsString + ' ' + TJSONObject(D).Get('error_description', '');
+  end;
+end;
+
+{ ---------- tài khoản ---------- }
+
+function YtAccounts: TYtAccounts;
+var
+  sr: TSearchRec;
+  d: TJSONData;
+  sl: TStringList;
+  n: Integer;
+begin
+  Result := nil;
+  n := 0;
+  if FindFirst(AccDir + '*.json', faAnyFile, sr) = 0 then
+  try
+    repeat
+      sl := TStringList.Create;
+      try
+        sl.LoadFromFile(AccDir + sr.Name);
+        try
+          d := GetJSON(sl.Text);
+        except
+          d := nil;
+        end;
+        if d is TJSONObject then
+        begin
+          SetLength(Result, n + 1);
+          Result[n].Id := TJSONObject(d).Get('id', '');
+          Result[n].Title := TJSONObject(d).Get('title', '');
+          Inc(n);
+        end;
+        d.Free;
+      finally
+        sl.Free;
+      end;
+    until FindNext(sr) <> 0;
+  finally
+    FindClose(sr);
+  end;
+end;
+
+function YtAccountTitle(const Id: string): string;
+var
+  a: TYtAccount;
+begin
+  Result := '';
+  for a in YtAccounts do
+    if a.Id = Id then
+      Exit(a.Title);
+end;
+
+procedure YtRemoveAccount(const Id: string);
+begin
+  DeleteFile(AccDir + SafeFileName(Id) + '.json');
+end;
+
+function LoadRefresh(const Id: string): string;
+var
+  sl: TStringList;
+  d: TJSONData;
+begin
+  Result := '';
+  if not FileExists(AccDir + SafeFileName(Id) + '.json') then
+    Exit;
+  sl := TStringList.Create;
+  try
+    sl.LoadFromFile(AccDir + SafeFileName(Id) + '.json');
+    d := GetJSON(sl.Text);
+    try
+      if d is TJSONObject then
+        Result := Unprotect(TJSONObject(d).Get('refresh', ''));
+    finally
+      d.Free;
+    end;
+  finally
+    sl.Free;
+  end;
+end;
+
+function AccessToken(const AccountId: string; out Err: string): string;
+var
+  rt: string;
+  d: TJSONData;
+  code: Integer;
+begin
+  Result := '';
+  Err := '';
+  rt := LoadRefresh(AccountId);
+  if rt = '' then
+  begin
+    Err := _('Chưa kết nối tài khoản YouTube này (Cài đặt › YouTube).');
+    Exit;
+  end;
+  d := PostForm(TOKEN_URL, 'client_id=' + UrlEnc(Store.Settings.GoogleClientId) + '&client_secret=' +
+    UrlEnc(Store.Settings.GoogleClientSecret) + '&refresh_token=' + UrlEnc(rt) + '&grant_type=refresh_token', code);
+  try
+    if (code = 200) and (d is TJSONObject) then
+      Result := TJSONObject(d).Get('access_token', '')
+    else
+      Err := _('Không làm mới được phiên đăng nhập YouTube – ') + ApiError(d, code);
+  finally
+    d.Free;
+  end;
+end;
+
+{ ---------- đăng nhập qua địa chỉ vòng lặp ---------- }
+
+type
+  TLoopback = class
+    Srv: TInetServer;
+    Code, State, Err: string;
+    Done: Boolean;
+    Deadline: QWord;
+    procedure OnConn(Sender: TObject; Data: TSocketStream);
+    procedure OnIdle(Sender: TObject);
+  end;
+
+function QueryParam(const Q, Name: string): string;
+var
+  parts: TStringArray;
+  p: string;
+  i: Integer;
+begin
+  Result := '';
+  parts := Q.Split(['&', '?', ' ']);
+  for p in parts do
+    if StartsText(Name + '=', p) then
+    begin
+      Result := Copy(p, Length(Name) + 2, MaxInt);
+      // giải mã %XX
+      i := 1;
+      while i <= Length(Result) - 2 do
+      begin
+        if Result[i] = '%' then
+        begin
+          Result := Copy(Result, 1, i - 1) + Chr(StrToIntDef('$' + Copy(Result, i + 1, 2), 32)) + Copy(Result, i + 3, MaxInt);
+        end;
+        Inc(i);
+      end;
+      Exit;
+    end;
+end;
+
+procedure TLoopback.OnConn(Sender: TObject; Data: TSocketStream);
+var
+  buf: array[0..4095] of Char;
+  n: Integer;
+  req, line, html, resp: string;
+begin
+  try
+    n := Data.Read(buf, SizeOf(buf));
+    if n > 0 then
+      SetString(req, PChar(@buf[0]), n);
+    line := Copy(req, 1, Pos(#13, req + #13) - 1);    // GET /?code=…&state=… HTTP/1.1
+    if Pos('/favicon', line) > 0 then
+      Exit;
+    Code := QueryParam(line, 'code');
+    State := QueryParam(line, 'state');
+    Err := QueryParam(line, 'error');
+    if Code <> '' then
+      html := '<h2 style="font-family:sans-serif">tVideoAuto: ' + _('Đã kết nối YouTube. Bạn có thể đóng thẻ này.') + '</h2>'
+    else
+      html := '<h2 style="font-family:sans-serif">tVideoAuto: ' + _('Chưa kết nối được') + ' (' + Err + ')</h2>';
+    resp := 'HTTP/1.1 200 OK'#13#10'Content-Type: text/html; charset=utf-8'#13#10'Connection: close'#13#10 +
+      'Content-Length: ' + IntToStr(Length(html)) + #13#10#13#10 + html;
+    Data.Write(resp[1], Length(resp));
+    Done := True;
+    Srv.StopAccepting(False);
+  finally
+    Data.Free;
+  end;
+end;
+
+procedure TLoopback.OnIdle(Sender: TObject);
+begin
+  if GetTickCount64 > Deadline then
+  begin
+    Err := 'timeout';
+    Srv.StopAccepting(False);
+  end;
+end;
+
+function YtAuthorize(out Acc: TYtAccount; out Err: string): Boolean;
+var
+  lb: TLoopback;
+  port, tries, code: Integer;
+  verifier, state, redirect, url, body: string;
+  d, items, sn: TJSONData;
+  rt, at: string;
+  o: TJSONObject;
+begin
+  Result := False;
+  Acc.Id := '';
+  Acc.Title := '';
+  Err := '';
+  if (Store.Settings.GoogleClientId = '') or (Store.Settings.GoogleClientSecret = '') then
+  begin
+    Err := _('Chưa nhập Google OAuth Client ID / Secret (Cài đặt › YouTube).');
+    Exit;
+  end;
+  lb := TLoopback.Create;
+  try
+    // chọn cổng ngẫu nhiên còn trống
+    Randomize;
+    tries := 0;
+    repeat
+      port := 49152 + Random(16000);
+      try
+        lb.Srv := TInetServer.Create('127.0.0.1', port);
+      except
+        lb.Srv := nil;
+      end;
+      Inc(tries);
+    until (lb.Srv <> nil) or (tries > 20);
+    if lb.Srv = nil then
+    begin
+      Err := _('Không mở được cổng nhận kết quả đăng nhập.');
+      Exit;
+    end;
+    lb.Srv.OnConnect := @lb.OnConn;
+    lb.Srv.OnIdle := @lb.OnIdle;
+    lb.Srv.AcceptIdleTimeOut := 500;
+    lb.Deadline := GetTickCount64 + 5 * 60 * 1000;
+    verifier := RandomToken(64);
+    state := RandomToken(16);
+    redirect := 'http://127.0.0.1:' + IntToStr(port);
+    url := AUTH_URL + '?client_id=' + UrlEnc(Store.Settings.GoogleClientId) + '&redirect_uri=' + UrlEnc(redirect) +
+      '&response_type=code&scope=' + UrlEnc(SCOPES) + '&access_type=offline&prompt=consent' +
+      '&code_challenge=' + verifier + '&code_challenge_method=plain&state=' + state;
+    OpenInShell(url);
+    lb.Srv.StartAccepting;
+    if (lb.Code = '') or (lb.State <> state) then
+    begin
+      Err := _('Đăng nhập bị huỷ hoặc quá thời gian.') + IfThen(lb.Err <> '', ' (' + lb.Err + ')', '');
+      Exit;
+    end;
+    d := PostForm(TOKEN_URL, 'client_id=' + UrlEnc(Store.Settings.GoogleClientId) + '&client_secret=' +
+      UrlEnc(Store.Settings.GoogleClientSecret) + '&code=' + UrlEnc(lb.Code) + '&code_verifier=' + verifier +
+      '&grant_type=authorization_code&redirect_uri=' + UrlEnc(redirect), code);
+    try
+      if (code <> 200) or not (d is TJSONObject) then
+      begin
+        Err := ApiError(d, code);
+        Exit;
+      end;
+      rt := TJSONObject(d).Get('refresh_token', '');
+      at := TJSONObject(d).Get('access_token', '');
+    finally
+      d.Free;
+    end;
+    if rt = '' then
+    begin
+      Err := _('Google không trả về refresh token – thử lại.');
+      Exit;
+    end;
+    // lấy tên kênh để hiển thị
+    body := DataDir + 'yt-hdr-' + RandomToken(6) + '.txt';
+    WriteSecretFile(body, 'Authorization: Bearer ' + at);
+    try
+      d := CurlJson(['-H', '@' + body, 'https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true'], code, url);
+    finally
+      DeleteFile(body);
+    end;
+    try
+      if (code = 200) and (d is TJSONObject) then
+      begin
+        items := TJSONObject(d).Find('items');
+        if (items is TJSONArray) and (TJSONArray(items).Count > 0) then
+        begin
+          Acc.Id := TJSONObject(TJSONArray(items).Items[0]).Get('id', '');
+          sn := TJSONObject(TJSONArray(items).Items[0]).Find('snippet');
+          if sn is TJSONObject then
+            Acc.Title := TJSONObject(sn).Get('title', '');
+        end;
+      end;
+    finally
+      d.Free;
+    end;
+    if Acc.Id = '' then
+    begin
+      Err := _('Tài khoản Google này chưa có kênh YouTube.');
+      Exit;
+    end;
+    o := TJSONObject.Create;
+    try
+      o.Add('id', Acc.Id);
+      o.Add('title', Acc.Title);
+      o.Add('refresh', Protect(rt));
+      o.Add('connected', NowStamp);
+      WriteSecretFile(AccDir + SafeFileName(Acc.Id) + '.json', o.FormatJSON);
+    finally
+      o.Free;
+    end;
+    Result := True;
+  finally
+    lb.Srv.Free;
+    lb.Free;
+  end;
+end;
+
+{ ---------- tải lên ---------- }
+
+type
+  TUpProg = class
+    OnPct: TPctEvent;
+    procedure Line(const S: string);
+  end;
+
+procedure TUpProg.Line(const S: string);
+var
+  p, b: Integer;
+  num: string;
+begin
+  // thanh tiến trình của curl -#: "#########            45.3%"
+  p := RPos('%', S);
+  if p = 0 then
+    Exit;
+  b := p - 1;
+  while (b > 0) and (S[b] in ['0'..'9', '.', ',']) do
+    Dec(b);
+  num := StringReplace(Copy(S, b + 1, p - b - 1), ',', '.', []);
+  if (num <> '') and Assigned(OnPct) then
+    OnPct(StrToFloatDef(num, 0, DefaultFormatSettings));
+end;
+
+function CleanTitle(const S: string): string;
+begin
+  Result := StringReplace(StringReplace(S, '<', '‹', [rfReplaceAll]), '>', '›', [rfReplaceAll]);
+  Result := Trim(Result);
+  if Length(Result) > 100 then
+    Result := Copy(Result, 1, 97) + '...';
+  if Result = '' then
+    Result := 'Video';
+end;
+
+function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string;
+  OnPct: TPctEvent; out VideoId, Err: string): Boolean;
+var
+  at, hdr, meta, hdrsOut, loc, outp, body, t: string;
+  o, sn, st: TJSONObject;
+  tg: TJSONArray;
+  sl: TStringList;
+  i, code: Integer;
+  lp: TLineProcess;
+  args: TStringList;
+  prog: TUpProg;
+  d: TJSONData;
+begin
+  Result := False;
+  VideoId := '';
+  at := AccessToken(AccountId, Err);
+  if at = '' then
+    Exit;
+  hdr := DataDir + 'yt-hdr-' + RandomToken(6) + '.txt';
+  meta := DataDir + 'yt-meta-' + RandomToken(6) + '.json';
+  hdrsOut := DataDir + 'yt-loc-' + RandomToken(6) + '.txt';
+  WriteSecretFile(hdr, 'Authorization: Bearer ' + at);
+  o := TJSONObject.Create;
+  try
+    sn := TJSONObject.Create;
+    sn.Add('title', CleanTitle(Title));
+    sn.Add('description', Copy(StringReplace(StringReplace(Desc, '<', '‹', [rfReplaceAll]), '>', '›', [rfReplaceAll]), 1, 4900));
+    tg := TJSONArray.Create;
+    for t in Tags.Split([',']) do
+      if Trim(t) <> '' then
+        tg.Add(Trim(t));
+    sn.Add('tags', tg);
+    o.Add('snippet', sn);
+    st := TJSONObject.Create;
+    st.Add('privacyStatus', IfThen(Privacy = '', 'private', Privacy));
+    st.Add('selfDeclaredMadeForKids', False);
+    o.Add('status', st);
+    WriteSecretFile(meta, o.AsJSON);
+  finally
+    o.Free;
+  end;
+  try
+    // 1. mở phiên tải lên (resumable) → nhận địa chỉ Location
+    RunCapture(Curl, ['-sS', '-D', hdrsOut, '-o', {$IFDEF WINDOWS}'NUL'{$ELSE}'/dev/null'{$ENDIF}, '-X', 'POST',
+      '-H', '@' + hdr, '-H', 'Content-Type: application/json; charset=UTF-8', '-H', 'X-Upload-Content-Type: video/*',
+      '-H', 'X-Upload-Content-Length: ' + IntToStr(FileSizeOf(FileName)), '--data-binary', '@' + meta,
+      'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status'], outp, 120000);
+    loc := '';
+    sl := TStringList.Create;
+    try
+      if FileExists(hdrsOut) then
+        sl.LoadFromFile(hdrsOut);
+      for i := 0 to sl.Count - 1 do
+        if StartsText('location:', sl[i]) then
+          loc := Trim(Copy(sl[i], 10, MaxInt));
+      if loc = '' then
+      begin
+        Err := _('YouTube từ chối mở phiên tải lên: ') + Trim(sl.Text + ' ' + outp);
+        if Pos('quotaExceeded', sl.Text + outp) > 0 then
+          Err := _('Đã hết hạn mức tải lên YouTube hôm nay (quota) – thử lại ngày mai.');
+        Exit;
+      end;
+    finally
+      sl.Free;
+    end;
+    // 2. gửi file
+    body := DataDir + 'yt-up-' + RandomToken(6) + '.json';
+    args := TStringList.Create;
+    prog := TUpProg.Create;
+    try
+      prog.OnPct := OnPct;
+      args.AddStrings(['-#', '-X', 'PUT', '-H', '@' + hdr, '-H', 'Content-Type: video/*', '-T', FileName, '-o', body, loc]);
+      lp := TLineProcess.Create(Curl, args);
+      try
+        lp.OnLine := @prog.Line;
+        lp.Start;
+        while lp.Pump do
+          Sleep(200);
+      finally
+        lp.Free;
+      end;
+    finally
+      args.Free;
+      prog.Free;
+    end;
+    sl := TStringList.Create;
+    try
+      if FileExists(body) then
+        sl.LoadFromFile(body);
+      DeleteFile(body);
+      try
+        d := GetJSON(sl.Text);
+      except
+        d := nil;
+      end;
+      try
+        if d is TJSONObject then
+          VideoId := TJSONObject(d).Get('id', '');
+        if VideoId = '' then
+        begin
+          Err := _('Tải lên YouTube lỗi: ') + ApiError(d, 0);
+          Exit;
+        end;
+      finally
+        d.Free;
+      end;
+    finally
+      sl.Free;
+    end;
+    // 3. thêm vào playlist (không bắt buộc)
+    if Playlist <> '' then
+    begin
+      WriteSecretFile(meta, '{"snippet":{"playlistId":"' + Playlist + '","resourceId":{"kind":"youtube#video","videoId":"' +
+        VideoId + '"}}}');
+      d := CurlJson(['-X', 'POST', '-H', '@' + hdr, '-H', 'Content-Type: application/json', '--data-binary', '@' + meta,
+        'https://www.googleapis.com/youtube/v3/playlistItems?part=snippet'], code, outp);
+      d.Free;
+    end;
+    Result := True;
+  finally
+    DeleteFile(hdr);
+    DeleteFile(meta);
+    DeleteFile(hdrsOut);
+  end;
+end;
+
+end.

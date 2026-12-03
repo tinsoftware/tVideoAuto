@@ -1,0 +1,1897 @@
+{ tVideoAuto – cửa sổ chính.
+  Thanh tải nhanh (dán link → TẢI XUỐNG) luôn ở trên; các thẻ: Hàng đợi · Kênh theo dõi · Lịch sử · Quy tắc · Cài đặt.
+  Chạy nền ở khay hệ thống: đóng cửa sổ vẫn theo dõi kênh & ghi live. Giao diện dựng bằng code (không .lfm). }
+unit tva_main;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs;
+
+type
+  { TBgTask – việc chạy nền ngắn (cài công cụ, đăng nhập YouTube) để cửa sổ không bị đơ }
+
+  TBgTask = class(TThread)
+  public
+    Kind: Integer;       // 1 = cài công cụ, 2 = cập nhật yt-dlp, 3 = đăng nhập YouTube, 4 = đọc phiên bản
+    Log: TStringList;
+    Ok: Boolean;
+    Text: string;
+    constructor Create(AKind: Integer);
+    destructor Destroy; override;
+    procedure AddLog(const S: string);
+  protected
+    procedure Execute; override;
+  end;
+
+  { TMainForm }
+
+  TMainForm = class(TForm)
+  private
+    Header: TTvaHeader;
+    QuickBar: TPanel;
+    EUrl: TEdit;
+    CQuality, CRule: TComboBox;
+    BtnGo, BtnAll, BtnPaste: TTvaButton;
+    Pages: TPageControl;
+    TsQueue, TsChannels, TsHistory, TsRules, TsSettings: TTabSheet;
+    LvQueue, LvChannels, LvHistory, LvRules: TListView;
+    StatusBar: TPanel;
+    LblStatus: TLabel;
+    BtnMonitor, BtnOut: TTvaButton;
+    Usage: TTvaUsageBar;
+    Timer: TTimer;
+    Tray: TTrayIcon;
+    TrayMenu: TPopupMenu;
+    MiMonitor: TMenuItem;
+    FLastVer, FTick: Integer;
+    FQuitting: Boolean;
+    FBg: TBgTask;
+    // cài đặt
+    SetBox: TScrollBox;
+    EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
+    SPar, SLive: TSpinEdit;
+    XH264, XMonitor, XTray, XStartMin, XNotify, XAutoUpd: TCheckBox;
+    CCookie, CLang, CZoom: TComboBox;
+    LblTools, LblAccounts: TLabel;
+    MemoLog: TMemo;
+    procedure BuildUI;
+    function MkBar(AParent: TWinControl): TPanel;
+    function MkBtn(AParent: TWinControl; const Cap, AIcon: string; K: TBtnKind; Ev: TNotifyEvent): TTvaButton;
+    function MkList(AParent: TWinControl; const Cols: array of string; const Widths: array of Integer): TListView;
+    procedure BuildSettings;
+    procedure LoadSettingsUI;
+    procedure FillRuleCombo;
+    procedure RefreshQueue;
+    procedure RefreshChannels;
+    procedure RefreshHistory;
+    procedure RefreshRules;
+    procedure RefreshStatus;
+    procedure RefreshTools;
+    procedure RefreshAccounts;
+    procedure StartBg(Kind: Integer);
+    function SelJob: TJob;
+    function SelChannel: TChannel;
+    procedure Notify(const Title, Msg: string);
+    // sự kiện
+    procedure QuickResize(Sender: TObject);
+    procedure StatusResize(Sender: TObject);
+    procedure TimerTick(Sender: TObject);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    procedure FormDestroy(Sender: TObject);
+    procedure GoClick(Sender: TObject);
+    procedure AllClick(Sender: TObject);
+    procedure PasteClick(Sender: TObject);
+    procedure UrlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure QStop(Sender: TObject);
+    procedure QRetry(Sender: TObject);
+    procedure QOpenFile(Sender: TObject);
+    procedure QOpenDir(Sender: TObject);
+    procedure QLog(Sender: TObject);
+    procedure QClear(Sender: TObject);
+    procedure CAdd(Sender: TObject);
+    procedure CEdit(Sender: TObject);
+    procedure CDelete(Sender: TObject);
+    procedure CToggle(Sender: TObject);
+    procedure CCheck(Sender: TObject);
+    procedure CDownloadAll(Sender: TObject);
+    procedure CImport(Sender: TObject);
+    procedure CExport(Sender: TObject);
+    procedure HOpenFile(Sender: TObject);
+    procedure HOpenDir(Sender: TObject);
+    procedure HOpenYt(Sender: TObject);
+    procedure HRefresh(Sender: TObject);
+    procedure HClear(Sender: TObject);
+    procedure RAdd(Sender: TObject);
+    procedure REdit(Sender: TObject);
+    procedure RCopy(Sender: TObject);
+    procedure RDelete(Sender: TObject);
+    procedure SSave(Sender: TObject);
+    procedure SBrowseOut(Sender: TObject);
+    procedure SBrowseCookie(Sender: TObject);
+    procedure SInstall(Sender: TObject);
+    procedure SUpdate(Sender: TObject);
+    procedure SConnect(Sender: TObject);
+    procedure SDisconnect(Sender: TObject);
+    procedure SGuide(Sender: TObject);
+    procedure MonitorClick(Sender: TObject);
+    procedure AboutClick(Sender: TObject);
+    procedure OpenOutClick(Sender: TObject);
+    procedure TrayShow(Sender: TObject);
+    procedure TrayQuit(Sender: TObject);
+    procedure QueueCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
+      State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure ChanCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
+      State: TCustomDrawState; var DefaultDraw: Boolean);
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+var
+  MainForm: TMainForm;
+
+implementation
+
+uses
+  DateUtils, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_history, tva_monitor, tva_youtube, tva_dialogs, tva_assets;
+
+{ TBgTask }
+
+constructor TBgTask.Create(AKind: Integer);
+begin
+  Kind := AKind;
+  Log := TStringList.Create;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+destructor TBgTask.Destroy;
+begin
+  Log.Free;
+  inherited Destroy;
+end;
+
+procedure TBgTask.AddLog(const S: string);
+begin
+  JobMgr.Lock;
+  try
+    Log.Add(S);
+  finally
+    JobMgr.Unlock;
+  end;
+end;
+
+procedure TBgTask.Execute;
+var
+  acc: TYtAccount;
+  err: string;
+  t: TToolInfo;
+begin
+  case Kind of
+    1: Ok := InstallTools(False, @AddLog);
+    2: begin Text := UpdateYtDlp(@AddLog); Ok := True; end;
+    3:
+      begin
+        Ok := YtAuthorize(acc, err);
+        if Ok then
+          Text := Format(_('Đã kết nối kênh YouTube: %s'), [acc.Title])
+        else
+          Text := err;
+        AddLog(Text);
+      end;
+    4:
+      begin
+        t := ToolInfo(True);
+        Text := Format('yt-dlp %s · ffmpeg %s · deno %s', [IfThen(t.YtDlpVer <> '', t.YtDlpVer, _('chưa có')),
+          IfThen(t.FFmpegVer <> '', t.FFmpegVer, _('chưa có')), IfThen(t.Deno <> '', _('có'), _('chưa có'))]);
+        Ok := (t.YtDlp <> '') and (t.FFmpeg <> '');
+      end;
+  end;
+end;
+
+{ TMainForm }
+
+constructor TMainForm.Create(AOwner: TComponent);
+begin
+  inherited CreateNew(AOwner, 1);
+  BuildUI;
+  LoadSettingsUI;
+  RefreshChannels;
+  RefreshRules;
+  RefreshHistory;
+  RefreshAccounts;
+  JobMgr.RecoverOrphans;
+  StartMonitor;
+  BtnMonitor.Caption := IfThen(ChanMonitor.Enabled, _('Theo dõi: BẬT'), _('Theo dõi: TẮT'));
+  if ChanMonitor.Enabled then BtnMonitor.Kind := bkOk else BtnMonitor.Kind := bkLight;
+  // lần đầu: tự cài yt-dlp + ffmpeg
+  if not ToolsReady then
+  begin
+    Pages.ActivePage := TsSettings;
+    StartBg(1);
+  end
+  else
+  begin
+    StartBg(4);
+    if Store.Settings.AutoUpdateTools then
+      ; // cập nhật yt-dlp khi rảnh: làm ở TimerTick sau 30 giây
+  end;
+end;
+
+function TMainForm.MkBar(AParent: TWinControl): TPanel;
+begin
+  Result := TPanel.Create(Self);
+  Result.Parent := AParent;
+  Result.Align := alTop;
+  Result.Height := S(50);
+  Result.BevelOuter := bvNone;
+  Result.Color := clWhite;
+  Result.Tag := S(10);     // vị trí x của nút kế tiếp (xếp nút từ trái sang)
+end;
+
+function TMainForm.MkBtn(AParent: TWinControl; const Cap, AIcon: string; K: TBtnKind; Ev: TNotifyEvent): TTvaButton;
+begin
+  Result := TTvaButton.Create(Self);
+  Result.Parent := AParent;
+  Result.Kind := K;
+  Result.Icon := AIcon;
+  Result.Caption := Cap;
+  Result.Height := S(34);
+  Result.FitWidth;
+  Result.OnClick := Ev;
+  if (AParent is TPanel) and (AParent.Tag > 0) then
+  begin
+    Result.SetBounds(AParent.Tag, S(8), Result.Width, S(34));
+    AParent.Tag := Result.Left + Result.Width + S(6);
+  end;
+end;
+
+function TMainForm.MkList(AParent: TWinControl; const Cols: array of string; const Widths: array of Integer): TListView;
+var
+  i: Integer;
+  c: TListColumn;
+begin
+  Result := TListView.Create(Self);
+  Result.Parent := AParent;
+  Result.Align := alClient;
+  Result.ViewStyle := vsReport;
+  Result.ReadOnly := True;
+  Result.RowSelect := True;
+  Result.HideSelection := False;
+  Result.MultiSelect := False;
+  Result.BorderStyle := bsNone;
+  Result.GridLines := False;
+  for i := 0 to High(Cols) do
+  begin
+    c := Result.Columns.Add;
+    c.Caption := Cols[i];
+    c.Width := S(Widths[i]);
+  end;
+end;
+
+procedure TMainForm.BuildUI;
+var
+  bar: TPanel;
+  q: TQuality;
+  lbl: TLabel;
+  mi: TMenuItem;
+  png: TPortableNetworkGraphic;
+  rs: TStream;
+begin
+  Caption := AppName + ' – ' + _(AppTagline);
+  Width := Min(S(1180), Screen.WorkAreaWidth - 40);
+  Height := Min(S(760), Screen.WorkAreaHeight - 60);
+  Position := poScreenCenter;
+  Font.Name := UIFontBody;
+  Font.Size := FS(9);
+  Color := ClrBg;
+  KeyPreview := True;
+  OnCloseQuery := @FormCloseQuery;
+  OnDestroy := @FormDestroy;
+
+  Header := TTvaHeader.Create(Self);
+  Header.Parent := Self;
+  Header.Align := alTop;
+  bar := TPanel.Create(Self);
+  bar.Parent := Header;
+  bar.Align := alRight;
+  bar.Width := S(150);
+  bar.BevelOuter := bvNone;
+  bar.Color := ClrNavy;
+  with MkBtn(bar, _('Giới thiệu'), 'info', bkDark, @AboutClick) do
+    SetBounds(S(10), S(13), S(130), S(34));
+
+  // thanh tải nhanh
+  QuickBar := TPanel.Create(Self);
+  QuickBar.Parent := Self;
+  QuickBar.Align := alTop;
+  QuickBar.Height := S(64);
+  QuickBar.BevelOuter := bvNone;
+  QuickBar.Color := clWhite;
+  BtnPaste := MkBtn(QuickBar, '', 'clipboard-paste', bkLight, @PasteClick);
+  BtnPaste.IconOnly := True;
+  BtnPaste.Hint := _('Dán link từ bộ nhớ tạm');
+  BtnPaste.ShowHint := True;
+  BtnPaste.SetBounds(S(14), S(14), S(36), S(36));
+  EUrl := TEdit.Create(Self);
+  EUrl.Parent := QuickBar;
+  EUrl.TextHint := _('Dán link video, kênh hoặc playlist (YouTube, TikTok, Facebook, Instagram…) – mỗi dòng một link');
+  EUrl.Font.Size := FS(10);
+  EUrl.SetBounds(S(56), S(16), S(560), S(32));
+  EUrl.OnKeyDown := @UrlKeyDown;
+  CQuality := TComboBox.Create(Self);
+  CQuality.Parent := QuickBar;
+  CQuality.Style := csDropDownList;
+  for q := Low(TQuality) to High(TQuality) do
+    CQuality.Items.Add(_(QualityNames[q]));
+  CQuality.ItemIndex := 0;
+  CQuality.SetBounds(S(626), S(18), S(170), S(28));
+  CRule := TComboBox.Create(Self);
+  CRule.Parent := QuickBar;
+  CRule.Style := csDropDownList;
+  CRule.SetBounds(S(802), S(18), S(140), S(28));
+  CRule.Hint := _('Quy tắc xử lý (thư mục, tên file, tải lên YouTube)');
+  CRule.ShowHint := True;
+  BtnGo := MkBtn(QuickBar, _('Tải xuống'), 'download', bkPrimary, @GoClick);
+  BtnGo.Upper := True;
+  BtnGo.FitWidth;
+  BtnGo.SetBounds(S(950), S(14), S(120), S(36));
+  BtnAll := MkBtn(QuickBar, '', 'list-video', bkLight, @AllClick);
+  BtnAll.IconOnly := True;
+  BtnAll.Hint := _('Tải toàn bộ kênh / playlist (bỏ qua video đã tải)');
+  BtnAll.ShowHint := True;
+  BtnAll.SetBounds(S(1076), S(14), S(36), S(36));
+  QuickBar.OnResize := @QuickResize;
+  QuickBar.Top := Header.Top + Header.Height;
+
+  // thanh trạng thái
+  StatusBar := TPanel.Create(Self);
+  StatusBar.Parent := Self;
+  StatusBar.Align := alBottom;
+  StatusBar.Height := S(40);
+  StatusBar.BevelOuter := bvNone;
+  StatusBar.Color := HexToColor('#E2E8F0');
+  BtnMonitor := MkBtn(StatusBar, _('Theo dõi: BẬT'), 'radio', bkOk, @MonitorClick);
+  BtnMonitor.SetBounds(S(8), S(4), S(150), S(32));
+  BtnMonitor.Hint := _('Bật / tắt theo dõi kênh (kiểm tra live & video mới)');
+  BtnMonitor.ShowHint := True;
+  LblStatus := TLabel.Create(Self);
+  LblStatus.Parent := StatusBar;
+  LblStatus.ShowAccelChar := False;
+  LblStatus.Font.Color := ClrText;
+  LblStatus.SetBounds(S(170), S(12), S(600), S(20));
+  Usage := TTvaUsageBar.Create(Self);
+  Usage.Parent := StatusBar;
+  Usage.Color := StatusBar.Color;
+  Usage.SetBounds(StatusBar.Width - S(330), S(2), S(250), S(36));
+  BtnOut := MkBtn(StatusBar, '', 'folder-open', bkLight, @OpenOutClick);
+  BtnOut.IconOnly := True;
+  BtnOut.Hint := _('Mở thư mục lưu video');
+  BtnOut.ShowHint := True;
+  StatusBar.OnResize := @StatusResize;
+
+  Pages := TPageControl.Create(Self);
+  Pages.Parent := Self;
+  Pages.Align := alClient;
+  Pages.Font.Size := FS(9);
+
+  // ---- Hàng đợi
+  TsQueue := Pages.AddTabSheet;
+  TsQueue.Caption := _('Hàng đợi');
+  bar := MkBar(TsQueue);
+  MkBtn(bar, _('Dừng'), 'square', bkLight, @QStop);
+  MkBtn(bar, _('Thử lại'), 'refresh-cw', bkLight, @QRetry);
+  MkBtn(bar, _('Mở file'), 'play', bkLight, @QOpenFile);
+  MkBtn(bar, _('Mở thư mục'), 'folder-open', bkLight, @QOpenDir);
+  MkBtn(bar, _('Nhật ký'), 'file-text', bkLight, @QLog);
+  MkBtn(bar, _('Xoá mục đã xong'), 'list-x', bkLight, @QClear);
+  LvQueue := MkList(TsQueue, [_('Trạng thái'), _('Loại'), _('Tiêu đề'), _('Kênh'), _('Tiến độ'), _('Dung lượng'),
+    _('Tốc độ'), _('Thời gian'), _('Ghi chú')], [130, 100, 300, 140, 70, 90, 90, 80, 300]);
+  LvQueue.OnCustomDrawSubItem := @QueueCustomDraw;
+  LvQueue.OnDblClick := @QOpenFile;
+
+  // ---- Kênh theo dõi
+  TsChannels := Pages.AddTabSheet;
+  TsChannels.Caption := _('Kênh theo dõi');
+  bar := MkBar(TsChannels);
+  MkBtn(bar, _('Thêm kênh'), 'plus', bkPrimary, @CAdd);
+  MkBtn(bar, _('Sửa'), 'pencil', bkLight, @CEdit);
+  MkBtn(bar, _('Xoá'), 'trash-2', bkLight, @CDelete);
+  MkBtn(bar, _('Bật / tắt'), 'power', bkLight, @CToggle);
+  MkBtn(bar, _('Kiểm tra ngay'), 'scan-search', bkLight, @CCheck);
+  MkBtn(bar, _('Tải toàn bộ kênh'), 'list-video', bkLight, @CDownloadAll);
+  MkBtn(bar, _('Nhập CSV'), 'file-up', bkLight, @CImport);
+  MkBtn(bar, _('Xuất CSV'), 'file-down', bkLight, @CExport);
+  LvChannels := MkList(TsChannels, [_('Kênh'), _('Nền tảng'), _('Nhóm'), _('Live'), _('Video mới'), _('Khung giờ'),
+    _('Quy tắc'), _('Trạng thái'), _('Kiểm tra lúc')], [200, 90, 120, 60, 80, 110, 150, 260, 90]);
+  LvChannels.OnDblClick := @CEdit;
+  LvChannels.OnCustomDrawSubItem := @ChanCustomDraw;
+
+  // ---- Lịch sử
+  TsHistory := Pages.AddTabSheet;
+  TsHistory.Caption := _('Lịch sử');
+  bar := MkBar(TsHistory);
+  MkBtn(bar, _('Mở file'), 'play', bkLight, @HOpenFile);
+  MkBtn(bar, _('Mở thư mục'), 'folder-open', bkLight, @HOpenDir);
+  MkBtn(bar, _('Mở trên YouTube'), 'external-link', bkLight, @HOpenYt);
+  MkBtn(bar, _('Làm mới'), 'refresh-cw', bkLight, @HRefresh);
+  MkBtn(bar, _('Xoá lịch sử'), 'trash-2', bkLight, @HClear);
+  LvHistory := MkList(TsHistory, [_('Thời gian'), _('Loại'), _('Kênh'), _('Tiêu đề'), _('Dung lượng'), _('Thời lượng'),
+    _('YouTube'), _('File')], [140, 70, 140, 300, 90, 80, 180, 400]);
+  LvHistory.OnDblClick := @HOpenFile;
+
+  // ---- Quy tắc
+  TsRules := Pages.AddTabSheet;
+  TsRules.Caption := _('Quy tắc');
+  bar := MkBar(TsRules);
+  MkBtn(bar, _('Thêm quy tắc'), 'plus', bkPrimary, @RAdd);
+  MkBtn(bar, _('Sửa'), 'pencil', bkLight, @REdit);
+  MkBtn(bar, _('Nhân bản'), 'copy', bkLight, @RCopy);
+  MkBtn(bar, _('Xoá'), 'trash-2', bkLight, @RDelete);
+  LvRules := MkList(TsRules, [_('Tên'), _('Thư mục con'), _('Tên file'), _('MP4'), _('Nối live'), _('Cắt'),
+    _('YouTube')], [200, 260, 260, 60, 90, 80, 220]);
+  LvRules.OnDblClick := @REdit;
+
+  // ---- Cài đặt
+  TsSettings := Pages.AddTabSheet;
+  TsSettings.Caption := _('Cài đặt');
+  BuildSettings;
+
+  Pages.ActivePage := TsQueue;
+  // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..4
+  if GetEnvironmentVariable('TVA_TAB') <> '' then
+    Pages.ActivePageIndex := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_TAB'), 0), 0, Pages.PageCount - 1);
+  FillRuleCombo;
+
+  // khay hệ thống
+  TrayMenu := TPopupMenu.Create(Self);
+  mi := TMenuItem.Create(TrayMenu);
+  mi.Caption := _('Mở tVideoAuto');
+  mi.OnClick := @TrayShow;
+  TrayMenu.Items.Add(mi);
+  MiMonitor := TMenuItem.Create(TrayMenu);
+  MiMonitor.Caption := _('Theo dõi kênh');
+  MiMonitor.OnClick := @MonitorClick;
+  TrayMenu.Items.Add(MiMonitor);
+  mi := TMenuItem.Create(TrayMenu);
+  mi.Caption := '-';
+  TrayMenu.Items.Add(mi);
+  mi := TMenuItem.Create(TrayMenu);
+  mi.Caption := _('Thoát (dừng ghi live)');
+  mi.OnClick := @TrayQuit;
+  TrayMenu.Items.Add(mi);
+  Tray := TTrayIcon.Create(Self);
+  Tray.Hint := AppName;
+  Tray.PopUpMenu := TrayMenu;
+  Tray.OnClick := @TrayShow;
+  rs := ResStream(ResLogo64);
+  if rs <> nil then
+  try
+    png := TPortableNetworkGraphic.Create;
+    try
+      png.LoadFromStream(rs);
+      Tray.Icon.Assign(png);
+      Icon.Assign(png);
+    finally
+      png.Free;
+    end;
+  finally
+    rs.Free;
+  end;
+  Tray.Visible := True;
+
+  Timer := TTimer.Create(Self);
+  Timer.Interval := 500;
+  Timer.OnTimer := @TimerTick;
+  Timer.Enabled := True;
+  lbl := nil;
+  if lbl <> nil then;
+end;
+
+procedure TMainForm.BuildSettings;
+var
+  y, lx, fx, fw: Integer;
+  b: TTvaButton;
+
+  procedure Sec(const T: string);
+  var
+    l: TLabel;
+  begin
+    Inc(y, S(10));
+    l := TLabel.Create(Self);
+    l.Parent := SetBox;
+    l.Caption := T;
+    l.Font.Name := UIFontHead;
+    l.Font.Style := [fsBold];
+    l.Font.Size := FS(10);
+    l.Font.Color := ClrInk;
+    l.SetBounds(lx, y, S(600), S(22));
+    Inc(y, S(30));
+  end;
+
+  procedure Lb(const T: string);
+  var
+    l: TLabel;
+  begin
+    l := TLabel.Create(Self);
+    l.Parent := SetBox;
+    l.Caption := T;
+    l.ShowAccelChar := False;
+    l.Font.Color := ClrText;
+    l.SetBounds(lx, y + S(4), fx - lx - S(8), S(20));
+  end;
+
+  procedure Note(const T: string);
+  var
+    l: TLabel;
+  begin
+    l := TLabel.Create(Self);
+    l.Parent := SetBox;
+    l.AutoSize := False;
+    l.WordWrap := True;
+    l.ShowAccelChar := False;
+    l.Caption := T;
+    l.Font.Size := FS(8);
+    l.Font.Color := ClrMuted;
+    l.SetBounds(fx, y - S(4), fw, S(18) * (1 + Length(T) div 90));
+    Inc(y, l.Height + S(4));
+  end;
+
+  function Ed(const T: string; const N: string = ''): TEdit;
+  begin
+    Lb(T);
+    Result := TEdit.Create(Self);
+    Result.Parent := SetBox;
+    Result.SetBounds(fx, y, fw, S(28));
+    Inc(y, S(36));
+    if N <> '' then
+      Note(N);
+  end;
+
+  function Sp(const T: string; AMin, AMax: Integer; const N: string = ''): TSpinEdit;
+  begin
+    Lb(T);
+    Result := TSpinEdit.Create(Self);
+    Result.Parent := SetBox;
+    Result.MinValue := AMin;
+    Result.MaxValue := AMax;
+    Result.SetBounds(fx, y, S(100), S(28));
+    Inc(y, S(36));
+    if N <> '' then
+      Note(N);
+  end;
+
+  function Cb(const T: string; const N: string = ''): TCheckBox;
+  begin
+    Result := TCheckBox.Create(Self);
+    Result.Parent := SetBox;
+    Result.Caption := T;
+    Result.SetBounds(fx, y, fw, S(24));
+    Inc(y, S(30));
+    if N <> '' then
+      Note(N);
+  end;
+
+  function Co(const T: string; const Items: array of string; const N: string = ''): TComboBox;
+  var
+    itm: string;
+  begin
+    Lb(T);
+    Result := TComboBox.Create(Self);
+    Result.Parent := SetBox;
+    Result.Style := csDropDownList;
+    for itm in Items do
+      Result.Items.Add(itm);
+    Result.SetBounds(fx, y, S(260), S(28));
+    Inc(y, S(36));
+    if N <> '' then
+      Note(N);
+  end;
+
+  function Bt(const T, Ic: string; K: TBtnKind; Ev: TNotifyEvent; X: Integer): TTvaButton;
+  begin
+    Result := MkBtn(SetBox, T, Ic, K, Ev);
+    Result.Left := X;
+    Result.Top := y;
+  end;
+
+var
+  bar: TPanel;
+  i: Integer;
+begin
+  bar := MkBar(TsSettings);
+  b := MkBtn(bar, _('Lưu cài đặt'), 'check', bkPrimary, @SSave);
+  b.Upper := True;
+  SetBox := TScrollBox.Create(Self);
+  SetBox.Parent := TsSettings;
+  SetBox.Align := alClient;
+  SetBox.BorderStyle := bsNone;
+  SetBox.Color := clWhite;
+  SetBox.HorzScrollBar.Visible := False;
+  lx := S(24);
+  fx := S(250);
+  fw := S(560);
+  y := S(6);
+
+  Sec(_('Lưu trữ'));
+  EOut := Ed(_('Thư mục lưu video'), _('Quy tắc tạo thư mục con bên trong (theo nền tảng / nhóm / kênh / tháng).'));
+  b := Bt(_('Chọn…'), 'folder-open', bkLight, @SBrowseOut, fx + fw + S(8));
+  b.Top := EOut.Top - S(3);
+
+  Sec(_('Tải xuống'));
+  SPar := Sp(_('Số video tải cùng lúc'), 1, 10);
+  SLive := Sp(_('Số livestream ghi cùng lúc'), 1, 50, _('Live luôn được ưu tiên, không phải chờ video thường.'));
+  XH264 := Cb(_('Ưu tiên H.264 + AAC khi cùng độ phân giải'), _('Mở được trên mọi máy / TV, đăng lại không lỗi. Bỏ chọn để lấy bản AV1/VP9 nhẹ hơn.'));
+  ERate := Ed(_('Giới hạn tốc độ'), _('VD 5M = 5 MB/giây · để trống = không giới hạn.'));
+  EProxy := Ed(_('Proxy'), _('VD http://127.0.0.1:8080 hoặc socks5://… · để trống = không dùng.'));
+  EWindow := Ed(_('Lập lịch tải video mới'), _('Chỉ tải video mới trong khung giờ, VD 01:00-06:00 (đêm, mạng rảnh). Live luôn ghi ngay. Trống = mọi lúc.'));
+
+  Sec(_('Đăng nhập nền tảng (cookies)'));
+  CCookie := Co(_('Lấy cookies từ trình duyệt'), [_('Không dùng'), 'Chrome', 'Edge', 'Firefox', 'Brave', 'Safari'],
+    _('Cần cho video riêng tư / giới hạn tuổi, Instagram, một số live. Nên dùng trình duyệt ĐÃ ĐÓNG (Chrome đang mở có thể khoá file).'));
+  ECookieFile := Ed(_('Hoặc file cookies.txt'), _('Định dạng Netscape (xuất bằng tiện ích trình duyệt). Ưu tiên hơn lựa chọn trên.'));
+  b := Bt(_('Chọn…'), 'folder-open', bkLight, @SBrowseCookie, fx + fw + S(8));
+  b.Top := ECookieFile.Top - S(3);
+
+  Sec(_('Công cụ tải (yt-dlp, ffmpeg)'));
+  LblTools := TLabel.Create(Self);
+  LblTools.Parent := SetBox;
+  LblTools.ShowAccelChar := False;
+  LblTools.Font.Color := ClrText;
+  LblTools.SetBounds(fx, y, fw, S(20));
+  Inc(y, S(28));
+  Bt(_('Cài / cài lại'), 'download', bkLight, @SInstall, fx);
+  Bt(_('Cập nhật yt-dlp'), 'refresh-cw', bkLight, @SUpdate, fx + S(150));
+  Inc(y, S(44));
+  XAutoUpd := Cb(_('Tự cập nhật yt-dlp mỗi ngày'), _('Nền tảng đổi cách phát video thường xuyên – yt-dlp mới nhất giúp tải ổn định.'));
+  MemoLog := TMemo.Create(Self);
+  MemoLog.Parent := SetBox;
+  MemoLog.ReadOnly := True;
+  MemoLog.ScrollBars := ssAutoVertical;
+  MemoLog.Font.Size := FS(8);
+  MemoLog.SetBounds(fx, y, fw, S(90));
+  Inc(y, S(100));
+
+  Sec(_('YouTube (tải lên tự động)'));
+  EClientId := Ed(_('Google OAuth Client ID'), _('Google Cloud Console › APIs & Services › bật YouTube Data API v3 › Credentials › OAuth client ID › loại Desktop app.'));
+  EClientSecret := Ed(_('Client Secret'));
+  EClientSecret.PasswordChar := '*';
+  LblAccounts := TLabel.Create(Self);
+  LblAccounts.Parent := SetBox;
+  LblAccounts.ShowAccelChar := False;
+  LblAccounts.AutoSize := False;
+  LblAccounts.WordWrap := True;
+  LblAccounts.Font.Color := HexToColor(HexMy);
+  LblAccounts.SetBounds(fx, y, fw, S(40));
+  Inc(y, S(44));
+  Bt(_('Kết nối tài khoản'), 'link', bkPrimary, @SConnect, fx);
+  Bt(_('Gỡ tài khoản'), 'x', bkLight, @SDisconnect, fx + S(180));
+  Bt(_('Hướng dẫn'), 'info', bkLight, @SGuide, fx + S(330));
+  Inc(y, S(44));
+  Note(_('Hạn mức mặc định của YouTube API ~6 video/ngày cho mỗi dự án. Dự án chưa được duyệt (audit) chỉ đăng được ở chế độ Riêng tư.'));
+
+  Sec(_('Chạy nền'));
+  XMonitor := Cb(_('Bật theo dõi kênh khi mở app'));
+  XTray := Cb(_('Đóng cửa sổ = thu xuống khay hệ thống (vẫn theo dõi & ghi live)'));
+  XStartMin := Cb(_('Mở app ở dạng thu nhỏ'));
+  XNotify := Cb(_('Thông báo khi kênh bắt đầu live / có video mới'));
+
+  Sec(_('Giao diện'));
+  CLang := Co(_('Ngôn ngữ'), [_('Theo hệ thống'), 'Tiếng Việt', 'English'], _('Đổi ngôn ngữ / cỡ chữ: mở lại app để áp dụng.')); {noi18n}
+  CZoom := Co(_('Cỡ chữ & giao diện'), []);
+  for i := 0 to High(UI_ZOOMS) do
+    CZoom.Items.Add(IntToStr(UI_ZOOMS[i]) + '%');
+  Inc(y, S(10));
+  with TLabel.Create(Self) do
+  begin
+    Parent := SetBox;
+    AutoSize := False;
+    WordWrap := True;
+    ShowAccelChar := False;
+    Caption := _(RightsNote);
+    Font.Color := ClrWarn;
+    SetBounds(lx, y, fx + fw - lx, S(40));
+  end;
+end;
+
+procedure TMainForm.LoadSettingsUI;
+var
+  s: TSettings;
+  i: Integer;
+begin
+  s := Store.Settings;
+  EOut.Text := s.OutputDir;
+  SPar.Value := s.MaxParallel;
+  SLive.Value := s.MaxLive;
+  XH264.Checked := s.PreferH264;
+  ERate.Text := s.RateLimit;
+  EProxy.Text := s.Proxy;
+  EWindow.Text := s.NewWindow;
+  CCookie.ItemIndex := Max(0, CCookie.Items.IndexOf(IfThen(s.CookiesBrowser = '', '-',
+    UpperCase(Copy(s.CookiesBrowser, 1, 1)) + Copy(s.CookiesBrowser, 2, 99))));
+  ECookieFile.Text := s.CookiesFile;
+  XAutoUpd.Checked := s.AutoUpdateTools;
+  EClientId.Text := s.GoogleClientId;
+  EClientSecret.Text := s.GoogleClientSecret;
+  XMonitor.Checked := s.MonitorOn;
+  XTray.Checked := s.MinimizeToTray;
+  XStartMin.Checked := s.StartMinimized;
+  XNotify.Checked := s.NotifyLive;
+  case s.Lang of
+    'vi': CLang.ItemIndex := 1;
+    'en': CLang.ItemIndex := 2;
+  else
+    CLang.ItemIndex := 0;
+  end;
+  CZoom.ItemIndex := 1;
+  for i := 0 to High(UI_ZOOMS) do
+    if UI_ZOOMS[i] = s.Zoom then
+      CZoom.ItemIndex := i;
+end;
+
+procedure TMainForm.FillRuleCombo;
+var
+  i, keep: Integer;
+begin
+  keep := CRule.ItemIndex;
+  CRule.Items.Clear;
+  for i := 0 to Store.Rules.Count - 1 do
+    CRule.Items.Add(Store.Rule(i).Name);
+  CRule.ItemIndex := EnsureRange(keep, 0, CRule.Items.Count - 1);
+end;
+
+{ ---------- làm mới danh sách ---------- }
+
+function FmtSpeed(B: Double): string;
+begin
+  if B <= 0 then
+    Result := ''
+  else
+    Result := HumanBytes(Round(B)) + '/s';
+end;
+
+procedure TMainForm.RefreshQueue;
+var
+  i, k: Integer;
+  j: TJob;
+  it: TListItem;
+  found: Boolean;
+  elapsed: Int64;
+
+  procedure SetSub(Idx: Integer; const V: string);
+  begin
+    while it.SubItems.Count <= Idx do
+      it.SubItems.Add('');
+    if it.SubItems[Idx] <> V then
+      it.SubItems[Idx] := V;
+  end;
+
+begin
+  LvQueue.Items.BeginUpdate;
+  JobMgr.Lock;
+  try
+    // xoá dòng của việc đã bị dọn
+    for k := LvQueue.Items.Count - 1 downto 0 do
+    begin
+      found := False;
+      for i := 0 to JobMgr.Jobs.Count - 1 do
+        if Pointer(JobMgr.Job(i)) = LvQueue.Items[k].Data then
+          found := True;
+      if not found then
+        LvQueue.Items.Delete(k);
+    end;
+    for i := 0 to JobMgr.Jobs.Count - 1 do
+    begin
+      j := JobMgr.Job(i);
+      it := nil;
+      for k := 0 to LvQueue.Items.Count - 1 do
+        if LvQueue.Items[k].Data = Pointer(j) then
+        begin
+          it := LvQueue.Items[k];
+          Break;
+        end;
+      if it = nil then
+      begin
+        it := LvQueue.Items.Insert(0);   // mới nhất ở trên
+        it.Data := j;
+      end;
+      if it.Caption <> j.StateText then
+        it.Caption := j.StateText;
+      SetSub(0, j.KindText + IfThen(j.Auto, ' · ' + _('tự động'), ''));
+      SetSub(1, j.Title);
+      SetSub(2, j.ChannelName);
+      if j.State in [jsDone] then
+        SetSub(3, '100%')
+      else if j.Pct >= 0 then
+        SetSub(3, FormatFloat('0.0', j.Pct) + '%')
+      else
+        SetSub(3, '');
+      SetSub(4, IfThen(j.Bytes > 0, HumanBytes(j.Bytes), ''));
+      SetSub(5, IfThen(j.State in [jsRunning, jsUploading], FmtSpeed(j.Speed), ''));
+      if j.Started > 0 then
+      begin
+        if j.Finished > 0 then
+          elapsed := SecondsBetween(j.Finished, j.Started)
+        else
+          elapsed := SecondsBetween(Now, j.Started);
+        SetSub(6, HumanDuration(elapsed));
+      end
+      else
+        SetSub(6, '');
+      if j.Error <> '' then
+        SetSub(7, j.Error)
+      else if j.Msg <> '' then
+        SetSub(7, j.Msg)
+      else if j.Upload <> '' then
+        SetSub(7, j.Upload)
+      else if j.Kind = jkLive then
+        SetSub(7, IfThen(j.Parts > 1, Format(_('%d phần sẽ được nối'), [j.Parts]), ''))
+      else if j.Files.Count > 0 then
+        SetSub(7, j.Files[j.Files.Count - 1])
+      else
+        SetSub(7, '');
+    end;
+  finally
+    JobMgr.Unlock;
+    LvQueue.Items.EndUpdate;
+  end;
+end;
+
+procedure TMainForm.RefreshChannels;
+var
+  i, sel: Integer;
+  c: TChannel;
+  it: TListItem;
+begin
+  sel := -1;
+  if LvChannels.Selected <> nil then
+    sel := LvChannels.Selected.Index;
+  LvChannels.Items.BeginUpdate;
+  Store.Lock;
+  try
+    while LvChannels.Items.Count > Store.Channels.Count do
+      LvChannels.Items.Delete(LvChannels.Items.Count - 1);
+    for i := 0 to Store.Channels.Count - 1 do
+    begin
+      c := Store.Channel(i);
+      if i < LvChannels.Items.Count then
+        it := LvChannels.Items[i]
+      else
+      begin
+        it := LvChannels.Items.Add;
+        while it.SubItems.Count < 8 do
+          it.SubItems.Add('');
+      end;
+      it.Data := c;
+      it.Caption := IfThen(c.IsLive, '● ', '') + c.DisplayName;
+      it.SubItems[0] := _(PlatformNames[c.Platform]);
+      it.SubItems[1] := c.Group;
+      it.SubItems[2] := IfThen(c.WatchLive, '✓', '');
+      it.SubItems[3] := IfThen(c.WatchNew, '✓', '');
+      it.SubItems[4] := IfThen(c.Hours = '', _('cả ngày'), c.Hours);
+      it.SubItems[5] := Store.RuleByName(c.Rule).Name;
+      if not c.Enabled then
+        it.SubItems[6] := _('Tạm dừng')
+      else if c.Checking then
+        it.SubItems[6] := _('Đang kiểm tra…')
+      else if c.IsLive and (c.LiveTitle <> '') then
+        it.SubItems[6] := _('ĐANG LIVE') + ' · ' + c.LiveTitle
+      else
+        it.SubItems[6] := c.StatusText;
+      if c.LastLiveCheck > c.LastNewCheck then
+        it.SubItems[7] := FormatDateTime('hh:nn:ss', c.LastLiveCheck)
+      else if c.LastNewCheck > 0 then
+        it.SubItems[7] := FormatDateTime('hh:nn:ss', c.LastNewCheck)
+      else
+        it.SubItems[7] := '';
+    end;
+  finally
+    Store.Unlock;
+    LvChannels.Items.EndUpdate;
+  end;
+  if (sel >= 0) and (sel < LvChannels.Items.Count) then
+    LvChannels.Selected := LvChannels.Items[sel];
+end;
+
+procedure TMainForm.RefreshHistory;
+var
+  h: THistItems;
+  i: Integer;
+  it: TListItem;
+begin
+  h := HistLoad(2000);
+  LvHistory.Items.BeginUpdate;
+  try
+    LvHistory.Items.Clear;
+    for i := 0 to High(h) do
+    begin
+      it := LvHistory.Items.Add;
+      it.Caption := h[i].Time;
+      it.SubItems.Add(h[i].Kind);
+      it.SubItems.Add(h[i].Channel);
+      it.SubItems.Add(h[i].Title);
+      it.SubItems.Add(HumanBytes(h[i].Size));
+      it.SubItems.Add(IfThen(h[i].Duration > 0, HumanDuration(h[i].Duration), ''));
+      it.SubItems.Add(IfThen(h[i].Upload <> '', h[i].Upload, h[i].Error));
+      it.SubItems.Add(h[i].FilePath);
+    end;
+  finally
+    LvHistory.Items.EndUpdate;
+  end;
+end;
+
+procedure TMainForm.RefreshRules;
+var
+  i: Integer;
+  r: TRule;
+  it: TListItem;
+begin
+  LvRules.Items.BeginUpdate;
+  try
+    LvRules.Items.Clear;
+    for i := 0 to Store.Rules.Count - 1 do
+    begin
+      r := Store.Rule(i);
+      it := LvRules.Items.Add;
+      it.Caption := r.Name;
+      it.Data := r;
+      it.SubItems.Add(r.FolderTpl);
+      it.SubItems.Add(r.FileTpl);
+      it.SubItems.Add(IfThen(r.ToMp4, '✓', ''));
+      it.SubItems.Add(IfThen(r.MergeGapMin > 0, Format(_('%d phút'), [r.MergeGapMin]), ''));
+      it.SubItems.Add(IfThen(r.SplitMin > 0, Format(_('%d phút'), [r.SplitMin]), ''));
+      if r.Upload then
+        it.SubItems.Add(IfThen(r.UploadAccount <> '', YtAccountTitle(r.UploadAccount), _('(chưa chọn tài khoản)')) +
+          ' · ' + r.UploadPrivacy)
+      else
+        it.SubItems.Add('');
+    end;
+  finally
+    LvRules.Items.EndUpdate;
+  end;
+  FillRuleCombo;
+end;
+
+procedure TMainForm.RefreshStatus;
+var
+  live, vod, wait, nch, freeB, total: Int64;
+  s: string;
+  i: Integer;
+begin
+  live := JobMgr.CountLive;
+  vod := JobMgr.CountState([jsRunning, jsProcessing, jsUploading]) - live;
+  wait := JobMgr.CountState([jsQueued]);
+  nch := 0;
+  Store.Lock;
+  try
+    for i := 0 to Store.Channels.Count - 1 do
+      if Store.Channel(i).Enabled then
+        Inc(nch);
+  finally
+    Store.Unlock;
+  end;
+  s := Format(_('%d kênh đang theo dõi'), [nch]);
+  if live > 0 then
+    s := s + ' · ' + Format(_('đang ghi %d live'), [live]);
+  if vod > 0 then
+    s := s + ' · ' + Format(_('đang tải %d'), [Max(0, vod)]);
+  if wait > 0 then
+    s := s + ' · ' + Format(_('%d đang chờ'), [wait]);
+  LblStatus.Caption := s;
+  TsQueue.Caption := _('Hàng đợi') + IfThen(live + vod + wait > 0, Format(' (%d)', [live + Max(0, vod) + wait]), '');
+  ForceDirectories(Store.Settings.OutputDir);
+  freeB := DiskFree(0);
+  total := 0;
+  {$IFDEF WINDOWS}
+  i := Ord(UpCase(Store.Settings.OutputDir[1])) - Ord('A') + 1;
+  if (i >= 1) and (i <= 26) then
+  begin
+    freeB := DiskFree(i);
+    total := DiskSize(i);
+  end;
+  {$ENDIF}
+  if total > 0 then
+    Usage.SetData(100 - freeB * 100 / total, Format(_('Ổ lưu: trống %s / %s'), [HumanBytes(freeB), HumanBytes(total)]), 90)
+  else if freeB > 0 then
+    Usage.ClearData(Format(_('Ổ lưu: trống %s'), [HumanBytes(freeB)]))
+  else
+    Usage.ClearData('');
+end;
+
+procedure TMainForm.RefreshTools;
+begin
+  StartBg(4);
+end;
+
+procedure TMainForm.RefreshAccounts;
+var
+  a: TYtAccounts;
+  s: string;
+  i: Integer;
+begin
+  a := YtAccounts;
+  if Length(a) = 0 then
+    s := _('Chưa kết nối tài khoản YouTube nào.')
+  else
+  begin
+    s := _('Đã kết nối: ');
+    for i := 0 to High(a) do
+      s := s + IfThen(i > 0, ', ', '') + a[i].Title;
+  end;
+  LblAccounts.Caption := s;
+end;
+
+procedure TMainForm.StartBg(Kind: Integer);
+begin
+  if (FBg <> nil) and not FBg.Finished then
+  begin
+    if Kind <> 4 then
+      MessageDlg(AppName, _('Đang có một việc chạy nền, chờ xong rồi thử lại.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  FreeAndNil(FBg);
+  case Kind of
+    1: LblTools.Caption := _('Đang tải yt-dlp, ffmpeg, deno… (lần đầu mất 1–3 phút)');
+    2: LblTools.Caption := _('Đang cập nhật yt-dlp…');
+    3: LblAccounts.Caption := _('Đã mở trình duyệt – đăng nhập Google và cho phép tVideoAuto tải video lên…');
+    4: LblTools.Caption := _('Đang kiểm tra công cụ…');
+  end;
+  FBg := TBgTask.Create(Kind);
+end;
+
+function TMainForm.SelJob: TJob;
+begin
+  Result := nil;
+  if LvQueue.Selected <> nil then
+    Result := TJob(LvQueue.Selected.Data);
+end;
+
+function TMainForm.SelChannel: TChannel;
+begin
+  Result := nil;
+  if LvChannels.Selected <> nil then
+    Result := TChannel(LvChannels.Selected.Data);
+end;
+
+procedure TMainForm.Notify(const Title, Msg: string);
+begin
+  if not Store.Settings.NotifyLive then
+    Exit;
+  Tray.BalloonTitle := Title;
+  Tray.BalloonHint := Msg;
+  Tray.ShowBalloonHint;
+end;
+
+{ ---------- sự kiện ---------- }
+
+procedure TMainForm.QuickResize(Sender: TObject);
+var
+  x: Integer;
+begin
+  // xếp từ phải sang trái, ô link chiếm phần còn lại
+  x := QuickBar.ClientWidth - S(14);
+  BtnAll.SetBounds(x - S(36), S(14), S(36), S(36));
+  x := BtnAll.Left - S(6);
+  BtnGo.SetBounds(x - BtnGo.Width, S(14), BtnGo.Width, S(36));
+  x := BtnGo.Left - S(10);
+  CRule.SetBounds(x - S(170), S(18), S(170), S(28));
+  x := CRule.Left - S(6);
+  CQuality.SetBounds(x - S(170), S(18), S(170), S(28));
+  x := CQuality.Left - S(8);
+  EUrl.SetBounds(S(56), S(16), Max(S(120), x - S(56)), S(32));
+end;
+
+procedure TMainForm.StatusResize(Sender: TObject);
+begin
+  BtnOut.SetBounds(StatusBar.ClientWidth - S(42), S(4), S(32), S(32));
+  Usage.SetBounds(BtnOut.Left - S(270), S(2), S(260), S(36));
+  LblStatus.SetBounds(S(170), S(12), Max(S(100), Usage.Left - S(180)), S(20));
+end;
+
+procedure TMainForm.TimerTick(Sender: TObject);
+var
+  v: Integer;
+  ev: string;
+  bgDone: Boolean;
+begin
+  Inc(FTick);
+  v := JobMgr.Version;
+  if v <> FLastVer then
+  begin
+    FLastVer := v;
+    RefreshQueue;
+    for ev in JobMgr.PopEvents do
+    begin
+      Notify(AppName, ev);
+      if Pos('YouTube', ev) > 0 then
+        RefreshHistory;
+    end;
+  end
+  else if FTick mod 2 = 0 then
+    RefreshQueue;   // cập nhật thời gian chạy
+  if FTick mod 4 = 0 then
+  begin
+    RefreshChannels;
+    RefreshStatus;
+  end;
+  if FTick mod 20 = 0 then
+    if JobMgr.CountState([jsDone]) > 0 then
+      ; // giữ trong hàng đợi để người dùng xem – lịch sử làm mới khi chuyển thẻ
+  // cập nhật yt-dlp tự động: 60 giây sau khi mở, rồi mỗi 24 giờ
+  if Store.Settings.AutoUpdateTools and ((FTick = 120) or (FTick mod (2 * 86400) = 0)) and ToolsReady then
+    StartBg(2);
+  // việc nền xong
+  if (FBg <> nil) then
+  begin
+    JobMgr.Lock;
+    try
+      if FBg.Log.Count > 0 then
+      begin
+        MemoLog.Lines.AddStrings(FBg.Log);
+        FBg.Log.Clear;
+      end;
+    finally
+      JobMgr.Unlock;
+    end;
+    bgDone := FBg.Finished;
+    if bgDone then
+    begin
+      case FBg.Kind of
+        1: begin
+             FreeAndNil(FBg);
+             StartBg(4);
+             Exit;
+           end;
+        2: begin
+             FreeAndNil(FBg);
+             StartBg(4);
+             Exit;
+           end;
+        3: begin
+             RefreshAccounts;
+             if not FBg.Ok then
+               MessageDlg(AppName, FBg.Text, mtWarning, [mbOK], 0)
+             else
+               Notify(AppName, FBg.Text);
+           end;
+        4: begin
+             LblTools.Caption := FBg.Text;
+             LblTools.Font.Color := IfThen(FBg.Ok, ClrOk, ClrDanger);
+           end;
+      end;
+      FreeAndNil(FBg);
+    end;
+  end;
+  if Pages.ActivePage = TsHistory then
+    if FTick mod 10 = 0 then
+      RefreshHistory;
+end;
+
+procedure TMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+var
+  live: Integer;
+begin
+  if (not FQuitting) and Store.Settings.MinimizeToTray then
+  begin
+    CanClose := False;
+    Hide;
+    Notify(AppName, _('tVideoAuto vẫn chạy nền ở khay hệ thống – theo dõi kênh & ghi live. Chuột phải biểu tượng để thoát.'));
+    Exit;
+  end;
+  live := JobMgr.CountLive;
+  if live > 0 then
+    CanClose := MessageDlg(AppName, Format(_('Đang ghi %d livestream. Thoát sẽ dừng ghi (phần đã ghi vẫn được lưu). Thoát?'),
+      [live]), mtConfirmation, [mbYes, mbNo], 0) = mrYes
+  else
+    CanClose := True;
+  if not CanClose then
+    FQuitting := False
+  else
+  begin
+    Timer.Enabled := False;
+    Screen.Cursor := crHourGlass;
+    StopMonitor;
+    JobMgr.StopAll(20000);
+    Screen.Cursor := crDefault;
+    Store.Save;
+  end;
+end;
+
+procedure TMainForm.FormDestroy(Sender: TObject);
+begin
+  if FBg <> nil then
+  begin
+    FBg.WaitFor;
+    FreeAndNil(FBg);
+  end;
+end;
+
+procedure TMainForm.GoClick(Sender: TObject);
+var
+  ln: string;
+  n: Integer;
+begin
+  n := 0;
+  for ln in string(EUrl.Text).Split([#10, #13, ' ']) do
+    if Pos('://', ln) > 0 then
+    begin
+      JobMgr.AddUrl(Trim(ln), jkVideo, TQuality(Max(0, CQuality.ItemIndex)), CRule.Text);
+      Inc(n);
+    end;
+  if n = 0 then
+  begin
+    MessageDlg(AppName, _('Dán link video (bắt đầu bằng https://).'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  EUrl.Text := '';
+  Pages.ActivePage := TsQueue;
+  JobMgr.Tick;
+end;
+
+procedure TMainForm.AllClick(Sender: TObject);
+var
+  ln: string;
+begin
+  ln := Trim(EUrl.Text);
+  if Pos('://', ln) = 0 then
+  begin
+    MessageDlg(AppName, _('Dán link kênh hoặc playlist rồi bấm nút này để tải toàn bộ.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  JobMgr.AddUrl(ln, jkPlaylist, TQuality(Max(0, CQuality.ItemIndex)), CRule.Text);
+  EUrl.Text := '';
+  Pages.ActivePage := TsQueue;
+  JobMgr.Tick;
+end;
+
+procedure TMainForm.PasteClick(Sender: TObject);
+begin
+  EUrl.Text := Trim(Clipboard.AsText);
+  EUrl.SetFocus;
+end;
+
+procedure TMainForm.UrlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+  begin
+    Key := 0;
+    GoClick(nil);
+  end;
+end;
+
+procedure TMainForm.QStop(Sender: TObject);
+var
+  j: TJob;
+begin
+  j := SelJob;
+  if j <> nil then
+    JobMgr.Stop(j.Id);
+end;
+
+procedure TMainForm.QRetry(Sender: TObject);
+var
+  j: TJob;
+begin
+  j := SelJob;
+  if j <> nil then
+  begin
+    JobMgr.Retry(j.Id);
+    JobMgr.Tick;
+  end;
+end;
+
+procedure TMainForm.QOpenFile(Sender: TObject);
+var
+  j: TJob;
+  f: string;
+begin
+  j := SelJob;
+  if j = nil then
+    Exit;
+  f := '';
+  JobMgr.Lock;
+  try
+    if j.Files.Count > 0 then
+      f := j.Files[j.Files.Count - 1];
+  finally
+    JobMgr.Unlock;
+  end;
+  if (f <> '') and FileExists(f) then
+    OpenDocument(f)
+  else if j.Upload <> '' then
+    OpenURL(j.Upload);
+end;
+
+procedure TMainForm.QOpenDir(Sender: TObject);
+var
+  j: TJob;
+  f: string;
+begin
+  j := SelJob;
+  f := '';
+  if j <> nil then
+  begin
+    JobMgr.Lock;
+    try
+      if j.Files.Count > 0 then
+        f := ExtractFilePath(j.Files[j.Files.Count - 1]);
+    finally
+      JobMgr.Unlock;
+    end;
+  end;
+  if f = '' then
+    f := Store.Settings.OutputDir;
+  OpenDocument(f);
+end;
+
+procedure TMainForm.QLog(Sender: TObject);
+var
+  j: TJob;
+  t: string;
+begin
+  j := SelJob;
+  if j = nil then
+    Exit;
+  JobMgr.Lock;
+  try
+    t := j.Url + LineEnding + LineEnding + j.Log.Text;
+  finally
+    JobMgr.Unlock;
+  end;
+  Clipboard.AsText := t;
+  MessageDlg(_('Nhật ký (đã chép vào bộ nhớ tạm)'), RightStr(t, 3000), mtInformation, [mbOK], 0);
+end;
+
+procedure TMainForm.QClear(Sender: TObject);
+begin
+  JobMgr.ClearFinished;
+  RefreshQueue;
+end;
+
+procedure TMainForm.CAdd(Sender: TObject);
+var
+  c: TChannel;
+begin
+  c := TChannel.Create;
+  // dán sẵn link đang có ở ô tải nhanh
+  if Pos('://', EUrl.Text) > 0 then
+  begin
+    c.Url := Trim(EUrl.Text);
+    c.Platform := DetectPlatform(c.Url);
+  end;
+  if EditChannel(Self, c, True) then
+  begin
+    Store.Lock;
+    try
+      Store.Channels.Add(c);
+    finally
+      Store.Unlock;
+    end;
+    Store.Save;
+    RefreshChannels;
+    if ChanMonitor <> nil then
+      ChanMonitor.CheckNow(c.Id);
+  end
+  else
+    c.Free;
+end;
+
+procedure TMainForm.CEdit(Sender: TObject);
+var
+  c, tmp: TChannel;
+begin
+  c := SelChannel;
+  if c = nil then
+    Exit;
+  tmp := TChannel.Create;
+  try
+    tmp.Assign(c);
+    if EditChannel(Self, tmp, False) then
+    begin
+      Store.Lock;
+      try
+        if Store.Channels.IndexOf(c) >= 0 then
+        begin
+          if (tmp.Url <> c.Url) or (tmp.Platform <> c.Platform) then
+            c.Baseline := False;   // đổi kênh → đánh dấu lại video cũ
+          c.Assign(tmp);
+          c.NextLiveCheck := 0;
+        end;
+      finally
+        Store.Unlock;
+      end;
+      Store.Save;
+      RefreshChannels;
+    end;
+  finally
+    tmp.Free;
+  end;
+end;
+
+procedure TMainForm.CDelete(Sender: TObject);
+var
+  c: TChannel;
+begin
+  c := SelChannel;
+  if c = nil then
+    Exit;
+  if MessageDlg(AppName, Format(_('Xoá kênh "%s" khỏi danh sách theo dõi? (Video đã tải vẫn giữ.)'), [c.DisplayName]),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  Store.Lock;
+  try
+    if c.Checking then
+    begin
+      // đang kiểm tra – tạm dừng, xoá ở lần sau để luồng kiểm tra không dùng đối tượng đã giải phóng
+      c.Enabled := False;
+      MessageDlg(AppName, _('Kênh đang được kiểm tra – đã tạm dừng, thử xoá lại sau vài giây.'), mtInformation, [mbOK], 0);
+    end
+    else
+      Store.Channels.Remove(c);
+  finally
+    Store.Unlock;
+  end;
+  Store.Save;
+  RefreshChannels;
+end;
+
+procedure TMainForm.CToggle(Sender: TObject);
+var
+  c: TChannel;
+begin
+  c := SelChannel;
+  if c = nil then
+    Exit;
+  Store.Lock;
+  try
+    c.Enabled := not c.Enabled;
+    c.NextLiveCheck := 0;
+  finally
+    Store.Unlock;
+  end;
+  Store.Save;
+  RefreshChannels;
+end;
+
+procedure TMainForm.CCheck(Sender: TObject);
+var
+  c: TChannel;
+begin
+  c := SelChannel;
+  if ChanMonitor = nil then
+    Exit;
+  if not ChanMonitor.Enabled then
+    MonitorClick(nil);
+  if c = nil then
+    ChanMonitor.CheckNow('')
+  else
+    ChanMonitor.CheckNow(c.Id);
+end;
+
+procedure TMainForm.CDownloadAll(Sender: TObject);
+var
+  c: TChannel;
+begin
+  c := SelChannel;
+  if c = nil then
+    Exit;
+  if MessageDlg(AppName, Format(_('Tải toàn bộ video của "%s"? Video đã tải trước đó sẽ được bỏ qua.'), [c.DisplayName]),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  Store.Lock;
+  try
+    JobMgr.AddUrl(c.VideosUrl, jkPlaylist, c.Quality, c.Rule, c).Title := c.DisplayName + ' – ' + _('toàn bộ kênh');
+  finally
+    Store.Unlock;
+  end;
+  Pages.ActivePage := TsQueue;
+  JobMgr.Tick;
+end;
+
+procedure TMainForm.CImport(Sender: TObject);
+var
+  od: TOpenDialog;
+  err: string;
+  a, u: Integer;
+begin
+  od := TOpenDialog.Create(Self);
+  try
+    od.Filter := 'CSV (*.csv)|*.csv|*.*|*.*';
+    if not od.Execute then
+      Exit;
+    err := Store.ImportCsv(od.FileName, a, u);
+    if err <> '' then
+      MessageDlg(AppName, err, mtWarning, [mbOK], 0)
+    else
+    begin
+      Store.Save;
+      RefreshChannels;
+      MessageDlg(AppName, Format(_('Thêm %d kênh, cập nhật %d kênh.'), [a, u]), mtInformation, [mbOK], 0);
+    end;
+  finally
+    od.Free;
+  end;
+end;
+
+procedure TMainForm.CExport(Sender: TObject);
+var
+  sd: TSaveDialog;
+begin
+  sd := TSaveDialog.Create(Self);
+  try
+    sd.Filter := 'CSV (*.csv)|*.csv';
+    sd.DefaultExt := 'csv';
+    sd.FileName := 'tVideoAuto-kenh.csv';
+    if sd.Execute then
+    begin
+      Store.ExportCsv(sd.FileName);
+      OpenDocument(ExtractFilePath(sd.FileName));
+    end;
+  finally
+    sd.Free;
+  end;
+end;
+
+procedure TMainForm.HOpenFile(Sender: TObject);
+begin
+  if (LvHistory.Selected <> nil) and FileExists(LvHistory.Selected.SubItems[6]) then
+    OpenDocument(LvHistory.Selected.SubItems[6]);
+end;
+
+procedure TMainForm.HOpenDir(Sender: TObject);
+begin
+  if LvHistory.Selected <> nil then
+    OpenDocument(ExtractFilePath(LvHistory.Selected.SubItems[6]))
+  else
+    OpenDocument(Store.Settings.OutputDir);
+end;
+
+procedure TMainForm.HOpenYt(Sender: TObject);
+begin
+  if (LvHistory.Selected <> nil) and StartsText('https://', LvHistory.Selected.SubItems[5]) then
+    OpenURL(LvHistory.Selected.SubItems[5]);
+end;
+
+procedure TMainForm.HRefresh(Sender: TObject);
+begin
+  RefreshHistory;
+end;
+
+procedure TMainForm.HClear(Sender: TObject);
+begin
+  if MessageDlg(AppName, _('Xoá toàn bộ lịch sử? (File video và danh sách chống tải trùng vẫn giữ.)'), mtConfirmation,
+    [mbYes, mbNo], 0) = mrYes then
+  begin
+    HistClear;
+    RefreshHistory;
+  end;
+end;
+
+procedure TMainForm.RAdd(Sender: TObject);
+var
+  r: TRule;
+begin
+  r := TRule.Create;
+  r.Name := _('Quy tắc mới');
+  if EditRule(Self, r, True) then
+  begin
+    Store.Lock;
+    try
+      Store.Rules.Add(r);
+    finally
+      Store.Unlock;
+    end;
+    Store.Save;
+    RefreshRules;
+  end
+  else
+    r.Free;
+end;
+
+procedure TMainForm.REdit(Sender: TObject);
+var
+  r, tmp: TRule;
+  old: string;
+  i: Integer;
+begin
+  if LvRules.Selected = nil then
+    Exit;
+  r := TRule(LvRules.Selected.Data);
+  tmp := TRule.Create;
+  try
+    tmp.Assign(r);
+    old := r.Name;
+    if EditRule(Self, tmp, False) then
+    begin
+      Store.Lock;
+      try
+        r.Assign(tmp);
+        // đổi tên quy tắc → cập nhật các kênh đang dùng
+        if not SameText(old, r.Name) then
+          for i := 0 to Store.Channels.Count - 1 do
+            if SameText(Store.Channel(i).Rule, old) then
+              Store.Channel(i).Rule := r.Name;
+      finally
+        Store.Unlock;
+      end;
+      Store.Save;
+      RefreshRules;
+      RefreshChannels;
+    end;
+  finally
+    tmp.Free;
+  end;
+end;
+
+procedure TMainForm.RCopy(Sender: TObject);
+var
+  r: TRule;
+begin
+  if LvRules.Selected = nil then
+    Exit;
+  r := TRule.Create;
+  r.Assign(TRule(LvRules.Selected.Data));
+  r.Name := r.Name + _(' (bản sao)');
+  Store.Lock;
+  try
+    Store.Rules.Add(r);
+  finally
+    Store.Unlock;
+  end;
+  Store.Save;
+  RefreshRules;
+end;
+
+procedure TMainForm.RDelete(Sender: TObject);
+var
+  r: TRule;
+begin
+  if LvRules.Selected = nil then
+    Exit;
+  if Store.Rules.Count <= 1 then
+  begin
+    MessageDlg(AppName, _('Cần giữ ít nhất một quy tắc.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  r := TRule(LvRules.Selected.Data);
+  if MessageDlg(AppName, Format(_('Xoá quy tắc "%s"? Kênh đang dùng sẽ chuyển sang quy tắc đầu tiên.'), [r.Name]),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  Store.Lock;
+  try
+    Store.Rules.Remove(r);
+  finally
+    Store.Unlock;
+  end;
+  Store.Save;
+  RefreshRules;
+  RefreshChannels;
+end;
+
+procedure TMainForm.SSave(Sender: TObject);
+const
+  Browsers: array[0..5] of string = ('', 'chrome', 'edge', 'firefox', 'brave', 'safari');
+var
+  s: TSettings;
+begin
+  s := Store.Settings;
+  Store.Lock;
+  try
+    s.OutputDir := Trim(EOut.Text);
+    if s.OutputDir = '' then
+      s.OutputDir := DefaultOutputDir;
+    s.MaxParallel := SPar.Value;
+    s.MaxLive := SLive.Value;
+    s.PreferH264 := XH264.Checked;
+    s.RateLimit := Trim(ERate.Text);
+    s.Proxy := Trim(EProxy.Text);
+    s.NewWindow := Trim(EWindow.Text);
+    s.CookiesBrowser := Browsers[Max(0, CCookie.ItemIndex)];
+    s.CookiesFile := Trim(ECookieFile.Text);
+    s.AutoUpdateTools := XAutoUpd.Checked;
+    s.GoogleClientId := Trim(EClientId.Text);
+    s.GoogleClientSecret := Trim(EClientSecret.Text);
+    s.MonitorOn := XMonitor.Checked;
+    s.MinimizeToTray := XTray.Checked;
+    s.StartMinimized := XStartMin.Checked;
+    s.NotifyLive := XNotify.Checked;
+    case CLang.ItemIndex of
+      1: s.Lang := 'vi';
+      2: s.Lang := 'en';
+    else
+      s.Lang := 'auto';
+    end;
+    if CZoom.ItemIndex >= 0 then
+      s.Zoom := UI_ZOOMS[CZoom.ItemIndex];
+  finally
+    Store.Unlock;
+  end;
+  ForceDirectories(s.OutputDir);
+  Store.Save;
+  RefreshStatus;
+  MessageDlg(AppName, _('Đã lưu cài đặt.'), mtInformation, [mbOK], 0);
+end;
+
+procedure TMainForm.SBrowseOut(Sender: TObject);
+var
+  d: TSelectDirectoryDialog;
+begin
+  d := TSelectDirectoryDialog.Create(Self);
+  try
+    d.InitialDir := EOut.Text;
+    if d.Execute then
+      EOut.Text := d.FileName;
+  finally
+    d.Free;
+  end;
+end;
+
+procedure TMainForm.SBrowseCookie(Sender: TObject);
+var
+  od: TOpenDialog;
+begin
+  od := TOpenDialog.Create(Self);
+  try
+    od.Filter := 'cookies.txt|*.txt|*.*|*.*';
+    if od.Execute then
+      ECookieFile.Text := od.FileName;
+  finally
+    od.Free;
+  end;
+end;
+
+procedure TMainForm.SInstall(Sender: TObject);
+begin
+  if FBg = nil then
+  begin
+    // cài lại: xoá bản cũ trong thư mục tools để tải bản mới
+    DeleteFile(ToolsDir + ExeName({$IFDEF DARWIN}'yt-dlp_macos'{$ELSE}'yt-dlp'{$ENDIF}));
+    DeleteFile(ToolsDir + ExeName('ffmpeg'));
+    DeleteFile(ToolsDir + ExeName('ffprobe'));
+    DeleteFile(ToolsDir + ExeName('deno'));
+  end;
+  StartBg(1);
+end;
+
+procedure TMainForm.SUpdate(Sender: TObject);
+begin
+  StartBg(2);
+end;
+
+procedure TMainForm.SConnect(Sender: TObject);
+begin
+  // lưu Client ID / Secret trước khi đăng nhập
+  Store.Settings.GoogleClientId := Trim(EClientId.Text);
+  Store.Settings.GoogleClientSecret := Trim(EClientSecret.Text);
+  Store.Save;
+  StartBg(3);
+end;
+
+procedure TMainForm.SDisconnect(Sender: TObject);
+var
+  a: TYtAccounts;
+  i: Integer;
+  names: string;
+  pick: string;
+begin
+  a := YtAccounts;
+  if Length(a) = 0 then
+    Exit;
+  names := '';
+  for i := 0 to High(a) do
+    names := names + IntToStr(i + 1) + '. ' + a[i].Title + LineEnding;
+  pick := '1';
+  if not InputQuery(AppName, _('Gỡ tài khoản số:') + LineEnding + names, pick) then
+    Exit;
+  i := StrToIntDef(pick, 0) - 1;
+  if (i >= 0) and (i <= High(a)) then
+  begin
+    YtRemoveAccount(a[i].Id);
+    RefreshAccounts;
+  end;
+end;
+
+procedure TMainForm.SGuide(Sender: TObject);
+begin
+  MessageDlg(_('Kết nối YouTube'),
+    _('1. Vào console.cloud.google.com, tạo dự án (VD "tVideoAuto của tôi").') + LineEnding +
+    _('2. APIs & Services › Library › bật "YouTube Data API v3".') + LineEnding +
+    _('3. OAuth consent screen › External › thêm email của bạn vào Test users.') + LineEnding +
+    _('4. Credentials › Create credentials › OAuth client ID › Application type: Desktop app.') + LineEnding +
+    _('5. Chép Client ID và Client secret vào đây, bấm "Kết nối tài khoản", đăng nhập kênh YouTube muốn đăng.') + LineEnding +
+    LineEnding +
+    _('Token chỉ lưu trên máy này (Windows: mã hoá DPAPI). tinsoftware không nhận được tài khoản của bạn.'),
+    mtInformation, [mbOK], 0);
+end;
+
+procedure TMainForm.MonitorClick(Sender: TObject);
+begin
+  if ChanMonitor = nil then
+    Exit;
+  ChanMonitor.Enabled := not ChanMonitor.Enabled;
+  if ChanMonitor.Enabled then
+    ChanMonitor.CheckNow('');
+  BtnMonitor.Caption := IfThen(ChanMonitor.Enabled, _('Theo dõi: BẬT'), _('Theo dõi: TẮT'));
+  if ChanMonitor.Enabled then BtnMonitor.Kind := bkOk else BtnMonitor.Kind := bkLight;
+  MiMonitor.Checked := ChanMonitor.Enabled;
+end;
+
+procedure TMainForm.AboutClick(Sender: TObject);
+begin
+  ShowAbout(Self);
+end;
+
+procedure TMainForm.OpenOutClick(Sender: TObject);
+begin
+  ForceDirectories(Store.Settings.OutputDir);
+  OpenDocument(Store.Settings.OutputDir);
+end;
+
+procedure TMainForm.TrayShow(Sender: TObject);
+begin
+  Show;
+  WindowState := wsNormal;
+  BringToFront;
+end;
+
+procedure TMainForm.TrayQuit(Sender: TObject);
+begin
+  FQuitting := True;
+  Close;
+end;
+
+procedure TMainForm.QueueCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
+  State: TCustomDrawState; var DefaultDraw: Boolean);
+var
+  j: TJob;
+begin
+  DefaultDraw := True;
+  j := TJob(Item.Data);
+  if j = nil then
+    Exit;
+  Sender.Canvas.Font.Style := [];
+  if SubItem = 0 then
+  begin
+    case j.State of
+      jsRunning: if j.Kind = jkLive then Sender.Canvas.Font.Color := HexToColor(HexLive) else Sender.Canvas.Font.Color := ClrPrimary;
+      jsWaiting: Sender.Canvas.Font.Color := ClrWarn;
+      jsDone: Sender.Canvas.Font.Color := ClrOk;
+      jsFailed: Sender.Canvas.Font.Color := ClrDanger;
+    else
+      Sender.Canvas.Font.Color := ClrText;
+    end;
+    Sender.Canvas.Font.Style := [fsBold];
+  end
+  else if (SubItem = 8) and (j.Error <> '') then
+    Sender.Canvas.Font.Color := ClrDanger
+  else
+    Sender.Canvas.Font.Color := ClrText;
+end;
+
+procedure TMainForm.ChanCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
+  State: TCustomDrawState; var DefaultDraw: Boolean);
+var
+  c: TChannel;
+begin
+  DefaultDraw := True;
+  c := TChannel(Item.Data);
+  if c = nil then
+    Exit;
+  Sender.Canvas.Font.Style := [];
+  if not c.Enabled then
+    Sender.Canvas.Font.Color := ClrMuted
+  else if c.IsLive and (SubItem in [0, 7]) then
+  begin
+    Sender.Canvas.Font.Color := HexToColor(HexLive);
+    Sender.Canvas.Font.Style := [fsBold];
+  end
+  else if (SubItem = 7) and StartsText(_('Lỗi'), c.StatusText) then
+    Sender.Canvas.Font.Color := ClrDanger
+  else
+    Sender.Canvas.Font.Color := ClrText;
+end;
+
+end.

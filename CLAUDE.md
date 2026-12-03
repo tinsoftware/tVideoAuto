@@ -1,0 +1,69 @@
+# tVideoAuto – quy ước khi phát triển
+
+> Gọi tắt khi trao đổi với AI: **tva**. Giao diện, tài liệu, commit luôn ghi tên thật **tVideoAuto**.
+> Thương hiệu & quy tắc chung hệ sinh thái tinsoftware: skill **TS-SKILL** (`.claude/skills/ts-skill/SKILL.md`, bản gốc ở repo
+> `tinsoftware/tVietCalendar` – sửa bên đó trước rồi chép sang), tóm tắt `docs/BRAND.md`, `docs/DESIGN.md`.
+> Video giới thiệu / ảnh chia sẻ: skill **TS-VIDEO** (`.claude/skills/ts-video/SKILL.md`).
+
+## Ghi nhớ – vai trò của Claude
+
+- Ý tưởng là của người dùng; Claude **tư vấn** để làm đúng chuẩn, đúng thuật ngữ, đề xuất cách tốt hơn khi thấy chưa ổn –
+  không làm máy móc. Tham chiếu các tool chuyên nghiệp cùng loại (4K Video Downloader, JDownloader, Stacher, streamlink /
+  ytarchive cho ghi live) về bố cục & quy trình.
+- Mục tiêu **ra thị trường quốc tế**: mọi chữ hiển thị dịch được (Tiếng Việt + English trước), thuật ngữ theo `docs/thuat-ngu.md`.
+- Thương hiệu: chữ **t** đỏ `#F87171` (nền sáng) / vàng `#FDE047` (nền tối) + phần còn lại xanh `#3d9bff`; phông Chakra Petch
+  (tiêu đề, nút, số) + Exo 2 (nội dung); biểu tượng Lucide; nút chính viết HOA; màu live `#E11D48`; dữ liệu cá nhân xanh lá
+  `#3E8C66`; nhà phát triển "tinsoftware" (https://tinsoftware.net · tinsoftware89@gmail.com).
+- Tên miền ngắn `V.tinsoftware.net` mới là **đề xuất** (chưa dùng).
+- **Pháp lý:** app chỉ là công cụ; luôn nhắc người dùng chỉ tải / đăng lại nội dung mình sở hữu hoặc được phép
+  (`RightsNote` trong `tva_brand.pas`). Không thêm tính năng vượt DRM, vượt đăng nhập trả phí, hay xoá watermark người khác.
+  Không đưa dữ liệu thật của người dùng (tên kênh, cookie, token) vào repo / ảnh chụp – dùng kênh mẫu `tests/demo`.
+
+## Sản phẩm
+
+- **GĐ1 – Bản máy tính** (đang làm, `docs/gd1-desktop.md`): Windows 10+ / macOS 11+, Lazarus / Free Pascal, portable.
+  Tải video đa nền tảng qua **yt-dlp + ffmpeg** (app tự tải về `tools/`), **bảng mapping kênh** (CSV nhập / xuất) + **quy tắc xử lý**
+  (thư mục, tên file, đổi MP4, nối live bị ngắt, cắt phần, tải lên YouTube), tự ghi **livestream TikTok**, tự tải video mới,
+  hàng đợi + chống tải trùng, chạy nền khay hệ thống, bản dòng lệnh `--watch` cho máy chủ.
+- **GĐ2 – Bản web** (kế hoạch, `docs/gd2-web.md`): tải nhanh 1 video Full HD, máy chủ ghép hình + tiếng bằng ffmpeg `-c copy`.
+
+## Kiến trúc (src/)
+
+| Unit | Vai trò | LCL? |
+|---|---|---|
+| `tva_brand` | tên, phiên bản, màu, logo SVG, ghi chú pháp lý | không |
+| `tva_sys` | `TLineProcess` (chạy & đọc từng dòng, dừng cả cây tiến trình), `DataDir`, `FindTool`, `SafeFileName`, khoá 1 phiên | không |
+| `tva_model` | `TChannel` (bảng mapping), `TRule`, `TSettings`, `TStore` (JSON + CSV), `ExpandTpl` | không |
+| `tva_ytdlp` | dựng tham số yt-dlp, kiểm tra live, lấy video mới, `archive.txt`, cài / cập nhật công cụ | không |
+| `tva_ffmpeg` | đo thời lượng, đổi MP4, nối, cắt (đều `-c copy`) | không |
+| `tva_youtube` | OAuth Desktop (loopback 127.0.0.1 + PKCE), tải lên resumable qua curl, DPAPI | không |
+| `tva_jobs` | `TJobMgr` (hàng đợi, khoá, `Version`) + `TJobThread` (tải / ghi live / xử lý / tải lên) | không |
+| `tva_monitor` | luồng theo dõi kênh (live + video mới), tối đa 4 kiểm tra song song | không |
+| `tva_history` | `history.jsonl` | không |
+| `tva_cli` | bản dòng lệnh | không |
+| `tva_ui`, `tva_dialogs`, `tva_main` | giao diện | có |
+
+- Luồng nền **không gọi ngược** vào giao diện: giao diện hỏi `JobMgr.Version` mỗi 500 ms rồi vẽ lại. Thứ tự khoá: `Store` → `JobMgr`.
+- Không giữ khoá trong lúc chờ mạng / tiến trình con.
+
+## Quy ước mã
+
+- Giao diện dựng bằng code (không .lfm); DPI: `S()`; màu / phông / biểu tượng: `src/tva_ui.pas`, hằng thương hiệu `src/tva_brand.pas`.
+- Biểu tượng Lucide đóng gói trong `assets/tva_assets.res` – **dùng biểu tượng mới phải thêm tên vào `ICONS`
+  trong `scripts/gen_assets.py` rồi chạy `scripts/build-assets.sh`** (commit cả `.res`).
+- Lõi không phụ thuộc LCL để `tVideoAuto-cli` build bằng `fpc` thường. Biến cục bộ không đặt tên `s`/`Icon`/`Hint`/`Text`/`Monitor`
+  trong form (trùng `S()` / thuộc tính TForm).
+- **i18n:** chuỗi hiển thị viết tiếng Việt trong `_('…')`; sửa xong chạy `python3 scripts/i18n.py` rồi **dịch mục mới trong
+  `lang/en.po`** theo `docs/thuat-ngu.md` (commit `.pot`, `.po`, `src/tva_lang_data.inc`). Chuỗi kỹ thuật không dịch: thêm
+  `{noi18n}` cuối dòng. CI chạy `scripts/i18n.py --check`.
+- Thêm trường vào kênh / quy tắc / cài đặt: sửa `Create`, `Assign`, `LoadJson`, `SaveJson` (+ cột CSV nếu là kênh), hộp thoại
+  `tva_dialogs.pas`, cờ CLI nếu cần.
+- Tham số yt-dlp mới: chỉ thêm trong `tva_ytdlp.pas` (một chỗ), giữ `--print after_move:[tvajson]…` và `--progress-template`.
+
+## Kiểm tra
+
+- Linux: `lazbuild --ws=gtk2 tva.lpi`; dòng lệnh `fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr`.
+- **Chạy thử trọn quy trình** (máy chủ video + live HLS giả, không cần mạng): `bash tests/e2e.sh` (~2 phút).
+- Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..4 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Kênh · 2 Lịch sử · 3 Quy tắc · 4 Cài đặt).
+- `TVA_DATA=<thư mục>` tách dữ liệu thử khỏi dữ liệu thật; `TVA_LANG=vi|en`.
+- CI `.github/workflows/build.yml`: Linux (e2e), Windows (exe + zip portable + Release khi gắn thẻ `v*`), macOS (.app chưa ký).

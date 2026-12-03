@@ -1,0 +1,21 @@
+bin/
+lib/
+out/
+shots/
+pkg/
+assets/gen/
+*.res
+!assets/tva_assets.res
+*.lps
+*.o
+*.ppu
+*.compiled
+backup/
+*.zip
+__pycache__/
+# dữ liệu chạy thử (ảnh chụp giao diện) – chỉ giữ channels.json
+tests/demo/*
+!tests/demo/channels.json
+shots/
+out/
+pkg/

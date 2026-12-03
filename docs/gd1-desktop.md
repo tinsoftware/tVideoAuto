@@ -1,0 +1,114 @@
+# tVideoAuto – Giai đoạn 1: bản máy tính (Windows / macOS)
+
+> Trạng thái: **đã có bản chạy được** (0.1.0). Đã kiểm chứng trên Linux bằng máy chủ video / live HLS giả (`tests/e2e.sh`);
+> Windows / macOS build qua CI – cần chạy thử trên máy thật với TikTok / YouTube thật.
+
+## 1. Mục tiêu
+
+1. Tải nhanh video từ nhiều nền tảng, chất lượng tối đa theo nguồn, luôn ra file **MP4 mở được mọi nơi**.
+2. **Tự ghi livestream TikTok** (và nền tảng khác yt-dlp hỗ trợ) theo **bảng mapping kênh** – không bỏ lỡ buổi live nào.
+3. **Tự tải video mới** của kênh theo lịch.
+4. **Tự xử lý** theo **quy tắc riêng từng kênh**: đặt tên, phân thư mục, nối / cắt, **tải lên YouTube**.
+5. Chạy nền lâu dài (khay hệ thống hoặc `--watch` trên máy chủ), tự phục hồi sau sự cố.
+
+## 2. Vì sao chọn yt-dlp + ffmpeg (không tự viết bộ tải)
+
+- yt-dlp hỗ trợ >1.000 trang, được cộng đồng sửa trong vài giờ mỗi khi nền tảng đổi API. Tự viết bộ tải TikTok riêng
+  sẽ hỏng liên tục. tVideoAuto đóng vai **bộ điều phối**: hàng đợi, lịch, mapping, quy tắc, xử lý, tải lên.
+- ffmpeg ghép hình + tiếng (DASH / HLS tách luồng), đổi MP4, nối, cắt – đều **`-c copy`** (không nén lại → nhanh, giữ nguyên chất lượng).
+- deno: yt-dlp ≥ 2025.11 cần JavaScript runtime để giải mã chữ ký YouTube.
+- Cả ba được **tải về máy người dùng lúc chạy** (không đóng gói trong exe) → exe nhỏ, cập nhật yt-dlp độc lập, rõ giấy phép.
+
+| Công cụ | Windows | macOS |
+|---|---|---|
+| yt-dlp | `yt-dlp.exe` (GitHub release) | `yt-dlp_macos` (universal) |
+| ffmpeg / ffprobe | yt-dlp/FFmpeg-Builds `win64-gpl` | evermeet.cx (Intel; Apple Silicon chạy qua Rosetta) – hoặc Homebrew nếu có |
+| deno | denoland/deno release | denoland/deno release |
+
+## 3. Bảng mapping kênh
+
+Mỗi dòng = một kênh. Lưu `channels.json`; nhập / xuất CSV (UTF-8 có BOM, `,` hoặc `;`) – mẫu `docs/kenh-mau.csv`.
+
+| Cột CSV | Ý nghĩa | Mặc định |
+|---|---|---|
+| `enabled` | bật / tắt theo dõi | 1 |
+| `platform` | tiktok, youtube, facebook, instagram, twitch, kick, douyin, bilibili, other | tự nhận từ link |
+| `channel` | `@handle` hoặc link kênh | – |
+| `name` | tên hiển thị (dùng cho `{channel}`) | handle |
+| `group` | nhóm (`{group}`) – VD *Bán hàng*, *Đối tác A* | – |
+| `live` / `new` | theo dõi live / video mới | 1 / 0 |
+| `quality` | best, 2160, 1440, 1080, 720, 480, audio | best |
+| `rule` | tên quy tắc xử lý | quy tắc đầu tiên |
+| `live_every_sec` | chu kỳ kiểm tra live (≥ 15 giây, ± 20 % ngẫu nhiên) | 60 |
+| `new_every_min` | chu kỳ kiểm tra video mới (≥ 5 phút) | 30 |
+| `hours` | khung giờ theo dõi, nhiều khung cách `;`, qua đêm được (`22:00-02:00`) | cả ngày |
+| `note` | ghi chú | – |
+
+Nhập CSV: trùng nền tảng + handle → **cập nhật**, chưa có → **thêm**. Không bao giờ xoá kênh khi nhập.
+
+## 4. Quy tắc xử lý (rules.json)
+
+| Trường | Ý nghĩa |
+|---|---|
+| Thư mục / tên file | mẫu có biến `{platform} {channel} {group} {title} {id} {kind} {date} {time} {yyyy} {mm} {dd} {hh} {nn}` |
+| Đổi sang MP4 | remux `-c copy` + `+faststart` (live ghi dạng MPEG-TS để không hỏng file khi rớt mạng) |
+| Thời lượng live tối thiểu | bỏ bản ghi ngắn hơn (live thử, rớt ngay) |
+| Nối live bị ngắt (phút) | live ngắt → chờ N phút, kiểm tra mỗi 20 giây; lên lại → ghi phần tiếp, xong nối bằng concat demuxer |
+| Cắt thành phần (phút) | `-f segment` – live nhiều giờ dễ xem, dễ tải lên |
+| Tải lên YouTube | tài khoản, tiêu đề / mô tả / thẻ (dùng được biến), quyền riêng tư, playlist, xoá file sau khi tải lên |
+
+Hai quy tắc mẫu: **Mặc định** (`{platform}/{channel}` · `{date} {time} - {title}`) và **Live → YouTube (riêng tư)**
+(`{group}/{channel}/{yyyy}-{mm}` · `{channel} {date} {time}`, nối 5 phút, tải lên riêng tư).
+
+## 5. Luồng xử lý
+
+```
+TMonitor (1 giây/lần)                         TJobMgr.Tick
+ ├─ kênh live đến hạn & trong khung giờ ──► TCheckThread: yt-dlp -J /live ──► đang live? ──► AddUrl(jkLive)  ─┐
+ └─ kênh new đến hạn & trong lịch tải  ──► TCheckThread: --flat-playlist 15 mới nhất ──► chưa có trong archive ─┤
+                                                                                                             ▼
+                          hàng đợi: live riêng giới hạn (mặc định 10), video giới hạn song song (mặc định 3); live ưu tiên
+                                                                                                             ▼
+TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFile: MP4 → cắt → chuyển vào thư mục theo mẫu
+           ── tải lên YouTube (nếu quy tắc bật) ── ghi archive.txt + history.jsonl ── xoá thư mục tạm
+```
+
+- **Chống trùng:** `archive.txt` (`extractor id` – cùng định dạng `--download-archive` của yt-dlp), kiểm tra cả URL đang trong hàng đợi.
+- **Lần đầu thêm kênh** (Baseline): đánh dấu 15 video gần nhất là "đã có" → chỉ tải video đăng **sau** khi thêm kênh.
+  Muốn tải cả kênh: nút *Tải toàn bộ*.
+- **Một phiên:** khoá `running.lock` trong thư mục dữ liệu (giao diện và `--watch` không chạy chồng).
+- **Phục hồi:** app bị tắt ngang → lần sau chuyển file trong `.tva-work` sang `_Chưa xử lý`.
+- **Tránh bị chặn:** chu kỳ ngẫu nhiên ± 20 %, tối đa 4 kiểm tra song song, lỗi → giãn chu kỳ ×3 (tối đa 10 phút).
+  Cookie trình duyệt (`--cookies-from-browser`) / file cookie / proxy trong *Cài đặt* cho nội dung cần đăng nhập.
+
+## 6. Tải lên YouTube
+
+- YouTube Data API v3, **resumable upload** qua `curl` (có sẵn trên Windows 10+ / macOS) – token đưa qua file header
+  tạm (không lộ trên dòng lệnh), file tạm xoá ngay.
+- Đăng nhập: OAuth 2.0 *Desktop app* + **loopback** `http://127.0.0.1:<cổng ngẫu nhiên>` + PKCE + `state`.
+  Phạm vi `youtube.upload` + `youtube` (cần để thêm vào playlist).
+- Người dùng **tự tạo OAuth Client** trong Google Cloud của mình (tinsoftware không giữ token / hạn mức của ai).
+  Refresh token: Windows mã hoá DPAPI (chỉ tài khoản Windows đó giải được); macOS / Linux: file quyền 600.
+  *Lộ trình:* macOS Keychain.
+- **Giới hạn Google:** project chưa audit → video luôn *riêng tư*; 10.000 đơn vị / ngày, mỗi lần tải lên 1.600 → ~6 video / ngày.
+  Lỗi hạn mức → việc vẫn **Xong** (file giữ nguyên), ghi lỗi tải lên để người dùng tải lên lại.
+
+## 7. Pháp lý & đạo đức
+
+- Hiển thị `RightsNote` ở hộp *Giới thiệu*, README, `--help`: chỉ tải / đăng lại nội dung mình sở hữu hoặc được phép.
+- Không vượt DRM, không tải nội dung trả phí, không xoá watermark. Quy tắc "Live → YouTube" mặc định **riêng tư**.
+- Tự ghi live của người khác rồi đăng công khai có thể vi phạm bản quyền / điều khoản nền tảng → gợi ý dùng cho
+  **kênh của chính mình / đối tác có thoả thuận** (lưu trữ, cắt clip, phát lại).
+
+## 8. Lộ trình
+
+| Ưu tiên | Việc |
+|---|---|
+| Cao | Chạy thử thật TikTok live trên Windows / macOS; đo tỉ lệ phát hiện live, độ trễ bắt đầu ghi |
+| Cao | Khởi động cùng hệ điều hành (Windows: khoá Run / Task Scheduler; macOS: LaunchAgent) |
+| Cao | Ký số exe (SmartScreen) + ký & notarize app macOS |
+| Vừa | Bộ kiểm tra live TikTok riêng (API `webcast` – nhẹ hơn gọi yt-dlp mỗi phút khi theo dõi hàng trăm kênh) |
+| Vừa | Thông báo Telegram / email khi kênh lên live, khi lỗi |
+| Vừa | Facebook / Instagram live (thử nghiệm – thường cần cookie đăng nhập) |
+| Thấp | Ảnh bìa (thumbnail) tự chọn khi tải lên YouTube; tải lên TikTok / Facebook |
+| Thấp | Cắt clip highlight theo mốc thời gian; phụ đề tự động |

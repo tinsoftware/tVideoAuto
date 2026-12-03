@@ -1,0 +1,1022 @@
+{ tVideoAuto – mô hình dữ liệu: nền tảng, bảng mapping kênh, quy tắc xử lý (rule), cài đặt.
+  Lưu JSON trong DataDir: channels.json, rules.json, settings.json. Nhập / xuất bảng kênh dạng CSV.
+  Không phụ thuộc LCL. }
+unit tva_model;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, fpjson, jsonparser, Contnrs;
+
+type
+  TPlatform = (plUnknown, plTikTok, plYouTube, plFacebook, plInstagram, plTwitch, plKick, plDouyin, plBilibili);
+
+  TQuality = (qBest, q2160, q1440, q1080, q720, q480, qAudio);
+
+  { TChannel – một dòng trong bảng mapping kênh }
+
+  TChannel = class
+  public
+    Id: string;
+    Enabled: Boolean;
+    Platform: TPlatform;
+    Handle: string;         // @tenkenh, UC…, tên kênh Twitch…
+    Url: string;            // link gốc người dùng nhập
+    Name: string;           // tên hiển thị (dùng trong tên thư mục / file)
+    Group: string;          // nhóm / dự án (thư mục cấp 1)
+    WatchLive: Boolean;     // tự phát hiện & ghi livestream
+    WatchNew: Boolean;      // tự tải video mới đăng
+    Quality: TQuality;
+    Rule: string;           // tên quy tắc xử lý
+    LiveEverySec: Integer;  // chu kỳ kiểm tra live (giây)
+    NewEveryMin: Integer;   // chu kỳ kiểm tra video mới (phút)
+    Hours: string;          // khung giờ theo dõi, VD "19:00-23:59;06:00-08:00" – trống = cả ngày
+    Baseline: Boolean;      // đã đánh dấu video cũ (chỉ tải video đăng SAU khi thêm kênh)
+    AddedAt: TDateTime;
+    Note: string;
+    // trạng thái lúc chạy (không lưu)
+    LastLiveCheck, LastNewCheck: TDateTime;
+    NextLiveCheck: TDateTime;
+    IsLive: Boolean;
+    LiveTitle: string;
+    StatusText: string;
+    Checking: Boolean;
+    constructor Create;
+    procedure Assign(Src: TChannel);
+    function DisplayName: string;
+    function LiveUrl: string;
+    function VideosUrl: string;
+    function InHours(T: TDateTime): Boolean;
+    function ToJson: TJSONObject;
+    procedure FromJson(O: TJSONObject);
+  end;
+
+  { TRule – quy tắc xử lý sau khi tải / ghi }
+
+  TRule = class
+  public
+    Name: string;
+    FolderTpl: string;      // thư mục con: {group}/{channel}/{yyyy}-{mm}
+    FileTpl: string;        // tên file (không đuôi): {date} {time} - {title}
+    ToMp4: Boolean;         // đổi vỏ sang MP4 (không nén lại)
+    MinLiveSec: Integer;    // bản ghi live ngắn hơn → bỏ (rớt mạng, live thử)
+    MergeGapMin: Integer;   // live bị ngắt rồi lên lại trong N phút → nối thành 1 file
+    SplitMin: Integer;      // cắt file dài thành từng phần N phút (0 = không cắt)
+    Upload: Boolean;        // tải lên YouTube
+    UploadAccount: string;
+    UploadTitle: string;    // mẫu tiêu đề: {channel} – Live {date} {title}
+    UploadDesc: string;
+    UploadTags: string;     // phân cách bằng dấu phẩy
+    UploadPrivacy: string;  // private | unlisted | public
+    UploadPlaylist: string; // ID playlist YouTube (tuỳ chọn)
+    DeleteAfterUpload: Boolean;
+    constructor Create;
+    procedure Assign(Src: TRule);
+    function ToJson: TJSONObject;
+    procedure FromJson(O: TJSONObject);
+  end;
+
+  { TSettings }
+
+  TSettings = class
+  public
+    OutputDir: string;
+    MaxParallel: Integer;      // số video thường tải cùng lúc
+    MaxLive: Integer;          // số livestream ghi cùng lúc
+    PreferH264: Boolean;       // ưu tiên H.264/AAC – mở được trên mọi máy
+    CookiesBrowser: string;    // '' | chrome | edge | firefox | brave | safari
+    CookiesFile: string;
+    Proxy: string;
+    RateLimit: string;         // VD 5M (yt-dlp -r)
+    MonitorOn: Boolean;        // bật theo dõi kênh khi mở app
+    NewWindow: string;         // khung giờ tải video mới (lập lịch), trống = bất cứ lúc nào
+    AutoUpdateTools: Boolean;
+    MinimizeToTray: Boolean;
+    StartMinimized: Boolean;
+    NotifyLive: Boolean;
+    Lang: string;
+    Zoom: Integer;
+    GoogleClientId: string;    // OAuth client (Desktop app) của chính người dùng
+    GoogleClientSecret: string;
+    constructor Create;
+    function ToJson: TJSONObject;
+    procedure FromJson(O: TJSONObject);
+  end;
+
+  { TStore – toàn bộ dữ liệu đã lưu }
+
+  TStore = class
+  private
+    FLock: TRTLCriticalSection;
+  public
+    Channels: TObjectList;   // of TChannel
+    Rules: TObjectList;      // of TRule
+    Settings: TSettings;
+    constructor Create;
+    destructor Destroy; override;
+    procedure Lock;
+    procedure Unlock;
+    procedure Load;
+    procedure Save;
+    function Channel(I: Integer): TChannel;
+    function ChannelById(const Id: string): TChannel;
+    function RuleByName(const Name: string): TRule;   // không có → quy tắc đầu tiên
+    function Rule(I: Integer): TRule;
+    procedure EnsureDefaultRules;
+    { bảng mapping dạng CSV (UTF-8, dấu phẩy) – mở / sửa bằng Excel, Google Sheets }
+    procedure ExportCsv(const FN: string);
+    function ImportCsv(const FN: string; out Added, Updated: Integer): string;
+  end;
+
+const
+  PlatformKeys: array[TPlatform] of string = ('other', 'tiktok', 'youtube', 'facebook', 'instagram', 'twitch', 'kick', 'douyin', 'bilibili');
+  PlatformNames: array[TPlatform] of string = ('Khác', 'TikTok', 'YouTube', 'Facebook', 'Instagram', 'Twitch', 'Kick', 'Douyin', 'Bilibili');
+  QualityKeys: array[TQuality] of string = ('best', '2160', '1440', '1080', '720', '480', 'audio');
+  QualityNames: array[TQuality] of string = ('Tốt nhất theo nguồn', '4K (2160p)', '2K (1440p)', 'Full HD (1080p)', 'HD (720p)', '480p', 'Chỉ âm thanh (M4A)');
+  { nền tảng có trang live riêng mà tVideoAuto theo dõi được }
+  LivePlatforms = [plTikTok, plYouTube, plTwitch, plKick, plFacebook, plDouyin, plBilibili];
+
+function DetectPlatform(const UrlOrHandle: string): TPlatform;
+function PlatformFromKey(const K: string): TPlatform;
+function QualityFromKey(const K: string): TQuality;
+{ tách @handle / ID kênh từ link }
+function ExtractHandle(P: TPlatform; const Url: string): string;
+function NewId: string;
+// thay biến mẫu {channel} {date}… ; Vars dạng key=value
+function ExpandTpl(const Tpl: string; Vars: TStrings): string;
+function CsvField(const S: string): string;
+procedure CsvSplit(const Line: string; Dst: TStrings);
+
+var
+  Store: TStore;
+
+implementation
+
+uses
+  StrUtils, DateUtils, tva_sys, tva_i18n;
+
+function NewId: string;
+var
+  g: TGUID;
+begin
+  CreateGUID(g);
+  Result := LowerCase(Copy(GUIDToString(g), 2, 8));
+end;
+
+function DetectPlatform(const UrlOrHandle: string): TPlatform;
+var
+  u: string;
+begin
+  u := LowerCase(UrlOrHandle);
+  if (Pos('tiktok.com', u) > 0) then Exit(plTikTok);
+  if (Pos('youtube.com', u) > 0) or (Pos('youtu.be', u) > 0) then Exit(plYouTube);
+  if (Pos('facebook.com', u) > 0) or (Pos('fb.watch', u) > 0) or (Pos('fb.com', u) > 0) then Exit(plFacebook);
+  if Pos('instagram.com', u) > 0 then Exit(plInstagram);
+  if Pos('twitch.tv', u) > 0 then Exit(plTwitch);
+  if Pos('kick.com', u) > 0 then Exit(plKick);
+  if Pos('douyin.com', u) > 0 then Exit(plDouyin);
+  if (Pos('bilibili.com', u) > 0) or (Pos('b23.tv', u) > 0) then Exit(plBilibili);
+  // chỉ nhập "@tenkenh" → mặc định TikTok (nhu cầu chính)
+  if (u <> '') and (u[1] = '@') then Exit(plTikTok);
+  Result := plUnknown;
+end;
+
+function PlatformFromKey(const K: string): TPlatform;
+var
+  p: TPlatform;
+begin
+  for p := Low(TPlatform) to High(TPlatform) do
+    if SameText(PlatformKeys[p], K) or SameText(PlatformNames[p], K) then
+      Exit(p);
+  Result := plUnknown;
+end;
+
+function QualityFromKey(const K: string): TQuality;
+var
+  q: TQuality;
+begin
+  for q := Low(TQuality) to High(TQuality) do
+    if SameText(QualityKeys[q], K) then
+      Exit(q);
+  Result := qBest;
+end;
+
+function AfterMarker(const U, Marker: string): string;
+var
+  p, e: Integer;
+begin
+  Result := '';
+  p := Pos(Marker, U);
+  if p = 0 then
+    Exit;
+  Result := Copy(U, p + Length(Marker), MaxInt);
+  e := 1;
+  while (e <= Length(Result)) and not (Result[e] in ['/', '?', '#', '&']) do
+    Inc(e);
+  Result := Copy(Result, 1, e - 1);
+end;
+
+function ExtractHandle(P: TPlatform; const Url: string): string;
+var
+  u: string;
+begin
+  u := Trim(Url);
+  Result := '';
+  if (u <> '') and (u[1] = '@') then
+    Exit(u);
+  case P of
+    plTikTok, plYouTube:
+      begin
+        Result := AfterMarker(u, '/@');
+        if Result <> '' then
+          Result := '@' + Result
+        else if P = plYouTube then
+        begin
+          Result := AfterMarker(u, '/channel/');
+          if Result = '' then
+            Result := AfterMarker(u, '/c/');
+          if Result = '' then
+            Result := AfterMarker(u, '/user/');
+        end;
+      end;
+    plTwitch: Result := AfterMarker(u, 'twitch.tv/');
+    plKick: Result := AfterMarker(u, 'kick.com/');
+    plInstagram: Result := AfterMarker(u, 'instagram.com/');
+    plFacebook: Result := AfterMarker(u, 'facebook.com/');
+    plDouyin: Result := AfterMarker(u, 'live.douyin.com/');
+    plBilibili: Result := AfterMarker(u, 'live.bilibili.com/');
+  end;
+  if (Result = '') and (Pos('://', u) = 0) and (Pos('/', u) = 0) then
+    Result := u;
+end;
+
+function ExpandTpl(const Tpl: string; Vars: TStrings): string;
+var
+  i: Integer;
+begin
+  Result := Tpl;
+  for i := 0 to Vars.Count - 1 do
+    Result := StringReplace(Result, '{' + Vars.Names[i] + '}', Vars.ValueFromIndex[i], [rfReplaceAll, rfIgnoreCase]);
+end;
+
+function CsvField(const S: string): string;
+begin
+  if (Pos(',', S) > 0) or (Pos('"', S) > 0) or (Pos(#10, S) > 0) or (Pos(';', S) > 0) then
+    Result := '"' + StringReplace(S, '"', '""', [rfReplaceAll]) + '"'
+  else
+    Result := S;
+end;
+
+procedure CsvSplit(const Line: string; Dst: TStrings);
+var
+  i: Integer;
+  cur: string;
+  q: Boolean;
+  sep: Char;
+begin
+  Dst.Clear;
+  // Excel tiếng Việt thường lưu CSV bằng dấu chấm phẩy
+  if (Pos(';', Line) > 0) and (Pos(',', Line) = 0) then
+    sep := ';'
+  else
+    sep := ',';
+  cur := '';
+  q := False;
+  i := 1;
+  while i <= Length(Line) do
+  begin
+    if q then
+    begin
+      if Line[i] = '"' then
+      begin
+        if (i < Length(Line)) and (Line[i + 1] = '"') then
+        begin
+          cur := cur + '"';
+          Inc(i);
+        end
+        else
+          q := False;
+      end
+      else
+        cur := cur + Line[i];
+    end
+    else if Line[i] = '"' then
+      q := True
+    else if Line[i] = sep then
+    begin
+      Dst.Add(cur);
+      cur := '';
+    end
+    else
+      cur := cur + Line[i];
+    Inc(i);
+  end;
+  Dst.Add(cur);
+end;
+
+{ JSON helpers }
+
+function JStr(O: TJSONObject; const K, Def: string): string;
+var
+  d: TJSONData;
+begin
+  d := O.Find(K);
+  if (d = nil) or (d.JSONType = jtNull) then
+    Result := Def
+  else
+    Result := d.AsString;
+end;
+
+function JInt(O: TJSONObject; const K: string; Def: Integer): Integer;
+var
+  d: TJSONData;
+begin
+  d := O.Find(K);
+  if (d = nil) or not (d.JSONType = jtNumber) then
+    Result := Def
+  else
+    Result := d.AsInteger;
+end;
+
+function JBool(O: TJSONObject; const K: string; Def: Boolean): Boolean;
+var
+  d: TJSONData;
+begin
+  d := O.Find(K);
+  if (d = nil) or (d.JSONType <> jtBoolean) then
+    Result := Def
+  else
+    Result := d.AsBoolean;
+end;
+
+function ReadJsonFile(const FN: string): TJSONData;
+var
+  sl: TStringList;
+begin
+  Result := nil;
+  if not FileExists(FN) then
+    Exit;
+  sl := TStringList.Create;
+  try
+    sl.LoadFromFile(FN);
+    try
+      Result := GetJSON(sl.Text);
+    except
+      Result := nil;
+    end;
+  finally
+    sl.Free;
+  end;
+end;
+
+procedure WriteJsonFile(const FN: string; D: TJSONData);
+var
+  sl: TStringList;
+  tmp: string;
+begin
+  sl := TStringList.Create;
+  try
+    sl.Text := D.FormatJSON([], 2);
+    tmp := FN + '.tmp';
+    sl.SaveToFile(tmp);
+    // ghi file tạm rồi đổi tên – không hỏng dữ liệu khi mất điện giữa chừng
+    if FileExists(FN) then
+      DeleteFile(FN);
+    RenameFile(tmp, FN);
+  finally
+    sl.Free;
+  end;
+end;
+
+{ TChannel }
+
+constructor TChannel.Create;
+begin
+  Id := NewId;
+  Enabled := True;
+  Platform := plTikTok;
+  WatchLive := True;
+  WatchNew := False;
+  Quality := qBest;
+  Rule := '';
+  LiveEverySec := 60;
+  NewEveryMin := 30;
+  AddedAt := Now;
+end;
+
+procedure TChannel.Assign(Src: TChannel);
+begin
+  Enabled := Src.Enabled;
+  Platform := Src.Platform;
+  Handle := Src.Handle;
+  Url := Src.Url;
+  Name := Src.Name;
+  Group := Src.Group;
+  WatchLive := Src.WatchLive;
+  WatchNew := Src.WatchNew;
+  Quality := Src.Quality;
+  Rule := Src.Rule;
+  LiveEverySec := Src.LiveEverySec;
+  NewEveryMin := Src.NewEveryMin;
+  Hours := Src.Hours;
+  Note := Src.Note;
+end;
+
+function TChannel.DisplayName: string;
+begin
+  if Name <> '' then
+    Result := Name
+  else if Handle <> '' then
+    Result := Handle
+  else
+    Result := Url;
+end;
+
+function StripAt(const S: string): string;
+begin
+  Result := S;
+  if (Result <> '') and (Result[1] = '@') then
+    Delete(Result, 1, 1);
+end;
+
+function TChannel.LiveUrl: string;
+var
+  h: string;
+begin
+  h := StripAt(Handle);
+  case Platform of
+    plTikTok: Result := 'https://www.tiktok.com/@' + h + '/live';
+    plYouTube:
+      if (Copy(Handle, 1, 2) = 'UC') and (Length(Handle) = 24) then
+        Result := 'https://www.youtube.com/channel/' + Handle + '/live'
+      else
+        Result := 'https://www.youtube.com/@' + h + '/live';
+    plTwitch: Result := 'https://www.twitch.tv/' + h;
+    plKick: Result := 'https://kick.com/' + h;
+    plDouyin: Result := 'https://live.douyin.com/' + h;
+    plBilibili: Result := 'https://live.bilibili.com/' + h;
+    plFacebook: Result := 'https://www.facebook.com/' + h + '/live';
+  else
+    Result := Url;
+  end;
+  if (h = '') and (Url <> '') then
+    Result := Url;
+end;
+
+function TChannel.VideosUrl: string;
+var
+  h: string;
+begin
+  h := StripAt(Handle);
+  case Platform of
+    plTikTok: Result := 'https://www.tiktok.com/@' + h;
+    plYouTube:
+      if (Copy(Handle, 1, 2) = 'UC') and (Length(Handle) = 24) then
+        Result := 'https://www.youtube.com/channel/' + Handle + '/videos'
+      else
+        Result := 'https://www.youtube.com/@' + h + '/videos';
+    plInstagram: Result := 'https://www.instagram.com/' + h + '/';
+    plFacebook: Result := 'https://www.facebook.com/' + h + '/videos';
+    plTwitch: Result := 'https://www.twitch.tv/' + h + '/videos';
+  else
+    Result := Url;
+  end;
+  if (h = '') and (Url <> '') then
+    Result := Url;
+end;
+
+function ParseHM(const S: string): Integer;   // "19:30" → phút trong ngày, -1 nếu sai
+var
+  p: Integer;
+begin
+  p := Pos(':', S);
+  if p = 0 then
+    Result := StrToIntDef(Trim(S), -1) * 60
+  else
+    Result := StrToIntDef(Trim(Copy(S, 1, p - 1)), -1) * 60 + StrToIntDef(Trim(Copy(S, p + 1, 2)), 0);
+end;
+
+function InWindow(const Spec: string; T: TDateTime): Boolean;
+var
+  parts: TStringArray;
+  part: string;
+  a, b, m, d: Integer;
+begin
+  if Trim(Spec) = '' then
+    Exit(True);
+  m := HourOf(T) * 60 + MinuteOf(T);
+  parts := Spec.Split([';', ',']);
+  for part in parts do
+  begin
+    d := Pos('-', part);
+    if d = 0 then
+      Continue;
+    a := ParseHM(Copy(part, 1, d - 1));
+    b := ParseHM(Copy(part, d + 1, MaxInt));
+    if (a < 0) or (b < 0) then
+      Continue;
+    if a <= b then
+    begin
+      if (m >= a) and (m <= b) then
+        Exit(True);
+    end
+    else if (m >= a) or (m <= b) then   // qua nửa đêm: 22:00-02:00
+      Exit(True);
+  end;
+  Result := False;
+end;
+
+function TChannel.InHours(T: TDateTime): Boolean;
+begin
+  Result := InWindow(Hours, T);
+end;
+
+function TChannel.ToJson: TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('id', Id);
+  Result.Add('enabled', Enabled);
+  Result.Add('platform', PlatformKeys[Platform]);
+  Result.Add('handle', Handle);
+  Result.Add('url', Url);
+  Result.Add('name', Name);
+  Result.Add('group', Group);
+  Result.Add('live', WatchLive);
+  Result.Add('new', WatchNew);
+  Result.Add('quality', QualityKeys[Quality]);
+  Result.Add('rule', Rule);
+  Result.Add('liveEverySec', LiveEverySec);
+  Result.Add('newEveryMin', NewEveryMin);
+  Result.Add('hours', Hours);
+  Result.Add('baseline', Baseline);
+  Result.Add('added', FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', AddedAt));
+  Result.Add('note', Note);
+end;
+
+procedure TChannel.FromJson(O: TJSONObject);
+var
+  s: string;
+begin
+  Id := JStr(O, 'id', Id);
+  Enabled := JBool(O, 'enabled', True);
+  Platform := PlatformFromKey(JStr(O, 'platform', 'tiktok'));
+  Handle := JStr(O, 'handle', '');
+  Url := JStr(O, 'url', '');
+  Name := JStr(O, 'name', '');
+  Group := JStr(O, 'group', '');
+  WatchLive := JBool(O, 'live', True);
+  WatchNew := JBool(O, 'new', False);
+  Quality := QualityFromKey(JStr(O, 'quality', 'best'));
+  Rule := JStr(O, 'rule', '');
+  LiveEverySec := JInt(O, 'liveEverySec', 60);
+  NewEveryMin := JInt(O, 'newEveryMin', 30);
+  Hours := JStr(O, 'hours', '');
+  Baseline := JBool(O, 'baseline', False);
+  s := JStr(O, 'added', '');
+  if s <> '' then
+    AddedAt := ScanDateTime('yyyy-mm-dd"T"hh:nn:ss', s);
+  Note := JStr(O, 'note', '');
+end;
+
+{ TRule }
+
+constructor TRule.Create;
+begin
+  Name := _('Mặc định');
+  FolderTpl := '{platform}/{channel}';
+  FileTpl := '{date} {time} - {title}';
+  ToMp4 := True;
+  MinLiveSec := 30;
+  MergeGapMin := 5;
+  SplitMin := 0;
+  UploadTitle := '{channel} – Live {date}';
+  UploadPrivacy := 'private';
+  UploadTags := '';
+end;
+
+procedure TRule.Assign(Src: TRule);
+begin
+  Name := Src.Name;
+  FolderTpl := Src.FolderTpl;
+  FileTpl := Src.FileTpl;
+  ToMp4 := Src.ToMp4;
+  MinLiveSec := Src.MinLiveSec;
+  MergeGapMin := Src.MergeGapMin;
+  SplitMin := Src.SplitMin;
+  Upload := Src.Upload;
+  UploadAccount := Src.UploadAccount;
+  UploadTitle := Src.UploadTitle;
+  UploadDesc := Src.UploadDesc;
+  UploadTags := Src.UploadTags;
+  UploadPrivacy := Src.UploadPrivacy;
+  UploadPlaylist := Src.UploadPlaylist;
+  DeleteAfterUpload := Src.DeleteAfterUpload;
+end;
+
+function TRule.ToJson: TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('name', Name);
+  Result.Add('folder', FolderTpl);
+  Result.Add('file', FileTpl);
+  Result.Add('mp4', ToMp4);
+  Result.Add('minLiveSec', MinLiveSec);
+  Result.Add('mergeGapMin', MergeGapMin);
+  Result.Add('splitMin', SplitMin);
+  Result.Add('upload', Upload);
+  Result.Add('uploadAccount', UploadAccount);
+  Result.Add('uploadTitle', UploadTitle);
+  Result.Add('uploadDesc', UploadDesc);
+  Result.Add('uploadTags', UploadTags);
+  Result.Add('uploadPrivacy', UploadPrivacy);
+  Result.Add('uploadPlaylist', UploadPlaylist);
+  Result.Add('deleteAfterUpload', DeleteAfterUpload);
+end;
+
+procedure TRule.FromJson(O: TJSONObject);
+begin
+  Name := JStr(O, 'name', Name);
+  FolderTpl := JStr(O, 'folder', FolderTpl);
+  FileTpl := JStr(O, 'file', FileTpl);
+  ToMp4 := JBool(O, 'mp4', True);
+  MinLiveSec := JInt(O, 'minLiveSec', 30);
+  MergeGapMin := JInt(O, 'mergeGapMin', 5);
+  SplitMin := JInt(O, 'splitMin', 0);
+  Upload := JBool(O, 'upload', False);
+  UploadAccount := JStr(O, 'uploadAccount', '');
+  UploadTitle := JStr(O, 'uploadTitle', UploadTitle);
+  UploadDesc := JStr(O, 'uploadDesc', '');
+  UploadTags := JStr(O, 'uploadTags', '');
+  UploadPrivacy := JStr(O, 'uploadPrivacy', 'private');
+  UploadPlaylist := JStr(O, 'uploadPlaylist', '');
+  DeleteAfterUpload := JBool(O, 'deleteAfterUpload', False);
+end;
+
+{ TSettings }
+
+constructor TSettings.Create;
+begin
+  OutputDir := DefaultOutputDir;
+  MaxParallel := 3;
+  MaxLive := 10;
+  PreferH264 := True;
+  MonitorOn := True;
+  AutoUpdateTools := True;
+  MinimizeToTray := True;
+  NotifyLive := True;
+  Lang := 'auto';
+  Zoom := 110;
+end;
+
+function TSettings.ToJson: TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('outputDir', OutputDir);
+  Result.Add('maxParallel', MaxParallel);
+  Result.Add('maxLive', MaxLive);
+  Result.Add('preferH264', PreferH264);
+  Result.Add('cookiesBrowser', CookiesBrowser);
+  Result.Add('cookiesFile', CookiesFile);
+  Result.Add('proxy', Proxy);
+  Result.Add('rateLimit', RateLimit);
+  Result.Add('monitorOn', MonitorOn);
+  Result.Add('newWindow', NewWindow);
+  Result.Add('autoUpdateTools', AutoUpdateTools);
+  Result.Add('minimizeToTray', MinimizeToTray);
+  Result.Add('startMinimized', StartMinimized);
+  Result.Add('notifyLive', NotifyLive);
+  Result.Add('lang', Lang);
+  Result.Add('zoom', Zoom);
+  Result.Add('googleClientId', GoogleClientId);
+  Result.Add('googleClientSecret', GoogleClientSecret);
+end;
+
+procedure TSettings.FromJson(O: TJSONObject);
+begin
+  OutputDir := JStr(O, 'outputDir', OutputDir);
+  MaxParallel := JInt(O, 'maxParallel', 3);
+  MaxLive := JInt(O, 'maxLive', 10);
+  PreferH264 := JBool(O, 'preferH264', True);
+  CookiesBrowser := JStr(O, 'cookiesBrowser', '');
+  CookiesFile := JStr(O, 'cookiesFile', '');
+  Proxy := JStr(O, 'proxy', '');
+  RateLimit := JStr(O, 'rateLimit', '');
+  MonitorOn := JBool(O, 'monitorOn', True);
+  NewWindow := JStr(O, 'newWindow', '');
+  AutoUpdateTools := JBool(O, 'autoUpdateTools', True);
+  MinimizeToTray := JBool(O, 'minimizeToTray', True);
+  StartMinimized := JBool(O, 'startMinimized', False);
+  NotifyLive := JBool(O, 'notifyLive', True);
+  Lang := JStr(O, 'lang', 'auto');
+  Zoom := JInt(O, 'zoom', 110);
+  GoogleClientId := JStr(O, 'googleClientId', '');
+  GoogleClientSecret := JStr(O, 'googleClientSecret', '');
+end;
+
+{ TStore }
+
+constructor TStore.Create;
+begin
+  InitCriticalSection(FLock);
+  Channels := TObjectList.Create(True);
+  Rules := TObjectList.Create(True);
+  Settings := TSettings.Create;
+end;
+
+destructor TStore.Destroy;
+begin
+  Channels.Free;
+  Rules.Free;
+  Settings.Free;
+  DoneCriticalSection(FLock);
+  inherited Destroy;
+end;
+
+procedure TStore.Lock;
+begin
+  EnterCriticalSection(FLock);
+end;
+
+procedure TStore.Unlock;
+begin
+  LeaveCriticalSection(FLock);
+end;
+
+function TStore.Channel(I: Integer): TChannel;
+begin
+  Result := TChannel(Channels[I]);
+end;
+
+function TStore.Rule(I: Integer): TRule;
+begin
+  Result := TRule(Rules[I]);
+end;
+
+function TStore.ChannelById(const Id: string): TChannel;
+var
+  i: Integer;
+begin
+  for i := 0 to Channels.Count - 1 do
+    if Channel(i).Id = Id then
+      Exit(Channel(i));
+  Result := nil;
+end;
+
+function TStore.RuleByName(const Name: string): TRule;
+var
+  i: Integer;
+begin
+  EnsureDefaultRules;
+  for i := 0 to Rules.Count - 1 do
+    if SameText(Rule(i).Name, Name) then
+      Exit(Rule(i));
+  Result := Rule(0);
+end;
+
+procedure TStore.EnsureDefaultRules;
+var
+  r: TRule;
+begin
+  if Rules.Count > 0 then
+    Exit;
+  r := TRule.Create;
+  r.Name := _('Mặc định');
+  Rules.Add(r);
+  r := TRule.Create;
+  r.Name := _('Live → YouTube (riêng tư)');
+  r.FolderTpl := '{group}/{channel}/{yyyy}-{mm}';
+  r.FileTpl := '{channel} {date} {time}';
+  r.MergeGapMin := 10;
+  r.Upload := True;
+  r.UploadTitle := '{channel} – Live {date} {time}';
+  r.UploadDesc := _('Bản ghi livestream {channel} ngày {date}.');
+  r.UploadPrivacy := 'private';
+  Rules.Add(r);
+end;
+
+procedure TStore.Load;
+var
+  d: TJSONData;
+  i: Integer;
+  c: TChannel;
+  r: TRule;
+begin
+  Lock;
+  try
+    Channels.Clear;
+    Rules.Clear;
+    d := ReadJsonFile(DataDir + 'settings.json');
+    if d is TJSONObject then
+      Settings.FromJson(TJSONObject(d));
+    d.Free;
+    d := ReadJsonFile(DataDir + 'channels.json');
+    if d is TJSONArray then
+      for i := 0 to TJSONArray(d).Count - 1 do
+        if TJSONArray(d).Items[i] is TJSONObject then
+        begin
+          c := TChannel.Create;
+          c.FromJson(TJSONObject(TJSONArray(d).Items[i]));
+          Channels.Add(c);
+        end;
+    d.Free;
+    d := ReadJsonFile(DataDir + 'rules.json');
+    if d is TJSONArray then
+      for i := 0 to TJSONArray(d).Count - 1 do
+        if TJSONArray(d).Items[i] is TJSONObject then
+        begin
+          r := TRule.Create;
+          r.FromJson(TJSONObject(TJSONArray(d).Items[i]));
+          Rules.Add(r);
+        end;
+    d.Free;
+    EnsureDefaultRules;
+  finally
+    Unlock;
+  end;
+end;
+
+procedure TStore.Save;
+var
+  a: TJSONArray;
+  o: TJSONObject;
+  i: Integer;
+begin
+  Lock;
+  try
+    o := Settings.ToJson;
+    try
+      WriteJsonFile(DataDir + 'settings.json', o);
+    finally
+      o.Free;
+    end;
+    a := TJSONArray.Create;
+    try
+      for i := 0 to Channels.Count - 1 do
+        a.Add(Channel(i).ToJson);
+      WriteJsonFile(DataDir + 'channels.json', a);
+    finally
+      a.Free;
+    end;
+    a := TJSONArray.Create;
+    try
+      for i := 0 to Rules.Count - 1 do
+        a.Add(Rule(i).ToJson);
+      WriteJsonFile(DataDir + 'rules.json', a);
+    finally
+      a.Free;
+    end;
+  finally
+    Unlock;
+  end;
+end;
+
+const
+  CsvCols = 'enabled,platform,channel,name,group,live,new,quality,rule,live_every_sec,new_every_min,hours,note'; {noi18n}
+
+function B2S(B: Boolean): string;
+begin
+  Result := IfThen(B, '1', '0');
+end;
+
+function S2B(const S: string; Def: Boolean): Boolean;
+var
+  t: string;
+begin
+  t := LowerCase(Trim(S));
+  if t = '' then
+    Exit(Def);
+  Result := (t = '1') or (t = 'x') or (t = 'yes') or (t = 'true') or (t = 'có') or (t = 'co') or (t = 'bật'); {noi18n}
+end;
+
+procedure TStore.ExportCsv(const FN: string);
+var
+  sl: TStringList;
+  c: TChannel;
+  i: Integer;
+begin
+  sl := TStringList.Create;
+  try
+    sl.Add(CsvCols);
+    Lock;
+    try
+      for i := 0 to Channels.Count - 1 do
+      begin
+        c := Channel(i);
+        sl.Add(B2S(c.Enabled) + ',' + PlatformKeys[c.Platform] + ',' + CsvField(IfThen(c.Handle <> '', c.Handle, c.Url)) + ',' +
+          CsvField(c.Name) + ',' + CsvField(c.Group) + ',' + B2S(c.WatchLive) + ',' + B2S(c.WatchNew) + ',' +
+          QualityKeys[c.Quality] + ',' + CsvField(c.Rule) + ',' + IntToStr(c.LiveEverySec) + ',' +
+          IntToStr(c.NewEveryMin) + ',' + CsvField(c.Hours) + ',' + CsvField(c.Note));
+      end;
+    finally
+      Unlock;
+    end;
+    // BOM để Excel nhận đúng UTF-8 (tiếng Việt)
+    sl.Text := #$EF#$BB#$BF + sl.Text;
+    sl.SaveToFile(FN);
+  finally
+    sl.Free;
+  end;
+end;
+
+function TStore.ImportCsv(const FN: string; out Added, Updated: Integer): string;
+var
+  sl, f, head: TStringList;
+  i, k: Integer;
+  c, ex: TChannel;
+  plat: TPlatform;
+  chan: string;
+
+  function Col(const Name: string): string;
+  var
+    j: Integer;
+  begin
+    j := head.IndexOf(Name);
+    if (j >= 0) and (j < f.Count) then
+      Result := Trim(f[j])
+    else
+      Result := '';
+  end;
+
+begin
+  Result := '';
+  Added := 0;
+  Updated := 0;
+  sl := TStringList.Create;
+  f := TStringList.Create;
+  head := TStringList.Create;
+  try
+    sl.LoadFromFile(FN);
+    if sl.Count = 0 then
+      Exit(_('File trống.'));
+    if Copy(sl[0], 1, 3) = #$EF#$BB#$BF then
+      sl[0] := Copy(sl[0], 4, MaxInt);
+    CsvSplit(sl[0], head);
+    for i := 0 to head.Count - 1 do
+      head[i] := LowerCase(Trim(head[i]));
+    if head.IndexOf('channel') < 0 then
+      Exit(_('Thiếu cột "channel" (dòng đầu phải là tên cột – xem file mẫu khi Xuất CSV).'));
+    Lock;
+    try
+      for i := 1 to sl.Count - 1 do
+      begin
+        if Trim(sl[i]) = '' then
+          Continue;
+        CsvSplit(sl[i], f);
+        chan := Col('channel');
+        if chan = '' then
+          Continue;
+        plat := PlatformFromKey(Col('platform'));
+        if plat = plUnknown then
+          plat := DetectPlatform(chan);
+        ex := nil;
+        for k := 0 to Channels.Count - 1 do
+          if (Channel(k).Platform = plat) and (SameText(Channel(k).Handle, ExtractHandle(plat, chan)) or
+             SameText(Channel(k).Url, chan)) then
+          begin
+            ex := Channel(k);
+            Break;
+          end;
+        if ex = nil then
+        begin
+          c := TChannel.Create;
+          Channels.Add(c);
+          Inc(Added);
+        end
+        else
+        begin
+          c := ex;
+          Inc(Updated);
+        end;
+        c.Platform := plat;
+        c.Url := chan;
+        c.Handle := ExtractHandle(plat, chan);
+        c.Enabled := S2B(Col('enabled'), True);
+        c.Name := Col('name');
+        c.Group := Col('group');
+        c.WatchLive := S2B(Col('live'), plat in LivePlatforms);
+        c.WatchNew := S2B(Col('new'), False);
+        c.Quality := QualityFromKey(Col('quality'));
+        c.Rule := Col('rule');
+        c.LiveEverySec := StrToIntDef(Col('live_every_sec'), 60);
+        c.NewEveryMin := StrToIntDef(Col('new_every_min'), 30);
+        c.Hours := Col('hours');
+        c.Note := Col('note');
+      end;
+    finally
+      Unlock;
+    end;
+  finally
+    sl.Free;
+    f.Free;
+    head.Free;
+  end;
+end;
+
+initialization
+  Store := TStore.Create;
+
+finalization
+  Store.Free;
+end.
