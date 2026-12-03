@@ -153,14 +153,24 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      # cask "lazarus" của Homebrew đã bị gỡ (01/2026) → dùng cùng action cài Lazarus như bản Windows
-      - uses: gcarreno/setup-lazarus@v3
+      # cask "lazarus" của Homebrew đã bị gỡ (01/2026), bộ cài .pkg FPC không chạy trên macOS mới
+      # → FPC từ Homebrew + tự build lazbuild từ mã nguồn Lazarus (~3 phút, có cache)
+      - uses: actions/cache@v4
         with:
-          lazarus-version: stable
-          with-cache: false
+          path: ~/lazarus
+          key: lazarus-4.4-macos-${{ runner.arch }}
+      - name: Cài Free Pascal (Homebrew) + build lazbuild
+        run: |
+          brew install fpc
+          if [ ! -x ~/lazarus/lazbuild ]; then
+            curl -sSL https://gitlab.com/freepascal.org/lazarus/lazarus/-/archive/lazarus_4_4/lazarus-lazarus_4_4.tar.gz | tar xz -C ~
+            mv ~/lazarus-lazarus_4_4 ~/lazarus
+            make -C ~/lazarus lazbuild LCL_PLATFORM=cocoa
+          fi
+          echo "$HOME/lazarus" >> $GITHUB_PATH
       - name: Build (Cocoa)
         run: |
-          lazbuild --ws=cocoa tva.lpi
+          lazbuild --ws=cocoa --lazarusdir=$HOME/lazarus tva.lpi
           mkdir -p lib/cli && fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr
           mv bin/tvacli bin/tVideoAuto-cli
       - name: Đóng gói .app
