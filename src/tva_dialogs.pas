@@ -100,6 +100,7 @@ begin
     Inc(FY, S(8));
   l := TLabel.Create(Self);
   l.Parent := FBox;
+  l.ShowAccelChar := False;
   l.Caption := Title;
   l.Font.Name := UIFontHead;
   l.Font.Style := [fsBold];
@@ -169,7 +170,7 @@ function TFieldForm.AddCheck(const Cap: string; Value: Boolean; const ANote: str
 begin
   Result := TCheckBox.Create(Self);
   Result.Parent := FBox;
-  Result.Caption := Cap;
+  Result.Caption := StringReplace(Cap, '&', '&&', [rfReplaceAll]);
   Result.Checked := Value;
   Result.SetBounds(S(20) + FLabelW, FY, FFieldW, S(24));
   Inc(FY, S(30));
@@ -255,6 +256,12 @@ begin
   begin
     MessageDlg(AppName, _('Nhập link kênh hoặc @tên kênh.'), mtWarning, [mbOK], 0);
     EUrl.SetFocus;
+  end
+  else if not WindowValid(EHours.Text) then
+  begin
+    Result := False;
+    MessageDlg(AppName, _('Lịch / khung giờ chưa đúng. Ví dụ đúng: T2-T6 18:00-23:59; T7+CN · 01:00-06:00'), mtWarning, [mbOK], 0);
+    EHours.SetFocus;
   end;
 end;
 
@@ -299,7 +306,7 @@ begin
       _('Lần kiểm tra đầu chỉ đánh dấu video đã có – không tải lại cả kênh. Muốn tải hết: nút "Tải toàn bộ kênh".'));
     f.SNew := f.AddSpin(_('Kiểm tra video mới mỗi (phút)'), C.NewEveryMin, 5, 1440);
     f.EHours := f.AddEdit(_('Khung giờ theo dõi'), C.Hours,
-      _('VD 19:00-23:59;05:00-08:00 · qua nửa đêm: 22:00-02:00 · để trống = cả ngày.'));
+      _('VD 19:00-23:59;05:00-08:00 · qua nửa đêm: 22:00-02:00 · theo thứ: T2-T6 19:00-23:00; T7+CN · để trống = cả ngày.'));
     f.Section(_('Tải & xử lý'));
     f.CQual := f.AddCombo(_('Chất lượng'), quals, Ord(C.Quality),
       _('Tối đa theo nguồn – không nâng được chất lượng cao hơn bản gốc.'));

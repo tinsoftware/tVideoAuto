@@ -56,17 +56,8 @@ type
   end;
 
 function InWindowSpec(const Spec: string): Boolean;
-var
-  c: TChannel;
 begin
-  // dùng lại bộ đọc khung giờ của TChannel
-  c := TChannel.Create;
-  try
-    c.Hours := Spec;
-    Result := c.InHours(Now);
-  finally
-    c.Free;
-  end;
+  Result := InWindow(Spec, Now);
 end;
 
 { TCheckThread }
@@ -262,7 +253,7 @@ begin
     while not Terminated do
     begin
       JobMgr.Tick;
-      if Enabled and not JobMgr.Shutdown then
+      if Enabled and not JobMgr.Shutdown and InWindowSpec(Store.Settings.MonitorWindow) then
       begin
         todo.Clear;
         newOk := InWindowSpec(Store.Settings.NewWindow);

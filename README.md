@@ -43,6 +43,11 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
   Chuyển thành MP3, Full HD…), lưu mẫu riêng; kéo thả file vào cửa sổ hoặc chọn từ *Lịch sử*.
   Gắn chuỗi xử lý vào **quy tắc** (*Xử lý thêm sau khi tải*) → mỗi video / live tải về được **xử lý tự động** rồi mới tải lên YouTube
   (tuỳ chọn giữ cả file gốc).
+- **Khởi động cùng máy** (*Cài đặt › Khởi động & lịch theo dõi*): bật máy là tVideoAuto tự chạy ẩn ở khay hệ thống và
+  theo dõi các kênh trong bảng *Kênh theo dõi* – kênh lên live là ghi ngay (Windows: mục Run của người dùng ·
+  macOS: LaunchAgent · Linux: `~/.config/autostart`; không cần quyền quản trị).
+- **Lịch theo dõi kênh** chung theo thứ & giờ, VD `T2-T6 18:00-23:59; T7+CN` (hoặc `Mon-Fri 19:00-23:00`) – ngoài lịch app
+  tạm nghỉ, không kiểm tra kênh; mỗi kênh vẫn có khung giờ riêng (cùng cú pháp), video mới có lịch tải riêng.
 - **Chạy nền** ở khay hệ thống, hàng đợi có giới hạn song song, lịch sử tải, cửa sổ chỉ cho chạy một phiên.
 - **Tiếng Việt / English**, cỡ chữ chỉnh được, giao diện theo nhận diện tinsoftware.
 
@@ -74,6 +79,7 @@ tVideoAuto-cli --channels | --add-channel <URL|@kênh> [--name ..] [--group ..] 
 tVideoAuto-cli --import kenh.csv | --export kenh.csv
 tVideoAuto-cli --process <chuỗi xử lý | tên mẫu> <file> [file…] [--out <thư mục>]
 tVideoAuto-cli --presets                     # liệt kê mẫu xử lý đã lưu
+tVideoAuto-cli --startup on|off|status       # khởi động bản giao diện cùng máy (chạy ẩn ở khay: tVideoAuto --tray)
 tVideoAuto-cli --install-tools [--force] | --version | --help
 ```
 

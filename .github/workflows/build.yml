@@ -89,6 +89,10 @@ jobs:
           ./bin/tVideoAuto-cli.exe --channels
           ./bin/tVideoAuto-cli.exe --export out/kenh.csv
           if (-not (Select-String -Path out/kenh.csv -Pattern 'Kênh thử' -Encoding utf8)) { throw 'CSV thiếu tên kênh có dấu' }
+          ./bin/tVideoAuto-cli.exe --startup on
+          $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').tVideoAuto
+          if ($run -notmatch 'tVideoAuto\.exe" --tray') { throw "Mục khởi động cùng máy sai: $run" }
+          ./bin/tVideoAuto-cli.exe --startup off
       - name: Tải thật (mạng của CI có thể bị nền tảng chặn – không bắt buộc)
         continue-on-error: true
         run: |

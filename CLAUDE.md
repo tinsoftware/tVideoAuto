@@ -24,7 +24,7 @@
 - **GĐ1 – Bản máy tính** (đang làm, `docs/gd1-desktop.md`): Windows 10+ / macOS 11+, Lazarus / Free Pascal, portable.
   Tải video đa nền tảng qua **yt-dlp + ffmpeg** (app tự tải về `tools/`), **bảng mapping kênh** (CSV nhập / xuất) + **quy tắc xử lý**
   (thư mục, tên file, đổi MP4, nối live bị ngắt, cắt phần, tải lên YouTube), tự ghi **livestream TikTok**, tự tải video mới,
-  hàng đợi + chống tải trùng, chạy nền khay hệ thống, bản dòng lệnh `--watch` cho máy chủ; **bộ xử lý video** (thẻ *Xử lý video*,
+  hàng đợi + chống tải trùng, chạy nền khay hệ thống, khởi động cùng máy + lịch theo dõi theo thứ / giờ, bản dòng lệnh `--watch` cho máy chủ; **bộ xử lý video** (thẻ *Xử lý video*,
   quy tắc *Xử lý thêm sau khi tải*, `--process`).
 - **GĐ2 – Bản web** (kế hoạch, `docs/gd2-web.md`): tải nhanh 1 video Full HD, máy chủ ghép hình + tiếng bằng ffmpeg `-c copy`.
 
@@ -38,6 +38,7 @@
 | `tva_ytdlp` | dựng tham số yt-dlp, kiểm tra live, lấy video mới, `archive.txt`, cài / cập nhật công cụ | không |
 | `tva_ffmpeg` | đo thời lượng, đổi MP4, nối, cắt (đều `-c copy`) | không |
 | `tva_proc` | bộ xử lý video: chuỗi `crop=9:16;scale=1080;…` (parse / tóm tắt), chạy một lần ffmpeg, chia phần, nối | không |
+| `tva_startup` | khởi động cùng máy (Run / LaunchAgent / autostart), tham số `--tray` | không |
 | `tva_youtube` | OAuth Desktop (loopback 127.0.0.1 + PKCE), tải lên resumable qua curl, DPAPI | không |
 | `tva_jobs` | `TJobMgr` (hàng đợi, khoá, `Version`) + `TJobThread` (tải / ghi live / xử lý / tải lên) | không |
 | `tva_monitor` | luồng theo dõi kênh (live + video mới), tối đa 4 kiểm tra song song | không |

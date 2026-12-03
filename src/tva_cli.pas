@@ -11,7 +11,7 @@ function RunCli: Integer;
 implementation
 
 uses
-  Classes, SysUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_i18n;
+  Classes, SysUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n;
 
 type
   TCliLog = class
@@ -47,7 +47,7 @@ function IsCliMode: Boolean;
 begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
-    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets');
+    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets') or HasOpt('--startup');
 end;
 
 procedure Help;
@@ -65,6 +65,7 @@ begin
   WriteLn('  tVideoAuto --install-tools [--force]       ' + _('tải yt-dlp, ffmpeg, deno'));
   WriteLn(_('  tVideoAuto --process <chuỗi xử lý | tên bộ xử lý> <file> [file…] [--out <thư mục>]'));
   WriteLn('  tVideoAuto --presets                       ' + _('liệt kê bộ xử lý video đã lưu'));
+  WriteLn('  tVideoAuto --startup on|off|status         ' + _('khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)'));
   WriteLn(_('  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join'));
   WriteLn('');
   WriteLn(_('Dữ liệu: ') + DataDir);
@@ -262,6 +263,29 @@ begin
       else
         JobMgr.AddUrl(OptVal('--download'), jkVideo, QualityFromKey(OptVal('--quality', 'best')), OptVal('--rule'));
       Result := WaitJobs;
+    end
+    else if HasOpt('--startup') then
+    begin
+      // --startup on|off|status: khởi động bản giao diện cùng máy (chạy ẩn ở khay, tự theo dõi kênh)
+      url := LowerCase(OptVal('--startup', 'status'));
+      if (url = 'on') or (url = 'off') then
+      begin
+        if not SetStartup(url = 'on', err) then
+        begin
+          WriteLn(err);
+          Exit(1);
+        end;
+        Store.Settings.AutoStart := url = 'on';
+        if Store.Settings.AutoStart then
+          Store.Settings.MonitorOn := True;
+        Store.Save;
+      end;
+      if StartupEnabled then
+        WriteLn(_('Khởi động cùng máy: BẬT') + ' (' + StartupWhere + ')')
+      else
+        WriteLn(_('Khởi động cùng máy: TẮT'));
+      if Store.Settings.MonitorWindow <> '' then
+        WriteLn(_('Lịch theo dõi kênh: ') + Store.Settings.MonitorWindow);
     end
     else if HasOpt('--presets') then
     begin

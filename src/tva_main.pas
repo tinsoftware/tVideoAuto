@@ -54,7 +54,8 @@ type
     SetBox: TScrollBox;
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
     SPar, SLive: TSpinEdit;
-    XH264, XMonitor, XTray, XStartMin, XNotify, XAutoUpd: TCheckBox;
+    XH264, XMonitor, XTray, XStartMin, XNotify, XAutoUpd, XAutoStart: TCheckBox;
+    EMonWin: TEdit;
     CCookie, CLang, CZoom: TComboBox;
     LblTools, LblAccounts: TLabel;
     MemoLog: TMemo;
@@ -165,7 +166,7 @@ var
 implementation
 
 uses
-  DateUtils, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_history, tva_monitor, tva_youtube, tva_dialogs, tva_assets;
+  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_history, tva_monitor, tva_youtube, tva_dialogs, tva_assets;
 
 { TBgTask }
 
@@ -224,6 +225,8 @@ end;
 { TMainForm }
 
 constructor TMainForm.Create(AOwner: TComponent);
+var
+  err: string;
 begin
   inherited CreateNew(AOwner, 1);
   BuildUI;
@@ -234,6 +237,10 @@ begin
   RefreshAccounts;
   JobMgr.RecoverOrphans;
   StartMonitor;
+  if StartedFromTray then
+    ChanMonitor.Enabled := True    // khởi động cùng máy = để theo dõi kênh & ghi live
+  else if Store.Settings.AutoStart and StartupEnabled then
+    SetStartup(True, err);         // cập nhật đường dẫn (bản portable có thể đã chuyển thư mục)
   BtnMonitor.Caption := IfThen(ChanMonitor.Enabled, _('Theo dõi: BẬT'), _('Theo dõi: TẮT'));
   if ChanMonitor.Enabled then BtnMonitor.Kind := bkOk else BtnMonitor.Kind := bkLight;
   // lần đầu: tự cài yt-dlp + ffmpeg
@@ -540,6 +547,7 @@ var
     Inc(y, S(10));
     l := TLabel.Create(Self);
     l.Parent := SetBox;
+    l.ShowAccelChar := False;
     l.Caption := T;
     l.Font.Name := UIFontHead;
     l.Font.Style := [fsBold];
@@ -605,7 +613,7 @@ var
   begin
     Result := TCheckBox.Create(Self);
     Result.Parent := SetBox;
-    Result.Caption := T;
+    Result.Caption := StringReplace(T, '&', '&&', [rfReplaceAll]);   // '&' không thành phím tắt
     Result.SetBounds(fx, y, fw, S(24));
     Inc(y, S(30));
     if N <> '' then
@@ -658,6 +666,16 @@ begin
   b := Bt(_('Chọn…'), 'folder-open', bkLight, @SBrowseOut, fx + fw + S(8));
   b.Top := EOut.Top - S(3);
 
+  Sec(_('Khởi động & lịch theo dõi'));
+  XAutoStart := Cb(_('Khởi động cùng máy tính'),
+    _('Bật máy là tVideoAuto tự chạy ẩn ở khay hệ thống và theo dõi các kênh trong bảng Kênh theo dõi – kênh lên live là ghi ngay.'));
+  XMonitor := Cb(_('Bật theo dõi kênh khi mở app'));
+  EMonWin := Ed(_('Lịch theo dõi kênh'),
+    _('Chỉ kiểm tra live & video mới trong lịch này, VD T2-T6 18:00-23:59; T7+CN (cả ngày) · Mon-Fri 19:00-23:00. Trống = luôn theo dõi. Từng kênh còn có khung giờ riêng.'));
+  XTray := Cb(_('Đóng cửa sổ = thu xuống khay hệ thống (vẫn theo dõi & ghi live)'));
+  XStartMin := Cb(_('Mở app ở dạng thu nhỏ'));
+  XNotify := Cb(_('Thông báo khi kênh bắt đầu live / có video mới'));
+
   Sec(_('Tải xuống'));
   SPar := Sp(_('Số video tải cùng lúc'), 1, 10);
   SLive := Sp(_('Số livestream ghi cùng lúc'), 1, 50, _('Live luôn được ưu tiên, không phải chờ video thường.'));
@@ -709,12 +727,6 @@ begin
   Bt(_('Hướng dẫn'), 'info', bkLight, @SGuide, fx + S(330));
   Inc(y, S(44));
   Note(_('Hạn mức mặc định của YouTube API ~6 video/ngày cho mỗi dự án. Dự án chưa được duyệt (audit) chỉ đăng được ở chế độ Riêng tư.'));
-
-  Sec(_('Chạy nền'));
-  XMonitor := Cb(_('Bật theo dõi kênh khi mở app'));
-  XTray := Cb(_('Đóng cửa sổ = thu xuống khay hệ thống (vẫn theo dõi & ghi live)'));
-  XStartMin := Cb(_('Mở app ở dạng thu nhỏ'));
-  XNotify := Cb(_('Thông báo khi kênh bắt đầu live / có video mới'));
 
   Sec(_('Giao diện'));
   CLang := Co(_('Ngôn ngữ'), [_('Theo hệ thống'), 'Tiếng Việt', 'English'], _('Đổi ngôn ngữ / cỡ chữ: mở lại app để áp dụng.')); {noi18n}
@@ -972,6 +984,8 @@ begin
   EClientId.Text := s.GoogleClientId;
   EClientSecret.Text := s.GoogleClientSecret;
   XMonitor.Checked := s.MonitorOn;
+  XAutoStart.Checked := StartupEnabled;
+  EMonWin.Text := s.MonitorWindow;
   XTray.Checked := s.MinimizeToTray;
   XStartMin.Checked := s.StartMinimized;
   XNotify.Checked := s.NotifyLive;
@@ -1230,6 +1244,10 @@ begin
     Store.Unlock;
   end;
   s := Format(_('%d kênh đang theo dõi'), [nch]);
+  if (ChanMonitor <> nil) and not ChanMonitor.Enabled then
+    s := _('Đã tắt theo dõi kênh')
+  else if not InWindow(Store.Settings.MonitorWindow, Now) then
+    s := Format(_('Ngoài lịch theo dõi (%s) – tạm nghỉ'), [Store.Settings.MonitorWindow]);
   if live > 0 then
     s := s + ' · ' + Format(_('đang ghi %d live'), [live]);
   if vod > 0 then
@@ -2192,8 +2210,22 @@ const
   Browsers: array[0..5] of string = ('', 'chrome', 'edge', 'firefox', 'brave', 'safari');
 var
   s: TSettings;
+  err: string;
 begin
   s := Store.Settings;
+  if not WindowValid(EMonWin.Text) or not WindowValid(EWindow.Text) then
+  begin
+    MessageDlg(AppName, _('Lịch / khung giờ chưa đúng. Ví dụ đúng: T2-T6 18:00-23:59; T7+CN · 01:00-06:00'), mtWarning, [mbOK], 0);
+    Exit;
+  end;
+  if (XAutoStart.Checked <> StartupEnabled) or XAutoStart.Checked then
+    if not SetStartup(XAutoStart.Checked, err) then
+    begin
+      MessageDlg(AppName, err, mtError, [mbOK], 0);
+      XAutoStart.Checked := StartupEnabled;
+    end;
+  if XAutoStart.Checked and not XMonitor.Checked then
+    XMonitor.Checked := True;   // khởi động cùng máy để theo dõi kênh
   Store.Lock;
   try
     s.OutputDir := Trim(EOut.Text);
@@ -2211,6 +2243,8 @@ begin
     s.GoogleClientId := Trim(EClientId.Text);
     s.GoogleClientSecret := Trim(EClientSecret.Text);
     s.MonitorOn := XMonitor.Checked;
+    s.AutoStart := XAutoStart.Checked;
+    s.MonitorWindow := Trim(EMonWin.Text);
     s.MinimizeToTray := XTray.Checked;
     s.StartMinimized := XStartMin.Checked;
     s.NotifyLive := XNotify.Checked;

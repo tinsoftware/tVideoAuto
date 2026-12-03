@@ -96,6 +96,12 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - **Chống trùng:** `archive.txt` (`extractor id` – cùng định dạng `--download-archive` của yt-dlp), kiểm tra cả URL đang trong hàng đợi.
 - **Lần đầu thêm kênh** (Baseline): đánh dấu 15 video gần nhất là "đã có" → chỉ tải video đăng **sau** khi thêm kênh.
   Muốn tải cả kênh: nút *Tải toàn bộ*.
+- **Khởi động cùng máy** (`src/tva_startup.pas`): Windows `HKCU\…\CurrentVersion\Run` · macOS
+  `~/Library/LaunchAgents/net.tinsoftware.tvideoauto.plist` (RunAtLoad) · Linux `~/.config/autostart/tvideoauto.desktop`;
+  lệnh mở là `tVideoAuto --tray` → ẩn ở khay, **bật theo dõi**. Mỗi lần mở app ghi lại đường dẫn (bản portable bị chuyển thư mục).
+- **Lịch theo dõi chung** (`monitorWindow`): ngoài lịch, TMonitor không kiểm tra kênh nào (việc đang ghi vẫn chạy tiếp).
+  Cú pháp khung giờ dùng chung cho kênh / lịch tải video mới: `[thứ] [giờ-giờ]` phân cách `;` – thứ `T2`…`T7`, `CN`
+  hoặc `Mon`…`Sun`, khoảng `T2-T6`, nhiều nhóm `T7+CN`; chỉ ghi thứ = cả ngày; `22:00-02:00` qua nửa đêm tính cho ngày bắt đầu.
 - **Một phiên:** khoá `running.lock` trong thư mục dữ liệu (giao diện và `--watch` không chạy chồng).
 - **Phục hồi:** app bị tắt ngang → lần sau chuyển file trong `.tva-work` sang `_Chưa xử lý`.
 - **Tránh bị chặn:** chu kỳ ngẫu nhiên ± 20 %, tối đa 4 kiểm tra song song, lỗi → giãn chu kỳ ×3 (tối đa 10 phút).
@@ -125,7 +131,6 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 | Ưu tiên | Việc |
 |---|---|
 | Cao | Chạy thử thật TikTok live trên Windows / macOS; đo tỉ lệ phát hiện live, độ trễ bắt đầu ghi |
-| Cao | Khởi động cùng hệ điều hành (Windows: khoá Run / Task Scheduler; macOS: LaunchAgent) |
 | Cao | Ký số exe (SmartScreen) + ký & notarize app macOS |
 | Vừa | Bộ kiểm tra live TikTok riêng (API `webcast` – nhẹ hơn gọi yt-dlp mỗi phút khi theo dõi hàng trăm kênh) |
 | Vừa | Thông báo Telegram / email khi kênh lên live, khi lỗi |

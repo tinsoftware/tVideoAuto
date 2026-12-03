@@ -8,7 +8,7 @@ program tva;
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Interfaces, Forms, Dialogs, SysUtils, tva_sys,
-  tva_brand, tva_cli, tva_ui, tva_i18n, tva_model, tva_main;
+  tva_brand, tva_cli, tva_startup, tva_ui, tva_i18n, tva_model, tva_main;
 
 {$R *.res}
 
@@ -33,7 +33,8 @@ begin
   Application.Initialize;
   RegisterBrandFonts;
   Application.CreateForm(TMainForm, MainForm);
-  if Store.Settings.StartMinimized and Store.Settings.MinimizeToTray then
+  // mở bằng mục khởi động cùng máy (--tray) → chạy ẩn ở khay
+  if StartedFromTray or (Store.Settings.StartMinimized and Store.Settings.MinimizeToTray) then
     Application.ShowMainForm := False;
   Application.Run;
 end.

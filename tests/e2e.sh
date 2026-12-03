@@ -39,6 +39,16 @@ sleep 1
 fail() { echo "❌ $*"; exit 1; }
 # phần 1 dài tối đa 20 giây → file > 26 giây chứng tỏ đã nối được phần 2
 
+echo "== 0. Khởi động cùng máy + lịch theo dõi =="
+HOME_BAK=$HOME; export HOME=$W/home XDG_CONFIG_HOME=
+"$CLI" --startup on
+grep -q -- '--tray' "$HOME/.config/autostart/tvideoauto.desktop" || fail "không tạo mục khởi động cùng máy"
+grep -q '"autoStart" : true' "$TVA_DATA/settings.json" || fail "chưa lưu autoStart"
+"$CLI" --startup off
+[ ! -f "$HOME/.config/autostart/tvideoauto.desktop" ] || fail "không gỡ được mục khởi động"
+export HOME=$HOME_BAK
+echo "✅ Khởi động cùng máy OK"
+
 echo "== 1. Tải video =="
 "$CLI" --download "http://127.0.0.1:$PORT/clip.mp4" --out "$OUT" | tee "$W/d1.log"
 N=$(find "$OUT" -name '*.mp4' | wc -l)

@@ -11,6 +11,8 @@ uses
   Classes, SysUtils, fpjson, jsonparser, Contnrs;
 
 type
+  TDaySet = set of 1..7;     // thứ trong tuần ISO: 1 = thứ Hai … 7 = Chủ nhật
+
   TPlatform = (plUnknown, plTikTok, plYouTube, plFacebook, plInstagram, plTwitch, plKick, plDouyin, plBilibili);
 
   TQuality = (qBest, q2160, q1440, q1080, q720, q480, qAudio);
@@ -93,6 +95,8 @@ type
     Proxy: string;
     RateLimit: string;         // VD 5M (yt-dlp -r)
     MonitorOn: Boolean;        // bật theo dõi kênh khi mở app
+    MonitorWindow: string;     // lịch theo dõi chung (VD "T2-T6 18:00-23:59; T7+CN") – ngoài lịch không kiểm tra kênh nào
+    AutoStart: Boolean;        // khởi động cùng máy (chạy ẩn ở khay, tham số --tray)
     NewWindow: string;         // khung giờ tải video mới (lập lịch), trống = bất cứ lúc nào
     AutoUpdateTools: Boolean;
     MinimizeToTray: Boolean;
@@ -152,6 +156,9 @@ function NewId: string;
 // thay biến mẫu {channel} {date}… ; Vars dạng key=value
 function ExpandTpl(const Tpl: string; Vars: TStrings): string;
 function CsvField(const S: string): string;
+{ khung giờ "T2-T6 19:00-23:00; T7+CN" – trống = luôn đúng }
+function InWindow(const Spec: string; T: TDateTime): Boolean;
+function WindowValid(const Spec: string): Boolean;
 procedure CsvSplit(const Line: string; Dst: TStrings);
 
 var
@@ -503,34 +510,129 @@ begin
     Result := StrToIntDef(Trim(Copy(S, 1, p - 1)), -1) * 60 + StrToIntDef(Trim(Copy(S, p + 1, 2)), 0);
 end;
 
+{ thứ trong tuần theo ISO (1 = thứ Hai … 7 = Chủ nhật): "T2".."T7", "CN", "Mon".."Sun"; sai → 0 }
+function DayNum(const S: string): Integer;
+const
+  EN: array[1..7] of string = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun');
+var
+  t: string;
+  i: Integer;
+begin
+  Result := 0;
+  t := LowerCase(Trim(S));
+  if t = 'cn' then
+    Exit(7);
+  if (Length(t) = 2) and (t[1] = 't') and (t[2] in ['2'..'7']) then
+    Exit(Ord(t[2]) - Ord('0') - 1);
+  for i := 1 to 7 do
+    if Copy(t, 1, 3) = EN[i] then
+      Exit(i);
+end;
+
+{ "T2-T6" · "T7+CN" · "Mon-Fri" → tập ngày; True nếu đọc được }
+function ParseDays(const S: string; out Days: TDaySet): Boolean;
+var
+  grp: string;
+  d, a, b, i: Integer;
+begin
+  Days := [];
+  Result := False;
+  for grp in S.Split(['+', '/']) do
+  begin
+    d := Pos('-', grp);
+    if d > 0 then
+    begin
+      a := DayNum(Copy(grp, 1, d - 1));
+      b := DayNum(Copy(grp, d + 1, MaxInt));
+    end
+    else
+    begin
+      a := DayNum(grp);
+      b := a;
+    end;
+    if (a = 0) or (b = 0) then
+      Exit(False);
+    i := a;
+    while True do
+    begin
+      Include(Days, i);
+      if i = b then
+        Break;
+      i := i mod 7 + 1;   // T6-T2 = qua cuối tuần
+    end;
+  end;
+  Result := Days <> [];
+end;
+
+{ khung giờ: "19:00-23:59;05:00-08:00" · có thể kèm thứ: "T2-T6 19:00-23:00; T7+CN" (chỉ ghi thứ = cả ngày).
+  Qua nửa đêm (22:00-02:00) tính phần sau nửa đêm cho ngày hôm trước. Trống = luôn đúng. }
 function InWindow(const Spec: string; T: TDateTime): Boolean;
 var
-  parts: TStringArray;
-  part: string;
-  a, b, m, d: Integer;
+  part, tok, tm: string;
+  a, b, m, d, dow, prev: Integer;
+  days: TDaySet;
+  hasDays: Boolean;
 begin
   if Trim(Spec) = '' then
     Exit(True);
   m := HourOf(T) * 60 + MinuteOf(T);
-  parts := Spec.Split([';', ',']);
-  for part in parts do
+  dow := DayOfTheWeek(T);
+  prev := (dow + 5) mod 7 + 1;
+  for part in Spec.Split([';', ',']) do
   begin
-    d := Pos('-', part);
+    if Trim(part) = '' then
+      Continue;
+    hasDays := False;
+    days := [1..7];
+    tm := '';
+    for tok in Trim(part).Split([' '], TStringSplitOptions.ExcludeEmpty) do
+      if (tok[1] in ['0'..'9']) then
+        tm := tok
+      else if ParseDays(tok, days) then
+        hasDays := True;
+    if tm = '' then
+    begin
+      if hasDays and (dow in days) then
+        Exit(True);
+      Continue;
+    end;
+    d := Pos('-', tm);
     if d = 0 then
       Continue;
-    a := ParseHM(Copy(part, 1, d - 1));
-    b := ParseHM(Copy(part, d + 1, MaxInt));
+    a := ParseHM(Copy(tm, 1, d - 1));
+    b := ParseHM(Copy(tm, d + 1, MaxInt));
     if (a < 0) or (b < 0) then
       Continue;
     if a <= b then
     begin
-      if (m >= a) and (m <= b) then
+      if (dow in days) and (m >= a) and (m <= b) then
         Exit(True);
     end
-    else if (m >= a) or (m <= b) then   // qua nửa đêm: 22:00-02:00
+    else if ((dow in days) and (m >= a)) or ((prev in days) and (m <= b)) then   // qua nửa đêm: 22:00-02:00
       Exit(True);
   end;
   Result := False;
+end;
+
+{ khung giờ có viết đúng không (để báo lỗi khi lưu) }
+function WindowValid(const Spec: string): Boolean;
+var
+  part, tok: string;
+  days: TDaySet;
+  d: Integer;
+begin
+  Result := True;
+  for part in Spec.Split([';', ',']) do
+    for tok in Trim(part).Split([' '], TStringSplitOptions.ExcludeEmpty) do
+      if tok[1] in ['0'..'9'] then
+      begin
+        d := Pos('-', tok);
+        if (d = 0) or (ParseHM(Copy(tok, 1, d - 1)) < 0) or (ParseHM(Copy(tok, d + 1, MaxInt)) < 0) or
+          (ParseHM(Copy(tok, d + 1, MaxInt)) > 24 * 60) then
+          Exit(False);
+      end
+      else if not ParseDays(tok, days) then
+        Exit(False);
 end;
 
 function TChannel.InHours(T: TDateTime): Boolean;
@@ -694,6 +796,8 @@ begin
   Result.Add('rateLimit', RateLimit);
   Result.Add('monitorOn', MonitorOn);
   Result.Add('newWindow', NewWindow);
+  Result.Add('monitorWindow', MonitorWindow);
+  Result.Add('autoStart', AutoStart);
   Result.Add('autoUpdateTools', AutoUpdateTools);
   Result.Add('minimizeToTray', MinimizeToTray);
   Result.Add('startMinimized', StartMinimized);
@@ -717,6 +821,8 @@ begin
   RateLimit := JStr(O, 'rateLimit', '');
   MonitorOn := JBool(O, 'monitorOn', True);
   NewWindow := JStr(O, 'newWindow', '');
+  MonitorWindow := JStr(O, 'monitorWindow', '');
+  AutoStart := JBool(O, 'autoStart', False);
   AutoUpdateTools := JBool(O, 'autoUpdateTools', True);
   MinimizeToTray := JBool(O, 'minimizeToTray', True);
   StartMinimized := JBool(O, 'startMinimized', False);

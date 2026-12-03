@@ -23,6 +23,8 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Chỉ âm thanh | Audio only | |
 | Tải toàn bộ kênh / playlist | Download entire channel / playlist | |
 | Tránh tải trùng | no duplicates | kỹ thuật: download archive |
+| Khởi động cùng máy tính | Start with the computer | Windows: "Run at startup" |
+| Lịch theo dõi kênh | Channel watch schedule | `T2-T6` ↔ `Mon-Fri`, `T7+CN` ↔ `Sat+Sun` |
 | Chạy nền / khay hệ thống | run in background / system tray | macOS: menu bar |
 | Lưu tại / thư mục lưu | Save to / output folder | |
 
