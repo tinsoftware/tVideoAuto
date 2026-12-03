@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # tVideoAuto – chạy thử trọn quy trình bằng máy chủ video giả trên 127.0.0.1 (không cần mạng ngoài).
 #  1. Tải 1 video → đặt tên / thư mục theo quy tắc → lần 2 phải bỏ qua (chống trùng).
+#  1b. Quy tắc có "xử lý thêm sau khi tải" (crop 9:16 + 360p, giữ file gốc); 1c. bộ xử lý --process (tốc độ + lật, chia phần, nối).
 #  2. Livestream HLS giả: phát 20 giây, ngắt 10 giây, phát lại 35 giây → --watch phải ghi và nối thành 1 file MP4.
 # Cần: bin/tvacli, ffmpeg, ffprobe, yt-dlp, python3.
 set -euo pipefail
@@ -21,7 +22,8 @@ ln -sf "$(command -v ffmpeg)" "$TVA_DATA/tools/ffmpeg"
 ln -sf "$(command -v ffprobe)" "$TVA_DATA/tools/ffprobe"
 
 cat > "$TVA_DATA/rules.json" <<'J'
-[{"name":"Mặc định","folder":"{group}/{channel}/{yyyy}-{mm}","file":"{channel} {date} {time}","mp4":true,"minLiveSec":5,"mergeGapMin":1,"splitMin":0,"upload":false}]
+[{"name":"Mặc định","folder":"{group}/{channel}/{yyyy}-{mm}","file":"{channel} {date} {time}","mp4":true,"minLiveSec":5,"mergeGapMin":1,"splitMin":0,"upload":false},
+ {"name":"Dọc","folder":"doc","file":"clip","mp4":true,"minLiveSec":0,"mergeGapMin":0,"splitMin":0,"upload":false,"process":"crop=9:16;scale=360","processKeep":true}]
 J
 cat > "$TVA_DATA/channels.json" <<J
 [{"id":"t1","enabled":true,"platform":"other","handle":"","url":"http://127.0.0.1:$PORT/live/index.m3u8","name":"Kênh Thử","group":"Nhóm A","live":true,"new":false,"quality":"best","rule":"Mặc định","liveEverySec":15,"newEveryMin":30,"hours":"","baseline":false,"note":""}]
@@ -29,6 +31,8 @@ J
 
 ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 -t 4 \
   -c:v libx264 -c:a aac "$W/srv/clip.mp4"
+ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=550 -t 3 \
+  -c:v libx264 -c:a aac "$W/srv/clip2.mp4"
 (cd "$W/srv" && exec python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1) &
 sleep 1
 
@@ -43,6 +47,36 @@ find "$OUT" -name '*.mp4'
 "$CLI" --download "http://127.0.0.1:$PORT/clip.mp4" --out "$OUT" | tee "$W/d2.log"
 [ "$(find "$OUT" -name '*.mp4' | wc -l)" = 1 ] || fail "tải trùng"
 echo "✅ Tải + chống trùng OK"
+
+dims() { ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "$1"; }
+dur() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1"; }
+
+echo "== 1b. Quy tắc tự xử lý sau khi tải =="
+"$CLI" --download "http://127.0.0.1:$PORT/clip2.mp4" --rule "Dọc" --out "$OUT" | tee "$W/d3.log"
+find "$OUT/doc" -type f
+[ -f "$OUT/doc/clip.mp4" ] || fail "không giữ file gốc (processKeep)"
+P=$(find "$OUT/doc" -name 'clip (9x16 360p).mp4' | head -1)
+[ -n "$P" ] || fail "không có file đã xử lý"
+[ "$(dims "$P")" = "360x640" ] || fail "sai khung hình: $(dims "$P")"
+echo "✅ Xử lý tự động sau khi tải OK"
+
+echo "== 1c. Bộ xử lý video (--process) =="
+PW=$W/proc
+mkdir -p "$PW"
+cp "$W/srv/clip.mp4" "$PW/a.mp4"
+cp "$W/srv/clip2.mp4" "$PW/b.mp4"
+"$CLI" --process "speed=2;flip=h" "$PW/a.mp4" --out "$PW/res"
+F1=$(find "$PW/res" -name 'a (2x*.mp4' | head -1)
+[ -n "$F1" ] || { ls "$PW/res"; fail "không có file tua nhanh"; }
+python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if 1.7<d<2.4 else 1)" "$(dur "$F1")" || fail "tua ×2 sai thời lượng: $(dur "$F1")"
+"$CLI" --process "split=2x" "$PW/a.mp4" --out "$PW/res"
+[ "$(find "$PW/res" -name 'a*phần [12].mp4' | wc -l)" = 2 ] || { ls "$PW/res"; fail "không chia được 2 phần"; }
+"$CLI" --process "join;audio=mp3" "$PW/a.mp4" "$PW/b.mp4" --out "$PW/res"
+M=$(find "$PW/res" -name '*.mp3' | head -1)
+[ -n "$M" ] || { ls "$PW/res"; fail "không nối + chuyển MP3 được"; }
+python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if 6.5<d<7.6 else 1)" "$(dur "$M")" || fail "nối sai thời lượng: $(dur "$M")"
+ls "$PW/res"
+echo "✅ Bộ xử lý video OK"
 
 echo "== 2. Ghi livestream bị ngắt giữa chừng =="
 LOUT=$W/live-out

@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc;
 
 type
   { TBgTask – việc chạy nền ngắn (cài công cụ, đăng nhập YouTube) để cửa sổ không bị đơ }
@@ -37,7 +37,7 @@ type
     CQuality, CRule: TComboBox;
     BtnGo, BtnAll, BtnPaste: TTvaButton;
     Pages: TPageControl;
-    TsQueue, TsChannels, TsHistory, TsRules, TsSettings: TTabSheet;
+    TsQueue, TsChannels, TsHistory, TsRules, TsProc, TsSettings: TTabSheet;
     LvQueue, LvChannels, LvHistory, LvRules: TListView;
     StatusBar: TPanel;
     LblStatus: TLabel;
@@ -58,7 +58,19 @@ type
     CCookie, CLang, CZoom: TComboBox;
     LblTools, LblAccounts: TLabel;
     MemoLog: TMemo;
+    // xử lý video
+    LvProc: TListView;
+    LbSteps: TListBox;
+    CPreset, CStepKind, CStepVal: TComboBox;
+    ESpec, EProcOut: TEdit;
+    LblSpec: TLabel;
+    FSteps: TProcSteps;
     procedure BuildUI;
+    procedure BuildProc;
+    procedure FillPresets;
+    procedure ProcSetSteps(const St: TProcSteps);
+    procedure ProcAddFiles(const Files: array of string);
+    function ProcTrySpec(const Spec: string): Boolean;
     function MkBar(AParent: TWinControl): TPanel;
     function MkBtn(AParent: TWinControl; const Cap, AIcon: string; K: TBtnKind; Ev: TNotifyEvent): TTvaButton;
     function MkList(AParent: TWinControl; const Cols: array of string; const Widths: array of Integer): TListView;
@@ -105,6 +117,23 @@ type
     procedure HOpenYt(Sender: TObject);
     procedure HRefresh(Sender: TObject);
     procedure HClear(Sender: TObject);
+    procedure HProcess(Sender: TObject);
+    procedure PAddFiles(Sender: TObject);
+    procedure PRemove(Sender: TObject);
+    procedure PClearList(Sender: TObject);
+    procedure PRun(Sender: TObject);
+    procedure PPresetChange(Sender: TObject);
+    procedure PSavePreset(Sender: TObject);
+    procedure PDelPreset(Sender: TObject);
+    procedure PKindChange(Sender: TObject);
+    procedure PAddStep(Sender: TObject);
+    procedure PStepUp(Sender: TObject);
+    procedure PStepDown(Sender: TObject);
+    procedure PStepDel(Sender: TObject);
+    procedure PSpecDone(Sender: TObject);
+    procedure PSpecKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure PBrowseOut(Sender: TObject);
+    procedure FormDropFiles(Sender: TObject; const FileNames: array of string);
     procedure RAdd(Sender: TObject);
     procedure REdit(Sender: TObject);
     procedure RCopy(Sender: TObject);
@@ -291,6 +320,8 @@ begin
   KeyPreview := True;
   OnCloseQuery := @FormCloseQuery;
   OnDestroy := @FormDestroy;
+  AllowDropFiles := True;
+  OnDropFiles := @FormDropFiles;
 
   Header := TTvaHeader.Create(Self);
   Header.Parent := Self;
@@ -417,6 +448,7 @@ begin
   MkBtn(bar, _('Mở file'), 'play', bkLight, @HOpenFile);
   MkBtn(bar, _('Mở thư mục'), 'folder-open', bkLight, @HOpenDir);
   MkBtn(bar, _('Mở trên YouTube'), 'external-link', bkLight, @HOpenYt);
+  MkBtn(bar, _('Xử lý video'), 'wand-sparkles', bkLight, @HProcess);
   MkBtn(bar, _('Làm mới'), 'refresh-cw', bkLight, @HRefresh);
   MkBtn(bar, _('Xoá lịch sử'), 'trash-2', bkLight, @HClear);
   LvHistory := MkList(TsHistory, [_('Thời gian'), _('Loại'), _('Kênh'), _('Tiêu đề'), _('Dung lượng'), _('Thời lượng'),
@@ -432,8 +464,13 @@ begin
   MkBtn(bar, _('Nhân bản'), 'copy', bkLight, @RCopy);
   MkBtn(bar, _('Xoá'), 'trash-2', bkLight, @RDelete);
   LvRules := MkList(TsRules, [_('Tên'), _('Thư mục con'), _('Tên file'), _('MP4'), _('Nối live'), _('Cắt'),
-    _('YouTube')], [200, 260, 260, 60, 90, 80, 220]);
+    _('Xử lý thêm'), _('YouTube')], [180, 220, 240, 50, 80, 70, 200, 200]);
   LvRules.OnDblClick := @REdit;
+
+  // ---- Xử lý video
+  TsProc := Pages.AddTabSheet;
+  TsProc.Caption := _('Xử lý video');
+  BuildProc;
 
   // ---- Cài đặt
   TsSettings := Pages.AddTabSheet;
@@ -441,7 +478,7 @@ begin
   BuildSettings;
 
   Pages.ActivePage := TsQueue;
-  // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..4
+  // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..5
   if GetEnvironmentVariable('TVA_TAB') <> '' then
     Pages.ActivePageIndex := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_TAB'), 0), 0, Pages.PageCount - 1);
   FillRuleCombo;
@@ -697,6 +734,224 @@ begin
   end;
 end;
 
+{ ---------- thẻ Xử lý video: file bên trái, chuỗi xử lý bên phải ---------- }
+
+procedure TMainForm.BuildProc;
+var
+  bar: TPanel;
+  side: TScrollBox;
+  lbl: TLabel;
+  b: TTvaButton;
+  k: TStepKind;
+  y, w: Integer;
+
+  function Cap(const T: string; Bold: Boolean): TLabel;
+  begin
+    Result := TLabel.Create(Self);
+    Result.Parent := side;
+    Result.ShowAccelChar := False;
+    Result.Caption := T;
+    if Bold then
+    begin
+      Result.Font.Name := UIFontHead;
+      Result.Font.Style := [fsBold];
+      Result.Font.Color := ClrInk;
+    end
+    else
+      Result.Font.Color := ClrText;
+    Result.SetBounds(S(12), y, w, S(20));
+    Inc(y, S(22));
+  end;
+
+  function IconBtn(const AIcon, AHint: string; X, Y0: Integer; Ev: TNotifyEvent): TTvaButton;
+  begin
+    Result := MkBtn(side, '', AIcon, bkLight, Ev);
+    Result.IconOnly := True;
+    Result.Hint := AHint;
+    Result.ShowHint := True;
+    Result.SetBounds(X, Y0, S(34), S(32));
+  end;
+
+begin
+  bar := MkBar(TsProc);
+  MkBtn(bar, _('Thêm file'), 'file-plus', bkPrimary, @PAddFiles);
+  MkBtn(bar, _('Bỏ khỏi danh sách'), 'x', bkLight, @PRemove);
+  MkBtn(bar, _('Xoá danh sách'), 'list-x', bkLight, @PClearList);
+  lbl := TLabel.Create(Self);
+  lbl.Parent := bar;
+  lbl.ShowAccelChar := False;
+  lbl.Caption := _('hoặc kéo thả file video vào cửa sổ');
+  lbl.Font.Color := ClrMuted;
+  lbl.SetBounds(bar.Tag + S(6), S(17), S(320), S(20));
+
+  w := S(420);
+  side := TScrollBox.Create(Self);   // màn hình thấp → cuộn dọc
+  side.Parent := TsProc;
+  side.Align := alRight;
+  side.Width := w + S(24) + GetSystemMetrics(SM_CXVSCROLL);
+  side.BorderStyle := bsNone;
+  side.Color := ClrSoft;
+  side.HorzScrollBar.Visible := False;
+  side.VertScrollBar.Tracking := True;
+  y := S(10);
+
+  Cap(_('Mẫu có sẵn'), True);
+  CPreset := TComboBox.Create(Self);
+  CPreset.Parent := side;
+  CPreset.Style := csDropDownList;
+  CPreset.SetBounds(S(12), y, w - S(80), S(28));
+  CPreset.OnChange := @PPresetChange;
+  IconBtn('save', _('Lưu chuỗi hiện tại thành mẫu'), S(12) + w - S(74), y - S(2), @PSavePreset);
+  IconBtn('trash-2', _('Xoá mẫu đang chọn'), S(12) + w - S(36), y - S(2), @PDelPreset);
+  Inc(y, S(40));
+
+  Cap(_('Chuỗi xử lý (chạy lần lượt, gộp một lần nén)'), True);
+  LbSteps := TListBox.Create(Self);
+  LbSteps.Parent := side;
+  LbSteps.SetBounds(S(12), y, w - S(42), S(108));
+  IconBtn('arrow-up', _('Lên'), S(12) + w - S(36), y, @PStepUp);
+  IconBtn('arrow-down', _('Xuống'), S(12) + w - S(36), y + S(36), @PStepDown);
+  IconBtn('trash-2', _('Xoá bước'), S(12) + w - S(36), y + S(72), @PStepDel);
+  Inc(y, S(116));
+
+  Cap(_('Thêm bước'), False);
+  CStepKind := TComboBox.Create(Self);
+  CStepKind.Parent := side;
+  CStepKind.Style := csDropDownList;
+  for k := Low(TStepKind) to High(TStepKind) do
+    CStepKind.Items.Add(StepKindTitle(k));
+  CStepKind.SetBounds(S(12), y, w - S(168), S(28));
+  CStepKind.DropDownCount := 12;
+  CStepKind.OnChange := @PKindChange;
+  CStepVal := TComboBox.Create(Self);
+  CStepVal.Parent := side;
+  CStepVal.Style := csDropDown;
+  CStepVal.SetBounds(S(12) + w - S(162), y, S(122), S(28));
+  CStepVal.Hint := _('Chọn hoặc gõ giá trị: 9:16 · 1080 · 2 · 0:30-1:45 · 10 (phút) / 3x (phần)…');
+  CStepVal.ShowHint := True;
+  b := IconBtn('plus', _('Thêm bước'), S(12) + w - S(36), y - S(2), @PAddStep);
+  b.Kind := bkPrimary;
+  CStepKind.ItemIndex := Ord(skCrop);
+  PKindChange(nil);
+  Inc(y, S(40));
+
+  Cap(_('Chuỗi dạng chữ (dùng cho quy tắc & dòng lệnh)'), False);
+  ESpec := TEdit.Create(Self);
+  ESpec.Parent := side;
+  ESpec.SetBounds(S(12), y, w, S(28));
+  ESpec.TextHint := 'crop=9:16;scale=1080;speed=2';
+  ESpec.OnExit := @PSpecDone;
+  ESpec.OnKeyDown := @PSpecKey;
+  Inc(y, S(32));
+  LblSpec := TLabel.Create(Self);
+  LblSpec.Parent := side;
+  LblSpec.AutoSize := False;
+  LblSpec.WordWrap := True;
+  LblSpec.ShowAccelChar := False;
+  LblSpec.Font.Size := FS(8);
+  LblSpec.Font.Color := ClrMuted;
+  LblSpec.SetBounds(S(12), y, w, S(34));
+  Inc(y, S(38));
+
+  Cap(_('Lưu tại'), False);
+  EProcOut := TEdit.Create(Self);
+  EProcOut.Parent := side;
+  EProcOut.SetBounds(S(12), y, w - S(42), S(28));
+  EProcOut.TextHint := _('Để trống = lưu cạnh file gốc');
+  EProcOut.Text := Store.Settings.ProcOutDir;
+  IconBtn('folder-open', _('Chọn thư mục'), S(12) + w - S(36), y - S(2), @PBrowseOut);
+  Inc(y, S(40));
+
+  b := MkBtn(side, _('Xử lý'), 'wand-sparkles', bkPrimary, @PRun);
+  b.Upper := True;
+  b.SetBounds(S(12), y, w, S(40));
+  lbl := TLabel.Create(Self);    // lề dưới khi cuộn
+  lbl.Parent := side;
+  lbl.Caption := ' ';
+  lbl.SetBounds(S(12), y + S(44), S(10), S(10));
+
+  LvProc := MkList(TsProc, [_('Tên file'), _('Thư mục'), _('Dung lượng')], [280, 320, 90]);
+  LvProc.MultiSelect := True;
+  FillPresets;
+  ProcSetSteps(nil);
+end;
+
+procedure TMainForm.FillPresets;
+var
+  i: Integer;
+begin
+  CPreset.Items.Clear;
+  CPreset.Items.Add(_('(chọn mẫu…)'));
+  Store.Lock;
+  try
+    for i := 0 to Store.Presets.Count - 1 do
+      CPreset.Items.Add(Store.Presets.Names[i]);
+  finally
+    Store.Unlock;
+  end;
+  CPreset.ItemIndex := 0;
+end;
+
+procedure TMainForm.ProcSetSteps(const St: TProcSteps);
+var
+  i: Integer;
+begin
+  FSteps := Copy(St);
+  LbSteps.Items.BeginUpdate;
+  try
+    LbSteps.Items.Clear;
+    for i := 0 to High(FSteps) do
+      LbSteps.Items.Add(Format('%d. %s', [i + 1, StepTitle(FSteps[i])]));
+  finally
+    LbSteps.Items.EndUpdate;
+  end;
+  ESpec.Text := StepsToSpec(FSteps);
+  LblSpec.Font.Color := ClrMuted;
+  if Length(FSteps) = 0 then
+    LblSpec.Caption := _('Chưa có bước nào – chọn mẫu có sẵn hoặc thêm bước.')
+  else
+    LblSpec.Caption := SpecSummary(ESpec.Text);
+end;
+
+function TMainForm.ProcTrySpec(const Spec: string): Boolean;
+var
+  st: TProcSteps;
+  e: string;
+begin
+  Result := ParseSpec(Spec, st, e);
+  if Result then
+    ProcSetSteps(st)
+  else
+  begin
+    LblSpec.Font.Color := ClrDanger;
+    LblSpec.Caption := e;
+  end;
+end;
+
+procedure TMainForm.ProcAddFiles(const Files: array of string);
+var
+  f: string;
+  i: Integer;
+  dup: Boolean;
+  it: TListItem;
+begin
+  for f in Files do
+  begin
+    if not FileExists(f) then
+      Continue;
+    dup := False;
+    for i := 0 to LvProc.Items.Count - 1 do
+      if LvProc.Items[i].SubItems[0] + LvProc.Items[i].Caption = f then
+        dup := True;
+    if dup then
+      Continue;
+    it := LvProc.Items.Add;
+    it.Caption := ExtractFileName(f);
+    it.SubItems.Add(ExtractFilePath(f));
+    it.SubItems.Add(HumanBytes(FileSizeOf(f)));
+  end;
+end;
+
 procedure TMainForm.LoadSettingsUI;
 var
   s: TSettings;
@@ -943,6 +1198,7 @@ begin
       it.SubItems.Add(IfThen(r.ToMp4, '✓', ''));
       it.SubItems.Add(IfThen(r.MergeGapMin > 0, Format(_('%d phút'), [r.MergeGapMin]), ''));
       it.SubItems.Add(IfThen(r.SplitMin > 0, Format(_('%d phút'), [r.SplitMin]), ''));
+      it.SubItems.Add(SpecSummary(r.ProcSpec));
       if r.Upload then
         it.SubItems.Add(IfThen(r.UploadAccount <> '', YtAccountTitle(r.UploadAccount), _('(chưa chọn tài khoản)')) +
           ' · ' + r.UploadPrivacy)
@@ -1567,6 +1823,266 @@ begin
   begin
     HistClear;
     RefreshHistory;
+  end;
+end;
+
+procedure TMainForm.HProcess(Sender: TObject);
+begin
+  if (LvHistory.Selected <> nil) and FileExists(LvHistory.Selected.SubItems[6]) then
+    ProcAddFiles([LvHistory.Selected.SubItems[6]]);
+  Pages.ActivePage := TsProc;
+end;
+
+procedure TMainForm.FormDropFiles(Sender: TObject; const FileNames: array of string);
+begin
+  ProcAddFiles(FileNames);
+  Pages.ActivePage := TsProc;
+end;
+
+procedure TMainForm.PAddFiles(Sender: TObject);
+var
+  od: TOpenDialog;
+  i: Integer;
+begin
+  od := TOpenDialog.Create(Self);
+  try
+    od.Options := od.Options + [ofAllowMultiSelect, ofFileMustExist];
+    od.Filter := _('Video & âm thanh') + '|*.mp4;*.mkv;*.webm;*.mov;*.avi;*.flv;*.ts;*.m4v;*.mp3;*.m4a;*.wav;*.aac;*.opus|'
+      + _('Tất cả file') + '|*';
+    if (LvProc.Items.Count = 0) and DirectoryExists(Store.Settings.OutputDir) then
+      od.InitialDir := Store.Settings.OutputDir;
+    if od.Execute then
+      for i := 0 to od.Files.Count - 1 do
+        ProcAddFiles([od.Files[i]]);
+  finally
+    od.Free;
+  end;
+end;
+
+procedure TMainForm.PRemove(Sender: TObject);
+var
+  i: Integer;
+begin
+  for i := LvProc.Items.Count - 1 downto 0 do
+    if LvProc.Items[i].Selected then
+      LvProc.Items.Delete(i);
+end;
+
+procedure TMainForm.PClearList(Sender: TObject);
+begin
+  LvProc.Items.Clear;
+end;
+
+procedure TMainForm.PRun(Sender: TObject);
+var
+  files: TStringList;
+  i, n: Integer;
+  spec, outDir: string;
+begin
+  if not ProcTrySpec(ESpec.Text) then
+    Exit;
+  if LvProc.Items.Count = 0 then
+  begin
+    MessageDlg(AppName, _('Thêm file video cần xử lý trước (nút Thêm file hoặc kéo thả vào cửa sổ).'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if Length(FSteps) = 0 then
+  begin
+    MessageDlg(AppName, _('Chưa có bước xử lý nào – chọn mẫu có sẵn hoặc thêm bước.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  spec := StepsToSpec(FSteps);
+  outDir := Trim(EProcOut.Text);
+  if (outDir <> '') and not ForceDirectories(outDir) then
+  begin
+    MessageDlg(AppName, Format(_('Không tạo được thư mục: %s'), [outDir]), mtError, [mbOK], 0);
+    Exit;
+  end;
+  if outDir <> Store.Settings.ProcOutDir then
+  begin
+    Store.Lock;
+    try
+      Store.Settings.ProcOutDir := outDir;
+    finally
+      Store.Unlock;
+    end;
+    Store.Save;
+  end;
+  files := TStringList.Create;
+  try
+    for i := 0 to LvProc.Items.Count - 1 do
+      files.Add(LvProc.Items[i].SubItems[0] + LvProc.Items[i].Caption);
+    n := JobMgr.AddProcess(files, spec, outDir);
+  finally
+    files.Free;
+  end;
+  LblStatus.Caption := Format(_('Đã thêm %d việc xử lý vào hàng đợi.'), [n]);
+  Pages.ActivePage := TsQueue;
+end;
+
+procedure TMainForm.PPresetChange(Sender: TObject);
+var
+  spec: string;
+begin
+  if CPreset.ItemIndex <= 0 then
+    Exit;
+  Store.Lock;
+  try
+    spec := Store.Presets.Values[CPreset.Text];
+  finally
+    Store.Unlock;
+  end;
+  ProcTrySpec(spec);
+end;
+
+procedure TMainForm.PSavePreset(Sender: TObject);
+var
+  nm: string;
+begin
+  if Length(FSteps) = 0 then
+    Exit;
+  nm := SpecSummary(StepsToSpec(FSteps));
+  if CPreset.ItemIndex > 0 then
+    nm := CPreset.Text;
+  if not InputQuery(AppName, _('Tên mẫu xử lý:'), nm) then
+    Exit;
+  nm := Trim(StringReplace(nm, '=', '-', [rfReplaceAll]));
+  if nm = '' then
+    Exit;
+  Store.Lock;
+  try
+    Store.Presets.Values[nm] := StepsToSpec(FSteps);
+  finally
+    Store.Unlock;
+  end;
+  Store.Save;
+  FillPresets;
+  CPreset.ItemIndex := CPreset.Items.IndexOf(nm);
+end;
+
+procedure TMainForm.PDelPreset(Sender: TObject);
+var
+  i: Integer;
+begin
+  if CPreset.ItemIndex <= 0 then
+    Exit;
+  if MessageDlg(AppName, Format(_('Xoá mẫu "%s"?'), [CPreset.Text]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  Store.Lock;
+  try
+    i := Store.Presets.IndexOfName(CPreset.Text);
+    if i >= 0 then
+      Store.Presets.Delete(i);
+  finally
+    Store.Unlock;
+  end;
+  Store.Save;
+  FillPresets;
+end;
+
+procedure TMainForm.PKindChange(Sender: TObject);
+var
+  k: TStepKind;
+  v: string;
+begin
+  if CStepKind.ItemIndex < 0 then
+    Exit;
+  k := TStepKind(CStepKind.ItemIndex);
+  CStepVal.Items.Clear;
+  for v in StepChoices(k) do
+    CStepVal.Items.Add(v);
+  CStepVal.Text := StepDefault(k);
+  CStepVal.Enabled := StepNeedsValue(k);
+end;
+
+procedure TMainForm.PAddStep(Sender: TObject);
+var
+  k: TStepKind;
+  spec: string;
+begin
+  if CStepKind.ItemIndex < 0 then
+    Exit;
+  k := TStepKind(CStepKind.ItemIndex);
+  spec := StepsToSpec(FSteps);
+  if spec <> '' then
+    spec := spec + ';';
+  spec := spec + STEP_KEYS[k];
+  if StepNeedsValue(k) then
+    spec := spec + '=' + Trim(CStepVal.Text);
+  if ProcTrySpec(spec) then
+    CPreset.ItemIndex := 0;
+end;
+
+procedure TMainForm.PStepUp(Sender: TObject);
+var
+  i: Integer;
+  t: TProcStep;
+begin
+  i := LbSteps.ItemIndex;
+  if i < 1 then
+    Exit;
+  t := FSteps[i - 1];
+  FSteps[i - 1] := FSteps[i];
+  FSteps[i] := t;
+  ProcSetSteps(FSteps);
+  LbSteps.ItemIndex := i - 1;
+end;
+
+procedure TMainForm.PStepDown(Sender: TObject);
+var
+  i: Integer;
+  t: TProcStep;
+begin
+  i := LbSteps.ItemIndex;
+  if (i < 0) or (i >= High(FSteps)) then
+    Exit;
+  t := FSteps[i + 1];
+  FSteps[i + 1] := FSteps[i];
+  FSteps[i] := t;
+  ProcSetSteps(FSteps);
+  LbSteps.ItemIndex := i + 1;
+end;
+
+procedure TMainForm.PStepDel(Sender: TObject);
+var
+  i: Integer;
+  st: TProcSteps;
+begin
+  i := LbSteps.ItemIndex;
+  if i < 0 then
+    Exit;
+  st := Copy(FSteps);
+  Delete(st, i, 1);
+  ProcSetSteps(st);
+  LbSteps.ItemIndex := Min(i, LbSteps.Items.Count - 1);
+end;
+
+procedure TMainForm.PSpecDone(Sender: TObject);
+begin
+  if Trim(ESpec.Text) <> StepsToSpec(FSteps) then
+    ProcTrySpec(ESpec.Text);
+end;
+
+procedure TMainForm.PSpecKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_RETURN then
+  begin
+    ProcTrySpec(ESpec.Text);
+    Key := 0;
+  end;
+end;
+
+procedure TMainForm.PBrowseOut(Sender: TObject);
+var
+  d: TSelectDirectoryDialog;
+begin
+  d := TSelectDirectoryDialog.Create(Self);
+  try
+    d.InitialDir := EProcOut.Text;
+    if d.Execute then
+      EProcOut.Text := d.FileName;
+  finally
+    d.Free;
   end;
 end;
 

@@ -14,6 +14,8 @@ function FFRemuxMp4(const Src, Dst: string; out Err: string): Boolean;
 function FFConcat(Parts: TStrings; const Dst: string; out Err: string): Boolean;
 { cắt thành từng đoạn Minutes phút → trả về danh sách file (theo thứ tự) }
 function FFSplit(const Src: string; Minutes: Integer; const DstPrefix, Ext: string; Files: TStrings; out Err: string): Boolean;
+{ như FFSplit nhưng tính bằng giây (chia đều N phần) }
+function FFSplitSec(const Src: string; Seconds: Double; const DstPrefix, Ext: string; Files: TStrings; out Err: string): Boolean;
 
 implementation
 
@@ -82,7 +84,7 @@ begin
   end;
 end;
 
-function FFSplit(const Src: string; Minutes: Integer; const DstPrefix, Ext: string; Files: TStrings; out Err: string): Boolean;
+function FFSplitSec(const Src: string; Seconds: Double; const DstPrefix, Ext: string; Files: TStrings; out Err: string): Boolean;
 var
   o: string;
   i: Integer;
@@ -90,8 +92,8 @@ begin
   Err := '';
   Files.Clear;
   Result := RunCapture(FindTool('ffmpeg'), ['-y', '-hide_banner', '-loglevel', 'error', '-i', Src, '-map', '0', '-c', 'copy',
-    '-f', 'segment', '-segment_time', IntToStr(Minutes * 60), '-reset_timestamps', '1',
-    DstPrefix + '%03d.' + Ext], o, 0) = 0;
+    '-f', 'segment', '-segment_time', FormatFloat('0.###', Seconds, DefaultFormatSettings).Replace(',', '.'),
+    '-reset_timestamps', '1', DstPrefix + '%03d.' + Ext], o, 0) = 0;
   i := 0;
   while FileExists(DstPrefix + Format('%.3d', [i]) + '.' + Ext) do
   begin
@@ -101,6 +103,11 @@ begin
   Result := Result and (Files.Count > 0);
   if not Result then
     Err := LastLines(o);
+end;
+
+function FFSplit(const Src: string; Minutes: Integer; const DstPrefix, Ext: string; Files: TStrings; out Err: string): Boolean;
+begin
+  Result := FFSplitSec(Src, Minutes * 60, DstPrefix, Ext, Files, Err);
 end;
 
 end.

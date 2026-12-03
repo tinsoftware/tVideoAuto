@@ -14,7 +14,7 @@
 - Thương hiệu: chữ **t** đỏ `#F87171` (nền sáng) / vàng `#FDE047` (nền tối) + phần còn lại xanh `#3d9bff`; phông Chakra Petch
   (tiêu đề, nút, số) + Exo 2 (nội dung); biểu tượng Lucide; nút chính viết HOA; màu live `#E11D48`; dữ liệu cá nhân xanh lá
   `#3E8C66`; nhà phát triển "tinsoftware" (https://tinsoftware.net · tinsoftware89@gmail.com).
-- Tên miền ngắn `V.tinsoftware.net` mới là **đề xuất** (chưa dùng).
+- Tên miền ngắn `V.tinsoftware.net` → trang giới thiệu `https://tinsoftware.net/#tvideoauto` (chuyển hướng ở Worker tvietcalendar).
 - **Pháp lý:** app chỉ là công cụ; luôn nhắc người dùng chỉ tải / đăng lại nội dung mình sở hữu hoặc được phép
   (`RightsNote` trong `tva_brand.pas`). Không thêm tính năng vượt DRM, vượt đăng nhập trả phí, hay xoá watermark người khác.
   Không đưa dữ liệu thật của người dùng (tên kênh, cookie, token) vào repo / ảnh chụp – dùng kênh mẫu `tests/demo`.
@@ -24,7 +24,8 @@
 - **GĐ1 – Bản máy tính** (đang làm, `docs/gd1-desktop.md`): Windows 10+ / macOS 11+, Lazarus / Free Pascal, portable.
   Tải video đa nền tảng qua **yt-dlp + ffmpeg** (app tự tải về `tools/`), **bảng mapping kênh** (CSV nhập / xuất) + **quy tắc xử lý**
   (thư mục, tên file, đổi MP4, nối live bị ngắt, cắt phần, tải lên YouTube), tự ghi **livestream TikTok**, tự tải video mới,
-  hàng đợi + chống tải trùng, chạy nền khay hệ thống, bản dòng lệnh `--watch` cho máy chủ.
+  hàng đợi + chống tải trùng, chạy nền khay hệ thống, bản dòng lệnh `--watch` cho máy chủ; **bộ xử lý video** (thẻ *Xử lý video*,
+  quy tắc *Xử lý thêm sau khi tải*, `--process`).
 - **GĐ2 – Bản web** (kế hoạch, `docs/gd2-web.md`): tải nhanh 1 video Full HD, máy chủ ghép hình + tiếng bằng ffmpeg `-c copy`.
 
 ## Kiến trúc (src/)
@@ -36,6 +37,7 @@
 | `tva_model` | `TChannel` (bảng mapping), `TRule`, `TSettings`, `TStore` (JSON + CSV), `ExpandTpl` | không |
 | `tva_ytdlp` | dựng tham số yt-dlp, kiểm tra live, lấy video mới, `archive.txt`, cài / cập nhật công cụ | không |
 | `tva_ffmpeg` | đo thời lượng, đổi MP4, nối, cắt (đều `-c copy`) | không |
+| `tva_proc` | bộ xử lý video: chuỗi `crop=9:16;scale=1080;…` (parse / tóm tắt), chạy một lần ffmpeg, chia phần, nối | không |
 | `tva_youtube` | OAuth Desktop (loopback 127.0.0.1 + PKCE), tải lên resumable qua curl, DPAPI | không |
 | `tva_jobs` | `TJobMgr` (hàng đợi, khoá, `Version`) + `TJobThread` (tải / ghi live / xử lý / tải lên) | không |
 | `tva_monitor` | luồng theo dõi kênh (live + video mới), tối đa 4 kiểm tra song song | không |
@@ -64,6 +66,6 @@
 
 - Linux: `lazbuild --ws=gtk2 tva.lpi`; dòng lệnh `fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr`.
 - **Chạy thử trọn quy trình** (máy chủ video + live HLS giả, không cần mạng): `bash tests/e2e.sh` (~2 phút).
-- Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..4 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Kênh · 2 Lịch sử · 3 Quy tắc · 4 Cài đặt).
+- Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..5 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Kênh · 2 Lịch sử · 3 Quy tắc · 4 Xử lý video · 5 Cài đặt).
 - `TVA_DATA=<thư mục>` tách dữ liệu thử khỏi dữ liệu thật; `TVA_LANG=vi|en`.
 - CI `.github/workflows/build.yml`: Linux (e2e), Windows (exe + zip portable + Release khi gắn thẻ `v*`), macOS (.app chưa ký).

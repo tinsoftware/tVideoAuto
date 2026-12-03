@@ -11,7 +11,7 @@ uses
   Classes, SysUtils, Contnrs, fpjson, jsonparser, tva_model, tva_sys;
 
 type
-  TJobKind = (jkVideo, jkPlaylist, jkLive);
+  TJobKind = (jkVideo, jkPlaylist, jkLive, jkProcess);
   TJobState = (jsQueued, jsRunning, jsWaiting, jsProcessing, jsUploading, jsDone, jsFailed, jsStopped, jsSkipped);
 
   TJob = class;
@@ -33,6 +33,9 @@ type
     function RecordPart(const WorkDir: string): string;
     procedure ProcessFile(const Src: string; Meta: TJSONObject; IsLive: Boolean);
     procedure UploadPct(Pct: Double);
+    procedure RunProcess;
+    procedure ProcProg(Pct: Double; const M: string);
+    function ProcStop: Boolean;
   protected
     procedure Execute; override;
   public
@@ -68,6 +71,9 @@ type
     Msg: string;              // dòng trạng thái chi tiết
     Error: string;
     Log: TStringList;         // 200 dòng cuối của yt-dlp
+    Inputs: TStringList;      // việc xử lý video: các file đầu vào
+    Spec: string;             // việc xử lý video: chuỗi xử lý (tva_proc)
+    OutDir: string;           // việc xử lý video: thư mục lưu ('' = cạnh file gốc)
     StopReq: Boolean;
     Thread: TJobThread;
     constructor Create;
@@ -99,6 +105,8 @@ type
     function Job(I: Integer): TJob;
     function ById(AId: Integer): TJob;
     function AddUrl(const AUrl: string; AKind: TJobKind; Q: TQuality; const ARule: string; C: TChannel = nil): TJob;
+    { xử lý video có sẵn trên máy: chuỗi có bước "join" → 1 việc nối tất cả; không → mỗi file một việc. Trả về số việc }
+    function AddProcess(AFiles: TStrings; const ASpec, AOutDir: string): Integer;
     function HasActiveLive(const ChannelId: string): Boolean;
     function HasUrl(const AUrl: string): Boolean;
     procedure Tick;                            // khởi động việc đang chờ theo giới hạn song song
@@ -121,7 +129,7 @@ function StateColorKey(S: TJobState): Char;
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_history, tva_youtube, tva_i18n;
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_history, tva_youtube, tva_proc, tva_i18n;
 
 function StateColorKey(S: TJobState): Char;
 begin
@@ -141,6 +149,7 @@ constructor TJob.Create;
 begin
   Files := TStringList.Create;
   Log := TStringList.Create;
+  Inputs := TStringList.Create;
   Pct := -1;
   Eta := -1;
 end;
@@ -149,6 +158,7 @@ destructor TJob.Destroy;
 begin
   Files.Free;
   Log.Free;
+  Inputs.Free;
   inherited Destroy;
 end;
 
@@ -173,6 +183,7 @@ begin
     jkVideo: Result := _('Video');
     jkPlaylist: Result := _('Kênh / playlist');
     jkLive: Result := _('Livestream');
+    jkProcess: Result := _('Xử lý video');
   end;
 end;
 
@@ -283,6 +294,64 @@ begin
     Jobs.Add(Result);
   finally
     Unlock;
+  end;
+  Changed;
+end;
+
+function TJobMgr.AddProcess(AFiles: TStrings; const ASpec, AOutDir: string): Integer;
+
+  procedure Add1(L: TStrings);
+  var
+    j: TJob;
+  begin
+    j := TJob.Create;
+    j.Kind := jkProcess;
+    j.Inputs.Assign(L);
+    j.Spec := ASpec;
+    j.OutDir := AOutDir;
+    j.Url := L[0];
+    j.Platform := plUnknown;
+    if L.Count > 1 then
+      j.Title := Format(_('Nối %d file: %s…'), [L.Count, ExtractFileName(L[0])])
+    else
+      j.Title := ExtractFileName(L[0]);
+    j.Msg := SpecSummary(ASpec);
+    Lock;
+    try
+      j.Id := FNextId;
+      Inc(FNextId);
+      Jobs.Add(j);
+    finally
+      Unlock;
+    end;
+  end;
+
+var
+  one: TStringList;
+  f: string;
+begin
+  Result := 0;
+  if AFiles.Count = 0 then
+    Exit;
+  if SpecHasJoin(ASpec) and (AFiles.Count > 1) then
+  begin
+    Add1(AFiles);
+    Result := 1;
+  end
+  else
+  begin
+    one := TStringList.Create;
+    try
+      for f in AFiles do
+      begin
+        one.Clear;
+        one.Add(f);
+        Add1(one);
+        Inc(Result);
+      end;
+    finally
+      one.Free;
+    end;
   end;
   Changed;
 end;
@@ -678,6 +747,11 @@ begin
     finally
       Store.Unlock;
     end;
+    if FJob.Kind = jkProcess then
+    begin
+      RunProcess;
+      Exit;
+    end;
     if FindTool('yt-dlp') = '' then
     begin
       SetState(FJob, jsFailed, _('Chưa có yt-dlp – vào Cài đặt › Công cụ để cài.'));
@@ -948,6 +1022,20 @@ begin
   end;
 end;
 
+{ bỏ bước "join" (đã xử lý riêng) }
+function StepsNoJoin(const St: TProcSteps): TProcSteps;
+var
+  i: Integer;
+begin
+  Result := nil;
+  for i := 0 to High(St) do
+    if St[i].Kind <> skJoin then
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := St[i];
+    end;
+end;
+
 function UniqueName(const FN: string): string;
 var
   i: Integer;
@@ -1001,9 +1089,11 @@ var
   rule: TRule;
   vars, outs: TStringList;
   dt: TDateTime;
-  s, title, dir, base, ext, mp4, err, f, dst, vid, utitle: string;
+  s, title, dir, base, ext, mp4, err, f, dst, vid, utitle, orig, tag, sfx: string;
   ts: Int64;
-  i: Integer;
+  i, nUp: Integer;
+  pst: TProcSteps;
+  procOk: Boolean;
   h: THistItem;
   dur: Double;
 begin
@@ -1072,11 +1162,47 @@ begin
         JobMgr.Event(_('Không đổi được sang MP4, giữ file gốc: ') + err);
     end;
     ext := ExtractFileExt(f);
-    // 2. cắt thành từng phần (live dài nhiều giờ)
+    // 1b. bộ xử lý video của quy tắc (chuyển âm thanh, khung dọc, tua nhanh…)
+    orig := '';
+    tag := '';
+    procOk := False;
+    if Trim(rule.ProcSpec) <> '' then
+    begin
+      if ParseSpec(rule.ProcSpec, pst, err) then
+      begin
+        pst := StepsNoJoin(pst);
+        if Length(pst) > 0 then
+        begin
+          SetMsg(FJob, _('Xử lý video: ') + SpecSummary(rule.ProcSpec));
+          tag := SpecTag(pst);
+          if ProcessOne(f, pst, ChangeFileExt(f, '') + '.tva-proc', outs, @ProcProg, @ProcStop, err) then
+          begin
+            procOk := True;
+            if rule.ProcKeep then
+              orig := f
+            else
+              DeleteFile(f);
+          end
+          else
+          begin
+            outs.Clear;
+            JobMgr.Event(_('Xử lý video lỗi, giữ file gốc: ') + err);
+          end;
+          JobMgr.Lock;
+          FJob.Pct := -1;
+          JobMgr.Unlock;
+        end;
+      end
+      else
+        JobMgr.Event(err);
+    end;
+    // 2. cắt thành từng phần (live dài nhiều giờ) – chuỗi xử lý đã chạy thì dùng kết quả của nó
     dur := -1;
-    if rule.SplitMin > 0 then
+    if (rule.SplitMin > 0) and not procOk then
       dur := FFDuration(f);
-    if (rule.SplitMin > 0) and (dur > rule.SplitMin * 60 + 60) then
+    if procOk then
+      // đã có kết quả của bộ xử lý trong outs
+    else if (rule.SplitMin > 0) and (dur > rule.SplitMin * 60 + 60) then
     begin
       SetMsg(FJob, Format(_('Cắt thành từng phần %d phút…'), [rule.SplitMin]));
       if FFSplit(f, rule.SplitMin, ChangeFileExt(f, '') + '_p', Copy(ext, 2, 9), outs, err) then
@@ -1089,13 +1215,15 @@ begin
     end
     else
       outs.Add(f);
-    // 3. chuyển vào thư mục lưu trữ theo quy tắc
+    // 3. chuyển vào thư mục lưu trữ theo quy tắc (giữ file gốc → file đã xử lý thêm đuôi " (9x16 1080p)")
+    sfx := IfThen(procOk and rule.ProcKeep and (tag <> ''), ' (' + tag + ')', '');
     for i := 0 to outs.Count - 1 do
     begin
+      ext := ExtractFileExt(outs[i]);
       if outs.Count > 1 then
-        dst := UniqueName(dir + base + Format(_(' - phần %d'), [i + 1]) + ext)
+        dst := UniqueName(dir + base + sfx + Format(_(' - phần %d'), [i + 1]) + ext)
       else
-        dst := UniqueName(dir + base + ext);
+        dst := UniqueName(dir + base + sfx + ext);
       if not RenameFile(outs[i], dst) then
       begin
         // khác ổ đĩa → chép rồi xoá
@@ -1105,6 +1233,17 @@ begin
           dst := outs[i];
       end;
       outs[i] := dst;
+    end;
+    nUp := outs.Count;    // chỉ tải lên các file kết quả, không tải file gốc giữ lại
+    if orig <> '' then
+    begin
+      dst := UniqueName(dir + base + ExtractFileExt(orig));
+      if not RenameFile(orig, dst) then
+        if CopyFileTo(orig, dst) then
+          DeleteFile(orig)
+        else
+          dst := orig;
+      outs.Add(dst);
     end;
     // 4. tải lên YouTube + ghi lịch sử
     for i := 0 to outs.Count - 1 do
@@ -1123,13 +1262,13 @@ begin
       h.Size := FileSizeOf(outs[i]);
       h.Duration := Round(FFDuration(outs[i]));
       h.Status := 'done';
-      if rule.Upload and (rule.UploadAccount <> '') and not JobMgr.Shutdown then
+      if (i < nUp) and rule.Upload and (rule.UploadAccount <> '') and not JobMgr.Shutdown then
       begin
         SetState(FJob, jsUploading);
         SetMsg(FJob, ExtractFileName(outs[i]));
         utitle := ExpandTpl(rule.UploadTitle, vars);
-        if outs.Count > 1 then
-          utitle := utitle + Format(' (%d/%d)', [i + 1, outs.Count]);
+        if nUp > 1 then
+          utitle := utitle + Format(' (%d/%d)', [i + 1, nUp]);
         if YtUpload(rule.UploadAccount, outs[i], utitle, ExpandTpl(rule.UploadDesc, vars), ExpandTpl(rule.UploadTags, vars),
           rule.UploadPrivacy, rule.UploadPlaylist, @UploadPct, vid, err) then
         begin
@@ -1150,13 +1289,131 @@ begin
           JobMgr.Event(_('Tải lên YouTube lỗi: ') + err);
         end;
       end
-      else if rule.Upload and JobMgr.Shutdown then
+      else if (i < nUp) and rule.Upload and JobMgr.Shutdown then
         h.Error := _('Chưa tải lên YouTube (đã thoát app).');
       HistAdd(h);
     end;
     SetMsg(FJob, '');
   finally
     vars.Free;
+    outs.Free;
+  end;
+end;
+
+procedure TJobThread.ProcProg(Pct: Double; const M: string);
+begin
+  JobMgr.Lock;
+  try
+    FJob.Pct := Pct;
+    if M <> '' then
+      FJob.Msg := M;
+  finally
+    JobMgr.Unlock;
+  end;
+  JobMgr.Changed;
+end;
+
+function TJobThread.ProcStop: Boolean;
+begin
+  Result := FJob.StopReq or JobMgr.Shutdown;
+end;
+
+procedure TJobThread.RunProcess;
+var
+  steps, rest: TProcSteps;
+  err, outDir, base, src, joined, tag, f: string;
+  outs: TStringList;
+  ok: Boolean;
+  i: Integer;
+  h: THistItem;
+begin
+  if FindTool('ffmpeg') = '' then
+  begin
+    SetState(FJob, jsFailed, _('Chưa có ffmpeg – vào Cài đặt › Công cụ để cài.'));
+    Exit;
+  end;
+  if not ParseSpec(FJob.Spec, steps, err) then
+  begin
+    SetState(FJob, jsFailed, err);
+    Exit;
+  end;
+  for f in FJob.Inputs do
+    if not FileExists(f) then
+    begin
+      SetState(FJob, jsFailed, _('Không tìm thấy file: ') + f);
+      Exit;
+    end;
+  SetState(FJob, jsProcessing);
+  rest := StepsNoJoin(steps);
+  outDir := FJob.OutDir;
+  if outDir = '' then
+    outDir := ExtractFilePath(FJob.Inputs[0]);
+  outDir := IncludeTrailingPathDelimiter(outDir);
+  ForceDirectories(outDir);
+  base := ChangeFileExt(ExtractFileName(FJob.Inputs[0]), '');
+  src := FJob.Inputs[0];
+  joined := '';
+  outs := TStringList.Create;
+  try
+    ok := True;
+    // 1. nối nhiều file (joiner)
+    if FJob.Inputs.Count > 1 then
+    begin
+      base := base + Format(_(' (nối %d file)'), [FJob.Inputs.Count]);
+      joined := outDir + base + '.tva-join' + IfThen((SpecOutExt(rest, ExtractFileExt(src)) = '.mp4') or
+        (Length(rest) = 0), '.mp4', ExtractFileExt(src));
+      ProcProg(0, _('Nối các file…'));
+      ok := JoinFiles(FJob.Inputs, joined, @ProcProg, @ProcStop, err);
+      if ok and (Length(rest) = 0) then
+      begin
+        f := UniqueName(outDir + base + ExtractFileExt(joined));
+        ok := RenameFile(joined, f);
+        if ok then
+          outs.Add(f);
+        joined := '';
+      end;
+      src := joined;
+    end;
+    // 2. các bước hình / tiếng / chia phần – một lần chạy ffmpeg
+    if ok and (Length(rest) > 0) then
+    begin
+      tag := SpecTag(rest);
+      ok := ProcessOne(src, rest, outDir + base + IfThen(tag <> '', ' (' + tag + ')', ''), outs, @ProcProg, @ProcStop, err);
+    end;
+    if joined <> '' then
+      DeleteFile(joined);
+    if ProcStop then
+      SetState(FJob, jsStopped)
+    else if not ok then
+      SetState(FJob, jsFailed, err)
+    else
+    begin
+      JobMgr.Lock;
+      try
+        FJob.Files.Assign(outs);
+        FJob.Pct := 100;
+        FJob.Msg := SpecSummary(FJob.Spec);
+      finally
+        JobMgr.Unlock;
+      end;
+      for i := 0 to outs.Count - 1 do
+      begin
+        FillChar(h, SizeOf(h), 0);
+        h.Time := NowStamp;
+        h.Kind := 'process';
+        h.Platform := 'local';
+        h.Channel := '';
+        h.Title := ExtractFileName(outs[i]);
+        h.Url := FJob.Inputs[0];
+        h.FilePath := outs[i];
+        h.Size := FileSizeOf(outs[i]);
+        h.Duration := Round(FFDuration(outs[i]));
+        h.Status := 'done';
+        HistAdd(h);
+      end;
+      SetState(FJob, jsDone);
+    end;
+  finally
     outs.Free;
   end;
 end;

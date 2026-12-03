@@ -16,6 +16,7 @@ type
     FBox: TScrollBox;
     FY: Integer;
     FLabelW, FFieldW: Integer;
+    FLastNote: TLabel;
     procedure OkClick(Sender: TObject);
     procedure CancelClick(Sender: TObject);
   protected
@@ -30,6 +31,7 @@ type
     function AddMemo(const Cap, Value: string; Lines: Integer; const ANote: string = ''): TMemo;
     procedure AddNote(const AText: string; Clr: TColor);
     procedure Finish;
+    property LastNote: TLabel read FLastNote;
   end;
 
 function EditChannel(AOwner: TComponent; C: TChannel; IsNew: Boolean): Boolean;
@@ -39,7 +41,7 @@ procedure ShowAbout(AOwner: TComponent);
 implementation
 
 uses
-  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube;
+  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_proc;
 
 { TFieldForm }
 
@@ -131,6 +133,7 @@ begin
   l.Font.Color := Clr;
   l.SetBounds(S(20) + FLabelW, FY - S(4), FFieldW, S(18) * (1 + Length(AText) div 80));
   Inc(FY, l.Height + S(4));
+  FLastNote := l;
 end;
 
 function TFieldForm.AddEdit(const Cap, Value: string; const ANote: string): TEdit;
@@ -327,14 +330,87 @@ begin
   end;
 end;
 
-{ ---------- sửa quy tắc ---------- }
-
 const
   PrivKeys: array[0..2] of string = ('private', 'unlisted', 'public');
 
+{ ---------- sửa quy tắc ---------- }
+
+type
+  { TRuleForm – thêm phần "Xử lý thêm sau khi tải": chọn mẫu → điền chuỗi xử lý, kiểm tra cú pháp khi lưu }
+  TRuleForm = class(TFieldForm)
+  public
+    CProc: TComboBox;
+    EProc: TEdit;
+    LProc: TLabel;
+    Specs: TStringList;
+    destructor Destroy; override;
+    procedure ProcPick(Sender: TObject);
+    procedure ProcEdit(Sender: TObject);
+  protected
+    function Validate: Boolean; override;
+  end;
+
+destructor TRuleForm.Destroy;
+begin
+  Specs.Free;
+  inherited Destroy;
+end;
+
+procedure TRuleForm.ProcPick(Sender: TObject);
+begin
+  if (CProc.ItemIndex >= 0) and (CProc.ItemIndex < Specs.Count) then
+  begin
+    EProc.Text := Specs[CProc.ItemIndex];
+    ProcEdit(nil);
+  end;
+end;
+
+procedure TRuleForm.ProcEdit(Sender: TObject);
+var
+  st: TProcSteps;
+  e: string;
+begin
+  if Trim(EProc.Text) = '' then
+  begin
+    LProc.Font.Color := ClrMuted;
+    LProc.Caption := _('Không xử lý thêm.');
+  end
+  else if ParseSpec(EProc.Text, st, e) then
+  begin
+    LProc.Font.Color := ClrOk;
+    LProc.Caption := SpecSummary(EProc.Text);
+  end
+  else
+  begin
+    LProc.Font.Color := ClrDanger;
+    LProc.Caption := e;
+  end;
+end;
+
+function TRuleForm.Validate: Boolean;
+var
+  st: TProcSteps;
+  e: string;
+begin
+  Result := True;
+  if Trim(EProc.Text) = '' then
+    Exit;
+  Result := ParseSpec(EProc.Text, st, e);
+  if Result and SpecHasJoin(EProc.Text) then
+  begin
+    e := _('Bước "Nối các file" chỉ dùng ở thẻ Xử lý video, không dùng trong quy tắc tự động.');
+    Result := False;
+  end;
+  if not Result then
+    MessageDlg(AppName, e, mtWarning, [mbOK], 0);
+end;
+
 function EditRule(AOwner: TComponent; R: TRule; IsNew: Boolean): Boolean;
 var
-  f: TFieldForm;
+  f: TRuleForm;
+  xKeep: TCheckBox;
+  pnames: array of string;
+  k: Integer;
   eName, eFolder, eFile, eTitle, eTags, ePl: TEdit;
   mDesc: TMemo;
   xMp4, xUp, xDel: TCheckBox;
@@ -358,7 +434,7 @@ begin
   for i := 0 to High(PrivKeys) do
     if PrivKeys[i] = R.UploadPrivacy then
       pi := i;
-  f := TFieldForm.CreateDlg(AOwner, IfThen(IsNew, _('Thêm quy tắc xử lý'), _('Sửa quy tắc xử lý')), 680);
+  f := TRuleForm.CreateDlg(AOwner, IfThen(IsNew, _('Thêm quy tắc xử lý'), _('Sửa quy tắc xử lý')), 680);
   try
     f.Section(_('Lưu trữ & đặt tên'));
     eName := f.AddEdit(_('Tên quy tắc'), R.Name);
@@ -374,6 +450,36 @@ begin
       _('Live bị ngắt rồi lên lại trong khoảng này → ghi tiếp và nối thành một file. 0 = không chờ.'));
     sSplit := f.AddSpin(_('Cắt thành từng phần (phút)'), R.SplitMin, 0, 720,
       _('Live dài nhiều giờ → các phần dễ xem, dễ tải lên. 0 = không cắt.'));
+    f.Section(_('Xử lý thêm sau khi tải'));
+    f.Specs := TStringList.Create;
+    SetLength(pnames, 1);
+    pnames[0] := _('(không xử lý)');
+    f.Specs.Add('');
+    Store.Lock;
+    try
+      for k := 0 to Store.Presets.Count - 1 do
+      begin
+        SetLength(pnames, Length(pnames) + 1);
+        pnames[High(pnames)] := Store.Presets.Names[k];
+        f.Specs.Add(NormalizeSpec(Store.Presets.ValueFromIndex[k]));
+      end;
+    finally
+      Store.Unlock;
+    end;
+    k := f.Specs.IndexOf(NormalizeSpec(R.ProcSpec));
+    if (R.ProcSpec <> '') and (k < 0) then
+      k := -1
+    else
+      k := Max(0, k);
+    f.CProc := f.AddCombo(_('Mẫu xử lý'), pnames, k, _('Quản lý mẫu ở thẻ Xử lý video.'));
+    f.CProc.OnChange := @f.ProcPick;
+    f.EProc := f.AddEdit(_('Chuỗi xử lý'), R.ProcSpec,
+      _('VD crop=9:16;scale=1080;speed=2 – các bước: trim crop scale rotate flip speed mute audio split quality.'));
+    f.EProc.OnChange := @f.ProcEdit;
+    f.AddNote(' ', ClrMuted);
+    f.LProc := f.LastNote;
+    f.ProcEdit(nil);
+    xKeep := f.AddCheck(_('Giữ cả file gốc (chỉ tải lên YouTube bản đã xử lý)'), R.ProcKeep);
     f.Section(_('Tải lên YouTube'));
     xUp := f.AddCheck(_('Tự tải lên YouTube sau khi xử lý xong'), R.Upload);
     cAcc := f.AddCombo(_('Tài khoản'), names, ai, _('Kết nối tài khoản ở thẻ Cài đặt › YouTube.'));
@@ -410,6 +516,8 @@ begin
       R.UploadPrivacy := PrivKeys[Max(0, cPriv.ItemIndex)];
       R.UploadPlaylist := Trim(ePl.Text);
       R.DeleteAfterUpload := xDel.Checked;
+      R.ProcSpec := NormalizeSpec(f.EProc.Text);
+      R.ProcKeep := xKeep.Checked;
     end;
   finally
     f.Free;

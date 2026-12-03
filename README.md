@@ -35,6 +35,14 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
 - **Quy tắc xử lý** (thẻ *Quy tắc*): thư mục & tên file theo mẫu (`{group}/{channel}/{yyyy}-{mm}` ·
   `{channel} {date} {time}`), đổi MP4 không nén lại, nối live, cắt thành phần N phút, **tải lên YouTube** (tiêu đề, mô tả,
   thẻ, quyền riêng tư, playlist), xoá file sau khi tải lên.
+- **Bộ xử lý video** (thẻ *Xử lý video*): **chuyển thành âm thanh** (MP3 / M4A / WAV), **cắt khung** (9:16, 1:1, 16:9… hoặc
+  vùng tuỳ ý), **đổi độ phân giải** (scale up / down: 480p → 4K), **xoay**, **lật ngang / dọc**, **tua nhanh / chậm**
+  (giữ cao độ tiếng), **cắt đoạn**, **tắt tiếng**, **cắt thành nhiều phần** (mỗi N phút hoặc chia đều N phần),
+  **nối nhiều file**. Dùng **riêng lẻ hoặc kết hợp** thành chuỗi (VD `crop=9:16;scale=1080;speed=1.25`) – các bước hình /
+  tiếng gộp **một lần nén** nên không giảm chất lượng nhiều lần. Có sẵn mẫu (Khung dọc 9:16 cho TikTok / Shorts / Reels,
+  Chuyển thành MP3, Full HD…), lưu mẫu riêng; kéo thả file vào cửa sổ hoặc chọn từ *Lịch sử*.
+  Gắn chuỗi xử lý vào **quy tắc** (*Xử lý thêm sau khi tải*) → mỗi video / live tải về được **xử lý tự động** rồi mới tải lên YouTube
+  (tuỳ chọn giữ cả file gốc).
 - **Chạy nền** ở khay hệ thống, hàng đợi có giới hạn song song, lịch sử tải, cửa sổ chỉ cho chạy một phiên.
 - **Tiếng Việt / English**, cỡ chữ chỉnh được, giao diện theo nhận diện tinsoftware.
 
@@ -64,15 +72,37 @@ tVideoAuto-cli --check-live @kenh            # mã thoát 0 = đang live
 tVideoAuto-cli --watch                       # theo dõi bảng kênh & tự ghi live tới khi Ctrl+C
 tVideoAuto-cli --channels | --add-channel <URL|@kênh> [--name ..] [--group ..] [--new] [--no-live]
 tVideoAuto-cli --import kenh.csv | --export kenh.csv
+tVideoAuto-cli --process <chuỗi xử lý | tên mẫu> <file> [file…] [--out <thư mục>]
+tVideoAuto-cli --presets                     # liệt kê mẫu xử lý đã lưu
 tVideoAuto-cli --install-tools [--force] | --version | --help
 ```
+
+### Chuỗi xử lý
+
+Các bước phân cách bằng `;`, chạy theo thứ tự (nối file chạy trước tiên, chia phần chạy sau cùng):
+
+| Bước | Giá trị | Ví dụ |
+|---|---|---|
+| `trim` cắt đoạn | `từ-đến` (giây hoặc `h:mm:ss`), bỏ trống một đầu được | `trim=0:30-2:15` · `trim=-5:00` |
+| `crop` cắt khung | tỉ lệ `a:b` (lấy giữa) hoặc `rộngxcao+x+y` | `crop=9:16` · `crop=640x360+10+20` |
+| `scale` độ phân giải | cạnh ngắn (px) hoặc `rộngxcao` | `scale=1080` · `scale=1920x1080` |
+| `rotate` xoay | `90` · `180` · `270` | `rotate=90` |
+| `flip` lật | `h` ngang · `v` dọc · `hv` | `flip=h` |
+| `speed` tốc độ | 0.25 – 4 (tiếng giữ cao độ) | `speed=2` · `speed=0.5` |
+| `mute` tắt tiếng | – | `mute` |
+| `audio` chỉ lấy tiếng | `mp3` · `m4a` · `wav` | `audio=mp3` |
+| `split` chia phần | N phút hoặc `Nx` (N phần đều nhau) | `split=10` · `split=3x` |
+| `join` nối các file | – (cần ≥ 2 file) | `join;speed=2` |
+| `quality` chất lượng nén | `fast` · `normal` · `high` | `quality=high` |
+
+Kết quả đặt tên `<tên gốc> (<tóm tắt>)`, VD `clip (9x16 1080p).mp4`; chia phần → `… - phần 1.mp4`, `… - phần 2.mp4`.
 
 ## Dữ liệu
 
 - Windows: `%APPDATA%\tVideoAuto\` – hoặc **portable**: tạo file `portable.txt` cạnh `tVideoAuto.exe` → dữ liệu nằm ngay
   thư mục `data\` bên cạnh (mang theo USB được).
 - macOS: `~/Library/Application Support/tVideoAuto/`.
-- Gồm: `channels.json`, `rules.json`, `settings.json`, `archive.txt` (video đã tải), `history.jsonl`, `tools/`, `youtube/`.
+- Gồm: `channels.json`, `rules.json`, `settings.json`, `presets.json` (mẫu xử lý video), `archive.txt` (video đã tải), `history.jsonl`, `tools/`, `youtube/`.
 - Video lưu mặc định ở `Videos/tVideoAuto` (Windows) hoặc `~/Movies/tVideoAuto` (macOS); file đang tải nằm trong
   `.tva-work/`, nếu app bị tắt ngang sẽ được chuyển vào `_Chưa xử lý` ở lần mở sau.
 

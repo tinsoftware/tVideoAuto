@@ -72,6 +72,8 @@ type
     UploadPrivacy: string;  // private | unlisted | public
     UploadPlaylist: string; // ID playlist YouTube (tuỳ chọn)
     DeleteAfterUpload: Boolean;
+    ProcSpec: string;       // chuỗi xử lý video sau khi tải (tva_proc): VD crop=9:16;scale=1080 – trống = không
+    ProcKeep: Boolean;      // giữ cả file gốc bên cạnh file đã xử lý
     constructor Create;
     procedure Assign(Src: TRule);
     function ToJson: TJSONObject;
@@ -100,6 +102,7 @@ type
     Zoom: Integer;
     GoogleClientId: string;    // OAuth client (Desktop app) của chính người dùng
     GoogleClientSecret: string;
+    ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
     constructor Create;
     function ToJson: TJSONObject;
     procedure FromJson(O: TJSONObject);
@@ -114,6 +117,7 @@ type
     Channels: TObjectList;   // of TChannel
     Rules: TObjectList;      // of TRule
     Settings: TSettings;
+    Presets: TStringList;    // bộ xử lý video đã lưu: tên=chuỗi xử lý (presets.json)
     constructor Create;
     destructor Destroy; override;
     procedure Lock;
@@ -125,6 +129,7 @@ type
     function RuleByName(const Name: string): TRule;   // không có → quy tắc đầu tiên
     function Rule(I: Integer): TRule;
     procedure EnsureDefaultRules;
+    procedure EnsureDefaultPresets;
     { bảng mapping dạng CSV (UTF-8, dấu phẩy) – mở / sửa bằng Excel, Google Sheets }
     procedure ExportCsv(const FN: string);
     function ImportCsv(const FN: string; out Added, Updated: Integer): string;
@@ -613,6 +618,8 @@ begin
   UploadPrivacy := Src.UploadPrivacy;
   UploadPlaylist := Src.UploadPlaylist;
   DeleteAfterUpload := Src.DeleteAfterUpload;
+  ProcSpec := Src.ProcSpec;
+  ProcKeep := Src.ProcKeep;
 end;
 
 function TRule.ToJson: TJSONObject;
@@ -633,6 +640,8 @@ begin
   Result.Add('uploadPrivacy', UploadPrivacy);
   Result.Add('uploadPlaylist', UploadPlaylist);
   Result.Add('deleteAfterUpload', DeleteAfterUpload);
+  Result.Add('process', ProcSpec);
+  Result.Add('processKeep', ProcKeep);
 end;
 
 procedure TRule.FromJson(O: TJSONObject);
@@ -652,6 +661,8 @@ begin
   UploadPrivacy := JStr(O, 'uploadPrivacy', 'private');
   UploadPlaylist := JStr(O, 'uploadPlaylist', '');
   DeleteAfterUpload := JBool(O, 'deleteAfterUpload', False);
+  ProcSpec := JStr(O, 'process', '');
+  ProcKeep := JBool(O, 'processKeep', False);
 end;
 
 { TSettings }
@@ -691,6 +702,7 @@ begin
   Result.Add('zoom', Zoom);
   Result.Add('googleClientId', GoogleClientId);
   Result.Add('googleClientSecret', GoogleClientSecret);
+  Result.Add('procOutDir', ProcOutDir);
 end;
 
 procedure TSettings.FromJson(O: TJSONObject);
@@ -713,6 +725,7 @@ begin
   Zoom := JInt(O, 'zoom', 110);
   GoogleClientId := JStr(O, 'googleClientId', '');
   GoogleClientSecret := JStr(O, 'googleClientSecret', '');
+  ProcOutDir := JStr(O, 'procOutDir', '');
 end;
 
 { TStore }
@@ -723,6 +736,7 @@ begin
   Channels := TObjectList.Create(True);
   Rules := TObjectList.Create(True);
   Settings := TSettings.Create;
+  Presets := TStringList.Create;
 end;
 
 destructor TStore.Destroy;
@@ -730,6 +744,7 @@ begin
   Channels.Free;
   Rules.Free;
   Settings.Free;
+  Presets.Free;
   DoneCriticalSection(FLock);
   inherited Destroy;
 end;
@@ -773,6 +788,22 @@ begin
     if SameText(Rule(i).Name, Name) then
       Exit(Rule(i));
   Result := Rule(0);
+end;
+
+procedure TStore.EnsureDefaultPresets;
+begin
+  if Presets.Count > 0 then
+    Exit;
+  // bộ xử lý mẫu – người dùng sửa / xoá / thêm ở thẻ Xử lý video
+  Presets.Values[_('Chuyển thành MP3')] := 'audio=mp3';
+  Presets.Values[_('Khung dọc 9:16 (TikTok, Shorts, Reels)')] := 'crop=9:16;scale=1080';
+  Presets.Values[_('Khung vuông 1:1')] := 'crop=1:1;scale=1080';
+  Presets.Values[_('Nâng lên Full HD 1080p')] := 'scale=1080';
+  Presets.Values[_('Tua nhanh ×2')] := 'speed=2';
+  Presets.Values[_('Chậm ×0.5')] := 'speed=0.5';
+  Presets.Values[_('Lật ngang (soi gương)')] := 'flip=h';
+  Presets.Values[_('Cắt mỗi 10 phút')] := 'split=10';
+  Presets.Values[_('Nối các file')] := 'join';
 end;
 
 procedure TStore.EnsureDefaultRules;
@@ -832,6 +863,15 @@ begin
         end;
     d.Free;
     EnsureDefaultRules;
+    Presets.Clear;
+    d := ReadJsonFile(DataDir + 'presets.json');
+    if d is TJSONArray then
+      for i := 0 to TJSONArray(d).Count - 1 do
+        if (TJSONArray(d).Items[i] is TJSONObject) and (JStr(TJSONObject(TJSONArray(d).Items[i]), 'name', '') <> '') then
+          Presets.Values[JStr(TJSONObject(TJSONArray(d).Items[i]), 'name', '')] :=
+            JStr(TJSONObject(TJSONArray(d).Items[i]), 'steps', '');
+    d.Free;
+    EnsureDefaultPresets;
   finally
     Unlock;
   end;
@@ -864,6 +904,19 @@ begin
       for i := 0 to Rules.Count - 1 do
         a.Add(Rule(i).ToJson);
       WriteJsonFile(DataDir + 'rules.json', a);
+    finally
+      a.Free;
+    end;
+    a := TJSONArray.Create;
+    try
+      for i := 0 to Presets.Count - 1 do
+      begin
+        o := TJSONObject.Create;
+        o.Add('name', Presets.Names[i]);
+        o.Add('steps', Presets.ValueFromIndex[i]);
+        a.Add(o);
+      end;
+      WriteJsonFile(DataDir + 'presets.json', a);
     finally
       a.Free;
     end;

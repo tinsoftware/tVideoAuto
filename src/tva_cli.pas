@@ -11,7 +11,7 @@ function RunCli: Integer;
 implementation
 
 uses
-  Classes, SysUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_i18n;
+  Classes, SysUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_i18n;
 
 type
   TCliLog = class
@@ -47,7 +47,7 @@ function IsCliMode: Boolean;
 begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
-    HasOpt('--import') or HasOpt('--export') or HasOpt('--all');
+    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets');
 end;
 
 procedure Help;
@@ -63,6 +63,9 @@ begin
   WriteLn(_('  tVideoAuto --add-channel <URL | @kênh> [--name <tên>] [--group <nhóm>] [--new] [--no-live]'));
   WriteLn('  tVideoAuto --import <file.csv> | --export <file.csv>   ' + _('nhập / xuất bảng mapping kênh'));
   WriteLn('  tVideoAuto --install-tools [--force]       ' + _('tải yt-dlp, ffmpeg, deno'));
+  WriteLn(_('  tVideoAuto --process <chuỗi xử lý | tên bộ xử lý> <file> [file…] [--out <thư mục>]'));
+  WriteLn('  tVideoAuto --presets                       ' + _('liệt kê bộ xử lý video đã lưu'));
+  WriteLn(_('  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join'));
   WriteLn('');
   WriteLn(_('Dữ liệu: ') + DataDir);
   WriteLn(RightsNote);
@@ -148,6 +151,8 @@ var
   i, a, u: Integer;
   url, err: string;
   t: TToolInfo;
+  files: TStringList;
+  st: TProcSteps;
 begin
   Result := 0;
   if not IsCliMode then
@@ -157,7 +162,7 @@ begin
   end;
   I18nInit(OptVal('--lang', GetEnvironmentVariable('TVA_LANG')));
   Store.Load;
-  if OptVal('--out') <> '' then
+  if (OptVal('--out') <> '') and not HasOpt('--process') then
     Store.Settings.OutputDir := OptVal('--out');
   lg := TCliLog.Create;
   try
@@ -257,6 +262,52 @@ begin
       else
         JobMgr.AddUrl(OptVal('--download'), jkVideo, QualityFromKey(OptVal('--quality', 'best')), OptVal('--rule'));
       Result := WaitJobs;
+    end
+    else if HasOpt('--presets') then
+    begin
+      for i := 0 to Store.Presets.Count - 1 do
+        WriteLn(Format('%-40s  %s', [Store.Presets.Names[i], Store.Presets.ValueFromIndex[i]]));
+    end
+    else if HasOpt('--process') then
+    begin
+      // --process <chuỗi | tên bộ xử lý> <file…>: lấy các tham số sau đó tới khi gặp tuỳ chọn --…
+      files := TStringList.Create;
+      try
+        url := '';
+        for i := 1 to ArgCount do
+          if SameText(Arg(i), '--process') then
+          begin
+            url := Arg(i + 1);
+            a := i + 2;
+            while (a <= ArgCount) and (Copy(Arg(a), 1, 2) <> '--') do
+            begin
+              files.Add(ExpandFileName(Arg(a)));
+              Inc(a);
+            end;
+            Break;
+          end;
+        for i := 0 to Store.Presets.Count - 1 do
+          if SameText(Store.Presets.Names[i], url) then
+            url := Store.Presets.ValueFromIndex[i];
+        if not ParseSpec(url, st, err) then
+        begin
+          WriteLn(err);
+          Exit(1);
+        end;
+        if files.Count = 0 then
+        begin
+          WriteLn(_('Chưa chọn file cần xử lý.'));
+          Exit(1);
+        end;
+        WriteLn(SpecSummary(url));
+        if OptVal('--out') <> '' then
+          JobMgr.AddProcess(files, url, ExpandFileName(OptVal('--out')))
+        else
+          JobMgr.AddProcess(files, url, '');
+        Result := WaitJobs;
+      finally
+        files.Free;
+      end;
     end
     else if HasOpt('--watch') then
     begin

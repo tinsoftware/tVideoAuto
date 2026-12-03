@@ -62,3 +62,22 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Danh sách phát | Playlist | giao diện có thể giữ "playlist" |
 | Thẻ | Tags | |
 | Công cụ (yt-dlp, ffmpeg) | Tools | |
+
+## Bộ xử lý video
+
+| Tiếng Việt | English | Ghi chú |
+|---|---|---|
+| Xử lý video (thẻ) | Video tools | |
+| Chuỗi xử lý | Processing chain | |
+| Mẫu (xử lý) | Preset | |
+| Xử lý thêm sau khi tải | Extra processing after download | trong quy tắc |
+| Chuyển thành âm thanh | Convert to audio | |
+| Cắt khung hình | Crop frame | |
+| Đổi độ phân giải | Resize (scale up / down) | |
+| Xoay / Lật ngang / Lật dọc | Rotate / Flip horizontal / Flip vertical | |
+| Tua nhanh / Chậm | Speed up / Slow down | |
+| Cắt đoạn | Trim | |
+| Tắt tiếng | Mute | |
+| Cắt thành nhiều phần | Split into parts (splitter) | |
+| Nối các file | Join files (joiner) | |
+| Chất lượng nén | Encoding quality | |

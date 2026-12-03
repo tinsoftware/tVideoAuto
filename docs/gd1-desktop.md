@@ -55,10 +55,30 @@ Nhập CSV: trùng nền tảng + handle → **cập nhật**, chưa có → **t
 | Thời lượng live tối thiểu | bỏ bản ghi ngắn hơn (live thử, rớt ngay) |
 | Nối live bị ngắt (phút) | live ngắt → chờ N phút, kiểm tra mỗi 20 giây; lên lại → ghi phần tiếp, xong nối bằng concat demuxer |
 | Cắt thành phần (phút) | `-f segment` – live nhiều giờ dễ xem, dễ tải lên |
+| Xử lý thêm sau khi tải | chuỗi bộ xử lý video (`process`, VD `crop=9:16;scale=1080`) + `processKeep` giữ file gốc – xem mục 4b |
 | Tải lên YouTube | tài khoản, tiêu đề / mô tả / thẻ (dùng được biến), quyền riêng tư, playlist, xoá file sau khi tải lên |
 
 Hai quy tắc mẫu: **Mặc định** (`{platform}/{channel}` · `{date} {time} - {title}`) và **Live → YouTube (riêng tư)**
 (`{group}/{channel}/{yyyy}-{mm}` · `{channel} {date} {time}`, nối 5 phút, tải lên riêng tư).
+
+## 4b. Bộ xử lý video (`src/tva_proc.pas`)
+
+- **Một chuỗi chữ dùng chung** cho thẻ *Xử lý video*, quy tắc tự động, mẫu (`presets.json`) và dòng lệnh `--process`:
+  `trim crop scale rotate flip speed mute audio split join quality` (bảng đầy đủ trong README).
+- **Một lần nén:** mọi bước hình / tiếng gộp thành một filtergraph ffmpeg (`-vf trim,crop,scale,transpose,hflip,setpts` ·
+  `-af atrim,atempo…`), libx264 `preset faster crf 20` (fast = veryfast/23, high = slow/18), `yuv420p`, AAC 192k.
+  Không có bước đổi hình → `-c copy`. Tiến độ đọc từ `-progress pipe:1`; bấm Dừng → dừng ffmpeg, xoá file dở.
+- **Crop theo tỉ lệ** lấy giữa khung, kích thước chẵn; sau crop tỉ lệ + scale → ra đúng kích thước (9:16 + 1080 = 1080×1920);
+  xoay 90/270 đổi chiều tỉ lệ.
+- **Tốc độ:** `setpts` + chuỗi `atempo` (mỗi khâu 0.5–2) → giữ cao độ giọng.
+- **Chia phần:** `split=N` phút → `-f segment -c copy` (cắt ở keyframe); `split=Nx` → nén lại với `-force_key_frames`
+  để N phần đều nhau.
+- **Nối:** cùng codec / kích thước / fps / tiếng → concat `-c copy`; khác → chuẩn hoá từng file theo file đầu
+  (scale + pad, 30 fps, AAC 48 kHz; file không tiếng thêm `anullsrc`) rồi nối.
+- **Tự động sau khi tải:** `ProcessFile` (sau đổi MP4) chạy chuỗi của quy tắc trong `.tva-work`; lỗi → giữ file gốc + ghi sự kiện;
+  `processKeep` → giữ file gốc (không tải lên), chỉ tải lên bản đã xử lý. Có chuỗi xử lý thì bỏ qua "Cắt thành phần" của quy tắc
+  (dùng `split` trong chuỗi). `join` không dùng trong quy tắc.
+- Việc xử lý là loại **Xử lý video** trong hàng đợi (giới hạn song song như video), ghi lịch sử loại `process`.
 
 ## 5. Luồng xử lý
 
@@ -112,3 +132,4 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 | Vừa | Facebook / Instagram live (thử nghiệm – thường cần cookie đăng nhập) |
 | Thấp | Ảnh bìa (thumbnail) tự chọn khi tải lên YouTube; tải lên TikTok / Facebook |
 | Thấp | Cắt clip highlight theo mốc thời gian; phụ đề tự động |
+| Thấp | Bộ xử lý: chèn logo / chữ, khử nhiễu tiếng, chuẩn hoá âm lượng (loudnorm), tăng tốc nén bằng GPU (NVENC / VideoToolbox) |
