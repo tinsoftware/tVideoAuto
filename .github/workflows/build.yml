@@ -162,6 +162,8 @@ jobs:
       - name: Cài Free Pascal (Homebrew) + build lazbuild
         run: |
           brew install fpc
+          # trình liên kết mới của Xcode 15+ không đọc được mã Objective-C của FPC 3.2.2 → dùng ld cổ điển
+          echo "-k-ld_classic" >> "$(brew --prefix)/etc/fpc.cfg"
           if [ ! -x ~/lazarus/lazbuild ]; then
             curl -sSL https://gitlab.com/freepascal.org/lazarus/lazarus/-/archive/lazarus_4_4/lazarus-lazarus_4_4.tar.gz | tar xz -C ~
             mv ~/lazarus-lazarus_4_4 ~/lazarus
