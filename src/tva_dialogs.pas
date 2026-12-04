@@ -7,7 +7,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Dialogs, Controls, Graphics, StdCtrls, ExtCtrls, Spin, CheckLst, Contnrs, LCLIntf,
-  tva_model;
+  tva_model, tva_combo;
 
 type
   { TFieldForm – hộp thoại nhiều ô nhập xếp dọc: nhãn trái, ô nhập phải, ghi chú nhỏ bên dưới }
@@ -29,7 +29,7 @@ type
     constructor CreateDlg(AOwner: TComponent; const ACaption: string; AWidth: Integer);
     procedure Section(const Title: string);
     function AddEdit(const Cap, Value: string; const ANote: string = ''): TEdit;
-    function AddCombo(const Cap: string; const Items: array of string; Index: Integer; const ANote: string = ''): TComboBox;
+    function AddCombo(const Cap: string; const Items: array of string; Index: Integer; const ANote: string = ''): TTvaCombo;
     function AddCheck(const Cap: string; Value: Boolean; const ANote: string = ''): TCheckBox;
     function AddSpin(const Cap: string; Value, AMin, AMax: Integer; const ANote: string = ''): TSpinEdit;
     function AddMemo(const Cap, Value: string; Lines: Integer; const ANote: string = ''): TMemo;
@@ -168,12 +168,12 @@ begin
     AddNote(ANote, ClrMuted);
 end;
 
-function TFieldForm.AddCombo(const Cap: string; const Items: array of string; Index: Integer; const ANote: string): TComboBox;
+function TFieldForm.AddCombo(const Cap: string; const Items: array of string; Index: Integer; const ANote: string): TTvaCombo;
 var
   itm: string;
 begin
   MkLabel(Self, FBox, Cap, S(20), FY, FLabelW - S(8));
-  Result := TComboBox.Create(Self);
+  Result := TTvaCombo.Create(Self);
   Result.Parent := FBox;
   Result.Style := csDropDownList;
   for itm in Items do
@@ -271,7 +271,7 @@ type
   TChannelForm = class(TFieldForm)
   public
     EUrl, EName, EGroup, EHours, ENote: TEdit;
-    CPlat, CQual, CRule, CFolder, CFile, CProf: TComboBox;
+    CPlat, CQual, CRule, CFolder, CFile, CProf: TTvaCombo;
     XEnabled, XLive, XNew: TCheckBox;
     SLive, SNew: TSpinEdit;
     procedure UrlChange(Sender: TObject);
@@ -434,7 +434,7 @@ type
   { TRuleForm – thêm phần "Xử lý thêm sau khi tải": chọn mẫu → điền chuỗi xử lý, kiểm tra cú pháp khi lưu }
   TRuleForm = class(TFieldForm)
   public
-    CProc: TComboBox;
+    CProc: TTvaCombo;
     EProc: TEdit;
     LProc: TLabel;
     Specs: TStringList;
@@ -637,7 +637,7 @@ var
   mDesc: TMemo;
   xMp4, xUp, xDel: TCheckBox;
   sMin, sGap, sSplit: TSpinEdit;
-  cAcc, cPriv: TComboBox;
+  cAcc, cPriv: TTvaCombo;
   accs: TYtAccounts;
   names: array of string;
   i, ai, pi: Integer;
@@ -765,7 +765,7 @@ end;
 type
   TDlOptForm = class(TFieldForm)
   public
-    CType, CQual, CFmt: TComboBox;
+    CType, CQual, CFmt: TTvaCombo;
     EOut: TEdit;
     procedure TypeChange(Sender: TObject);
     procedure BrowseClick(Sender: TObject);
@@ -834,7 +834,7 @@ var
   quals, subs: array of string;
   q: TQuality;
   i, ti, si, ui: Integer;
-  cUpd, cSub: TComboBox;
+  cUpd, cSub: TTvaCombo;
   xThumb: TCheckBox;
   b: TTvaButton;
 begin
@@ -929,7 +929,7 @@ type
   TProfForm = class(TFieldForm)
   public
     EName: TEdit;
-    CType, CQual, CFmt, CSub: TComboBox;
+    CType, CQual, CFmt, CSub: TTvaCombo;
     XH264, XThumb: TCheckBox;
     procedure TypeChange(Sender: TObject);
   protected

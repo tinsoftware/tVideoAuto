@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khoá lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -60,14 +60,14 @@ type
     Header: TTvaHeader;
     QuickBar: TPanel;
     EUrl: TEdit;
-    CQuality, CRule: TComboBox;
+    CQuality, CRule: TTvaCombo;
     // thanh tuỳ chọn nhanh (dưới ô dán link) – như EaseUS / 4K Video Downloader
     OptBar: TPanel;
-    CType, CFmtQ, CSubQ: TComboBox;
+    CType, CFmtQ, CSubQ: TTvaCombo;
     XThumbQ: TCheckBox;
     BtnSaveTo: TTvaButton;
     LblType, LblQual, LblFmt, LblSub, LblProf: TLabel;
-    CProf: TComboBox;                // hồ sơ tải (chọn → điền các ô bên cạnh)
+    CProf: TTvaCombo;                // hồ sơ tải (chọn → điền các ô bên cạnh)
     FProfMap: array of Integer;      // dòng của CProf → vị trí trong Store.Profiles (-1 tuỳ chỉnh · -2 quản lý hồ sơ)
     FSyncing: Boolean;
     BtnGo, BtnAll, BtnPaste, BtnOpts: TTvaButton;
@@ -124,13 +124,13 @@ type
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
     EMonWin, ELiveDelay: TEdit;
     SMinFree: TSpinEdit;
-    CCookie, CLang, CZoom: TComboBox;
+    CCookie, CLang, CZoom: TTvaCombo;
     LblTools, LblAccounts: TLabel;
     MemoLog: TMemo;
     // xử lý video
     LvProc: TListView;
     LbSteps: TListBox;
-    CPreset, CStepKind, CStepVal: TComboBox;
+    CPreset, CStepKind, CStepVal: TTvaCombo;
     ESpec, EProcOut: TEdit;
     LblSpec: TLabel;
     FSteps: TProcSteps;
@@ -479,11 +479,11 @@ procedure TMainForm.BuildUI;
     Result.Font.Color := ClrMuted;
   end;
 
-  function MkOptCombo(const Items: array of string): TComboBox;
+  function MkOptCombo(const Items: array of string): TTvaCombo;
   var
     itm: string;
   begin
-    Result := TComboBox.Create(Self);
+    Result := TTvaCombo.Create(Self);
     Result.Parent := OptBar;
     Result.Style := csDropDownList;
     Result.DropDownCount := 12;
@@ -579,7 +579,7 @@ begin
   EUrl.Font.Size := FS(10);
   EUrl.SetBounds(S(56), S(16), S(560), S(32));
   EUrl.OnKeyDown := @UrlKeyDown;
-  CQuality := TComboBox.Create(Self);
+  CQuality := TTvaCombo.Create(Self);
   CQuality.Parent := QuickBar;   // chuyển xuống thanh tuỳ chọn nhanh bên dưới
   CQuality.Style := csDropDownList;
   CQuality.SetBounds(S(626), S(18), S(170), S(28));
@@ -589,7 +589,7 @@ begin
   BtnOpts.IconOnly := True;
   BtnOpts.Hint := _('Tuỳ chọn tải: loại (video / MP3 / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, nơi lưu');
   BtnOpts.ShowHint := True;
-  CRule := TComboBox.Create(Self);
+  CRule := TTvaCombo.Create(Self);
   CRule.Parent := QuickBar;
   CRule.Style := csDropDownList;
   CRule.SetBounds(S(802), S(18), S(140), S(28));
@@ -861,7 +861,9 @@ begin
   else if GetEnvironmentVariable('TVA_DLG') = 'rule' then
     Application.QueueAsyncCall(@ShotDialog, 5)
   else if GetEnvironmentVariable('TVA_DLG') = 'profiles' then
-    Application.QueueAsyncCall(@ShotDialog, 6);
+    Application.QueueAsyncCall(@ShotDialog, 6)
+  else if GetEnvironmentVariable('TVA_DLG') = 'combo' then
+    Application.QueueAsyncCall(@ShotDialog, 7);
   FillRuleCombo;
 
   // khay hệ thống
@@ -994,12 +996,12 @@ var
       Note(N);
   end;
 
-  function Co(const T: string; const Items: array of string; const N: string = ''): TComboBox;
+  function Co(const T: string; const Items: array of string; const N: string = ''): TTvaCombo;
   var
     itm: string;
   begin
     Lb(T);
-    Result := TComboBox.Create(Self);
+    Result := TTvaCombo.Create(Self);
     Result.Parent := SetBox;
     Result.Style := csDropDownList;
     for itm in Items do
@@ -1241,7 +1243,7 @@ begin
   y := S(10);
 
   Cap(_('Mẫu có sẵn'), True);
-  CPreset := TComboBox.Create(Self);
+  CPreset := TTvaCombo.Create(Self);
   CPreset.Parent := side;
   CPreset.Style := csDropDownList;
   CPreset.SetBounds(S(12), y, w - S(80), S(28));
@@ -1260,7 +1262,7 @@ begin
   Inc(y, S(116));
 
   Cap(_('Thêm bước'), False);
-  CStepKind := TComboBox.Create(Self);
+  CStepKind := TTvaCombo.Create(Self);
   CStepKind.Parent := side;
   CStepKind.Style := csDropDownList;
   for k := Low(TStepKind) to High(TStepKind) do
@@ -1268,7 +1270,7 @@ begin
   CStepKind.SetBounds(S(12), y, w - S(168), S(28));
   CStepKind.DropDownCount := 12;
   CStepKind.OnChange := @PKindChange;
-  CStepVal := TComboBox.Create(Self);
+  CStepVal := TTvaCombo.Create(Self);
   CStepVal.Parent := side;
   CStepVal.Style := csDropDown;
   CStepVal.SetBounds(S(12) + w - S(162), y, S(122), S(28));
@@ -2889,6 +2891,8 @@ begin
   end
   else if Data = 3 then
     ShotQueue
+  else if Data = 7 then
+    CQuality.DropDown   // TVA_DLG=combo: mở danh sách ô Chất lượng (ảnh chụp ô chọn tự vẽ)
   else
     OptsClick(nil);
 end;
@@ -3095,8 +3099,13 @@ begin
 end;
 
 procedure TMainForm.OptResize(Sender: TObject);
+const
+  NC = 5;
 var
-  x, y, sw, avail: Integer;
+  x, y, avail, over, room, i, k: Integer;
+  w, mn: array[0..NC - 1] of Integer;
+  cb: array[0..NC - 1] of TTvaCombo;
+  pass: Integer;
 
   procedure Put(C: TControl; W: Integer; Gap: Integer = 6);
   begin
@@ -3114,30 +3123,57 @@ var
     end;
   end;
 
+  procedure Layout;
+  begin
+    x := S(14);
+    Put(LblProf, 0);
+    Put(CProf, w[0]);
+    Put(LblType, 0);
+    Put(CType, w[1]);
+    Put(LblQual, 0);
+    Put(CQuality, w[2]);
+    Put(LblFmt, 0);
+    Put(CFmtQ, w[3]);
+    Put(XThumbQ, S(90));
+    Put(LblSub, 0);
+    Put(CSubQ, w[4]);
+  end;
+
 begin
   if (OptBar = nil) or (BtnOpts = nil) then
     Exit;
-  x := S(14);
   y := S(6);
-  Put(LblProf, 0);
-  Put(CProf, S(200));
-  Put(LblType, 0);
-  Put(CType, S(110));
-  Put(LblQual, 0);
-  Put(CQuality, S(140));
-  Put(LblFmt, 0);
-  Put(CFmtQ, S(100));
-  Put(XThumbQ, S(90));
-  Put(LblSub, 0);
-  // cửa sổ hẹp / chữ to: thu ô phụ đề trước, rồi nút "Lưu vào" chỉ còn biểu tượng – không chồng lên nút Tuỳ chọn
-  sw := OptBar.ClientWidth - S(14) - S(36) - S(8) - x - S(14);   // chỗ cho ô phụ đề + nút "Lưu vào"
-  sw := EnsureRange(sw - S(150), S(100), S(170));
-  if OptBar.ClientWidth - S(14) - S(36) - S(8) - x - S(14) - sw < S(52) then
-    sw := Max(S(80), OptBar.ClientWidth - S(14) - S(36) - S(8) - x - S(14) - S(52));
-  Put(CSubQ, sw);
+  // mỗi ô rộng vừa chữ dài nhất; thiếu chỗ thì thu đều các ô (không dưới mức tối thiểu), rồi nút "Lưu vào" chỉ còn biểu tượng
+  w[0] := CProf.IdealWidth(S(230)); w[1] := CType.IdealWidth(S(130)); w[2] := CQuality.IdealWidth(S(220));
+  w[3] := CFmtQ.IdealWidth(S(170)); w[4] := CSubQ.IdealWidth(S(190));
+  cb[0] := CProf; cb[1] := CType; cb[2] := CQuality; cb[3] := CFmtQ; cb[4] := CSubQ;
+  for i := 0 to NC - 1 do
+    mn[i] := Min(w[i], Max(S(84), cb[i].IdealWidth(w[i], True)));   // lượt 1: giữ đủ chữ đang chọn
   BtnOpts.SetBounds(OptBar.ClientWidth - S(14) - S(36), y - S(3), S(36), S(32));
+  BtnSaveTo.IconOnly := False;
+  BtnSaveTo.FitWidth;
+  Layout;
+  for pass := 1 to 2 do
+  begin
+    over := x - (BtnOpts.Left - S(8) - S(36));   // giữ tối thiểu chỗ cho nút "Lưu vào" dạng biểu tượng
+    if over <= 0 then
+      Break;
+    if pass = 2 then
+      for i := 0 to NC - 1 do
+        mn[i] := Min(w[i], S(84));   // lượt 2: cửa sổ quá hẹp – cắt chữ
+    room := 0;
+    for i := 0 to NC - 1 do
+      Inc(room, w[i] - mn[i]);
+    for i := 0 to NC - 1 do
+      if room > 0 then
+      begin
+        k := Min(w[i] - mn[i], Ceil(over * (w[i] - mn[i]) / room));
+        Dec(w[i], k);
+      end;
+    Layout;
+  end;
   avail := BtnOpts.Left - S(8) - x;
-  BtnSaveTo.IconOnly := avail < S(120);
+  BtnSaveTo.IconOnly := avail < BtnSaveTo.Width;
   BtnSaveTo.Hint := Store.Settings.OutputDir;
   BtnSaveTo.ShowHint := True;
   BtnSaveTo.FitWidth;
