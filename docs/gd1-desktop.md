@@ -126,6 +126,8 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 
 - `src/tva_polite.pas`: giãn cách các lần hỏi cùng nền tảng (`requestGap`, mặc định 2 giây + ngẫu nhiên ≤1 giây), tối đa
   `maxPerSite` việc tải thường / nền tảng (mặc định 2; live không giới hạn để không lỡ phiên), bắt đầu so le 2–5 giây.
+  **Video của kênh theo dõi được ưu tiên**: xếp trước việc thêm tay; đang chờ suất của một nền tảng thì việc thêm tay cùng
+  nền tảng nhường suất.
   HTTP 429 / captcha / "too many requests" (API TikTok hoặc dòng yt-dlp) → nghỉ cả nền tảng 1 → 2 → 4 … 30 phút; luồng theo dõi
   ghi trạng thái "tạm nghỉ tới hh:mm". Tải cả kênh thêm `--sleep-requests 1 --sleep-interval N --max-sleep-interval 3N`.
   **Không** đổi User-Agent / dấu vết / proxy xoay vòng để né phát hiện – chỉ giảm tần suất.

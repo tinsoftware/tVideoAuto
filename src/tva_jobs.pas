@@ -564,6 +564,8 @@ var
   fb: Int64;
   p: TPlatform;
   site: array[TPlatform] of Integer;
+  autoWait: array[TPlatform] of Boolean;
+  pass: Integer;
 begin
   if FShutdown then
     Exit;
@@ -598,10 +600,17 @@ begin
             Inc(site[j.Platform]);
         end;
     end;
+    // 2 lượt: video thuộc diện theo dõi (do theo dõi kênh tự thêm) trước, việc người dùng thêm tay sau.
+    // Video theo dõi đang chờ suất của một nền tảng → việc thêm tay cùng nền tảng nhường suất đó.
+    for p := Low(TPlatform) to High(TPlatform) do
+      autoWait[p] := False;
+    for pass := 0 to 1 do
     for i := 0 to Jobs.Count - 1 do
     begin
       j := Job(i);
       if (j.State <> jsQueued) or (j.Thread <> nil) or DiskLow then
+        Continue;
+      if j.Auto <> (pass = 0) then
         Continue;
       // live ưu tiên: không chờ video thường (live không xem lại được)
       if (j.Kind = jkLive) and (live < Store.Settings.MaxLive) then
@@ -609,10 +618,14 @@ begin
       else if (j.Kind <> jkLive) and (vod < Store.Settings.MaxParallel) then
       begin
         // lịch sự với nền tảng: tối đa N việc / nền tảng, bắt đầu so le 2–5 giây, nền tảng đang báo gọi quá dày thì chờ
-        if (Store.Settings.MaxPerSite > 0) and (site[j.Platform] >= Store.Settings.MaxPerSite) then
+        if ((pass = 1) and autoWait[j.Platform]) or
+          ((Store.Settings.MaxPerSite > 0) and (site[j.Platform] >= Store.Settings.MaxPerSite)) or
+          (Now < FNextStart[j.Platform]) or PoliteBlockedNow(PlatformKeys[j.Platform]) then
+        begin
+          if pass = 0 then
+            autoWait[j.Platform] := True;
           Continue;
-        if (Now < FNextStart[j.Platform]) or PoliteBlockedNow(PlatformKeys[j.Platform]) then
-          Continue;
+        end;
         FNextStart[j.Platform] := IncMilliSecond(Now, 2000 + Random(3000));
         Inc(site[j.Platform]);
         Inc(vod);

@@ -1,63 +1,98 @@
-# tVideoAuto – Giai đoạn 2: bản web "tải nhanh" (kế hoạch)
+# tVideoAuto – Giai đoạn 2: bản web + API (Phím tắt iOS) – phương án
 
-> Trạng thái: **thiết kế** – chưa làm. Tên miền đề xuất: `V.tinsoftware.net` (chưa dùng), giao diện theo `docs/DESIGN.md`.
+> Trạng thái: **thiết kế** – chưa làm. Tên miền: `V.tinsoftware.net` (giao diện), `api.tinsoftware.net/tva` (API).
+> Giao diện theo `docs/DESIGN.md`. Số liệu Cloudflare tra ngày 04/12/2026 (developers.cloudflare.com – kiểm lại trước khi làm).
 
-## 1. Phạm vi
+## 1. Trả lời nhanh
 
-- Dán link → xem trước (ảnh bìa, tiêu đề, thời lượng, các mức chất lượng) → **TẢI XUỐNG** MP4 Full HD (hoặc MP3/M4A).
-- Không đăng nhập, không lưu lịch sử trên máy chủ. Theo dõi kênh / ghi live / tải lên YouTube **chỉ có ở bản máy tính**
-  (bản web dẫn link tải app).
-- Mobile-first, PWA cài được (theo TS-VIDEO / các app tinsoftware khác).
+| Câu hỏi | Trả lời |
+|---|---|
+| Gói Cloudflare **miễn phí** làm được không? | **Được một phần.** Giao diện web, API, tài khoản / token, hàng đợi đều chạy trên Workers + Pages + D1 miễn phí. **Không** chạy được yt-dlp / ffmpeg (Workers chỉ chạy JavaScript/WASM, 10 ms CPU mỗi yêu cầu) → không tự ghép YouTube Full HD, không ghi live trên Cloudflare. |
+| Bật thêm **R2 miễn phí** thì sao? | R2 là **kho chứa file**, không phải máy xử lý. Nó giải bài toán *giao file* (10 GB lưu trữ / tháng, **tải ra miễn phí**, đúng chỗ Cloudflare cho phép phát video) nhưng vẫn cần một nơi chạy yt-dlp + ffmpeg. |
+| Vậy làm sao vẫn **0 đồng**? | Dùng **chính máy tính đang chạy tVideoAuto làm "máy xử lý"**: máy nhận việc từ API, tải + ghép bằng yt-dlp/ffmpeg như hiện nay, đẩy file lên R2, điện thoại tải về từ R2. Máy chỉ *gọi ra* Cloudflare (không mở cổng, không cần Tunnel). |
+| Khi nào phải trả tiền? | Khi mở **dịch vụ công khai** cho người không có máy tính chạy app: cần **Workers Paid (5 USD/tháng) + Cloudflare Containers** (tính theo thời gian chạy) hoặc 1 VPS nhỏ – kèm chi phí proxy vì YouTube chặn IP máy chủ. |
 
-## 2. Vấn đề kỹ thuật chính: ghép hình + tiếng
+Giới hạn gói miễn phí liên quan: Workers 100.000 yêu cầu / ngày, 10 ms CPU / yêu cầu (thời gian chờ mạng không tính), 128 MB RAM,
+50 yêu cầu con / lượt; KV 10.000 thao tác / ngày; R2 10 GB-tháng, 1 triệu thao tác ghi (Class A) + 10 triệu thao tác đọc
+(Class B) / tháng, tải ra miễn phí; Containers chỉ có ở Workers Paid.
 
-| Nền tảng | Full HD có sẵn file liền? | Cách làm |
+## 2. Ba chế độ (làm theo thứ tự)
+
+### A. "Tải trực tiếp" – chỉ Worker, 0 đồng, không cần máy tính bật
+Cho nền tảng có **file MP4 liền tiếng** (TikTok, phần lớn Reels, X): Worker hỏi thông tin video (như `tva_tiktok.pas` đang làm
+cho live) → trả về **link gốc + header cần gửi** → **điện thoại tự tải** từ máy chủ nền tảng.
+
+- Băng thông video không đi qua Cloudflare (không lo điều khoản CDN, không tốn hạn mức).
+- Phím tắt iOS không bị CORS như trình duyệt → tải thẳng được. Bản web: link mở tab mới / tải qua R2 nếu nền tảng chặn.
+- Giữ nguyên watermark như nút Tải của chính nền tảng (quy tắc pháp lý của tVideoAuto).
+- Không làm được: YouTube ≥ 720p (tách hình / tiếng, cần ghép), nội dung cần đăng nhập, live.
+
+### B. "Máy nhà xử lý" – Worker + D1 + R2 + app tVideoAuto, 0 đồng ⭐ đề xuất làm trước
+```
+iPhone (Phím tắt / web)                     Cloudflare (miễn phí)                       Máy tính chạy tVideoAuto
+  POST /v1/jobs {url, q} ─────────────▶ Worker ─ ghi việc vào D1                        (chế độ "Nhận việc từ xa")
+                                               ◀── GET /v1/agent/next (5 s / lần) ──── hỏi việc mới
+                                               ──── việc #42 ───────────────────────▶ yt-dlp + ffmpeg (Full HD, ghép)
+                                               ◀── PUT file (link R2 ký sẵn, 1 giờ) ── tải lên R2
+  GET /v1/jobs/42 → done + link R2 ◀──────────                                       
+  tải file từ R2 (miễn phí) → Lưu vào Ảnh
+```
+- Dùng lại toàn bộ lõi hiện có (`tva_jobs`, quy tắc, chất lượng, MP3…): chỉ thêm `tva_remote.pas` (hỏi việc, báo tiến độ,
+  tải lên R2) + ô bật trong *Cài đặt › Điều khiển từ xa*. IP gia đình → ít bị YouTube chặn hơn máy chủ.
+- Thêm được việc mà Cloudflare không làm được: **"Theo dõi kênh này"** từ menu Chia sẻ của iPhone, xem kênh đang live.
+- Hạn mức: hỏi việc 5 giây / lần = ~17.000 yêu cầu / ngày / máy (dưới 100.000). File trên R2 tự xoá sau 24 giờ
+  (Object Lifecycle) → 10 GB đủ cho cá nhân / nhóm nhỏ. File > 5 GB: tải lên nhiều phần (multipart).
+- Nhược: máy tính phải bật. Phím tắt báo "máy đang tắt" nếu máy không hỏi việc quá 1 phút.
+
+### C. Dịch vụ công khai – trả phí (sau khi A + B chạy ổn)
+Worker + **Cloudflare Containers** (image: yt-dlp + ffmpeg + deno) thay cho "máy nhà"; cùng API, cùng Phím tắt.
+Chi phí: 5 USD/tháng (gồm 375 vCPU-phút, 25 GiB-giờ RAM) + phần vượt + **proxy dân cư cho YouTube** (khoản lớn nhất).
+Đo chi phí 1 tháng thử kín rồi mới quyết định mở công khai / gói trả phí / quảng cáo.
+
+## 3. API (dùng chung web, Phím tắt iOS, sau này Android)
+
+Xác thực: `Authorization: Bearer tva_…` – token tạo trong app (*Cài đặt › Điều khiển từ xa › Tạo mã cho điện thoại*,
+hiện mã QR) hoặc trên web; D1 chỉ lưu **băm SHA-256** của token. Mỗi token: giới hạn 30 việc / giờ, thu hồi được.
+
+| Phương thức | Đường dẫn | Mô tả |
 |---|---|---|
-| TikTok | Có (MP4 H.264/H.265 liền tiếng) | trả thẳng link / proxy luồng, không cần ffmpeg |
-| YouTube | **Không** – ≥ 720p là DASH tách hình (`137`/`248`/`399`) + tiếng (`140`/`251`) | máy chủ ghép `ffmpeg -c copy` |
-| Facebook | Thường tách DASH ở HD | ghép như YouTube |
-| Instagram | Reels thường liền; một số tách | tuỳ định dạng yt-dlp trả về |
-| X / Twitter | HLS / MP4 liền | remux HLS → MP4 |
+| POST | `/v1/resolve` `{url}` | Chế độ A: `{title, thumb, duration, formats:[{q, ext, size, url, headers, muxed}]}` |
+| POST | `/v1/jobs` `{url, kind: video\|audio, q: "1080"\|"best", rule?}` | Chế độ B/C: tạo việc → `{id, status}` |
+| GET | `/v1/jobs/{id}` | `{status: queued\|running\|uploading\|done\|error, pct, title, file:{url, name, size, expires}}` |
+| GET | `/v1/jobs?limit=20` | việc gần đây |
+| POST | `/v1/channels` `{url}` | thêm kênh theo dõi (máy nhà nhận ở lần hỏi kế tiếp) |
+| GET | `/v1/status` | máy nhà online?, kênh đang live, dung lượng R2 còn |
+| GET | `/v1/agent/next` | (máy nhà) lấy việc kế tiếp + link tải lên R2 ký sẵn |
+| POST | `/v1/agent/jobs/{id}` `{status, pct, error, file}` | (máy nhà) báo tiến độ / xong |
 
-→ Cần một **máy chủ chạy yt-dlp + ffmpeg**. Cloudflare Workers / Pages Functions (nền tảng hiện tại của tinsoftware.net)
-**không chạy được** tiến trình ffmpeg/yt-dlp.
+- Bảng D1: `users`, `tokens(hash, user, name, created, last_used)`, `agents(id, user, last_seen, version)`,
+  `jobs(id, user, url, kind, q, status, pct, title, r2_key, size, error, created, updated)`.
+- Link tải file: URL R2 ký sẵn (S3 presigned) 24 giờ, hoặc Worker đọc R2 trả về (đọc R2 qua Worker cũng miễn phí tải ra).
+- Chống lạm dụng: chỉ nhận link thuộc danh sách tên miền nền tảng (chống SSRF), Turnstile cho bản web, giới hạn theo token / IP.
 
-## 3. Kiến trúc đề xuất
+## 4. Phím tắt iOS "tVideoAuto"
 
-```
-Trình duyệt (Pages: V.tinsoftware.net)
-   │  POST /api/info {url}            → yt-dlp -J (cache 10 phút) → danh sách chất lượng
-   │  GET  /api/dl?url=&q=1080&sig=   → stream MP4
-   ▼
-Cloudflare Worker (tên miền, giới hạn tần suất, Turnstile chống bot, ký URL ngắn hạn)
-   ▼
-Máy chủ xử lý (container): yt-dlp + ffmpeg + deno
-   ffmpeg -i <video> -i <audio> -c copy -movflags frag_keyframe+empty_moov -f mp4 pipe:1  → stream thẳng về người dùng
-```
+1. Nhận **URL** từ menu Chia sẻ (TikTok, YouTube, Facebook…) hoặc bộ nhớ tạm.
+2. *Lấy nội dung URL* → `POST /v1/jobs` (header Authorization, JSON `{url, q:"1080"}`).
+3. *Lặp lại* tối đa 100 lần: *Chờ* 3 giây → `GET /v1/jobs/{id}` → dừng khi `done` / `error` (hiện `pct` bằng thông báo).
+4. *Lấy nội dung URL* `file.url` → *Lưu vào Album ảnh* (video) hoặc *Lưu tệp* (MP3).
+5. Phím tắt thứ 2 "Theo dõi kênh này" → `POST /v1/channels`. Phím tắt chế độ A dùng `/v1/resolve` → tải `formats[0].url`
+   kèm `headers`.
 
-- **Stream, không lưu file:** fragmented MP4 (`frag_keyframe+empty_moov`) cho phép gửi về ngay khi đang ghép → không tốn
-  đĩa, người dùng thấy tải ngay. Đổi lại trình duyệt không biết trước dung lượng (ước tính từ `filesize_approx`).
-- **Chạy ở đâu** (chọn 1):
-  1. **Cloudflare Containers** – cùng hệ Cloudflare, gọi từ Worker, trả theo thời gian chạy. *Ưu tiên* nếu giá hợp lý.
-  2. VPS nhỏ (2 vCPU / 2 GB) + Docker + Caddy – rẻ, chủ động; cần tự lo cập nhật & băng thông.
-  3. Fly.io / Railway – trung gian.
-- **IP máy chủ dễ bị chặn** (YouTube chặn IP datacenter mạnh): cần proxy dân cư hoặc cookie tài khoản phụ, cập nhật yt-dlp
-  hằng ngày (cron `yt-dlp -U`). Đây là chi phí vận hành lớn nhất – cần cân nhắc trước khi mở công khai.
-- **Phương án không máy chủ:** `ffmpeg.wasm` ghép ngay trong trình duyệt (tải 2 luồng qua proxy CORS của Worker rồi ghép).
-  Ưu: không tốn CPU máy chủ. Nhược: tải ~30 MB wasm, chậm trên điện thoại, giới hạn bộ nhớ (~2 GB) → chỉ hợp video ngắn.
-  Có thể dùng làm **dự phòng** cho video < 10 phút.
+Phát hành: file `.shortcut` ký sẵn + link iCloud trên trang tinsoftware.net; token nhập một lần khi cài (câu hỏi lúc nhập).
 
-## 4. Giới hạn & an toàn
+## 5. Pháp lý & an toàn (bắt buộc trước khi mở cho người khác)
 
-- Turnstile + giới hạn theo IP (VD 20 lượt / giờ), tối đa thời lượng (VD 60 phút / Full HD), từ chối playlist / live.
-- Chỉ nhận link http(s) từ danh sách tên miền nền tảng hỗ trợ (chống SSRF – không cho tải `http://127.0.0.1`, IP nội bộ).
-- Không ghi log URL kèm IP lâu dài; ghi chú pháp lý `RightsNote` ngay dưới ô dán link.
-- Không xử lý nội dung DRM / trả phí; tôn trọng yêu cầu gỡ bỏ (trang liên hệ tinsoftware89@gmail.com).
+- Ghi chú `RightsNote` trên web, trong Phím tắt (lần chạy đầu) và trong phản hồi `/v1/status`.
+- Không xử lý DRM / nội dung trả phí / cần đăng nhập; không xoá watermark; tôn trọng yêu cầu gỡ (tinsoftware89@gmail.com).
+- Không lưu URL kèm IP lâu dài; file trên R2 tự xoá sau 24 giờ; token chỉ lưu bản băm.
+- Lịch sự với nền tảng như bản máy tính (`tva_polite`): giãn cách, giới hạn mỗi nền tảng, nghỉ khi bị 429.
 
-## 5. Các bước làm
+## 6. Các bước làm
 
-1. Container `tva-web-worker` (Dockerfile: python yt-dlp, ffmpeg tĩnh, deno) + API `/info`, `/dl` + test ghép YouTube 1080p.
-2. Worker cổng: Turnstile, giới hạn, ký URL, CORS.
-3. Giao diện (dùng chung DESIGN.md, Chakra Petch + Exo 2, Lucide) + PWA + i18n vi/en.
-4. Đo chi phí 1 tháng thử nghiệm kín → quyết định mở công khai / gắn quảng cáo / gói trả phí.
-5. Liên kết qua lại: web → "Tải app để tự ghi live", app → "Tải nhanh trên web".
+1. Worker + D1 + R2 (wrangler, repo `tinsoftware/tVideoAuto-cloud`): xác thực token, `/v1/jobs`, `/v1/agent/*`, lifecycle 24 giờ.
+2. App: `tva_remote.pas` + *Cài đặt › Điều khiển từ xa* (bật/tắt, tạo mã QR cho điện thoại) + cờ CLI `--remote` cho máy chủ.
+3. Phím tắt iOS (chế độ B) + trang hướng dẫn cài.
+4. Chế độ A `/v1/resolve` cho TikTok (dùng lại logic `tva_tiktok`, viết lại bằng TypeScript).
+5. Giao diện web `V.tinsoftware.net` (PWA, vi/en): dán link → chọn máy nhà / tải trực tiếp → theo dõi tiến độ.
+6. Thử kín 1 tháng → đo hạn mức → quyết định chế độ C (Containers, trả phí).

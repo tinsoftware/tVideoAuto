@@ -69,7 +69,7 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
 - **Tiếng Việt / English** và **cỡ chữ** (90–175%) đổi ngay bằng 2 nút trên thanh đầu – app tự mở lại để áp dụng; nút / tiêu đề
   hộp thoại hệ thống cũng theo ngôn ngữ đã chọn. Giao diện theo nhận diện tinsoftware, hiển thị đúng ở màn hình 125–150%.
 - **Lịch sự với nền tảng** (tránh bị giới hạn tạm thời): tối đa N việc tải cùng lúc trên *một* nền tảng (mặc định 2), các việc
-  bắt đầu so le 2–5 giây, giãn cách các lần hỏi cùng nền tảng (mặc định 2 giây), tải cả kênh có nghỉ giữa các video; nền tảng
+  bắt đầu so le 2–5 giây, video của kênh theo dõi được ưu tiên trước việc thêm tay, giãn cách các lần hỏi cùng nền tảng (mặc định 2 giây), tải cả kênh có nghỉ giữa các video; nền tảng
   báo gọi quá dày (HTTP 429 / captcha) → app tự nghỉ 1 → 2 → 4… phút (tối đa 30). Không giả danh / đổi dấu vết để né phát hiện.
 - **Tự cập nhật app** từ GitHub Releases: kiểm tra khi mở (tối đa 1 lần / ngày, tắt được) hoặc bấm *Cài đặt › Kiểm tra cập nhật*;
   tải bản đúng hệ điều hành, kiểm SHA-256, thay file rồi mở lại (Windows portable / macOS .app; Linux → mở trang tải).

@@ -26,7 +26,8 @@
   (thư mục, tên file, đổi MP4, nối live bị ngắt, cắt phần, tải lên YouTube), tự ghi **livestream TikTok**, tự tải video mới,
   hàng đợi + chống tải trùng, chạy nền khay hệ thống, khởi động cùng máy + lịch theo dõi theo thứ / giờ, bản dòng lệnh `--watch` cho máy chủ; **bộ xử lý video** (thẻ *Xử lý video*,
   quy tắc *Xử lý thêm sau khi tải*, `--process`).
-- **GĐ2 – Bản web** (kế hoạch, `docs/gd2-web.md`): tải nhanh 1 video Full HD, máy chủ ghép hình + tiếng bằng ffmpeg `-c copy`.
+- **GĐ2 – Bản web + API** (kế hoạch, `docs/gd2-web.md`): Cloudflare Worker + D1 + R2 (miễn phí), API cho Phím tắt iOS;
+  xử lý bằng chính máy chạy tVideoAuto ("máy nhà", tải file lên R2) – Containers trả phí chỉ khi mở dịch vụ công khai.
 
 ## Kiến trúc (src/)
 
