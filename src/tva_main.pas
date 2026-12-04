@@ -48,6 +48,8 @@ type
     Timer: TTimer;
     Tray: TTrayIcon;
     TrayMenu: TPopupMenu;
+    QueueMenu, HistMenu, ChanMenu: TPopupMenu;
+    QueueImages: TImageList;
     MiMonitor: TMenuItem;
     FLastVer, FTick: Integer;
     FQuitting: Boolean;
@@ -100,6 +102,20 @@ type
     procedure GoClick(Sender: TObject);
     procedure AllClick(Sender: TObject);
     procedure PasteClick(Sender: TObject);
+    // menu chuột phải
+    function MkMenu(const Items: array of string; const Icons: array of TNotifyEvent): TPopupMenu;
+    procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure QCopyLink(Sender: TObject);
+    procedure QBrowser(Sender: TObject);
+    procedure QPauseAll(Sender: TObject);
+    procedure QResumeAll(Sender: TObject);
+    procedure QDelete(Sender: TObject);
+    procedure HCopyLink(Sender: TObject);
+    procedure HBrowser(Sender: TObject);
+    procedure HRedownload(Sender: TObject);
+    procedure CBrowser(Sender: TObject);
+    procedure BuildQueueImages;
+    procedure ShotQueue;
     procedure OptsClick(Sender: TObject);
     procedure QualityChange(Sender: TObject);
     procedure FillQualityCombo;
@@ -356,11 +372,13 @@ begin
   QuickBar.Height := S(64);
   QuickBar.BevelOuter := bvNone;
   QuickBar.Color := clWhite;
-  BtnPaste := MkBtn(QuickBar, '', 'clipboard-paste', bkLight, @PasteClick);
-  BtnPaste.IconOnly := True;
-  BtnPaste.Hint := _('Dán link từ bộ nhớ tạm');
+  // nút chính bên trái (như EaseUS / 4K Video Downloader): dán link từ bộ nhớ tạm và tải ngay
+  BtnPaste := MkBtn(QuickBar, _('Dán link'), 'clipboard-paste', bkPrimary, @PasteClick);
+  BtnPaste.Upper := True;
+  BtnPaste.FitWidth;
+  BtnPaste.Hint := _('Dán link từ bộ nhớ tạm và tải ngay (link live TikTok: ghi live)');
   BtnPaste.ShowHint := True;
-  BtnPaste.SetBounds(S(14), S(14), S(36), S(36));
+  BtnPaste.SetBounds(S(14), S(14), Max(S(130), BtnPaste.Width), S(36));
   EUrl := TEdit.Create(Self);
   EUrl.Parent := QuickBar;
   EUrl.TextHint := _('Dán link video, kênh hoặc playlist (YouTube, TikTok, Facebook, Instagram…) – mỗi dòng một link');
@@ -441,6 +459,16 @@ begin
     _('Tốc độ'), _('Thời gian'), _('Ghi chú')], [130, 100, 300, 140, 70, 90, 90, 80, 300]);
   LvQueue.OnCustomDrawSubItem := @QueueCustomDraw;
   LvQueue.OnDblClick := @QOpenFile;
+  BuildQueueImages;
+  LvQueue.SmallImages := QueueImages;   // ảnh cao → dòng cao, dễ bấm (lưới lớn)
+  LvQueue.Font.Size := FS(10);
+  QueueMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), '-',
+    _('Tải lại'), _('Dừng'), '-', _('Dừng tất cả'), _('Chạy lại tất cả (đã dừng / lỗi)'), '-', _('Nhật ký'), _('Xoá khỏi danh sách'),
+    _('Xoá mục đã xong')],
+    [@QOpenFile, @QOpenDir, nil, @QCopyLink, @QBrowser, nil, @QRetry, @QStop, nil, @QPauseAll, @QResumeAll, nil, @QLog,
+    @QDelete, @QClear]);
+  LvQueue.PopupMenu := QueueMenu;
+  LvQueue.OnMouseDown := @ListMouseDown;
 
   // ---- Kênh theo dõi
   TsChannels := Pages.AddTabSheet;
@@ -458,6 +486,10 @@ begin
     _('Quy tắc'), _('Trạng thái'), _('Kiểm tra lúc')], [200, 90, 120, 60, 80, 110, 150, 260, 90]);
   LvChannels.OnDblClick := @CEdit;
   LvChannels.OnCustomDrawSubItem := @ChanCustomDraw;
+  ChanMenu := MkMenu([_('Sửa'), _('Kiểm tra ngay'), _('Bật / tắt'), '-', _('Mở trong trình duyệt'), _('Tải toàn bộ kênh'), '-',
+    _('Xoá')], [@CEdit, @CCheck, @CToggle, nil, @CBrowser, @CDownloadAll, nil, @CDelete]);
+  LvChannels.PopupMenu := ChanMenu;
+  LvChannels.OnMouseDown := @ListMouseDown;
 
   // ---- Lịch sử
   TsHistory := Pages.AddTabSheet;
@@ -478,6 +510,11 @@ begin
     _('YouTube'), _('File')], [140, 70, 140, 300, 90, 80, 180, 400]);
   LvHistory.MultiSelect := True;
   LvHistory.OnDblClick := @HOpenFile;
+  HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Tải lại'), '-',
+    _('Theo dõi kênh'), _('Xử lý video')], [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HBrowser, @HRedownload, nil, @HWatch,
+    @HProcess]);
+  LvHistory.PopupMenu := HistMenu;
+  LvHistory.OnMouseDown := @ListMouseDown;
 
   // ---- Quy tắc
   TsRules := Pages.AddTabSheet;
@@ -511,7 +548,9 @@ begin
   else if GetEnvironmentVariable('TVA_DLG') = 'watch' then
     Application.QueueAsyncCall(@ShotDialog, 1)
   else if GetEnvironmentVariable('TVA_DLG') = 'channel' then
-    Application.QueueAsyncCall(@ShotDialog, 2);
+    Application.QueueAsyncCall(@ShotDialog, 2)
+  else if GetEnvironmentVariable('TVA_DLG') = 'queue' then
+    Application.QueueAsyncCall(@ShotDialog, 3);
   FillRuleCombo;
 
   // khay hệ thống
@@ -1103,6 +1142,17 @@ begin
       end;
       if it.Caption <> j.StateText then
         it.Caption := j.StateText;
+      case j.State of
+        jsRunning: if j.Kind = jkLive then k := 1 else k := 0;
+        jsUploading, jsProcessing: k := 0;
+        jsWaiting, jsQueued: k := 2;
+        jsDone: k := 3;
+        jsFailed: k := 4;
+      else
+        k := 5;
+      end;
+      if it.ImageIndex <> k then
+        it.ImageIndex := k;
       SetSub(0, j.KindText + IfThen(j.Auto, ' · ' + _('tự động'), ''));
       SetSub(1, j.Title);
       SetSub(2, j.ChannelName);
@@ -1393,7 +1443,8 @@ begin
   x := BtnOpts.Left - S(6);
   CQuality.SetBounds(x - S(170), S(18), S(170), S(28));
   x := CQuality.Left - S(8);
-  EUrl.SetBounds(S(56), S(16), Max(S(120), x - S(56)), S(32));
+  EUrl.SetBounds(BtnPaste.Left + BtnPaste.Width + S(8), S(16),
+    Max(S(120), x - (BtnPaste.Left + BtnPaste.Width + S(8))), S(32));
 end;
 
 procedure TMainForm.StatusResize(Sender: TObject);
@@ -1566,10 +1617,241 @@ begin
   JobMgr.Tick;
 end;
 
-procedure TMainForm.PasteClick(Sender: TObject);
+procedure TMainForm.BuildQueueImages;
+var
+  bmp: TBitmap;
+  i, w, h, d: Integer;
+  c: TColor;
 begin
-  EUrl.Text := Trim(Clipboard.AsText);
-  EUrl.SetFocus;
+  // chấm trạng thái: 0 đang tải · 1 đang ghi live · 2 chờ · 3 xong · 4 lỗi · 5 dừng / bỏ qua
+  w := S(22);
+  h := S(34);
+  d := S(10);
+  QueueImages := TImageList.Create(Self);
+  QueueImages.Width := w;
+  QueueImages.Height := h;
+  for i := 0 to 5 do
+  begin
+    case i of
+      0: c := ClrPrimary;
+      1: c := HexToColor(HexLive);
+      2: c := ClrWarn;
+      3: c := ClrOk;
+      4: c := ClrDanger;
+    else
+      c := ClrMuted;
+    end;
+    bmp := TBitmap.Create;
+    try
+      bmp.SetSize(w, h);
+      bmp.Canvas.Brush.Color := clFuchsia;
+      bmp.Canvas.FillRect(0, 0, w, h);
+      bmp.Canvas.Brush.Color := c;
+      bmp.Canvas.Pen.Color := c;
+      bmp.Canvas.Ellipse((w - d) div 2, (h - d) div 2, (w - d) div 2 + d, (h - d) div 2 + d);
+      QueueImages.AddMasked(bmp, clFuchsia);
+    finally
+      bmp.Free;
+    end;
+  end;
+end;
+
+function TMainForm.MkMenu(const Items: array of string; const Icons: array of TNotifyEvent): TPopupMenu;
+var
+  i: Integer;
+  mi: TMenuItem;
+begin
+  Result := TPopupMenu.Create(Self);
+  for i := 0 to High(Items) do
+  begin
+    mi := TMenuItem.Create(Result);
+    mi.Caption := Items[i];
+    if i <= High(Icons) then
+      mi.OnClick := Icons[i];
+    Result.Items.Add(mi);
+  end;
+end;
+
+{ chuột phải vào một dòng chưa chọn → chọn dòng đó trước khi hiện menu }
+procedure TMainForm.ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  lv: TListView;
+  it: TListItem;
+begin
+  if Button <> mbRight then
+    Exit;
+  lv := Sender as TListView;
+  it := lv.GetItemAt(X, Y);
+  if (it <> nil) and not it.Selected then
+  begin
+    if lv.MultiSelect then
+      lv.ClearSelection;
+    it.Selected := True;
+    it.Focused := True;
+  end;
+end;
+
+procedure TMainForm.QCopyLink(Sender: TObject);
+var
+  j: TJob;
+begin
+  j := SelJob;
+  if (j <> nil) and (Pos('://', j.Url) > 0) then
+    Clipboard.AsText := j.Url;
+end;
+
+procedure TMainForm.QBrowser(Sender: TObject);
+var
+  j: TJob;
+begin
+  j := SelJob;
+  if (j <> nil) and (Pos('://', j.Url) > 0) then
+    OpenURL(j.Url);
+end;
+
+procedure TMainForm.QPauseAll(Sender: TObject);
+begin
+  JobMgr.PauseAll;
+end;
+
+procedure TMainForm.QResumeAll(Sender: TObject);
+begin
+  JobMgr.ResumeAll;
+end;
+
+procedure TMainForm.QDelete(Sender: TObject);
+var
+  j: TJob;
+begin
+  j := SelJob;
+  if j = nil then
+    Exit;
+  if not JobMgr.Remove(j.Id) then
+  begin
+    if MessageDlg(AppName, _('Việc này đang chạy. Dừng lại? (Phần đã ghi / tải vẫn được giữ.)'), mtConfirmation,
+      [mbYes, mbNo], 0) = mrYes then
+      JobMgr.Stop(j.Id);
+    Exit;
+  end;
+  RefreshQueue;
+end;
+
+function HistSel(Lv: TListView; const H: THistItems; out Item: THistItem): Boolean;
+var
+  k: PtrInt;
+begin
+  Result := False;
+  if (Lv.Selected = nil) or (Lv.Selected.Data = nil) then
+    Exit;
+  k := PtrInt(Lv.Selected.Data) - 1;
+  if (k < 0) or (k > High(H)) then
+    Exit;
+  Item := H[k];
+  Result := Pos('://', Item.Url) > 0;
+end;
+
+procedure TMainForm.HCopyLink(Sender: TObject);
+var
+  h: THistItem;
+begin
+  if HistSel(LvHistory, FHist, h) then
+    Clipboard.AsText := h.Url;
+end;
+
+procedure TMainForm.HBrowser(Sender: TObject);
+var
+  h: THistItem;
+begin
+  if HistSel(LvHistory, FHist, h) then
+    OpenURL(h.Url);
+end;
+
+procedure TMainForm.HRedownload(Sender: TObject);
+var
+  h: THistItem;
+begin
+  if not HistSel(LvHistory, FHist, h) then
+    Exit;
+  if h.Kind = 'playlist' then
+    JobMgr.AddUrl(h.Url, jkPlaylist, TQuality(Max(0, CQuality.ItemIndex)), CRule.Text)
+  else
+    JobMgr.AddUrl(h.Url, jkVideo, TQuality(Max(0, CQuality.ItemIndex)), CRule.Text);
+  Pages.ActivePage := TsQueue;
+  JobMgr.Tick;
+end;
+
+procedure TMainForm.CBrowser(Sender: TObject);
+var
+  c: TChannel;
+  u: string;
+begin
+  c := SelChannel;
+  if c = nil then
+    Exit;
+  Store.Lock;
+  try
+    if c.Platform = plTikTok then
+      u := c.LiveUrl
+    else
+      u := c.VideosUrl;
+  finally
+    Store.Unlock;
+  end;
+  if Pos('://', u) > 0 then
+    OpenURL(u);
+end;
+
+{ TVA_DLG=queue: hàng đợi mẫu (kênh demo, không tải thật) + menu chuột phải – để chụp ảnh / kiểm thử giao diện }
+procedure TMainForm.ShotQueue;
+const
+  St: array[0..4] of TJobState = (jsRunning, jsRunning, jsWaiting, jsDone, jsFailed);
+  Kd: array[0..4] of TJobKind = (jkLive, jkVideo, jkVideo, jkVideo, jkLive);
+var
+  i: Integer;
+  j: TJob;
+begin
+  Pages.ActivePage := TsQueue;
+  for i := 0 to High(St) do
+  begin
+    j := JobMgr.AddUrl('https://example.com/demo/' + IntToStr(i), Kd[i], qBest, '');
+    JobMgr.Lock;
+    j.State := St[i];
+    j.ChannelName := '@kenhmau' + IntToStr(i mod 2 + 1);
+    j.Title := Format(_('Video mẫu %d'), [i + 1]);
+    j.Bytes := Int64(i + 1) * 23456789;
+    if St[i] = jsFailed then
+      j.Error := _('Lỗi: ') + 'demo';
+    JobMgr.Unlock;
+  end;
+  JobMgr.Changed;
+  RefreshQueue;
+  if LvQueue.Items.Count > 0 then
+  begin
+    LvQueue.Items[0].Selected := True;
+    QueueMenu.PopUp(Left + S(420), Top + S(260));
+  end;
+end;
+
+procedure TMainForm.PasteClick(Sender: TObject);
+var
+  t: string;
+begin
+  t := Trim(Clipboard.AsText);
+  if Pos('://', t) = 0 then
+  begin
+    // bộ nhớ tạm không có link: dùng link đang gõ trong ô (nếu có)
+    if Pos('://', EUrl.Text) > 0 then
+      GoClick(Sender)
+    else
+    begin
+      MessageDlg(AppName, _('Bộ nhớ tạm chưa có link – hãy sao chép link video / live (bắt đầu bằng https://) rồi bấm lại.'),
+        mtInformation, [mbOK], 0);
+      EUrl.SetFocus;
+    end;
+    Exit;
+  end;
+  EUrl.Text := t;
+  GoClick(Sender);
 end;
 
 procedure TMainForm.ShotDialog(Data: PtrInt);
@@ -1589,6 +1871,8 @@ begin
     Pages.ActivePage := TsChannels;
     CAdd(nil);
   end
+  else if Data = 3 then
+    ShotQueue
   else
     OptsClick(nil);
 end;

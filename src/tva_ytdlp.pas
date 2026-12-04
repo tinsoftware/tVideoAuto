@@ -18,6 +18,7 @@ type
     Title: string;
     Id: string;
     Message: string;
+    Started: Int64;    // giờ bắt đầu phiên live (Unix) – 0 nếu không biết
   end;
 
   TRecentItem = record
@@ -66,7 +67,7 @@ function UpdateYtDlp(Log: TProgressText): string;
 implementation
 
 uses
-  StrUtils, zipper, tva_sys, tva_i18n;
+  StrUtils, zipper, tva_sys, tva_i18n, tva_tiktok;
 
 { "ERROR: [tiktok:live] abc: Unable…" → "[tiktok:live] abc: Unable…" (giao diện đã ghi "Lỗi: ") }
 function CleanErr(const L: string): string;
@@ -305,11 +306,35 @@ var
   code, i: Integer;
   d: TJSONData;
   lines: TStringArray;
+  tt: TTikTokLive;
 begin
   Result.State := lsUnknown;
   Result.Title := '';
   Result.Id := '';
   Result.Message := '';
+  Result.Started := 0;
+  // TikTok: hỏi thẳng API live (yt-dlp đọc trang web, hay báo nhầm "not currently live")
+  if (P = plTikTok) and (TikTokUserOf(Url) <> '') then
+  begin
+    tt := TikTokLiveInfo(TikTokUserOf(Url), qBest);
+    if tt.Ok then
+    begin
+      Result.Title := tt.Title;
+      Result.Id := tt.RoomId;
+      Result.Started := tt.StartTime;
+      if tt.Live then
+        Result.State := lsLive
+      else
+        Result.State := lsOffline;
+      Exit;
+    end;
+    if Pos('not found', tt.Err) > 0 then
+    begin
+      Result.State := lsError;
+      Result.Message := tt.Err;
+      Exit;
+    end;
+  end;
   if FindTool('yt-dlp') = '' then
   begin
     Result.State := lsError;

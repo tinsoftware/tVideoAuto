@@ -21,8 +21,12 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
 
 ## Tính năng (giai đoạn 1 – bản máy tính)
 
-- **Tải nhanh**: dán link → chọn chất lượng (Tốt nhất · 4K · 2K · 1080p · 720p · 480p · Chỉ âm thanh) → **TẢI XUỐNG**.
-  Hình và tiếng được ghép tự động thành **MP4** (ưu tiên H.264 + AAC để mở được mọi nơi). Dán nhiều link cùng lúc được.
+- **Tải nhanh**: sao chép link → bấm **DÁN LINK** là tải ngay (hoặc dán vào ô, chọn chất lượng Tốt nhất · 4K · 2K · 1080p ·
+  720p · 480p · Chỉ âm thanh → **TẢI XUỐNG**). Hình và tiếng được ghép tự động thành **MP4** (ưu tiên H.264 + AAC để mở được
+  mọi nơi). Dán nhiều link cùng lúc được. Link live TikTok (`…/@kenh/live`) → tự **ghi live**; cùng kênh + cùng giờ:phút bắt đầu
+  phiên thì không ghi lần hai, phiên khác vẫn ghi bình thường.
+- **Hàng đợi dạng lưới lớn** có chấm trạng thái và **menu chuột phải**: mở file / thư mục, sao chép link, mở trong trình duyệt,
+  tải lại, dừng, dừng tất cả, chạy lại tất cả, xoá khỏi danh sách, xoá mục đã xong (Lịch sử và Kênh theo dõi cũng có menu).
 - **Tuỳ chọn tải** (nút cạnh ô chất lượng): loại **Video / Âm thanh MP3 / M4A / WAV**, chất lượng tới **8K**, định dạng
   **Tự động / MP4 / MKV** (chỉ đổi vỏ, không nén lại – không có AVI vì phải nén lại, giảm chất lượng), **ảnh bìa** (.jpg cùng tên;
   nhạc MP3 / M4A được gắn ảnh bìa & tên bài), **phụ đề** (.srt cùng tên: Tiếng Việt / English / cả hai / tất cả), nơi lưu,

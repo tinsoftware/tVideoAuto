@@ -26,11 +26,13 @@ type
     FLiveMeta: string;
     FLiveFile: string;
     FDoneBytes: Int64;         // live: dung lượng các phần đã ghi xong
+    FTik: Boolean;             // live TikTok: ghi thẳng luồng FLV lấy từ API (tva_tiktok)
+    FTikMeta, FTikUrl: string;
     FRule: TRule;              // bản sao quy tắc lúc bắt đầu (người dùng sửa / xoá quy tắc không ảnh hưởng)
     procedure OnLine(const S: string);
     procedure RunVod;
     procedure RunLive;
-    function RecordPart(const WorkDir: string): string;
+    function RecordPart(const WorkDir: string; First: Boolean): string;
     procedure ProcessFile(const Src: string; Meta: TJSONObject; IsLive: Boolean);
     procedure UploadPct(Pct: Double);
     procedure RunProcess;
@@ -58,6 +60,7 @@ type
     Title: string;
     Quality: TQuality;
     RuleName: string;
+    LiveKey: string;          // live: kênh + giờ:phút bắt đầu phiên – chống ghi trùng
     Auto: Boolean;            // do theo dõi kênh tự thêm
     Pct: Double;              // -1 = không biết tổng
     Bytes, Total: Int64;
@@ -107,12 +110,20 @@ type
     function AddUrl(const AUrl: string; AKind: TJobKind; Q: TQuality; const ARule: string; C: TChannel = nil): TJob;
     { xử lý video có sẵn trên máy: chuỗi có bước "join" → 1 việc nối tất cả; không → mỗi file một việc. Trả về số việc }
     function AddProcess(AFiles: TStrings; const ASpec, AOutDir: string): Integer;
-    function HasActiveLive(const ChannelId: string): Boolean;
+    function HasActiveLive(const ChannelId: string; const Url: string = ''): Boolean;
+    { giữ phiên live cho việc J: False nếu việc khác đang ghi đúng phiên này (cùng khoá) }
+    function ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
     function HasUrl(const AUrl: string): Boolean;
     procedure Tick;                            // khởi động việc đang chờ theo giới hạn song song
     procedure Stop(AId: Integer);
     procedure Retry(AId: Integer);
     procedure ClearFinished;
+    { xoá một việc khỏi danh sách (chỉ việc đã kết thúc) – False nếu việc còn chạy }
+    function Remove(AId: Integer): Boolean;
+    { dừng mọi việc đang chạy / chờ (không chờ luồng kết thúc) – trả về số việc }
+    function PauseAll: Integer;
+    { chạy lại các việc đã dừng / lỗi – trả về số việc }
+    function ResumeAll: Integer;
     procedure StopAll(WaitMs: Integer);
     { lần chạy trước bị tắt ngang (mất điện, tắt máy): chuyển file trong thư mục tạm ra "_Chưa xử lý" }
     function RecoverOrphans: Integer;
@@ -129,7 +140,7 @@ function StateColorKey(S: TJobState): Char;
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_history, tva_youtube, tva_proc, tva_i18n;
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_history, tva_youtube, tva_proc, tva_tiktok, tva_i18n;
 
 function StateColorKey(S: TJobState): Char;
 begin
@@ -273,6 +284,13 @@ begin
   Result := TJob.Create;
   Result.Kind := AKind;
   Result.Url := Trim(AUrl);
+  // dán link live TikTok (…/@user/live?enter_from…) → việc ghi live, bỏ tham số thừa
+  if (AKind = jkVideo) and IsTikTokLiveUrl(Result.Url) then
+  begin
+    Result.Kind := jkLive;
+    Result.Url := TikTokLiveUrl(TikTokUserOf(Result.Url));
+    Result.ChannelName := '@' + TikTokUserOf(Result.Url);
+  end;
   Result.Quality := Q;
   Result.RuleName := ARule;
   Result.Platform := DetectPlatform(AUrl);
@@ -356,7 +374,7 @@ begin
   Changed;
 end;
 
-function TJobMgr.HasActiveLive(const ChannelId: string): Boolean;
+function TJobMgr.HasActiveLive(const ChannelId: string; const Url: string): Boolean;
 var
   i: Integer;
 begin
@@ -364,9 +382,30 @@ begin
   Lock;
   try
     for i := 0 to Jobs.Count - 1 do
-      if (Job(i).Kind = jkLive) and (Job(i).ChannelId = ChannelId) and
+      if (Job(i).Kind = jkLive) and ((Job(i).ChannelId = ChannelId) or ((Url <> '') and SameText(Job(i).Url, Url))) and
         (Job(i).State in [jsQueued, jsRunning, jsWaiting]) then
         Exit(True);
+  finally
+    Unlock;
+  end;
+end;
+
+function TJobMgr.ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
+var
+  i: Integer;
+begin
+  Result := True;
+  Other := nil;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+      if (Job(i) <> J) and (Job(i).Kind = jkLive) and (Job(i).LiveKey = Key) and
+        (Job(i).State in [jsRunning, jsWaiting, jsProcessing, jsUploading]) then
+      begin
+        Other := Job(i);
+        Exit(False);
+      end;
+    J.LiveKey := Key;
   finally
     Unlock;
   end;
@@ -501,6 +540,73 @@ begin
     Unlock;
   end;
   Changed;
+end;
+
+function TJobMgr.Remove(AId: Integer): Boolean;
+var
+  j: TJob;
+begin
+  Result := False;
+  Lock;
+  try
+    j := ById(AId);
+    if (j = nil) or not j.Finished_ or ((j.Thread <> nil) and not j.Thread.Finished) then
+      Exit;
+    if j.Thread <> nil then
+    begin
+      j.Thread.WaitFor;
+      FreeAndNil(j.Thread);
+    end;
+    Jobs.Remove(j);
+    Result := True;
+  finally
+    Unlock;
+  end;
+  Changed;
+end;
+
+function TJobMgr.PauseAll: Integer;
+var
+  i: Integer;
+begin
+  Result := 0;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+      if not Job(i).Finished_ then
+      begin
+        Job(i).StopReq := True;
+        if Job(i).State = jsQueued then
+          Job(i).State := jsStopped;
+        Inc(Result);
+      end;
+  finally
+    Unlock;
+  end;
+  Changed;
+end;
+
+function TJobMgr.ResumeAll: Integer;
+var
+  i: Integer;
+  ids: array of Integer;
+begin
+  ids := nil;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+      if Job(i).State in [jsStopped, jsFailed] then
+      begin
+        SetLength(ids, Length(ids) + 1);
+        ids[High(ids)] := Job(i).Id;
+      end;
+  finally
+    Unlock;
+  end;
+  for i := 0 to High(ids) do
+    Retry(ids[i]);
+  Result := Length(ids);
+  Tick;
 end;
 
 procedure TJobMgr.ClearFinished;
@@ -856,20 +962,43 @@ begin
 end;
 
 { ghi một phần live; trả về đường dẫn file đã ghi ('' nếu không ghi được gì) }
-function TJobThread.RecordPart(const WorkDir: string): string;
+function TJobThread.RecordPart(const WorkDir: string; First: Boolean): string;
 var
   args: TStringList;
-  base: string;
+  base, url, ts, err: string;
   sr: TSearchRec;
   t0: QWord;
   sz: Int64;
+  q: TQuality;
+  tt: TTikTokLive;
 begin
   Result := '';
   base := SafeFileName(FJob.ChannelName, 60) + '_' + FormatDateTime('yyyymmdd_hhnnss', Now);
   FLiveFile := '';
+  url := FJob.Url;
+  q := FJob.Quality;
+  if FTik then
+  begin
+    // link luồng có hạn dùng → lấy mới mỗi lần ghi (lần đầu đã lấy trong RunLive)
+    if not First then
+    begin
+      tt := TikTokLiveInfo(TikTokUserOf(FJob.Url), FJob.Quality);
+      if tt.Ok and tt.Live and (tt.StreamUrl <> '') then
+        FTikMeta := TikTokMetaJson(tt)
+      else
+        FTik := tt.Ok and tt.Live;   // API lỗi / không có link luồng → để yt-dlp tự thử
+      if FTik then
+        FTikUrl := tt.StreamUrl;
+    end;
+    if FTik and (FTikUrl <> '') then
+    begin
+      url := FTikUrl;     // link FLV / HLS trực tiếp
+      q := qBest;           // chất lượng đã chọn khi lấy link
+    end;
+  end;
   args := TStringList.Create;
   try
-    BuildLiveArgs(args, FJob.Url, FJob.Quality, FJob.Platform, WorkDir, base);
+    BuildLiveArgs(args, url, q, FJob.Platform, WorkDir, base);
     FProc := TLineProcess.Create(FindTool('yt-dlp'), args);
   finally
     args.Free;
@@ -908,6 +1037,18 @@ begin
     Inc(FDoneBytes, sr.Size);
     FindClose(sr);
   end;
+  if FTik and (FTikMeta <> '') then
+    FLiveMeta := FTikMeta;   // yt-dlp (trình tải chung) chỉ biết tên luồng "stream-…"
+  // FLV ghi dở không có thời lượng trong phần đầu file → đổi sang MPEG-TS (-c copy) để đo / nối / cắt đúng
+  if (Result <> '') and SameText(ExtractFileExt(Result), '.flv') then
+  begin
+    ts := ChangeFileExt(Result, '.ts');
+    if FFRemuxTs(Result, ts, err) then
+    begin
+      DeleteFile(Result);
+      Result := ts;
+    end;
+  end;
 end;
 
 procedure TJobThread.RunLive;
@@ -919,18 +1060,64 @@ var
   li: TLiveInfo;
   meta: TJSONObject;
   d: TJSONData;
-  err: string;
+  err, key, when: string;
   dur: Double;
+  tt: TTikTokLive;
+  other: TJob;
+  first: Boolean;
 begin
   work := WorkDirFor(FJob);
   rule := FRule;
+  // khoá phiên live: cùng kênh + cùng giờ:phút bắt đầu = cùng một phiên → không ghi 2 lần;
+  // phiên khác (giờ bắt đầu khác) vẫn ghi bình thường
+  key := LowerCase(PlatformKeys[FJob.Platform] + ':' + FJob.Url);
+  when := '';
+  FTik := (FJob.Platform = plTikTok) and (TikTokUserOf(FJob.Url) <> '');
+  if FTik then
+  begin
+    SetMsg(FJob, _('Đang kiểm tra phiên live…'));
+    tt := TikTokLiveInfo(TikTokUserOf(FJob.Url), FJob.Quality);
+    SetMsg(FJob, '');
+    if tt.Ok and not tt.Live then
+    begin
+      SetState(FJob, jsFailed, Format(_('@%s hiện không livestream.'), [tt.User]));
+      Exit;
+    end;
+    FTik := tt.Ok and (tt.StreamUrl <> '');
+    if FTik then
+    begin
+      FTikUrl := tt.StreamUrl;
+      FTikMeta := TikTokMetaJson(tt);
+      JobMgr.Lock;
+      if tt.Title <> '' then
+        FJob.Title := tt.Title;
+      JobMgr.Unlock;
+    end;
+    key := 'tiktok:' + LowerCase(TikTokUserOf(FJob.Url));
+    if tt.StartTime > 0 then
+    begin
+      when := FormatDateTime('dd/mm hh:nn', UnixToDateTime(tt.StartTime, False));
+      key := key + '@' + FormatDateTime('yyyy-mm-dd hh:nn', UnixToDateTime(tt.StartTime, False));
+    end;
+  end;
+  if not JobMgr.ClaimLive(FJob, key, other) then
+  begin
+    if when <> '' then
+      SetState(FJob, jsSkipped, Format(_('Trùng: phiên live bắt đầu %s của kênh này đang được ghi (việc #%d).'),
+        [when, other.Id]))
+    else
+      SetState(FJob, jsSkipped, Format(_('Trùng: kênh này đang được ghi live (việc #%d).'), [other.Id]));
+    Exit;
+  end;
   parts := TStringList.Create;
   meta := nil;
+  first := True;
   try
     JobMgr.Event(Format(_('%s đang livestream – bắt đầu ghi.'), [FJob.ChannelName]));
     repeat
       SetState(FJob, jsRunning);
-      part := RecordPart(work);
+      part := RecordPart(work, first);
+      first := False;
       if part <> '' then
       begin
         parts.Add(part);

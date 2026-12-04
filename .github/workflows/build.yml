@@ -50,6 +50,7 @@ jobs:
           for t in 0 1 2 3 4 5; do
             TVA_TAB=$t timeout 15 xvfb-run -a -s "-screen 0 1360x860x24" bash -c "./bin/tVideoAuto & sleep 7; import -window root shots/tab$t.png; kill %1" || true
           done
+          TVA_DLG=queue timeout 15 xvfb-run -a -s "-screen 0 1360x860x24" bash -c "./bin/tVideoAuto & sleep 7; import -window root shots/queue-menu.png; kill %1" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -122,7 +123,7 @@ jobs:
           }
           # hộp thoại (kiểm tra nút LƯU / Huỷ hiện đúng chỗ trên Windows)
           $env:TVA_TAB = ''
-          foreach ($d in 'channel', 'opts') {
+          foreach ($d in 'channel', 'opts', 'queue') {
             $env:TVA_DLG = $d
             $p = Start-Process ./bin/tVideoAuto.exe -PassThru
             Start-Sleep -Seconds 8

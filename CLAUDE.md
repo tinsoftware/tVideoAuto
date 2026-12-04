@@ -38,6 +38,7 @@
 | `tva_ytdlp` | dựng tham số yt-dlp, kiểm tra live, lấy video mới, `archive.txt`, cài / cập nhật công cụ | không |
 | `tva_ffmpeg` | đo thời lượng, đổi MP4, nối, cắt (đều `-c copy`) | không |
 | `tva_proc` | bộ xử lý video: chuỗi `crop=9:16;scale=1080;…` (parse / tóm tắt), chạy một lần ffmpeg, chia phần, nối | không |
+| `tva_tiktok` | live TikTok qua API web (`api-live/user/room`, dự phòng `webcast/room/info`) bằng curl: trạng thái, giờ bắt đầu, link FLV | không |
 | `tva_startup` | khởi động cùng máy (Run / LaunchAgent / autostart), tham số `--tray` | không |
 | `tva_youtube` | OAuth Desktop (loopback 127.0.0.1 + PKCE), tải lên resumable qua curl, DPAPI | không |
 | `tva_jobs` | `TJobMgr` (hàng đợi, khoá, `Version`) + `TJobThread` (tải / ghi live / xử lý / tải lên) | không |
@@ -68,7 +69,7 @@
 - Linux: `lazbuild --ws=gtk2 tva.lpi`; dòng lệnh `fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr`.
 - **Chạy thử trọn quy trình** (máy chủ video + live HLS giả, không cần mạng): `bash tests/e2e.sh` (~2 phút).
 - Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..5 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Kênh · 2 Lịch sử · 3 Quy tắc · 4 Xử lý video · 5 Cài đặt).
-- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tuỳ chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh).
+- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tuỳ chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải).
 - Nút trong hộp thoại: xếp trong `OnResize` (không neo `akRight` lúc tạo – Windows co giãn DPI làm nút ra ngoài khung).
 - Chuỗi trong `_('…')` **không quá 255 byte** (tra bản dịch nhúng bị hỏng) – chia thành 2 câu nếu dài.
 - `TVA_DATA=<thư mục>` tách dữ liệu thử khỏi dữ liệu thật; `TVA_LANG=vi|en`.

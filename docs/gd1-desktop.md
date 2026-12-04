@@ -84,7 +84,7 @@ Hai quy tắc mẫu: **Mặc định** (`{platform}/{channel}` · `{date} {time}
 
 ```
 TMonitor (1 giây/lần)                         TJobMgr.Tick
- ├─ kênh live đến hạn & trong khung giờ ──► TCheckThread: yt-dlp -J /live ──► đang live? ──► AddUrl(jkLive)  ─┐
+ ├─ kênh live đến hạn & trong khung giờ ──► TCheckThread: TikTok API / yt-dlp -J /live ──► đang live? ──► AddUrl(jkLive)  ─┐
  └─ kênh new đến hạn & trong lịch tải  ──► TCheckThread: --flat-playlist 15 mới nhất ──► chưa có trong archive ─┤
                                                                                                              ▼
                           hàng đợi: live riêng giới hạn (mặc định 10), video giới hạn song song (mặc định 3); live ưu tiên
@@ -106,6 +106,14 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - **Phục hồi:** app bị tắt ngang → lần sau chuyển file trong `.tva-work` sang `_Chưa xử lý`.
 - **Tránh bị chặn:** chu kỳ ngẫu nhiên ± 20 %, tối đa 4 kiểm tra song song, lỗi → giãn chu kỳ ×3 (tối đa 10 phút).
   Cookie trình duyệt (`--cookies-from-browser`) / file cookie / proxy trong *Cài đặt* cho nội dung cần đăng nhập.
+- **Live TikTok (`tva_tiktok`):** không qua trang `/@user/live` như yt-dlp (trang rút gọn ở một số nơi → yt-dlp báo nhầm
+  *"The channel is not currently live"*) mà hỏi API web `api-live/user/room` (trạng thái 2 = đang live, `roomId`,
+  `startTime`, link FLV theo chất lượng origin/uhd/hd/sd/ld), dự phòng `webcast/room/info`. Gọi bằng curl, dùng file cookie
+  (Netscape) + proxy trong Cài đặt nếu có; lỗi API → quay về yt-dlp. Ghi: yt-dlp tải thẳng link FLV (lấy link mới mỗi phần,
+  link có hạn), xong đổi `.flv` → `.ts` (-c copy) để đo thời lượng / nối / cắt đúng.
+- **Dán link live** (`tiktok.com/@user/live?…`) → việc *Livestream* (bỏ tham số thừa, kênh = `@user`).
+- **Chống ghi trùng phiên live:** khoá = kênh + giờ:phút bắt đầu phiên (TikTok `startTime`). Việc khác đang ghi đúng khoá đó
+  → việc mới *Bỏ qua* ("Trùng: …"); phiên có giờ bắt đầu khác (kênh live lại) vẫn ghi bình thường.
 
 ## 6. Tải lên YouTube
 
@@ -132,7 +140,6 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 |---|---|
 | Cao | Chạy thử thật TikTok live trên Windows / macOS; đo tỉ lệ phát hiện live, độ trễ bắt đầu ghi |
 | Cao | Ký số exe (SmartScreen) + ký & notarize app macOS |
-| Vừa | Bộ kiểm tra live TikTok riêng (API `webcast` – nhẹ hơn gọi yt-dlp mỗi phút khi theo dõi hàng trăm kênh) |
 | Vừa | Thông báo Telegram / email khi kênh lên live, khi lỗi |
 | Vừa | Facebook / Instagram live (thử nghiệm – thường cần cookie đăng nhập) |
 | Thấp | Ảnh bìa (thumbnail) tự chọn khi tải lên YouTube; tải lên TikTok / Facebook |

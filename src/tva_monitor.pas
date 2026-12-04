@@ -120,7 +120,7 @@ begin
             begin
               c.LiveTitle := li.Title;
               c.StatusText := _('ĐANG LIVE');
-              if not JobMgr.HasActiveLive(c.Id) then
+              if not JobMgr.HasActiveLive(c.Id, url) then
                 JobMgr.AddUrl(url, jkLive, q, c.Rule, c);
             end;
           lsOffline:

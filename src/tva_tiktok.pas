@@ -1,0 +1,340 @@
+{ tVideoAuto – livestream TikTok không qua trang web.
+  yt-dlp (tiktok:live) đọc room_id từ trang https://www.tiktok.com/@user/live; ở nhiều nơi (VD Việt Nam, Windows
+  không có curl_cffi để giả trình duyệt) trang trả về bản rút gọn → yt-dlp báo nhầm "The channel is not currently live".
+  Ở đây hỏi thẳng API web của TikTok (cùng API trình duyệt dùng):
+    1. /api-live/user/room/?uniqueId=<user>  → trạng thái (2 = đang live), roomId, tiêu đề, giờ bắt đầu, link luồng FLV
+    2. dự phòng webcast /room/info/?room_id=… → flv_pull_url / hls_pull_url
+  Gọi bằng curl (có sẵn trong Windows 10+ / macOS); dùng file cookie (Cài đặt › Mạng) và proxy nếu có.
+  Không vượt đăng nhập / DRM: chỉ đọc luồng công khai mà trình duyệt chưa đăng nhập cũng xem được.
+  Không phụ thuộc LCL. }
+unit tva_tiktok;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, tva_model;
+
+type
+  TTikTokLive = record
+    Ok: Boolean;           // gọi được API (False → Err)
+    Live: Boolean;
+    User: string;          // tên tài khoản (không có @)
+    Nick: string;
+    RoomId: string;
+    Title: string;
+    StartTime: Int64;      // giờ bắt đầu phiên live (Unix, giây) – 0 nếu không biết
+    StreamUrl: string;     // link FLV / HLS trực tiếp (chỉ khi Live)
+    Err: string;
+  end;
+
+{ "https://www.tiktok.com/@abc/live?enter_from…" / "@abc" → "abc"; '' nếu không phải link TikTok của một tài khoản }
+function TikTokUserOf(const UrlOrHandle: string): string;
+{ link live của một tài khoản TikTok (dán từ trình duyệt) }
+function IsTikTokLiveUrl(const Url: string): Boolean;
+function TikTokLiveUrl(const User: string): string;
+function TikTokLiveInfo(const User: string; Q: TQuality): TTikTokLive;
+{ JSON giống "--print before_dl" của yt-dlp – để đặt tên file / thư mục như khi yt-dlp tự ghi }
+function TikTokMetaJson(const L: TTikTokLive): string;
+
+implementation
+
+uses
+  StrUtils, fpjson, jsonparser, tva_sys;
+
+const
+  UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+function TikTokUserOf(const UrlOrHandle: string): string;
+var
+  u: string;
+  p, i: Integer;
+begin
+  Result := '';
+  u := Trim(UrlOrHandle);
+  if (u <> '') and (u[1] = '@') and (Pos('/', u) = 0) then
+    Exit(Copy(u, 2, MaxInt));
+  if Pos('tiktok.com/', LowerCase(u)) = 0 then
+    Exit;
+  p := Pos('/@', u);
+  if p = 0 then
+    Exit;
+  i := p + 2;
+  while (i <= Length(u)) and not (u[i] in ['/', '?', '#', '&']) do
+    Inc(i);
+  Result := Copy(u, p + 2, i - p - 2);
+end;
+
+function IsTikTokLiveUrl(const Url: string): Boolean;
+var
+  low: string;
+begin
+  low := LowerCase(Url);
+  Result := (Pos('tiktok.com/', low) > 0) and (TikTokUserOf(Url) <> '') and
+    ((Pos('/live', low) > 0) and (Pos('/video/', low) = 0));
+end;
+
+function TikTokLiveUrl(const User: string): string;
+begin
+  Result := 'https://www.tiktok.com/@' + User + '/live';
+end;
+
+function Curl: string;
+begin
+  Result := FindTool('curl');
+  {$IFDEF WINDOWS}
+  if Result = '' then
+    Result := GetEnvironmentVariable('SystemRoot') + '\System32\curl.exe';
+  {$ENDIF}
+end;
+
+function UrlEnc(const S: string): string;
+const
+  Safe = ['A'..'Z', 'a'..'z', '0'..'9', '-', '_', '.', '~'];
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 1 to Length(S) do
+    if S[i] in Safe then
+      Result := Result + S[i]
+    else
+      Result := Result + '%' + IntToHex(Ord(S[i]), 2);
+end;
+
+{ GET → nội dung (JSON); '' nếu lỗi (Err) }
+function HttpGet(const Url: string; out Err: string): string;
+var
+  a: array of string;
+  procedure Add(const V: string);
+  begin
+    SetLength(a, Length(a) + 1);
+    a[High(a)] := V;
+  end;
+var
+  code: Integer;
+  st: TSettings;
+begin
+  Err := '';
+  a := nil;
+  Add('-sS');
+  Add('-L');
+  Add('--compressed');
+  Add('-m');
+  Add('25');
+  Add('-A');
+  Add(UA);
+  Add('-H');
+  Add('Referer: https://www.tiktok.com/');
+  Add('-H');
+  Add('Accept-Language: en-US,en;q=0.9');
+  st := Store.Settings;
+  // file cookie dạng Netscape (cookies.txt) – cùng file yt-dlp dùng
+  if (st.CookiesFile <> '') and FileExists(st.CookiesFile) then
+  begin
+    Add('-b');
+    Add(st.CookiesFile);
+  end;
+  if st.Proxy <> '' then
+  begin
+    Add('-x');
+    Add(st.Proxy);
+  end;
+  Add(Url);
+  if Curl = '' then
+  begin
+    Err := 'curl?';
+    Exit('');
+  end;
+  code := RunCapture(Curl, a, Result, 40000);
+  if code <> 0 then
+  begin
+    Err := Trim(RightStr(Result, 200));
+    if Err = '' then
+      Err := 'curl ' + IntToStr(code);
+    Result := '';
+  end;
+end;
+
+function JStr(D: TJSONData; const Path: string): string;
+var
+  x: TJSONData;
+begin
+  Result := '';
+  if D = nil then
+    Exit;
+  x := D.FindPath(Path);
+  if (x <> nil) and not (x.JSONType in [jtNull, jtObject, jtArray]) then
+    Result := x.AsString;
+end;
+
+function JInt(D: TJSONData; const Path: string): Int64;
+begin
+  Result := StrToInt64Def(JStr(D, Path), 0);
+end;
+
+{ thứ tự ưu tiên chất lượng luồng TikTok: origin (gốc) > uhd (~1080p) > hd (~720p) > sd (~480p) > ld (~360p) }
+function QualityOrder(Q: TQuality): TStringArray;
+begin
+  case Q of
+    q720: Result := ['hd', 'sd', 'ld', 'uhd', 'origin'];
+    q480: Result := ['sd', 'ld', 'hd', 'uhd', 'origin'];
+    q360: Result := ['ld', 'sd', 'hd', 'uhd', 'origin'];
+    qAudio: Result := ['ao', 'ld', 'sd', 'hd', 'uhd', 'origin'];
+  else
+    Result := ['origin', 'uhd', 'hd', 'sd', 'ld'];
+  end;
+end;
+
+{ liveRoom.streamData.pull_data.stream_data (chuỗi JSON): data.<q>.main.flv / hls }
+function PickFromStreamData(const SD: string; Q: TQuality): string;
+var
+  d: TJSONData;
+  k: string;
+begin
+  Result := '';
+  if SD = '' then
+    Exit;
+  try
+    d := GetJSON(SD);
+  except
+    Exit;
+  end;
+  try
+    for k in QualityOrder(Q) do
+    begin
+      Result := JStr(d, 'data.' + k + '.main.flv');
+      if Result = '' then
+        Result := JStr(d, 'data.' + k + '.main.hls');
+      if Result <> '' then
+        Exit;
+    end;
+  finally
+    d.Free;
+  end;
+end;
+
+{ webcast room/info: stream_url.flv_pull_url {FULL_HD1, HD1, SD1, SD2} / hls_pull_url }
+procedure FromRoomInfo(var L: TTikTokLive; Q: TQuality);
+var
+  body, err, k: string;
+  d: TJSONData;
+  keys: TStringArray;
+begin
+  body := HttpGet('https://webcast.tiktok.com/webcast/room/info/?aid=1988&room_id=' + UrlEnc(L.RoomId), err);
+  if body = '' then
+    Exit;
+  try
+    d := GetJSON(body);
+  except
+    Exit;
+  end;
+  try
+    if JInt(d, 'data.status') = 4 then   // 4 = phiên đã kết thúc
+    begin
+      L.Live := False;
+      Exit;
+    end;
+    if L.Title = '' then
+      L.Title := JStr(d, 'data.title');
+    if L.StartTime = 0 then
+      L.StartTime := JInt(d, 'data.create_time');
+    case Q of
+      q720: keys := ['HD1', 'SD1', 'SD2', 'FULL_HD1'];
+      q480, q360, qAudio: keys := ['SD1', 'SD2', 'HD1', 'FULL_HD1'];
+    else
+      keys := ['FULL_HD1', 'HD1', 'SD1', 'SD2'];
+    end;
+    for k in keys do
+    begin
+      L.StreamUrl := JStr(d, 'data.stream_url.flv_pull_url.' + k);
+      if L.StreamUrl <> '' then
+        Exit;
+    end;
+    L.StreamUrl := JStr(d, 'data.stream_url.hls_pull_url');
+    if L.StreamUrl = '' then
+      L.StreamUrl := JStr(d, 'data.stream_url.rtmp_pull_url');
+  finally
+    d.Free;
+  end;
+end;
+
+function TikTokLiveInfo(const User: string; Q: TQuality): TTikTokLive;
+var
+  body, err, msg: string;
+  d: TJSONData;
+  st: Int64;
+begin
+  Result := Default(TTikTokLive);
+  Result.User := User;
+  if User = '' then
+  begin
+    Result.Err := 'TikTok: @?';
+    Exit;
+  end;
+  body := HttpGet('https://www.tiktok.com/api-live/user/room/?aid=1988&app_name=tiktok_web&device_platform=web_pc' +
+    '&uniqueId=' + UrlEnc(User) + '&sourceType=54', err);
+  if body = '' then
+  begin
+    Result.Err := err;
+    Exit;
+  end;
+  try
+    d := GetJSON(body);
+  except
+    Result.Err := 'TikTok: ' + LeftStr(Trim(body), 120);
+    Exit;
+  end;
+  try
+    msg := JStr(d, 'message');
+    if (d.FindPath('data.user') = nil) then
+    begin
+      if msg = 'user_not_found' then
+        Result.Err := Format('TikTok: @%s – user not found', [User])
+      else
+        Result.Err := 'TikTok: ' + IfThen(msg <> '', msg, LeftStr(Trim(body), 120));
+      Exit;
+    end;
+    Result.Ok := True;
+    Result.Nick := JStr(d, 'data.user.nickname');
+    Result.RoomId := JStr(d, 'data.user.roomId');
+    st := JInt(d, 'data.liveRoom.status');
+    if st = 0 then
+      st := JInt(d, 'data.user.status');
+    Result.Live := (st = 2) and (Result.RoomId <> '') and (Result.RoomId <> '0');
+    if not Result.Live then
+      Exit;
+    Result.Title := JStr(d, 'data.liveRoom.title');
+    Result.StartTime := JInt(d, 'data.liveRoom.startTime');
+    Result.StreamUrl := PickFromStreamData(JStr(d, 'data.liveRoom.streamData.pull_data.stream_data'), Q);
+  finally
+    d.Free;
+  end;
+  if Result.StreamUrl = '' then
+    FromRoomInfo(Result, Q);
+end;
+
+function TikTokMetaJson(const L: TTikTokLive): string;
+var
+  o: TJSONObject;
+begin
+  o := TJSONObject.Create;
+  try
+    o.Add('id', L.RoomId);
+    o.Add('title', IfThen(L.Title <> '', L.Title, L.Nick));
+    o.Add('uploader', L.User);
+    o.Add('channel', IfThen(L.Nick <> '', L.Nick, L.User));
+    o.Add('channel_url', 'https://www.tiktok.com/@' + L.User);
+    if L.StartTime > 0 then
+      o.Add('timestamp', L.StartTime);
+    o.Add('webpage_url', TikTokLiveUrl(L.User));
+    o.Add('extractor_key', 'TikTokLive');
+    o.Add('ext', 'mp4');
+    Result := o.AsJSON;
+  finally
+    o.Free;
+  end;
+end;
+
+end.

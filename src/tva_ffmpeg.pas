@@ -11,6 +11,8 @@ uses
 
 function FFDuration(const FN: string): Double;          // giây, -1 nếu không đọc được
 function FFRemuxMp4(const Src, Dst: string; out Err: string): Boolean;
+{ FLV ghi dở (live) → MPEG-TS, -c copy; đuôi file bị cắt ngang có thể báo lỗi – vẫn nhận nếu ra được file }
+function FFRemuxTs(const Src, Dst: string; out Err: string): Boolean;
 function FFConcat(Parts: TStrings; const Dst: string; out Err: string): Boolean;
 { cắt thành từng đoạn Minutes phút → trả về danh sách file (theo thứ tự) }
 function FFSplit(const Src: string; Minutes: Integer; const DstPrefix, Ext: string; Files: TStrings; out Err: string): Boolean;
@@ -56,6 +58,21 @@ begin
     '-movflags', '+faststart', Dst], o, 0) = 0) and (FileSizeOf(Dst) > 0);
   if not Result then
     Err := LastLines(o);
+end;
+
+function FFRemuxTs(const Src, Dst: string; out Err: string): Boolean;
+var
+  o: string;
+begin
+  Err := '';
+  RunCapture(FindTool('ffmpeg'), ['-y', '-hide_banner', '-loglevel', 'error', '-i', Src, '-map', '0', '-c', 'copy',
+    '-f', 'mpegts', Dst], o, 0);
+  Result := FFDuration(Dst) > 0;
+  if not Result then
+  begin
+    Err := LastLines(o);
+    DeleteFile(Dst);
+  end;
 end;
 
 function FFConcat(Parts: TStrings; const Dst: string; out Err: string): Boolean;
