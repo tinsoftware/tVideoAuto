@@ -94,6 +94,10 @@ type
     FUpdZip, FApplyZip: string;
     XUpdCheck: TCheckBox;
     LblUpd: TLabel;
+    // Telegram
+    XTg, XTgLive, XTgAuto, XTgFile: TCheckBox;
+    ETgToken, ETgChats: TEdit;
+    LblTg, LblTgPair: TLabel;
     // cài đặt
     SetBox: TScrollBox;
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
@@ -253,7 +257,8 @@ var
 implementation
 
 uses
-  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_dialogs, tva_assets;
+  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_dialogs, tva_assets,
+  tva_telegram;
 
 { TUpdTask }
 
@@ -355,6 +360,7 @@ begin
   RefreshAccounts;
   JobMgr.RecoverOrphans;
   StartMonitor;
+  StartTelegram;
   if StartedFromTray then
     ChanMonitor.Enabled := True    // khởi động cùng máy = để theo dõi kênh & ghi live
   else if Store.Settings.AutoStart and StartupEnabled then
@@ -1003,6 +1009,31 @@ begin
   Inc(y, S(44));
   Note(_('Hạn mức mặc định của YouTube API ~6 video/ngày cho mỗi dự án. Dự án chưa được duyệt (audit) chỉ đăng được ở chế độ Riêng tư.'));
 
+  Sec(_('Telegram – gửi link từ điện thoại'));
+  XTg := Cb(_('Nhận link qua bot Telegram'),
+    _('Gửi link cho bot → máy tính này tự tải. Máy chỉ gọi ra Telegram (không mở cổng). Dùng được cả với bản dòng lệnh --watch.'));
+  ETgToken := Ed(_('Mã bot (token)'), _('Tạo bot riêng: nhắn @BotFather › /newbot › chép mã vào đây. Mã được lưu mã hoá trên máy.'));
+  ETgToken.PasswordChar := '*';
+  LblTgPair := TLabel.Create(Self);
+  LblTgPair.Parent := SetBox;
+  LblTgPair.ShowAccelChar := False;
+  LblTgPair.AutoSize := False;
+  LblTgPair.WordWrap := True;
+  LblTgPair.Font.Color := HexToColor(HexMy);
+  LblTgPair.SetBounds(fx, y, fw, S(40));
+  Inc(y, S(44));
+  ETgChats := Ed(_('Tài khoản được phép (chat ID)'), _('Tự điền khi ghép. Xoá một số để thu hồi quyền. Cách nhau bằng dấu phẩy.'));
+  XTgLive := Cb(_('Báo khi kênh theo dõi bắt đầu live'));
+  XTgAuto := Cb(_('Báo khi tải xong video của kênh theo dõi'));
+  XTgFile := Cb(_('Gửi kèm file về Telegram (tối đa 50 MB – giới hạn của Telegram)'));
+  LblTg := TLabel.Create(Self);
+  LblTg.Parent := SetBox;
+  LblTg.ShowAccelChar := False;
+  LblTg.AutoSize := False;
+  LblTg.SetBounds(fx, y, fw, S(22));
+  Inc(y, S(26));
+  Note(_('Nơi Telegram bị chặn: điền Proxy ở mục Tải xuống.'));
+
   Sec(_('Giao diện'));
   CLang := Co(_('Ngôn ngữ'), [_('Theo hệ thống'), 'Tiếng Việt', 'English'], _('Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng.')); {noi18n}
   CZoom := Co(_('Cỡ chữ & giao diện'), []);
@@ -1278,6 +1309,17 @@ begin
   SMinFree.Value := s.MinFreeGB;
   XTray.Checked := s.MinimizeToTray;
   XUpdCheck.Checked := s.UpdateCheck;
+  XTg.Checked := s.TgOn;
+  if StartsStr('b64:', s.TgToken) or StartsStr('dpapi:', s.TgToken) then
+    ETgToken.Text := Unprotect(s.TgToken)
+  else
+    ETgToken.Text := s.TgToken;
+  ETgChats.Text := s.TgChats;
+  XTgLive.Checked := s.TgLive;
+  XTgAuto.Checked := s.TgAuto;
+  XTgFile.Checked := s.TgFile;
+  LblTgPair.Caption := Format(_('Mã ghép: %s – nhắn "/start %s" cho bot để cho phép tài khoản Telegram của bạn.'),
+    [TelegramPairCode, TelegramPairCode]);
   XStartMin.Checked := s.StartMinimized;
   XNotify.Checked := s.NotifyLive;
   case s.Lang of
@@ -1707,6 +1749,15 @@ begin
     if JobMgr.CountState([jsDone]) > 0 then
       ; // giữ trong hàng đợi để người dùng xem – lịch sử làm mới khi chuyển thẻ
   PollUpdate;
+  // TVA_SCROLL=<px>: cuộn trang Cài đặt khi chụp ảnh (VD xem mục Telegram) – sau khi cửa sổ đã hiện
+  if (FTick = 3) and (GetEnvironmentVariable('TVA_SCROLL') <> '') then
+    SetBox.VertScrollBar.Position := StrToIntDef(GetEnvironmentVariable('TVA_SCROLL'), 0);
+  if (LblTg <> nil) and (Pages.ActivePage = TsSettings) then
+  begin
+    LblTg.Caption := _('Trạng thái: ') + TelegramStatus;
+    if ETgChats.Focused then
+      ; // đang sửa – không ghi đè
+  end;
   // kiểm tra bản mới của app: 15 giây sau khi mở, tối đa 1 lần / ngày (TVA_DATA = dữ liệu thử → bỏ qua)
   if (FTick = 30) and Store.Settings.UpdateCheck and (Now - Store.Settings.LastUpdateCheck >= 1) and
     (GetEnvironmentVariable('TVA_DATA') = '') then
@@ -1796,6 +1847,7 @@ begin
   begin
     Timer.Enabled := False;
     Screen.Cursor := crHourGlass;
+    StopTelegram;
     StopMonitor;
     JobMgr.StopAll(20000);
     Screen.Cursor := crDefault;
@@ -3350,6 +3402,12 @@ begin
     s.MinFreeGB := SMinFree.Value;
     s.MinimizeToTray := XTray.Checked;
     s.UpdateCheck := XUpdCheck.Checked;
+    s.TgOn := XTg.Checked;
+    s.TgToken := IfThen(Trim(ETgToken.Text) <> '', Protect(Trim(ETgToken.Text)), '');
+    s.TgChats := Trim(ETgChats.Text);
+    s.TgLive := XTgLive.Checked;
+    s.TgAuto := XTgAuto.Checked;
+    s.TgFile := XTgFile.Checked;
     s.StartMinimized := XStartMin.Checked;
     s.NotifyLive := XNotify.Checked;
     case CLang.ItemIndex of
@@ -3365,6 +3423,7 @@ begin
   end;
   ForceDirectories(s.OutputDir);
   Store.Save;
+  RestartTelegram;
   RefreshStatus;
   if (s.Lang <> oldLang) or (s.Zoom <> oldZoom) then
     AskRelaunch

@@ -3,6 +3,7 @@
 #  1. Tải 1 video → đặt tên / thư mục theo quy tắc → lần 2 phải bỏ qua (chống trùng).
 #  1b. Quy tắc có "xử lý thêm sau khi tải" (crop 9:16 + 360p, giữ file gốc); 1c. bộ xử lý --process (tốc độ + lật, chia phần, nối).
 #  2. Livestream HLS giả: phát 20 giây, ngắt 10 giây, phát lại 35 giây → --watch phải ghi và nối thành 1 file MP4.
+#  3. Bot Telegram (máy chủ Bot API giả): ghép /start, từ chối chat lạ, nhận link → tải → gửi file về.
 # Cần: bin/tvacli, ffmpeg, ffprobe, yt-dlp, python3.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -178,3 +179,45 @@ echo "File live: $F (${D}s)"
 [ "$D" -ge 26 ] || fail "file live quá ngắn (${D}s) – chưa nối được 2 phần"
 case "$F" in *"kenh-rieng/Nhóm A/Kênh Thử/Kênh Thử live 20"*) ;; *) fail "sai thư mục / tên file riêng của kênh: $F";; esac
 echo "✅ Ghi live + nối phần OK"
+
+echo "== 3. Nhận link qua bot Telegram (máy chủ Bot API giả) =="
+TGP=$((PORT + 7))
+cp "$W/srv/clip.mp4" "$W/srv/tg.mp4"
+cat > "$W/tg-updates.json" <<J
+[{"update_id":1,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/start 246810"}},
+ {"update_id":2,"message":{"chat":{"id":777},"from":{"first_name":"La"},"text":"http://127.0.0.1:$PORT/a3.mp4"}},
+ {"update_id":3,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"http://127.0.0.1:$PORT/tg.mp4"}},
+ {"update_id":4,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/trangthai"}}]
+J
+: > "$W/tg-sent.jsonl"
+python3 "$ROOT/tests/fake_telegram.py" "$TGP" "$W/tg-updates.json" "$W/tg-sent.jsonl" &
+python3 - "$TVA_DATA" <<'PY'
+import json, sys
+d = sys.argv[1]
+s = json.load(open(d + '/settings.json', encoding='utf-8'))
+s.update(telegramOn=True, telegramToken='123:TEST', telegramPair='246810', telegramChats='', telegramFile=True)
+json.dump(s, open(d + '/settings.json', 'w', encoding='utf-8'), ensure_ascii=False)
+c = json.load(open(d + '/channels.json', encoding='utf-8'))
+for x in c: x['enabled'] = False      # không theo dõi kênh live ở phần này
+json.dump(c, open(d + '/channels.json', 'w', encoding='utf-8'), ensure_ascii=False)
+PY
+TOUT=$W/tg-out
+mkdir -p "$TOUT"
+TVA_TG_API="http://127.0.0.1:$TGP" "$CLI" --watch --out "$TOUT" > "$W/tg-watch.log" 2>&1 &
+WP=$!
+for i in $(seq 1 60); do
+  sleep 2
+  grep -q '"sendVideo"' "$W/tg-sent.jsonl" && break
+done
+sleep 1
+kill $WP 2>/dev/null || true
+cat "$W/tg-sent.jsonl"
+grep -q '"chat_id": "555", "text": "Đã kết nối' "$W/tg-sent.jsonl" || fail "Telegram: không trả lời ghép /start"
+grep -q '"chat_id": "777", "text": "Chưa được phép' "$W/tg-sent.jsonl" || fail "Telegram: không từ chối chat lạ"
+grep -q '"chat_id": "777".*Đã nhận' "$W/tg-sent.jsonl" && fail "Telegram: nhận link từ chat lạ"
+grep -q '"chat_id": "555", "text": "📥 Đã nhận' "$W/tg-sent.jsonl" || fail "Telegram: không báo đã nhận link"
+grep -q '"method": "sendVideo", "chat_id": "555", "text": "✅' "$W/tg-sent.jsonl" || fail "Telegram: không gửi file / báo xong"
+[ -n "$(find "$TOUT" -name '*.mp4' -not -path '*/.tva-work/*')" ] || fail "Telegram: không tải file"
+python3 -c "import json,sys; assert json.load(open(sys.argv[1]))['telegramChats']=='555'" "$TVA_DATA/settings.json" \
+  || fail "Telegram: không lưu chat được phép"
+echo "✅ Telegram OK"

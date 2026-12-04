@@ -11,7 +11,7 @@ function RunCli: Integer;
 implementation
 
 uses
-  Classes, SysUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n;
+  Classes, SysUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram;
 
 type
   TCliLog = class
@@ -356,6 +356,7 @@ begin
       JobMgr.RecoverOrphans;
       StartMonitor;
       ChanMonitor.Enabled := True;
+      StartTelegram;   // bật trong settings.json (telegramOn) – nhận link từ điện thoại
       url := '';
       repeat
         CheckSynchronize(500);

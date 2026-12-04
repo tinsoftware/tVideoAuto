@@ -23,6 +23,10 @@ type
 
   TPctEvent = procedure(Pct: Double) of object;
 
+{ mã hoá bí mật lưu trên máy (Windows: DPAPI – chỉ tài khoản Windows này mở được; nơi khác: base64) }
+function Protect(const S: string): string;
+function Unprotect(const S: string): string;
+
 function YtAccounts: TYtAccounts;
 function YtAccountTitle(const Id: string): string;
 procedure YtRemoveAccount(const Id: string);

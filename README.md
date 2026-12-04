@@ -73,6 +73,10 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
   báo gọi quá dày (HTTP 429 / captcha) → app tự nghỉ 1 → 2 → 4… phút (tối đa 30). Không giả danh / đổi dấu vết để né phát hiện.
 - **Tự cập nhật app** từ GitHub Releases: kiểm tra khi mở (tối đa 1 lần / ngày, tắt được) hoặc bấm *Cài đặt › Kiểm tra cập nhật*;
   tải bản đúng hệ điều hành, kiểm SHA-256, thay file rồi mở lại (Windows portable / macOS .app; Linux → mở trang tải).
+- **Gửi link từ điện thoại qua Telegram**: tạo bot riêng (@BotFather), dán mã bot vào *Cài đặt › Telegram*, nhắn
+  `/start <mã ghép>` cho bot. Sau đó gửi link → máy tính tự tải và báo lại (kèm file nếu ≤ 50 MB); `mp3 <link>`,
+  `/theodoi <link>` (theo dõi kênh), `/tatca <link>`, `/trangthai`; báo khi kênh theo dõi lên live. Máy chỉ gọi ra Telegram
+  (không mở cổng), chạy được cả với `--watch` trên máy chủ; chat lạ bị từ chối; mã bot lưu mã hoá.
 - **Xoay hình** trong *Xử lý video*: xoay phải / trái 90°, 180°, lật ngang / dọc (có sẵn mẫu).
 
 ### Biến trong mẫu thư mục / tên file

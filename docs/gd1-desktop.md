@@ -138,6 +138,17 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   **Kho phát hành phải công khai** (hoặc đổi `UpdateRepo` sang một kho công khai chỉ chứa Releases). CI chặn phát hành khi thẻ
   `vX.Y.Z` khác `AppVersion`.
 
+## 5c. Gửi link qua Telegram (`src/tva_telegram.pas`)
+
+- Mỗi người dùng tự tạo **bot riêng** (@BotFather › /newbot) – không có máy chủ trung gian của tinsoftware, không tốn phí.
+- Luồng `TTgBot`: `getMe` → vòng `getUpdates` (long polling 8 giây, curl, proxy theo Cài đặt) → xử lý tin nhắn → kiểm tra việc
+  xong / kênh vừa lên live → gửi `sendMessage` / `sendVideo` / `sendAudio` / `sendDocument` (≤ 50 MB – giới hạn Bot API).
+- Bảo mật: chỉ chat trong `telegramChats` được ra lệnh; ghép bằng `/start <mã 6 số>` (hiện ở Cài đặt); chat lạ nhận 1 câu từ chối.
+  Mã bot lưu bằng `Protect` (DPAPI trên Windows). Tin nhắn gửi khi máy tắt vẫn được xử lý khi bật lại (Telegram giữ 24 giờ).
+- Lệnh: link → video (chất lượng mặc định) · `mp3`/`/mp3`/`audio` · `/theodoi`/`/watch` · `/tatca`/`/all` · `/trangthai`/`/status` · `/help`.
+- Lưu ý: Telegram bị chặn ở một số nơi (gồm Việt Nam) → cần proxy / VPN; Bot API không gửi được file > 50 MB (chỉ báo đường dẫn).
+- Kiểm thử: `tests/e2e.sh` phần 3 chạy `--watch` với máy chủ Bot API giả (`tests/fake_telegram.py`, `TVA_TG_API`).
+
 ## 6. Tải lên YouTube
 
 - YouTube Data API v3, **resumable upload** qua `curl` (có sẵn trên Windows 10+ / macOS) – token đưa qua file header

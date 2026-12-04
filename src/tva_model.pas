@@ -119,6 +119,13 @@ type
     GoogleClientSecret: string;
     ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
     LiveDelay: string;         // chờ ngẫu nhiên trước khi tự ghi live, giây "3-9" (tránh bị coi là bot) – trống / "0" = không chờ
+    TgOn: Boolean;             // nhận link qua bot Telegram
+    TgToken: string;           // mã bot (đã mã hoá – tva_youtube.Protect)
+    TgChats: string;           // chat ID được phép, cách nhau dấu phẩy
+    TgPair: string;            // mã ghép 6 số (/start <mã>)
+    TgLive: Boolean;           // báo khi kênh theo dõi bắt đầu live
+    TgAuto: Boolean;           // báo khi video của kênh theo dõi tải xong
+    TgFile: Boolean;           // gửi kèm file (≤ 50 MB) cho người gửi link
     UpdateCheck: Boolean;      // tự kiểm tra bản mới (GitHub Releases) khi mở app, tối đa 1 lần / ngày
     LastUpdateCheck: TDateTime;  // lần kiểm tra gần nhất
     SkipVersion: string;       // bản người dùng chọn "bỏ qua"
@@ -848,6 +855,7 @@ begin
   LiveDelay := '3-9';
   MinFreeGB := 2;
   UpdateCheck := True;
+  TgLive := True;
 end;
 
 function TSettings.ToJson: TJSONObject;
@@ -887,6 +895,13 @@ begin
   Result.Add('minFreeGB', MinFreeGB);
   Result.Add('presetsRev', PresetsRev);
   Result.Add('updateCheck', UpdateCheck);
+  Result.Add('telegramOn', TgOn);
+  Result.Add('telegramToken', TgToken);
+  Result.Add('telegramChats', TgChats);
+  Result.Add('telegramPair', TgPair);
+  Result.Add('telegramLive', TgLive);
+  Result.Add('telegramAuto', TgAuto);
+  Result.Add('telegramFile', TgFile);
   Result.Add('lastUpdateCheck', LastUpdateCheck);
   Result.Add('skipVersion', SkipVersion);
   Result.Add('queueView', QueueView);
@@ -934,6 +949,13 @@ begin
   MinFreeGB := JInt(O, 'minFreeGB', 2);
   PresetsRev := JInt(O, 'presetsRev', 0);
   UpdateCheck := JBool(O, 'updateCheck', True);
+  TgOn := JBool(O, 'telegramOn', False);
+  TgToken := JStr(O, 'telegramToken', '');
+  TgChats := JStr(O, 'telegramChats', '');
+  TgPair := JStr(O, 'telegramPair', '');
+  TgLive := JBool(O, 'telegramLive', True);
+  TgAuto := JBool(O, 'telegramAuto', False);
+  TgFile := JBool(O, 'telegramFile', False);
   LastUpdateCheck := O.Get('lastUpdateCheck', Double(0));
   SkipVersion := JStr(O, 'skipVersion', '');
   QueueView := JInt(O, 'queueView', 0);
