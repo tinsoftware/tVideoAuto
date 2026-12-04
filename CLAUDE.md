@@ -64,6 +64,8 @@
 - **i18n:** chuỗi hiển thị viết tiếng Việt trong `_('…')`; sửa xong chạy `python3 scripts/i18n.py` rồi **dịch mục mới trong
   `lang/en.po`** theo `docs/thuat-ngu.md` (commit `.pot`, `.po`, `src/tva_lang_data.inc`). Chuỗi kỹ thuật không dịch: thêm
   `{noi18n}` cuối dòng. CI chạy `scripts/i18n.py --check`.
+- Tuỳ chọn tải của một việc nằm trong `TJob.Opts` (chụp lúc thêm) – tham số yt-dlp mới về định dạng: thêm vào `TDlOpts` +
+  `TProfile` (JSON) + hộp sửa hồ sơ, không đọc `Store.Settings` trong luồng tải.
 - Thêm trường vào kênh / quy tắc / cài đặt: sửa `Create`, `Assign`, `LoadJson`, `SaveJson` (+ cột CSV nếu là kênh), hộp thoại
   `tva_dialogs.pas`, cờ CLI nếu cần.
 - Tham số yt-dlp mới: chỉ thêm trong `tva_ytdlp.pas` (một chỗ), giữ `--print after_move:[tvajson]…` và `--progress-template`.
@@ -73,7 +75,7 @@
 - Linux: `lazbuild --ws=gtk2 tva.lpi`; dòng lệnh `fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr`.
 - **Chạy thử trọn quy trình** (máy chủ video + live HLS giả, không cần mạng): `bash tests/e2e.sh` (~2 phút).
 - Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..5 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Lịch sử · 2 Kênh theo dõi · 3 Quy tắc · 4 Xử lý video · 5 Cài đặt).
-- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tuỳ chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueView` 0/1/2 trong settings.json) · `ytguide` (Hướng dẫn kết nối YouTube).
+- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tuỳ chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueView` 0/1/2 trong settings.json) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `profiles` (Quản lý hồ sơ tải).
 - Icon exe: Lazarus lấy `tva.ico` cạnh `tva.lpi` (sinh từ logo bởi `scripts/gen_assets.py`, cùng `assets/brand/tva.icns` cho .app).
 - Nút trong hộp thoại: xếp trong `OnResize` (không neo `akRight` lúc tạo – Windows co giãn DPI làm nút ra ngoài khung).
 - Chuỗi trong `_('…')` **không quá 255 byte** (tra bản dịch nhúng bị hỏng) – chia thành 2 câu nếu dài.

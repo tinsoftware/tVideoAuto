@@ -63,6 +63,8 @@ type
     Group: string;
     Title: string;
     Quality: TQuality;
+    Opts: TDlOpts;            // tuỳ chọn tải chụp lúc thêm việc (hồ sơ / thanh tải nhanh)
+    ProfileName: string;      // hồ sơ đã dùng ('' = tuỳ chỉnh)
     RuleName: string;
     LiveKey: string;          // live: kênh + giờ:phút bắt đầu phiên – chống ghi trùng
     ChannelUrl: string;       // trang kênh (để "Theo dõi kênh này")
@@ -73,7 +75,8 @@ type
     Bytes, Total: Int64;
     Speed: Double;            // byte/giây
     Eta: Integer;
-    Started, Finished: TDateTime;
+    Added, Started, Finished: TDateTime;
+    Priority: Boolean;        // "Tải ngay": bắt đầu ngay, không chờ lượt (vẫn tôn trọng nền tảng đang báo gọi quá dày)
     Done, Count: Integer;     // playlist: số video xong / tổng (nếu biết)
     Parts: Integer;           // live: số phần đã ghi
     Files: TStringList;       // file kết quả
@@ -117,7 +120,9 @@ type
     function PopEvents: TStringArray;
     function Job(I: Integer): TJob;
     function ById(AId: Integer): TJob;
-    function AddUrl(const AUrl: string; AKind: TJobKind; Q: TQuality; const ARule: string; C: TChannel = nil): TJob;
+    { Opts = tuỳ chọn tải hiện tại (Store.CurrentOpts) với chất lượng Q; kênh có hồ sơ / AProfile có tên → theo hồ sơ đó }
+    function AddUrl(const AUrl: string; AKind: TJobKind; Q: TQuality; const ARule: string; C: TChannel = nil;
+      const AProfile: string = ''): TJob;
     { xử lý video có sẵn trên máy: chuỗi có bước "join" → 1 việc nối tất cả; không → mỗi file một việc. Trả về số việc }
     function AddProcess(AFiles: TStrings; const ASpec, AOutDir: string): Integer;
     function HasActiveLive(const ChannelId: string; const Url: string = ''): Boolean;
@@ -127,6 +132,8 @@ type
     procedure Tick;                            // khởi động việc đang chờ theo giới hạn song song
     procedure Stop(AId: Integer);
     procedure Retry(AId: Integer);
+    { "Tải ngay": việc đang chờ / đã dừng / lỗi → bắt đầu ngay, vượt giới hạn tải cùng lúc. False nếu việc đang chạy / đã xong }
+    function Prioritize(AId: Integer): Boolean;
     procedure ClearFinished;
     { xoá một việc khỏi danh sách (chỉ việc đã kết thúc) – False nếu việc còn chạy }
     function Remove(AId: Integer): Boolean;
@@ -266,6 +273,7 @@ begin
   Inputs := TStringList.Create;
   Pct := -1;
   Eta := -1;
+  Added := Now;
 end;
 
 destructor TJob.Destroy;
@@ -401,9 +409,37 @@ begin
   J.Title := J.Url;
 end;
 
-function TJobMgr.AddUrl(const AUrl: string; AKind: TJobKind; Q: TQuality; const ARule: string; C: TChannel): TJob;
+function TJobMgr.AddUrl(const AUrl: string; AKind: TJobKind; Q: TQuality; const ARule: string; C: TChannel;
+  const AProfile: string): TJob;
+var
+  pn: string;
+  pr: TProfile;
 begin
   Result := TJob.Create;
+  pn := AProfile;
+  if (pn = '') and (C <> nil) then
+    pn := C.Profile;
+  Store.Lock;
+  try
+    Result.Opts := Store.CurrentOpts;
+    Result.Opts.Quality := Q;
+    pr := Store.ProfileByName(pn);
+    if pr <> nil then
+    begin
+      Result.Opts := pr.Opts;
+      Q := pr.Opts.Quality;
+      Result.ProfileName := pr.Name;
+    end
+    else if (C = nil) and (Store.Settings.Profile <> '') then
+    begin
+      // thêm tay từ thanh tải nhanh: tuỳ chọn khớp hồ sơ đang chọn → ghi tên hồ sơ (hiện ở cột Định dạng)
+      pr := Store.ProfileByName(Store.Settings.Profile);
+      if (pr <> nil) and OptsEqual(pr.Opts, Result.Opts) then
+        Result.ProfileName := pr.Name;
+    end;
+  finally
+    Store.Unlock;
+  end;
   Result.Kind := AKind;
   Result.Url := Trim(AUrl);
   // dán link live TikTok (…/@user/live?enter_from…) → việc ghi live, bỏ tham số thừa
@@ -623,29 +659,45 @@ begin
             Inc(site[j.Platform]);
         end;
     end;
-    // 2 lượt: video thuộc diện theo dõi (do theo dõi kênh tự thêm) trước, việc người dùng thêm tay sau.
-    // Video theo dõi đang chờ suất của một nền tảng → việc thêm tay cùng nền tảng nhường suất đó.
+    // 3 lượt: việc "Tải ngay" (vượt giới hạn tải cùng lúc), rồi video thuộc diện theo dõi (do theo dõi kênh tự thêm),
+    // rồi việc người dùng thêm tay. Video theo dõi đang chờ suất của một nền tảng → việc thêm tay cùng nền tảng nhường suất đó.
     for p := Low(TPlatform) to High(TPlatform) do
       autoWait[p] := False;
-    for pass := 0 to 1 do
+    for pass := 0 to 2 do
     for i := 0 to Jobs.Count - 1 do
     begin
       j := Job(i);
       if (j.State <> jsQueued) or (j.Thread <> nil) or DiskLow then
         Continue;
-      if j.Auto <> (pass = 0) then
-        Continue;
+      if pass = 0 then
+      begin
+        if not j.Priority then
+          Continue;
+        // không chờ lượt, nhưng nền tảng đang yêu cầu nghỉ (429 / captcha) thì vẫn chờ
+        if (j.Kind <> jkLive) and PoliteBlockedNow(PlatformKeys[j.Platform]) then
+          Continue;
+        if j.Kind = jkLive then
+          Inc(live)
+        else
+        begin
+          FNextStart[j.Platform] := IncMilliSecond(Now, 2000 + Random(3000));
+          Inc(site[j.Platform]);
+          Inc(vod);
+        end;
+      end
+      else if j.Priority or (j.Auto <> (pass = 1)) then
+        Continue
       // live ưu tiên: không chờ video thường (live không xem lại được)
-      if (j.Kind = jkLive) and (live < Store.Settings.MaxLive) then
+      else if (j.Kind = jkLive) and (live < Store.Settings.MaxLive) then
         Inc(live)
       else if (j.Kind <> jkLive) and (vod < Store.Settings.MaxParallel) then
       begin
         // lịch sự với nền tảng: tối đa N việc / nền tảng, bắt đầu so le 2–5 giây, nền tảng đang báo gọi quá dày thì chờ
-        if ((pass = 1) and autoWait[j.Platform]) or
+        if ((pass = 2) and autoWait[j.Platform]) or
           ((Store.Settings.MaxPerSite > 0) and (site[j.Platform] >= Store.Settings.MaxPerSite)) or
           (Now < FNextStart[j.Platform]) or PoliteBlockedNow(PlatformKeys[j.Platform]) then
         begin
-          if pass = 0 then
+          if pass = 1 then
             autoWait[j.Platform] := True;
           Continue;
         end;
@@ -699,6 +751,8 @@ begin
     end;
     j.State := jsQueued;
     j.StopReq := False;
+    j.Priority := False;
+    j.Finished := 0;
     j.Error := '';
     j.Msg := '';
     j.Pct := -1;
@@ -708,6 +762,38 @@ begin
     Unlock;
   end;
   Changed;
+end;
+
+function TJobMgr.Prioritize(AId: Integer): Boolean;
+var
+  j: TJob;
+  st: TJobState;
+begin
+  Result := False;
+  Lock;
+  try
+    j := ById(AId);
+    if j = nil then
+      Exit;
+    st := j.State;
+  finally
+    Unlock;
+  end;
+  if st in [jsStopped, jsFailed, jsSkipped] then
+    Retry(AId)
+  else if st <> jsQueued then
+    Exit;
+  Lock;
+  try
+    j := ById(AId);
+    Result := (j <> nil) and (j.State = jsQueued);
+    if Result then
+      j.Priority := True;
+  finally
+    Unlock;
+  end;
+  if Result then
+    Tick;
 end;
 
 function TJobMgr.ArchiveDone(DelaySec: Integer): Integer;
@@ -1257,7 +1343,7 @@ begin
   toMp4 := FRule.ToMp4;
   args := TStringList.Create;
   try
-    BuildVodArgs(args, FJob.Url, FJob.Quality, FJob.Platform, toMp4, FJob.Kind = jkPlaylist, work);
+    BuildVodArgs(args, FJob.Url, FJob.Opts, FJob.Platform, toMp4, FJob.Kind = jkPlaylist, work);
     FProc := TLineProcess.Create(FindTool('yt-dlp'), args);
   finally
     args.Free;
@@ -1747,7 +1833,7 @@ begin
     // 1. đổi vỏ sang MP4 (bản ghi live là .flv / .ts)
     f := Src;
     if rule.ToMp4 and (FJob.Quality <> qAudio) and (ext <> '.mp4') and (ext <> '.m4a') and
-      (IsLive or (Store.Settings.VideoFormat <> 'mkv')) then
+      (IsLive or (FJob.Opts.VideoFormat <> 'mkv')) then
     begin
       SetMsg(FJob, _('Đổi sang MP4…'));
       mp4 := ChangeFileExt(Src, '.mp4');

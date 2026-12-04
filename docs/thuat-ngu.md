@@ -10,6 +10,8 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Tải xuống / tải về | Download | nút chính: TẢI XUỐNG / DOWNLOAD |
 | Tải lên | Upload | YouTube |
 | Hàng đợi | Queue | |
+| Hồ sơ tải | Download profile | bộ tuỳ chọn tải có tên |
+| Tải ngay | Start now | bỏ qua lượt chờ |
 | Kênh theo dõi | Watched channels | thẻ bảng mapping kênh |
 | Bảng mapping kênh | channel mapping table | tài liệu; giao diện dùng "Kênh theo dõi" |
 | Theo dõi kênh | Watch channels | bật / tắt toàn bộ |

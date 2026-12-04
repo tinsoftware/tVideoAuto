@@ -25,12 +25,22 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
   720p · 480p · Chỉ âm thanh → **TẢI XUỐNG**). Hình và tiếng được ghép tự động thành **MP4** (ưu tiên H.264 + AAC để mở được
   mọi nơi). Dán nhiều link cùng lúc được. Link live TikTok (`…/@kenh/live`) → tự **ghi live**; cùng kênh + cùng giờ:phút bắt đầu
   phiên thì không ghi lần hai, phiên khác vẫn ghi bình thường.
-- **Thanh tuỳ chọn nhanh** ngay dưới ô dán link: loại (Video / MP3 / M4A / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, nơi lưu.
-- **Hàng đợi 3 kiểu xem**: *Chi tiết* (dòng cao, chấm trạng thái) · *Rút gọn* · *Ảnh bìa* (ảnh thu nhỏ của video / phiên live).
+- **Thanh tuỳ chọn nhanh** ngay dưới ô dán link: **hồ sơ tải**, loại (Video / MP3 / M4A / WAV), chất lượng, định dạng, ảnh bìa,
+  phụ đề, nơi lưu.
+- **Hồ sơ tải** = bộ tuỳ chọn có tên, chọn một lần là điền đủ các ô: *Tốt nhất theo nguồn* · *Full HD 1080p – mở được trên TV
+  (MP4 H.264)* · *HD 720p – nhẹ* · *480p* · *4K* · *Hình đẹp nhất (AV1 / VP9, MKV)* · *Video + phụ đề Việt / Anh* · *Âm thanh MP3* ·
+  *Âm thanh M4A*. *Quản lý hồ sơ…*: thêm, sửa, nhân bản, xoá, ẩn / hiện, sắp xếp, đặt lại mặc định. Gán hồ sơ cho **từng kênh theo
+  dõi**; mỗi việc giữ tuỳ chọn lúc thêm (đổi thanh tải nhanh sau đó không ảnh hưởng việc đang chờ).
+- **Hàng đợi 3 kiểu xem**: *Chi tiết* (dòng cao, chấm trạng thái) · *Rút gọn* · *Ảnh bìa* (ảnh thu nhỏ của video / phiên live);
+  cột thêm bật / tắt ở *Kiểu xem*: **Định dạng** · **Lưu tại** · **Thêm lúc** · **Xong lúc**.
+- **Lọc hàng đợi** bằng chip có số đếm: *Tất cả · Đang chạy · Chờ · Lỗi · Đã dừng · Xong*. **Chọn nhiều dòng** (Ctrl / Shift) rồi
+  *Dừng / Thử lại / Xoá* cùng lúc. **Tải ngay**: bắt đầu mục đang chọn không chờ lượt (vượt giới hạn tải cùng lúc; nền tảng đang
+  yêu cầu nghỉ thì vẫn chờ). Chọn một mục **lỗi** → dải đỏ dưới bảng hiện đủ lý do + *Thử lại* / *Nhật ký* / *Sao chép lỗi*.
   **Menu chuột phải**: mở file / thư mục, sao chép link, mở trong trình duyệt, tải lại, dừng, **theo dõi kênh này**
   (kênh đã có thì mở hồ sơ kênh), dừng tất cả, chạy lại tất cả, xoá khỏi danh sách, xoá mục đã xong (Lịch sử và Kênh theo dõi cũng có menu).
 - **Thư mục / tên file riêng cho từng kênh** (ghi đè quy tắc): thẳng vào thư mục chính, hoặc `{platform}/{group}/{channel}/{yyyy}-{mm}`…;
   tên file từ tham số `{channel} {title} {date} {time} {yyyy} {mm} {dd} {hh} {nn} {kind} {platform} {group} {id}`.
+  Hộp sửa quy tắc có **nút chèn biến** (bấm để chèn vào ô thư mục / tên file / tiêu đề YouTube) và dòng **Ví dụ:** cập nhật ngay khi gõ.
 - **Chờ ngẫu nhiên 3-9 giây** (chỉnh được) khi tự phát hiện live rồi mới ghi – giống người thật, ít bị chặn.
 - **Bảo vệ ổ đĩa**: ổ lưu còn trống dưới mức tối thiểu (mặc định 2 GB) → không bắt đầu việc mới, dừng an toàn việc đang tải / ghi
   (file đã ghi vẫn được xử lý) – tránh ghi tới hết ổ làm hỏng file.
@@ -105,6 +115,8 @@ một dự án (xem trang *Quotas*). Muốn đăng công khai / nhiều hơn: g�
 
 ```
 tVideoAuto-cli --download <URL> [--quality best|4320|2160|1440|1080|720|480|360|audio] [--rule <tên>] [--out <thư mục>]
+tVideoAuto-cli --download <URL> --profile tv1080   # theo hồ sơ tải (tên hoặc khoá – xem --profiles)
+tVideoAuto-cli --profiles                    # liệt kê hồ sơ tải
 tVideoAuto-cli --all <URL kênh / playlist>
 tVideoAuto-cli --check-live @kenh            # mã thoát 0 = đang live
 tVideoAuto-cli --watch                       # theo dõi bảng kênh & tự ghi live tới khi Ctrl+C

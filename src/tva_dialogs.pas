@@ -6,7 +6,8 @@ unit tva_dialogs;
 interface
 
 uses
-  Classes, SysUtils, StrUtils, Math, Forms, Dialogs, Controls, Graphics, StdCtrls, ExtCtrls, Spin, LCLIntf, tva_model;
+  Classes, SysUtils, StrUtils, Math, Forms, Dialogs, Controls, Graphics, StdCtrls, ExtCtrls, Spin, CheckLst, Contnrs, LCLIntf,
+  tva_model;
 
 type
   { TFieldForm – hộp thoại nhiều ô nhập xếp dọc: nhãn trái, ô nhập phải, ghi chú nhỏ bên dưới }
@@ -42,6 +43,10 @@ function EditRule(AOwner: TComponent; R: TRule; IsNew: Boolean): Boolean;
 { Tuỳ chọn tải: loại (video / MP3 / M4A / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, lưu tại, tự cập nhật – sửa Store.Settings }
 function EditDownloadOptions(AOwner: TComponent): Boolean;
 function DownloadOptionsSummary: string;
+{ "Full HD (1080p) · MP4 · H.264 · ảnh bìa · phụ đề Tiếng Việt" }
+function OptsSummary(const O: TDlOpts): string;
+{ Hồ sơ tải: ẩn / hiện, sắp xếp, thêm / sửa / nhân bản / xoá, đặt lại mặc định – sửa Store.Profiles (đã lưu) }
+function ManageProfiles(AOwner: TComponent): Boolean;
 procedure ShowAbout(AOwner: TComponent);
 { Hướng dẫn tự tạo Google OAuth Client (từng bước, nút mở đúng trang) + nhập tệp client_secret.json.
   True khi người dùng đã nhập tệp → ClientId / ClientSecret có giá trị. }
@@ -266,10 +271,11 @@ type
   TChannelForm = class(TFieldForm)
   public
     EUrl, EName, EGroup, EHours, ENote: TEdit;
-    CPlat, CQual, CRule, CFolder, CFile: TComboBox;
+    CPlat, CQual, CRule, CFolder, CFile, CProf: TComboBox;
     XEnabled, XLive, XNew: TCheckBox;
     SLive, SNew: TSpinEdit;
     procedure UrlChange(Sender: TObject);
+    procedure ProfChange(Sender: TObject);
   protected
     function Validate: Boolean; override;
   end;
@@ -281,6 +287,11 @@ begin
   p := DetectPlatform(EUrl.Text);
   if p <> plUnknown then
     CPlat.ItemIndex := Ord(p);
+end;
+
+procedure TChannelForm.ProfChange(Sender: TObject);
+begin
+  CQual.Enabled := CProf.ItemIndex <= 0;
 end;
 
 function TChannelForm.Validate: Boolean;
@@ -302,11 +313,20 @@ end;
 function EditChannel(AOwner: TComponent; C: TChannel; IsNew: Boolean): Boolean;
 var
   f: TChannelForm;
-  plats, quals, rules: array of string;
+  plats, quals, rules, profs: array of string;
   p: TPlatform;
   q: TQuality;
-  i, ri: Integer;
+  i, ri, pi: Integer;
 begin
+  SetLength(profs, Store.Profiles.Count + 1);
+  profs[0] := _('(không – theo ô Chất lượng bên dưới + tuỳ chọn tải chung)');
+  pi := 0;
+  for i := 0 to Store.Profiles.Count - 1 do
+  begin
+    profs[i + 1] := _(Store.Profile(i).Name);
+    if (C.Profile <> '') and SameText(Store.Profile(i).Name, C.Profile) then
+      pi := i + 1;
+  end;
   SetLength(plats, Ord(High(TPlatform)) + 1);
   for p := Low(TPlatform) to High(TPlatform) do
     plats[Ord(p)] := _(PlatformNames[p]);
@@ -342,8 +362,12 @@ begin
     f.EHours := f.AddEdit(_('Khung giờ theo dõi'), C.Hours,
       _('VD 19:00-23:59;05:00-08:00 · qua nửa đêm: 22:00-02:00 · theo thứ: T2-T6 19:00-23:00; T7+CN · để trống = cả ngày.'));
     f.Section(_('Tải & xử lý'));
+    f.CProf := f.AddCombo(_('Hồ sơ tải'), profs, pi,
+      _('Loại, chất lượng, định dạng, ảnh bìa, phụ đề theo hồ sơ. Thêm / sửa hồ sơ: ô Hồ sơ › Quản lý hồ sơ… (dưới ô dán link).'));
     f.CQual := f.AddCombo(_('Chất lượng'), quals, Ord(C.Quality),
       _('Tối đa theo nguồn – không nâng được chất lượng cao hơn bản gốc.'));
+    f.CProf.OnChange := @f.ProfChange;
+    f.ProfChange(nil);
     f.CRule := f.AddCombo(_('Quy tắc xử lý'), rules, ri, _('Thư mục, tên file, nối / cắt live, tải lên YouTube – sửa ở thẻ Quy tắc.'));
     // thư mục / tên file riêng của kênh (ghi đè quy tắc) – chọn mẫu hoặc gõ tự do
     f.CFolder := f.AddCombo(_('Thư mục lưu'), [_('(theo quy tắc)'), _('(thư mục chính – không tạo thư mục con)'),
@@ -378,6 +402,10 @@ begin
       C.NewEveryMin := f.SNew.Value;
       C.Hours := Trim(f.EHours.Text);
       C.Quality := TQuality(Max(0, f.CQual.ItemIndex));
+      if f.CProf.ItemIndex > 0 then
+        C.Profile := Store.Profile(f.CProf.ItemIndex - 1).Name
+      else
+        C.Profile := '';
       if f.CRule.ItemIndex >= 0 then
         C.Rule := Store.Rule(f.CRule.ItemIndex).Name;
       C.Note := Trim(f.ENote.Text);
@@ -410,9 +438,15 @@ type
     EProc: TEdit;
     LProc: TLabel;
     Specs: TStringList;
+    EFolder, EFile, ETitle, FTarget: TEdit;
+    LPrev: TLabel;
     destructor Destroy; override;
     procedure ProcPick(Sender: TObject);
     procedure ProcEdit(Sender: TObject);
+    procedure TplChange(Sender: TObject);
+    procedure TplEnter(Sender: TObject);
+    procedure TokClick(Sender: TObject);
+    procedure AddTokens(const Toks: array of string);
   protected
     function Validate: Boolean; override;
   end;
@@ -452,6 +486,127 @@ begin
     LProc.Font.Color := ClrDanger;
     LProc.Caption := e;
   end;
+end;
+
+const
+  { biến mẫu tên file / thư mục – nút chèn nhanh trong hộp sửa quy tắc }
+  TplTokens: array[0..12] of string = ('channel', 'title', 'date', 'time', 'id', 'platform', 'group', 'kind',
+    'yyyy', 'mm', 'dd', 'hh', 'nn');
+
+function TplTokenHint(const K: string): string;
+begin
+  case K of
+    'channel': Result := _('Tên kênh (tên hiển thị trong bảng kênh)');
+    'title': Result := _('Tiêu đề video / live');
+    'date': Result := _('Ngày đăng (video) hoặc ngày bắt đầu ghi (live): 2026-12-04');
+    'time': Result := _('Giờ: 20h15');
+    'id': Result := _('Mã video trên nền tảng');
+    'platform': Result := _('Nền tảng: TikTok, YouTube…');
+    'group': Result := _('Nhóm của kênh – trống thì bỏ cấp thư mục đó');
+    'kind': Result := _('Video hoặc Live');
+    'yyyy': Result := _('Năm');
+    'mm': Result := _('Tháng');
+    'dd': Result := _('Ngày');
+    'hh': Result := _('Giờ (00–23)');
+    'nn': Result := _('Phút');
+  else
+    Result := '';
+  end;
+end;
+
+{ ví dụ đường dẫn từ mẫu thư mục + tên file với dữ liệu mẫu (giống cách TJobThread.ProcessFile đặt tên) }
+function TplExample(const FolderTpl, FileTpl: string; Live: Boolean): string;
+var
+  v: TStringList;
+  dt: TDateTime;
+  seg, base: string;
+begin
+  v := TStringList.Create;
+  try
+    dt := Trunc(Now) + EncodeTime(20, 15, 0, 0);
+    v.Values['platform'] := 'TikTok';
+    v.Values['channel'] := _('Kênh mẫu');
+    v.Values['group'] := _('Bán hàng');
+    v.Values['title'] := _('Tiêu đề video');
+    v.Values['id'] := '7441234567890';
+    v.Values['date'] := FormatDateTime('yyyy-mm-dd', dt);
+    v.Values['time'] := FormatDateTime('hh"h"nn', dt);
+    v.Values['yyyy'] := FormatDateTime('yyyy', dt);
+    v.Values['mm'] := FormatDateTime('mm', dt);
+    v.Values['dd'] := FormatDateTime('dd', dt);
+    v.Values['hh'] := FormatDateTime('hh', dt);
+    v.Values['nn'] := FormatDateTime('nn', dt);
+    v.Values['kind'] := IfThen(Live, 'Live', 'Video');
+    Result := '';
+    for seg in ExpandTpl(FolderTpl, v).Split(['/', '\']) do
+      if Trim(seg) <> '' then
+        Result := Result + SafeFileName(seg, 80) + '/';
+    base := SafeFileName(ExpandTpl(IfThen(Trim(FileTpl) = '', '{date} {time} - {title}', FileTpl), v), 150);
+    Result := Result + base + '.mp4';
+  finally
+    v.Free;
+  end;
+end;
+
+procedure TRuleForm.TplChange(Sender: TObject);
+begin
+  if LPrev = nil then
+    Exit;
+  LPrev.Caption := _('Ví dụ: ') + TplExample(EFolder.Text, EFile.Text, False);
+end;
+
+procedure TRuleForm.TplEnter(Sender: TObject);
+begin
+  FTarget := TEdit(Sender);
+end;
+
+procedure TRuleForm.TokClick(Sender: TObject);
+var
+  e: TEdit;
+  tok: string;
+  p: Integer;
+begin
+  e := FTarget;
+  if e = nil then
+    e := EFile;
+  tok := TTvaButton(Sender).Caption;
+  p := e.SelStart;
+  e.SelText := tok;
+  e.SetFocus;
+  e.SelStart := p + Length(tok);
+  e.SelLength := 0;
+  TplChange(nil);
+end;
+
+{ hàng nút {biến} – bấm để chèn vào ô đang chọn (thư mục / tên file / tiêu đề) }
+procedure TRuleForm.AddTokens(const Toks: array of string);
+var
+  b: TTvaButton;
+  x: Integer;
+  k: string;
+begin
+  x := S(20) + FLabelW;
+  for k in Toks do
+  begin
+    b := TTvaButton.Create(Self);
+    b.Parent := FBox;
+    b.Kind := bkLight;
+    b.Caption := '{' + k + '}';
+    b.Height := S(24);
+    b.FitWidth;
+    b.Width := b.Width - S(10);
+    if x + b.Width > S(20) + FLabelW + FFieldW then
+    begin
+      x := S(20) + FLabelW;
+      Inc(FY, S(28));
+    end;
+    b.SetBounds(x, FY, b.Width, S(24));
+    b.Hint := TplTokenHint(k);
+    b.ShowHint := True;
+    b.OnClick := @TokClick;
+    Inc(x, b.Width + S(4));
+  end;
+  Inc(FY, S(32));
 end;
 
 function TRuleForm.Validate: Boolean;
@@ -506,9 +661,22 @@ begin
     f.Section(_('Lưu trữ & đặt tên'));
     eName := f.AddEdit(_('Tên quy tắc'), R.Name);
     eFolder := f.AddEdit(_('Thư mục con'), R.FolderTpl,
-      _('Biến: {platform} {group} {channel} {yyyy} {mm} {dd} {kind} – dấu / tạo thư mục con. VD {group}/{channel}/{yyyy}-{mm}'));
-    eFile := f.AddEdit(_('Tên file'), R.FileTpl,
-      _('Biến: {channel} {title} {date} {time} {id} {yyyy} {mm} {dd} {hh} {nn}. VD {channel} {date} {time} - {title}'));
+      _('Dấu / tạo thư mục con, VD {group}/{channel}/{yyyy}-{mm}. Biến trống (kênh không có nhóm) → bỏ cấp đó.'));
+    eFile := f.AddEdit(_('Tên file'), R.FileTpl, _('Không cần ghi đuôi file. Ký tự không hợp lệ tự được thay.'));
+    f.EFolder := eFolder;
+    f.EFile := eFile;
+    MkLabel(f, f.FBox, _('Chèn biến'), S(20), f.FY - S(2), f.FLabelW - S(8)).Font.Color := ClrMuted;
+    f.AddTokens(TplTokens);
+    f.AddNote(' ', ClrOk);
+    f.LPrev := f.LastNote;
+    f.LPrev.Font.Size := FS(9);
+    f.LPrev.Height := S(38);
+    Inc(f.FY, S(6));
+    eFolder.OnChange := @f.TplChange;
+    eFile.OnChange := @f.TplChange;
+    eFolder.OnEnter := @f.TplEnter;
+    eFile.OnEnter := @f.TplEnter;
+    f.TplChange(nil);
     xMp4 := f.AddCheck(_('Đổi sang MP4 (không nén lại, giữ nguyên chất lượng)'), R.ToMp4);
     f.Section(_('Livestream'));
     sMin := f.AddSpin(_('Bỏ bản ghi ngắn hơn (giây)'), R.MinLiveSec, 0, 3600,
@@ -550,7 +718,8 @@ begin
     f.Section(_('Tải lên YouTube'));
     xUp := f.AddCheck(_('Tự tải lên YouTube sau khi xử lý xong'), R.Upload);
     cAcc := f.AddCombo(_('Tài khoản'), names, ai, _('Kết nối tài khoản ở thẻ Cài đặt › YouTube.'));
-    eTitle := f.AddEdit(_('Tiêu đề'), R.UploadTitle, _('Biến như tên file. Tối đa 100 ký tự.'));
+    eTitle := f.AddEdit(_('Tiêu đề'), R.UploadTitle, _('Biến như tên file (bấm nút biến ở trên khi đang ở ô này). Tối đa 100 ký tự.'));
+    eTitle.OnEnter := @f.TplEnter;
     mDesc := f.AddMemo(_('Mô tả'), R.UploadDesc, 4);
     eTags := f.AddEdit(_('Thẻ (tags)'), R.UploadTags, _('Phân cách bằng dấu phẩy.'));
     cPriv := f.AddCombo(_('Chế độ hiển thị'), [_('Riêng tư'), _('Không công khai'), _('Công khai')], pi,
@@ -631,22 +800,31 @@ begin
     MessageDlg(AppName, _('Không tạo được thư mục: ') + EOut.Text, mtError, [mbOK], 0);
 end;
 
-function DownloadOptionsSummary: string;
+function OptsSummary(const O: TDlOpts): string;
 var
-  st: TSettings;
   i: Integer;
 begin
-  st := Store.Settings;
-  if st.DefQuality = qAudio then
-    Result := _('Âm thanh') + ' ' + UpperCase(st.AudioFormat)
+  if O.Quality = qAudio then
+    Result := _('Âm thanh') + ' ' + UpperCase(O.AudioFormat)
   else
-    Result := _(QualityNames[st.DefQuality]) + ' · ' + IfThen(st.VideoFormat = 'auto', _('định dạng tự động'),
-      UpperCase(st.VideoFormat));
-  if st.Thumbnail then
+  begin
+    Result := _(QualityNames[O.Quality]) + ' · ' + IfThen(O.VideoFormat = 'auto', _('định dạng tự động'),
+      UpperCase(O.VideoFormat));
+    if O.H264 then
+      Result := Result + ' · H.264'
+    else
+      Result := Result + ' · AV1/VP9';
+  end;
+  if O.Thumbnail then
     Result := Result + ' · ' + _('ảnh bìa');
   for i := 1 to High(SubLangKeys) do
-    if st.SubLangs = SubLangKeys[i] then
+    if O.SubLangs = SubLangKeys[i] then
       Result := Result + ' · ' + _('phụ đề') + ' ' + _(SubLangNames[i]);
+end;
+
+function DownloadOptionsSummary: string;
+begin
+  Result := OptsSummary(Store.CurrentOpts);
 end;
 
 function EditDownloadOptions(AOwner: TComponent): Boolean;
@@ -740,6 +918,456 @@ begin
       end;
       Store.Save;
     end;
+  finally
+    f.Free;
+  end;
+end;
+
+{ ---------- hồ sơ tải ---------- }
+
+type
+  TProfForm = class(TFieldForm)
+  public
+    EName: TEdit;
+    CType, CQual, CFmt, CSub: TComboBox;
+    XH264, XThumb: TCheckBox;
+    procedure TypeChange(Sender: TObject);
+  protected
+    function Validate: Boolean; override;
+  end;
+
+procedure TProfForm.TypeChange(Sender: TObject);
+begin
+  CQual.Enabled := CType.ItemIndex = 0;
+  CFmt.Enabled := CType.ItemIndex = 0;
+  XH264.Enabled := CType.ItemIndex = 0;
+  CSub.Enabled := CType.ItemIndex = 0;
+end;
+
+function TProfForm.Validate: Boolean;
+begin
+  Result := Trim(EName.Text) <> '';
+  if not Result then
+    MessageDlg(AppName, _('Hãy đặt tên hồ sơ.'), mtWarning, [mbOK], 0);
+end;
+
+function EditProfile(AOwner: TComponent; P: TProfile; IsNew: Boolean): Boolean;
+var
+  f: TProfForm;
+  quals, subs: array of string;
+  q: TQuality;
+  i, ti, si, fi: Integer;
+begin
+  SetLength(quals, Ord(qAudio));
+  for q := Low(TQuality) to Pred(qAudio) do
+    quals[Ord(q)] := _(QualityNames[q]);
+  SetLength(subs, Length(SubLangKeys));
+  si := 0;
+  for i := 0 to High(SubLangKeys) do
+  begin
+    subs[i] := _(SubLangNames[i]);
+    if SubLangKeys[i] = P.Opts.SubLangs then
+      si := i;
+  end;
+  ti := 0;
+  if P.Opts.Quality = qAudio then
+    for i := 0 to High(AudioFormats) do
+      if AudioFormats[i] = P.Opts.AudioFormat then
+        ti := i + 1;
+  fi := 0;
+  for i := 0 to High(VideoFormats) do
+    if VideoFormats[i] = P.Opts.VideoFormat then
+      fi := i;
+  f := TProfForm.CreateDlg(AOwner, IfThen(IsNew, _('Thêm hồ sơ tải'), _('Sửa hồ sơ tải')), 640);
+  try
+    f.Section(_('Hồ sơ tải'));
+    f.EName := f.AddEdit(_('Tên hồ sơ'), IfThen(IsNew, P.Name, _(P.Name)), _('VD: Đăng lại Facebook, Lưu trữ 4K, Nhạc cho xe.'));
+    f.CType := f.AddCombo(_('Loại'), [_('Video'), _('Âm thanh MP3'), _('Âm thanh M4A'), _('Âm thanh WAV')], ti);
+    f.CType.OnChange := @f.TypeChange;
+    f.CQual := f.AddCombo(_('Chất lượng'), quals, IfThen(P.Opts.Quality = qAudio, 0, Ord(P.Opts.Quality)),
+      _('Video không có chất lượng đã chọn thì lấy mức cao nhất thấp hơn.'));
+    f.CFmt := f.AddCombo(_('Định dạng video'), [_('Tự động (theo quy tắc – thường là MP4)'), 'MP4', 'MKV'], fi);
+    f.XH264 := f.AddCheck(_('Ưu tiên H.264 + AAC khi cùng độ phân giải'), P.Opts.H264,
+      _('Mở được trên mọi máy / TV, đăng lại không lỗi. Bỏ chọn để lấy bản AV1/VP9 nhẹ hơn.'));
+    f.XThumb := f.AddCheck(_('Tải ảnh bìa (thumbnail)'), P.Opts.Thumbnail);
+    f.CSub := f.AddCombo(_('Phụ đề'), subs, si);
+    f.TypeChange(nil);
+    f.Finish;
+    Result := f.ShowModal = mrOk;
+    if Result then
+    begin
+      // tên hồ sơ có sẵn không đổi → giữ msgid gốc (vẫn dịch theo ngôn ngữ giao diện)
+      if IsNew or (Trim(f.EName.Text) <> _(P.Name)) then
+        P.Name := Trim(f.EName.Text);
+      if f.CType.ItemIndex > 0 then
+      begin
+        P.Opts.Quality := qAudio;
+        P.Opts.AudioFormat := AudioFormats[f.CType.ItemIndex - 1];
+      end
+      else
+        P.Opts.Quality := TQuality(Max(0, f.CQual.ItemIndex));
+      P.Opts.VideoFormat := VideoFormats[Max(0, f.CFmt.ItemIndex)];
+      P.Opts.H264 := f.XH264.Checked;
+      P.Opts.Thumbnail := f.XThumb.Checked;
+      P.Opts.SubLangs := SubLangKeys[Max(0, f.CSub.ItemIndex)];
+    end;
+  finally
+    f.Free;
+  end;
+end;
+
+type
+  TProfMgrForm = class(TForm)
+  private
+    FList: TObjectList;        // bản sao hồ sơ (sửa xong mới ghi vào Store)
+    FOrig: TStringList;        // tên gốc của từng hồ sơ ('' = mới thêm) – đổi tên thì cập nhật kênh đang dùng
+    FLb: TCheckListBox;
+    FInfo: TLabel;
+    FSide, FBar: TPanel;
+    FBtnOk, FBtnCancel: TTvaButton;
+    procedure Fill(Sel: Integer);
+    function Cur: Integer;
+    procedure LbClick(Sender: TObject);
+    procedure LbCheck(Sender: TObject; Index: Integer);
+    procedure AddClick(Sender: TObject);
+    procedure EditClick(Sender: TObject);
+    procedure DupClick(Sender: TObject);
+    procedure DelClick(Sender: TObject);
+    procedure UpClick(Sender: TObject);
+    procedure DownClick(Sender: TObject);
+    procedure ResetClick(Sender: TObject);
+    procedure OkClick(Sender: TObject);
+    procedure CancelClick(Sender: TObject);
+    procedure BarResize(Sender: TObject);
+    function SideBtn(const Cap, AIcon: string; Y: Integer; Ev: TNotifyEvent): TTvaButton;
+  public
+    constructor CreateDlg(AOwner: TComponent);
+    destructor Destroy; override;
+  end;
+
+function TProfMgrForm.SideBtn(const Cap, AIcon: string; Y: Integer; Ev: TNotifyEvent): TTvaButton;
+begin
+  Result := TTvaButton.Create(Self);
+  Result.Parent := FSide;
+  Result.Kind := bkLight;
+  Result.Icon := AIcon;
+  Result.Caption := Cap;
+  Result.SetBounds(S(8), Y, S(176), S(34));
+  Result.OnClick := Ev;
+end;
+
+constructor TProfMgrForm.CreateDlg(AOwner: TComponent);
+var
+  i: Integer;
+  p: TProfile;
+  l: TLabel;
+begin
+  inherited CreateNew(AOwner, 1);
+  Caption := _('Hồ sơ tải');
+  BorderStyle := bsSizeable;
+  BorderIcons := [biSystemMenu];
+  Position := poOwnerFormCenter;
+  Font.Name := UIFontBody;
+  Font.Size := FS(9);
+  Color := clWhite;
+  ClientWidth := S(680);
+  ClientHeight := S(500);
+  FList := TObjectList.Create(True);
+  FOrig := TStringList.Create;
+  Store.Lock;
+  try
+    for i := 0 to Store.Profiles.Count - 1 do
+    begin
+      p := TProfile.Create;
+      p.Assign(Store.Profile(i));
+      FList.Add(p);
+      FOrig.Add(p.Name);
+    end;
+  finally
+    Store.Unlock;
+  end;
+  FBar := TPanel.Create(Self);
+  FBar.Parent := Self;
+  FBar.Align := alBottom;
+  FBar.Height := S(56);
+  FBar.BevelOuter := bvNone;
+  FBar.Color := ClrSoft;
+  FBtnOk := TTvaButton.Create(Self);
+  FBtnOk.Parent := FBar;
+  FBtnOk.Kind := bkPrimary;
+  FBtnOk.Upper := True;
+  FBtnOk.Icon := 'check';
+  FBtnOk.Caption := _('Lưu');
+  FBtnOk.SetBounds(S(10), S(10), S(110), S(36));
+  FBtnOk.OnClick := @OkClick;
+  FBtnCancel := TTvaButton.Create(Self);
+  FBtnCancel.Parent := FBar;
+  FBtnCancel.Kind := bkLight;
+  FBtnCancel.Caption := _('Huỷ');
+  FBtnCancel.SetBounds(S(130), S(10), S(110), S(36));
+  FBtnCancel.OnClick := @CancelClick;
+  FBar.OnResize := @BarResize;
+  l := TLabel.Create(Self);
+  l.Parent := Self;
+  l.Align := alTop;
+  l.WordWrap := True;
+  l.ShowAccelChar := False;
+  l.BorderSpacing.Around := S(12);
+  l.Font.Color := ClrMuted;
+  l.Caption := _('Hồ sơ = bộ tuỳ chọn tải có tên. Chọn ở thanh tải nhanh hoặc gán cho từng kênh theo dõi. Bỏ dấu chọn để ẩn khỏi ô chọn nhanh.');
+  FInfo := TLabel.Create(Self);
+  FInfo.Parent := Self;
+  FInfo.Align := alBottom;
+  FInfo.ShowAccelChar := False;
+  FInfo.BorderSpacing.Around := S(12);
+  FInfo.Font.Color := ClrOk;
+  FSide := TPanel.Create(Self);
+  FSide.Parent := Self;
+  FSide.Align := alRight;
+  FSide.Width := S(196);
+  FSide.BevelOuter := bvNone;
+  FSide.Color := clWhite;
+  SideBtn(_('Thêm'), 'plus', S(0), @AddClick).Kind := bkPrimary;
+  SideBtn(_('Sửa'), 'pencil', S(42), @EditClick);
+  SideBtn(_('Nhân bản'), 'copy', S(84), @DupClick);
+  SideBtn(_('Xoá'), 'trash-2', S(126), @DelClick);
+  SideBtn(_('Lên'), 'arrow-up', S(180), @UpClick);
+  SideBtn(_('Xuống'), 'arrow-down', S(222), @DownClick);
+  SideBtn(_('Đặt lại mặc định'), 'refresh-cw', S(276), @ResetClick);
+  FLb := TCheckListBox.Create(Self);
+  FLb.Parent := Self;
+  FLb.Align := alClient;
+  FLb.BorderSpacing.Left := S(12);
+  FLb.ItemHeight := S(26);
+  FLb.OnClick := @LbClick;
+  FLb.OnDblClick := @EditClick;
+  FLb.OnClickCheck := @LbClick;
+  FLb.OnItemClick := @LbCheck;
+  Fill(0);
+end;
+
+destructor TProfMgrForm.Destroy;
+begin
+  FList.Free;
+  FOrig.Free;
+  inherited Destroy;
+end;
+
+procedure TProfMgrForm.BarResize(Sender: TObject);
+var
+  w: Integer;
+begin
+  w := FBar.ClientWidth;
+  FBtnCancel.SetBounds(w - FBtnCancel.Width - S(20), S(10), FBtnCancel.Width, S(36));
+  FBtnOk.SetBounds(FBtnCancel.Left - FBtnOk.Width - S(10), S(10), FBtnOk.Width, S(36));
+end;
+
+procedure TProfMgrForm.Fill(Sel: Integer);
+var
+  i: Integer;
+begin
+  FLb.Items.BeginUpdate;
+  try
+    FLb.Items.Clear;
+    for i := 0 to FList.Count - 1 do
+    begin
+      FLb.Items.Add(_(TProfile(FList[i]).Name));
+      FLb.Checked[i] := not TProfile(FList[i]).Hidden;
+    end;
+  finally
+    FLb.Items.EndUpdate;
+  end;
+  if FList.Count > 0 then
+    FLb.ItemIndex := EnsureRange(Sel, 0, FList.Count - 1);
+  LbClick(nil);
+end;
+
+function TProfMgrForm.Cur: Integer;
+begin
+  Result := FLb.ItemIndex;
+  if (Result < 0) or (Result >= FList.Count) then
+    Result := -1;
+end;
+
+procedure TProfMgrForm.LbClick(Sender: TObject);
+var
+  i: Integer;
+begin
+  for i := 0 to Min(FList.Count, FLb.Count) - 1 do
+    TProfile(FList[i]).Hidden := not FLb.Checked[i];
+  i := Cur;
+  if i >= 0 then
+    FInfo.Caption := OptsSummary(TProfile(FList[i]).Opts) + IfThen(TProfile(FList[i]).Hidden, '  · ' + _('đang ẩn'), '')
+  else
+    FInfo.Caption := '';
+end;
+
+procedure TProfMgrForm.LbCheck(Sender: TObject; Index: Integer);
+begin
+  LbClick(nil);
+end;
+
+procedure TProfMgrForm.AddClick(Sender: TObject);
+var
+  p: TProfile;
+begin
+  p := TProfile.Create;
+  p.Opts := Store.CurrentOpts;     // bắt đầu từ tuỳ chọn đang dùng ở thanh tải nhanh
+  p.Name := '';
+  if EditProfile(Self, p, True) then
+  begin
+    FList.Add(p);
+    FOrig.Add('');
+    Fill(FList.Count - 1);
+  end
+  else
+    p.Free;
+end;
+
+procedure TProfMgrForm.EditClick(Sender: TObject);
+var
+  i: Integer;
+begin
+  i := Cur;
+  if (i >= 0) and EditProfile(Self, TProfile(FList[i]), False) then
+    Fill(i);
+end;
+
+procedure TProfMgrForm.DupClick(Sender: TObject);
+var
+  i: Integer;
+  p: TProfile;
+begin
+  i := Cur;
+  if i < 0 then
+    Exit;
+  p := TProfile.Create;
+  p.Assign(TProfile(FList[i]));
+  p.Key := '';
+  p.Hidden := False;
+  p.Name := _(p.Name) + ' (2)';
+  if EditProfile(Self, p, True) then
+  begin
+    FList.Insert(i + 1, p);
+    FOrig.Insert(i + 1, '');
+    Fill(i + 1);
+  end
+  else
+    p.Free;
+end;
+
+procedure TProfMgrForm.DelClick(Sender: TObject);
+var
+  i: Integer;
+begin
+  i := Cur;
+  if (i < 0) or (FList.Count <= 1) then
+    Exit;
+  if MessageDlg(AppName, Format(_('Xoá hồ sơ "%s"? Kênh đang dùng hồ sơ này sẽ quay về tuỳ chọn tải chung.'),
+    [FLb.Items[i]]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  FList.Delete(i);
+  FOrig.Delete(i);
+  Fill(i);
+end;
+
+procedure TProfMgrForm.UpClick(Sender: TObject);
+var
+  i: Integer;
+begin
+  i := Cur;
+  if i <= 0 then
+    Exit;
+  FList.Exchange(i, i - 1);
+  FOrig.Exchange(i, i - 1);
+  Fill(i - 1);
+end;
+
+procedure TProfMgrForm.DownClick(Sender: TObject);
+var
+  i: Integer;
+begin
+  i := Cur;
+  if (i < 0) or (i >= FList.Count - 1) then
+    Exit;
+  FList.Exchange(i, i + 1);
+  FOrig.Exchange(i, i + 1);
+  Fill(i + 1);
+end;
+
+procedure TProfMgrForm.ResetClick(Sender: TObject);
+var
+  def: TObjectList;
+  i: Integer;
+begin
+  if MessageDlg(AppName, _('Khôi phục các hồ sơ có sẵn (hiện lại, đúng thứ tự, đúng tuỳ chọn gốc)? Hồ sơ bạn tự tạo vẫn giữ.'),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  // bỏ hồ sơ có sẵn hiện tại (giữ hồ sơ tự tạo), chèn lại bộ gốc lên đầu
+  for i := FList.Count - 1 downto 0 do
+    if TProfile(FList[i]).Key <> '' then
+    begin
+      FList.Delete(i);
+      FOrig.Delete(i);
+    end;
+  def := TObjectList.Create(False);
+  try
+    DefaultProfiles(def);
+    for i := def.Count - 1 downto 0 do
+    begin
+      FList.Insert(0, def[i]);
+      FOrig.Insert(0, TProfile(def[i]).Name);
+    end;
+  finally
+    def.Free;
+  end;
+  Fill(0);
+end;
+
+procedure TProfMgrForm.OkClick(Sender: TObject);
+var
+  i, k: Integer;
+  p: TProfile;
+begin
+  LbClick(nil);
+  Store.Lock;
+  try
+    // đổi tên → kênh / thanh tải nhanh đang dùng tên cũ theo tên mới
+    for i := 0 to FList.Count - 1 do
+      if (FOrig[i] <> '') and (FOrig[i] <> TProfile(FList[i]).Name) then
+      begin
+        for k := 0 to Store.Channels.Count - 1 do
+          if SameText(Store.Channel(k).Profile, FOrig[i]) then
+            Store.Channel(k).Profile := TProfile(FList[i]).Name;
+        if SameText(Store.Settings.Profile, FOrig[i]) then
+          Store.Settings.Profile := TProfile(FList[i]).Name;
+      end;
+    Store.Profiles.Clear;
+    for i := 0 to FList.Count - 1 do
+    begin
+      p := TProfile.Create;
+      p.Assign(TProfile(FList[i]));
+      Store.Profiles.Add(p);
+    end;
+  finally
+    Store.Unlock;
+  end;
+  Store.Save;
+  ModalResult := mrOk;
+end;
+
+procedure TProfMgrForm.CancelClick(Sender: TObject);
+begin
+  ModalResult := mrCancel;
+end;
+
+function ManageProfiles(AOwner: TComponent): Boolean;
+var
+  f: TProfMgrForm;
+begin
+  f := TProfMgrForm.CreateDlg(AOwner);
+  try
+    Result := f.ShowModal = mrOk;
   finally
     f.Free;
   end;

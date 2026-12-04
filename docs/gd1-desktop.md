@@ -97,6 +97,13 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   `TJobMgr.ArchiveDone(ARCHIVE_DELAY = 30 s)` trong `Tick` bỏ việc `jsDone` khỏi danh sách (đã có bản ghi `history.jsonl`);
   việc lỗi / dừng / bỏ qua vẫn ở Hàng đợi để thử lại. 30 giây để kịp thấy dấu xong và kịp báo Telegram.
   Thẻ Lịch sử chỉ vẽ lại khi `history.jsonl` đổi (so ngày giờ + dung lượng tệp).
+- **Hồ sơ tải** (`profiles.json`, `TProfile` / `TDlOpts` trong `tva_model`): 9 hồ sơ có sẵn (khoá `best tv1080 720 480 4k quality
+  subs mp3 m4a`, tên lưu bằng msgid tiếng Việt). `TJobMgr.AddUrl` **chụp** `TDlOpts` vào việc (hồ sơ của kênh / `--profile` /
+  tuỳ chọn hiện tại) → `BuildVodArgs` đọc từ việc, không đọc `Store.Settings` lúc chạy. `Settings.profile` = hồ sơ đang chọn ở thanh
+  tải nhanh; tuỳ chọn khác hồ sơ → ô hiện *(Tuỳ chỉnh)*. Đổi tên hồ sơ → cập nhật kênh đang dùng. Cột CSV `profile`.
+- **Hàng đợi**: lọc theo trạng thái (`FQFilter`, đổi bộ lọc thì dựng lại danh sách), chọn nhiều (`SelJobIds`), *Tải ngay* =
+  `TJobMgr.Prioritize` (cờ `Priority`: lượt 0 trong `Tick`, vượt `MaxParallel` / `MaxPerSite`, vẫn tôn trọng `PoliteBlockedNow`),
+  dải lỗi `ErrBar` khi đúng một mục lỗi được chọn, cột thêm `Settings.queueCols` (`fmt,dir,added,done`, `TJob.Added`).
 
 - **Chống trùng:** `archive.txt` (`extractor id` – cùng định dạng `--download-archive` của yt-dlp), kiểm tra cả URL đang trong hàng đợi.
 - **Lần đầu thêm kênh** (Baseline): đánh dấu 15 video gần nhất là "đã có" → chỉ tải video đăng **sau** khi thêm kênh.

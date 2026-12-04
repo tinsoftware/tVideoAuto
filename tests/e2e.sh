@@ -35,6 +35,7 @@ ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine
 ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=550 -t 3 \
   -c:v libx264 -c:a aac "$W/srv/clip2.mp4"
 cp "$W/srv/clip.mp4" "$W/srv/a3.mp4"; cp "$W/srv/clip.mp4" "$W/srv/a4.mp4"
+cp "$W/srv/clip.mp4" "$W/srv/a5.mp4"; cp "$W/srv/clip.mp4" "$W/srv/a6.mp4"
 # trang web có <video> + ảnh bìa + phụ đề tiếng Việt (kiểm tra Tuỳ chọn tải)
 ffmpeg -loglevel error -f lavfi -i color=red:size=320x180 -frames:v 1 "$W/srv/th.png"
 printf '1\n00:00:00,000 --> 00:00:02,000\nXin chào\n' > "$W/srv/x.srt"
@@ -108,7 +109,14 @@ p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))
 d.update(videoFormat='auto')
 json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
 PY
-echo "✅ Tuỳ chọn tải OK"
+# hồ sơ tải: theo hồ sơ, không theo tuỳ chọn chung (đang là video tự động)
+"$CLI" --profiles | grep -q "^m4a" || fail "--profiles không liệt kê hồ sơ có sẵn"
+"$CLI" --download "http://127.0.0.1:$PORT/a5.mp4" --profile m4a --out "$TO" | tail -1
+[ -n "$(find "$TO" -name '*.m4a')" ] || fail "hồ sơ M4A không ra .m4a"
+"$CLI" --download "http://127.0.0.1:$PORT/a6.mp4" --profile quality --out "$TO" | tail -1
+[ "$(find "$TO" -name '*.mkv' | wc -l)" -ge 2 ] || fail "hồ sơ Hình đẹp nhất (MKV) không ra .mkv"
+if "$CLI" --download "http://127.0.0.1:$PORT/a6.mp4" --profile khong-co > /dev/null 2>&1; then fail "--profile sai tên phải báo lỗi"; fi
+echo "✅ Tuỳ chọn tải + hồ sơ OK"
 
 echo "== 1c. Bộ xử lý video (--process) =="
 PW=$W/proc

@@ -17,6 +17,28 @@ type
 
   TQuality = (qBest, q4320, q2160, q1440, q1080, q720, q480, q360, qAudio);
 
+  { tuỳ chọn tải của MỘT việc (chụp lại lúc thêm việc – đổi thanh tải nhanh sau đó không ảnh hưởng việc đang chờ) }
+  TDlOpts = record
+    Quality: TQuality;      // qAudio = chỉ âm thanh
+    AudioFormat: string;    // mp3 | m4a | wav
+    VideoFormat: string;    // auto (theo quy tắc) | mp4 | mkv
+    H264: Boolean;          // cùng độ phân giải thì chọn H.264 + AAC (mở được trên TV / mọi máy)
+    Thumbnail: Boolean;
+    SubLangs: string;       // '' | vi | en | vi,en | all
+  end;
+
+  { TProfile – hồ sơ tải có tên (thanh tải nhanh, kênh theo dõi, --profile) }
+  TProfile = class
+  public
+    Name: string;           // hồ sơ có sẵn: tên tiếng Việt (msgid) – hiển thị qua _()
+    Key: string;            // khoá hồ sơ có sẵn ('' = người dùng tạo)
+    Opts: TDlOpts;
+    Hidden: Boolean;        // ẩn khỏi ô chọn nhanh
+    procedure Assign(Src: TProfile);
+    function ToJson: TJSONObject;
+    procedure FromJson(O: TJSONObject);
+  end;
+
   { TChannel – một dòng trong bảng mapping kênh }
 
   TChannel = class
@@ -40,6 +62,7 @@ type
     Note: string;
     FolderTpl: string;      // thư mục lưu riêng của kênh – trống = theo quy tắc; "." = thẳng vào thư mục chính
     FileTpl: string;        // tên file riêng của kênh – trống = theo quy tắc
+    Profile: string;        // hồ sơ tải – trống = Chất lượng của kênh + tuỳ chọn tải chung
     // trạng thái lúc chạy (không lưu)
     LastLiveCheck, LastNewCheck: TDateTime;
     NextLiveCheck: TDateTime;
@@ -133,6 +156,8 @@ type
     PresetsRev: Integer;       // phiên bản bộ mẫu xử lý đã bổ sung (để người dùng cũ nhận mẫu mới đúng 1 lần)
     MinFreeGB: Integer;        // ổ lưu còn trống dưới N GB → không bắt đầu việc mới, dừng an toàn việc đang chạy (0 = tắt)
     QueueView: Integer;        // kiểu xem hàng đợi: 0 chi tiết · 1 rút gọn · 2 ảnh bìa
+    Profile: string;           // hồ sơ tải đang chọn ở thanh tải nhanh ('' = tuỳ chỉnh)
+    QueueCols: string;         // cột thêm đang hiện ở hàng đợi: fmt,dir,added,done (phân cách dấu phẩy)
     constructor Create;
     function ToJson: TJSONObject;
     procedure FromJson(O: TJSONObject);
@@ -148,6 +173,7 @@ type
     Rules: TObjectList;      // of TRule
     Settings: TSettings;
     Presets: TStringList;    // bộ xử lý video đã lưu: tên=chuỗi xử lý (presets.json)
+    Profiles: TObjectList;   // of TProfile – hồ sơ tải (profiles.json)
     constructor Create;
     destructor Destroy; override;
     procedure Lock;
@@ -160,6 +186,13 @@ type
     function Rule(I: Integer): TRule;
     procedure EnsureDefaultRules;
     procedure EnsureDefaultPresets;
+    function Profile(I: Integer): TProfile;
+    function ProfileByName(const Name: string): TProfile;   // theo tên (gốc / đã dịch) hoặc khoá; nil nếu không có
+    { thêm lại các hồ sơ có sẵn (giữ hồ sơ người dùng tạo, xếp sau) }
+    procedure ResetProfiles;
+    { tuỳ chọn tải hiện tại của thanh tải nhanh (Settings) }
+    function CurrentOpts: TDlOpts;
+    procedure ApplyOpts(const O: TDlOpts);
     { bảng mapping dạng CSV (UTF-8, dấu phẩy) – mở / sửa bằng Excel, Google Sheets }
     procedure ExportCsv(const FN: string);
     function ImportCsv(const FN: string; out Added, Updated: Integer): string;
@@ -189,6 +222,9 @@ function ExtractHandle(P: TPlatform; const Url: string): string;
 function NewId: string;
 // thay biến mẫu {channel} {date}… ; Vars dạng key=value
 function ExpandTpl(const Tpl: string; Vars: TStrings): string;
+function OptsEqual(const A, B: TDlOpts): Boolean;
+{ hồ sơ có sẵn: khoá → tên (msgid) + tuỳ chọn }
+procedure DefaultProfiles(L: TObjectList);
 function CsvField(const S: string): string;
 { khung giờ "T2-T6 19:00-23:00; T7+CN" – trống = luôn đúng }
 function InWindow(const Spec: string; T: TDateTime): Boolean;
@@ -331,6 +367,42 @@ begin
     Result := StringReplace(Result, '{' + Vars.Names[i] + '}', Vars.ValueFromIndex[i], [rfReplaceAll, rfIgnoreCase]);
 end;
 
+function OptsEqual(const A, B: TDlOpts): Boolean;
+begin
+  Result := (A.Quality = B.Quality) and (A.Thumbnail = B.Thumbnail) and (A.SubLangs = B.SubLangs) and
+    ((A.Quality <> qAudio) or (A.AudioFormat = B.AudioFormat)) and
+    ((A.Quality = qAudio) or ((A.VideoFormat = B.VideoFormat) and (A.H264 = B.H264)));
+end;
+
+const
+  { hồ sơ tải có sẵn – tên lưu bằng tiếng Việt (msgid), hiển thị qua _() }
+  DefProfKeys: array[0..8] of string = ('best', 'tv1080', '720', '480', '4k', 'quality', 'subs', 'mp3', 'm4a');
+  DefProfNames: array[0..8] of string = ('Tốt nhất theo nguồn', 'Full HD 1080p – mở được trên TV (MP4 H.264)',
+    'HD 720p – nhẹ (MP4)', '480p – tiết kiệm dung lượng', '4K (2160p)', 'Hình đẹp nhất (AV1 / VP9, MKV)',
+    'Video + phụ đề Việt / Anh', 'Âm thanh MP3', 'Âm thanh M4A (giữ chất lượng gốc)');
+  DefProfQ: array[0..8] of TQuality = (qBest, q1080, q720, q480, q2160, qBest, qBest, qAudio, qAudio);
+  DefProfFmt: array[0..8] of string = ('auto', 'mp4', 'mp4', 'mp4', 'auto', 'mkv', 'auto', 'auto', 'auto');
+
+procedure DefaultProfiles(L: TObjectList);
+var
+  i: Integer;
+  p: TProfile;
+begin
+  for i := 0 to High(DefProfKeys) do
+  begin
+    p := TProfile.Create;
+    p.Key := DefProfKeys[i];
+    p.Name := DefProfNames[i];
+    p.Opts.Quality := DefProfQ[i];
+    p.Opts.VideoFormat := DefProfFmt[i];
+    p.Opts.H264 := DefProfKeys[i] <> 'quality';
+    p.Opts.SubLangs := IfThen(DefProfKeys[i] = 'subs', 'vi,en', '');
+    p.Opts.AudioFormat := IfThen(DefProfKeys[i] = 'm4a', 'm4a', 'mp3');
+    p.Opts.Thumbnail := False;
+    L.Add(p);
+  end;
+end;
+
 function CsvField(const S: string): string;
 begin
   if (Pos(',', S) > 0) or (Pos('"', S) > 0) or (Pos(#10, S) > 0) or (Pos(';', S) > 0) then
@@ -421,6 +493,45 @@ begin
     Result := d.AsBoolean;
 end;
 
+{ TProfile }
+
+procedure TProfile.Assign(Src: TProfile);
+begin
+  Name := Src.Name;
+  Key := Src.Key;
+  Opts := Src.Opts;
+  Hidden := Src.Hidden;
+end;
+
+function TProfile.ToJson: TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Result.Add('name', Name);
+  if Key <> '' then
+    Result.Add('key', Key);
+  Result.Add('quality', QualityKeys[Opts.Quality]);
+  Result.Add('audio', Opts.AudioFormat);
+  Result.Add('format', Opts.VideoFormat);
+  Result.Add('h264', Opts.H264);
+  Result.Add('thumbnail', Opts.Thumbnail);
+  Result.Add('subs', Opts.SubLangs);
+  Result.Add('hidden', Hidden);
+end;
+
+procedure TProfile.FromJson(O: TJSONObject);
+begin
+  Name := JStr(O, 'name', '');
+  Key := JStr(O, 'key', '');
+  Opts.Quality := QualityFromKey(JStr(O, 'quality', 'best'));
+  Opts.AudioFormat := JStr(O, 'audio', 'mp3');
+  Opts.VideoFormat := JStr(O, 'format', 'auto');
+  Opts.H264 := JBool(O, 'h264', True);
+  Opts.Thumbnail := JBool(O, 'thumbnail', False);
+  Opts.SubLangs := JStr(O, 'subs', '');
+  Hidden := JBool(O, 'hidden', False);
+end;
+
+
 function ReadJsonFile(const FN: string): TJSONData;
 var
   sl: TStringList;
@@ -492,6 +603,7 @@ begin
   NewEveryMin := Src.NewEveryMin;
   Hours := Src.Hours;
   Note := Src.Note;
+  Profile := Src.Profile;
   FolderTpl := Src.FolderTpl;
   FileTpl := Src.FileTpl;
 end;
@@ -720,6 +832,8 @@ begin
   Result.Add('baseline', Baseline);
   Result.Add('added', FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', AddedAt));
   Result.Add('note', Note);
+  if Profile <> '' then
+    Result.Add('profile', Profile);
   if FolderTpl <> '' then
     Result.Add('folder', FolderTpl);
   if FileTpl <> '' then
@@ -749,6 +863,7 @@ begin
   if s <> '' then
     AddedAt := ScanDateTime('yyyy-mm-dd"T"hh:nn:ss', s);
   Note := JStr(O, 'note', '');
+  Profile := JStr(O, 'profile', '');
   FolderTpl := JStr(O, 'folder', '');
   FileTpl := JStr(O, 'file', '');
 end;
@@ -908,6 +1023,8 @@ begin
   Result.Add('lastUpdateCheck', LastUpdateCheck);
   Result.Add('skipVersion', SkipVersion);
   Result.Add('queueView', QueueView);
+  Result.Add('queueCols', QueueCols);
+  Result.Add('profile', Profile);
 end;
 
 procedure TSettings.FromJson(O: TJSONObject);
@@ -963,6 +1080,8 @@ begin
   LastUpdateCheck := O.Get('lastUpdateCheck', Double(0));
   SkipVersion := JStr(O, 'skipVersion', '');
   QueueView := JInt(O, 'queueView', 0);
+  QueueCols := JStr(O, 'queueCols', QueueCols);
+  Profile := JStr(O, 'profile', Profile);
 end;
 
 { TStore }
@@ -974,6 +1093,7 @@ begin
   Rules := TObjectList.Create(True);
   Settings := TSettings.Create;
   Presets := TStringList.Create;
+  Profiles := TObjectList.Create(True);
 end;
 
 destructor TStore.Destroy;
@@ -982,6 +1102,7 @@ begin
   Rules.Free;
   Settings.Free;
   Presets.Free;
+  Profiles.Free;
   DoneCriticalSection(FLock);
   inherited Destroy;
 end;
@@ -1025,6 +1146,75 @@ begin
     if SameText(Rule(i).Name, Name) then
       Exit(Rule(i));
   Result := Rule(0);
+end;
+
+function TStore.Profile(I: Integer): TProfile;
+begin
+  Result := TProfile(Profiles[I]);
+end;
+
+function TStore.ProfileByName(const Name: string): TProfile;
+var
+  i: Integer;
+begin
+  Result := nil;
+  if Name = '' then
+    Exit;
+  for i := 0 to Profiles.Count - 1 do
+    if SameText(Profile(i).Name, Name) or SameText(_(Profile(i).Name), Name) or
+      ((Profile(i).Key <> '') and SameText(Profile(i).Key, Name)) then
+      Exit(Profile(i));
+end;
+
+procedure TStore.ResetProfiles;
+var
+  def, keep: TObjectList;
+  i: Integer;
+begin
+  def := TObjectList.Create(False);
+  keep := TObjectList.Create(False);
+  try
+    DefaultProfiles(def);
+    Profiles.OwnsObjects := False;
+    for i := 0 to Profiles.Count - 1 do
+      if Profile(i).Key = '' then
+        keep.Add(Profiles[i])
+      else
+        Profiles[i].Free;
+    Profiles.Clear;
+    Profiles.OwnsObjects := True;
+    for i := 0 to def.Count - 1 do
+      Profiles.Add(def[i]);
+    for i := 0 to keep.Count - 1 do
+      Profiles.Add(keep[i]);
+  finally
+    def.Free;
+    keep.Free;
+  end;
+end;
+
+function TStore.CurrentOpts: TDlOpts;
+begin
+  Result.Quality := Settings.DefQuality;
+  Result.AudioFormat := Settings.AudioFormat;
+  Result.VideoFormat := Settings.VideoFormat;
+  Result.H264 := Settings.PreferH264;
+  Result.Thumbnail := Settings.Thumbnail;
+  Result.SubLangs := Settings.SubLangs;
+end;
+
+procedure TStore.ApplyOpts(const O: TDlOpts);
+begin
+  Settings.DefQuality := O.Quality;
+  if O.Quality = qAudio then
+    Settings.AudioFormat := O.AudioFormat
+  else
+  begin
+    Settings.VideoFormat := O.VideoFormat;
+    Settings.PreferH264 := O.H264;
+  end;
+  Settings.Thumbnail := O.Thumbnail;
+  Settings.SubLangs := O.SubLangs;
 end;
 
 procedure TStore.EnsureDefaultPresets;
@@ -1085,6 +1275,7 @@ var
   i: Integer;
   c: TChannel;
   r: TRule;
+  pr: TProfile;
 begin
   Lock;
   try
@@ -1124,6 +1315,19 @@ begin
             JStr(TJSONObject(TJSONArray(d).Items[i]), 'steps', '');
     d.Free;
     EnsureDefaultPresets;
+    Profiles.Clear;
+    d := ReadJsonFile(DataDir + 'profiles.json');
+    if d is TJSONArray then
+      for i := 0 to TJSONArray(d).Count - 1 do
+        if (TJSONArray(d).Items[i] is TJSONObject) and (JStr(TJSONObject(TJSONArray(d).Items[i]), 'name', '') <> '') then
+        begin
+          pr := TProfile.Create;
+          pr.FromJson(TJSONObject(TJSONArray(d).Items[i]));
+          Profiles.Add(pr);
+        end;
+    d.Free;
+    if Profiles.Count = 0 then
+      DefaultProfiles(Profiles);
   finally
     Unlock;
   end;
@@ -1172,13 +1376,21 @@ begin
     finally
       a.Free;
     end;
+    a := TJSONArray.Create;
+    try
+      for i := 0 to Profiles.Count - 1 do
+        a.Add(Profile(i).ToJson);
+      WriteJsonFile(DataDir + 'profiles.json', a);
+    finally
+      a.Free;
+    end;
   finally
     Unlock;
   end;
 end;
 
 const
-  CsvCols = 'enabled,platform,channel,name,group,live,new,quality,rule,live_every_sec,new_every_min,hours,note,folder,file'; {noi18n}
+  CsvCols = 'enabled,platform,channel,name,group,live,new,quality,rule,live_every_sec,new_every_min,hours,note,folder,file,profile'; {noi18n}
 
 function B2S(B: Boolean): string;
 begin
@@ -1213,7 +1425,7 @@ begin
           CsvField(c.Name) + ',' + CsvField(c.Group) + ',' + B2S(c.WatchLive) + ',' + B2S(c.WatchNew) + ',' +
           QualityKeys[c.Quality] + ',' + CsvField(c.Rule) + ',' + IntToStr(c.LiveEverySec) + ',' +
           IntToStr(c.NewEveryMin) + ',' + CsvField(c.Hours) + ',' + CsvField(c.Note) + ',' + CsvField(c.FolderTpl) + ',' +
-          CsvField(c.FileTpl));
+          CsvField(c.FileTpl) + ',' + CsvField(c.Profile));
       end;
     finally
       Unlock;
@@ -1311,6 +1523,7 @@ begin
         c.Note := Col('note');
         c.FolderTpl := Col('folder');
         c.FileTpl := Col('file');
+        c.Profile := Col('profile');
       end;
     finally
       Unlock;

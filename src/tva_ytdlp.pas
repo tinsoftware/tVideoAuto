@@ -44,7 +44,7 @@ const
 { tham số chung: ffmpeg, deno, cookies, proxy, giới hạn tốc độ }
 procedure AddCommonArgs(A: TStrings; P: TPlatform);
 { tải video thường / playlist / cả kênh vào WorkDir }
-procedure BuildVodArgs(A: TStrings; const Url: string; Q: TQuality; P: TPlatform; ToMp4, Playlist: Boolean;
+procedure BuildVodArgs(A: TStrings; const Url: string; const O: TDlOpts; P: TPlatform; ToMp4, Playlist: Boolean;
   const WorkDir: string; MaxItems: Integer = 0);
 { ghi livestream vào WorkDir (tên file tạm theo thời điểm bắt đầu) }
 procedure BuildLiveArgs(A: TStrings; const Url: string; Q: TQuality; P: TPlatform; const WorkDir, BaseName: string);
@@ -147,9 +147,12 @@ begin
   {$ENDIF}
 end;
 
-procedure BuildVodArgs(A: TStrings; const Url: string; Q: TQuality; P: TPlatform; ToMp4, Playlist: Boolean;
+procedure BuildVodArgs(A: TStrings; const Url: string; const O: TDlOpts; P: TPlatform; ToMp4, Playlist: Boolean;
   const WorkDir: string; MaxItems: Integer);
+var
+  Q: TQuality;
 begin
+  Q := O.Quality;
   AddCommonArgs(A, P);
   if Store.Settings.RateLimit <> '' then
   begin
@@ -172,13 +175,13 @@ begin
   begin
     A.Add('-x');
     A.Add('--audio-format');
-    A.Add(Store.Settings.AudioFormat);
-    if Store.Settings.AudioFormat = 'mp3' then
+    A.Add(O.AudioFormat);
+    if O.AudioFormat = 'mp3' then
     begin
       A.Add('--audio-quality');
       A.Add('0');            // MP3 VBR chất lượng cao nhất
     end;
-    if Store.Settings.AudioFormat <> 'wav' then
+    if O.AudioFormat <> 'wav' then
     begin
       A.Add('--embed-thumbnail');   // ảnh bìa trong file nhạc
       A.Add('--embed-metadata');    // tên bài, kênh, ngày
@@ -186,25 +189,25 @@ begin
   end
   else
   begin
-    if Store.Settings.PreferH264 then
+    if O.H264 then
     begin
       // cùng độ phân giải thì chọn H.264 + AAC (mở được trên mọi máy, đăng lại không lỗi)
       A.Add('-S');
       A.Add('res,vcodec:h264,acodec:m4a');
     end;
     // định dạng video: tự động = theo quy tắc (Đổi sang MP4); MP4 / MKV = luôn đổi vỏ (không nén lại)
-    if Store.Settings.VideoFormat = 'mkv' then
+    if O.VideoFormat = 'mkv' then
     begin
       A.Add('--merge-output-format');
       A.Add('mkv');
       A.Add('--remux-video');
       A.Add('mkv');
     end
-    else if (Store.Settings.VideoFormat = 'mp4') or ToMp4 then
+    else if (O.VideoFormat = 'mp4') or ToMp4 then
     begin
       A.Add('--merge-output-format');
       A.Add('mp4');
-      if Store.Settings.VideoFormat = 'mp4' then
+      if O.VideoFormat = 'mp4' then
       begin
         A.Add('--remux-video');
         A.Add('mp4');
@@ -212,22 +215,22 @@ begin
     end;
   end;
   // ảnh bìa: lưu .jpg cạnh video (tVideoAuto đổi tên cùng file video)
-  if Store.Settings.Thumbnail then
+  if O.Thumbnail then
   begin
     A.Add('--write-thumbnail');
     A.Add('--convert-thumbnails');
     A.Add('jpg');
   end;
   // phụ đề: .srt cạnh video (VLC, trình phát TV tự nhận khi cùng tên)
-  if Store.Settings.SubLangs <> '' then
+  if O.SubLangs <> '' then
   begin
     A.Add('--write-subs');
     A.Add('--sub-langs');
-    if Store.Settings.SubLangs = 'all' then
+    if O.SubLangs = 'all' then
       A.Add('all,-live_chat')
     else
     begin
-      A.Add(StringReplace(Store.Settings.SubLangs, ',', '.*,', [rfReplaceAll]) + '.*');
+      A.Add(StringReplace(O.SubLangs, ',', '.*,', [rfReplaceAll]) + '.*');
       A.Add('--write-auto-subs');   // YouTube thường chỉ có phụ đề tự tạo
     end;
     A.Add('--convert-subs');

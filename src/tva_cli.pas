@@ -47,7 +47,8 @@ function IsCliMode: Boolean;
 begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
-    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets') or HasOpt('--startup');
+    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets') or HasOpt('--startup') or
+    HasOpt('--profiles');
 end;
 
 procedure Help;
@@ -56,6 +57,8 @@ begin
   WriteLn('');
   WriteLn(_('Cách dùng:'));
   WriteLn(_('  tVideoAuto --download <URL> [--quality best|4320|2160|1440|1080|720|480|360|audio] [--rule <tên>] [--out <thư mục>]'));
+  WriteLn(_('  tVideoAuto --download <URL> --profile <tên hồ sơ | khoá>   ') + _('tải theo hồ sơ (xem --profiles)'));
+  WriteLn('  tVideoAuto --profiles                      ' + _('liệt kê hồ sơ tải'));
   WriteLn(_('  tVideoAuto --all <URL kênh / playlist>     ') + _('tải toàn bộ (bỏ qua video đã tải)'));
   WriteLn(_('  tVideoAuto --check-live <URL | @kênh>      ') + _('kiểm tra kênh có đang live không'));
   WriteLn('  tVideoAuto --watch                         ' + _('theo dõi kênh & tự ghi live, chạy tới khi Ctrl+C'));
@@ -265,12 +268,19 @@ begin
     end
     else if HasOpt('--download') or HasOpt('--all') then
     begin
+      if (OptVal('--profile') <> '') and (Store.ProfileByName(OptVal('--profile')) = nil) then
+      begin
+        WriteLn(_('Không có hồ sơ: ') + OptVal('--profile') + ' (--profiles)');
+        Exit(2);
+      end;
       if not ToolsReady then
         InstallTools(False, @lg.Log);
       if HasOpt('--all') then
-        JobMgr.AddUrl(OptVal('--all'), jkPlaylist, QualityFromKey(OptVal('--quality', QualityKeys[Store.Settings.DefQuality])), OptVal('--rule'))
+        JobMgr.AddUrl(OptVal('--all'), jkPlaylist, QualityFromKey(OptVal('--quality', QualityKeys[Store.Settings.DefQuality])),
+          OptVal('--rule'), nil, OptVal('--profile'))
       else
-        JobMgr.AddUrl(OptVal('--download'), jkVideo, QualityFromKey(OptVal('--quality', QualityKeys[Store.Settings.DefQuality])), OptVal('--rule'));
+        JobMgr.AddUrl(OptVal('--download'), jkVideo, QualityFromKey(OptVal('--quality', QualityKeys[Store.Settings.DefQuality])),
+          OptVal('--rule'), nil, OptVal('--profile'));
       Result := WaitJobs;
     end
     else if HasOpt('--startup') then
@@ -295,6 +305,12 @@ begin
         WriteLn(_('Khởi động cùng máy: TẮT'));
       if Store.Settings.MonitorWindow <> '' then
         WriteLn(_('Lịch theo dõi kênh: ') + Store.Settings.MonitorWindow);
+    end
+    else if HasOpt('--profiles') then
+    begin
+      for i := 0 to Store.Profiles.Count - 1 do
+        WriteLn(Format('%-10s %-50s %s', [Store.Profile(i).Key, _(Store.Profile(i).Name),
+          QualityKeys[Store.Profile(i).Opts.Quality]]));
     end
     else if HasOpt('--presets') then
     begin
