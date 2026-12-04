@@ -1143,6 +1143,7 @@ begin
   FLb.OnDblClick := @EditClick;
   FLb.OnClickCheck := @LbClick;
   FLb.OnItemClick := @LbCheck;
+  WrapBox(FLb);
   Fill(0);
 end;
 

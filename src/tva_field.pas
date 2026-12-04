@@ -129,6 +129,64 @@ type
     procedure Sync;
   end;
 
+  { TCheckBox – ô tích tự vẽ (lớp chèn, thay hẳn StdCtrls.TCheckBox): ô vuông bo góc, nền xanh + dấu ✓ khi chọn }
+
+  TCheckBox = class(TCustomControl)
+  private
+    FChecked, FHot: Boolean;
+    FOnChange: TNotifyEvent;
+    procedure SetChecked(V: Boolean);
+  protected
+    procedure Paint; override;
+    procedure MouseEnter; override;
+    procedure MouseLeave; override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure DoEnter; override;
+    procedure DoExit; override;
+    procedure TextChanged; override;
+    procedure EnabledChanged; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Toggle;
+    property Checked: Boolean read FChecked write SetChecked;
+  published
+    property Caption;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property OnClick;
+  end;
+
+  { TFieldBox – khung bo tròn bọc một danh sách (TListView / TListBox / TCheckListBox) }
+
+  TFieldBox = class(TCustomControl)
+  protected
+    procedure Paint; override;
+  end;
+
+  { TTableHead – tiêu đề cột tự vẽ cho TListView (ShowColumnHeaders = False): kéo mép cột để đổi độ rộng,
+    theo cuộn ngang của bảng }
+
+  TTableHead = class(TCustomControl)
+  private
+    FLv: TListView;
+    FSig: string;
+    FTimer: TTimer;
+    FDrag, FStartX, FStartW, FHoverEdge: Integer;
+    function Sig: string;
+    function EdgeAt(X: Integer): Integer;
+    procedure Tick(Sender: TObject);
+  protected
+    procedure Paint; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+  public
+    constructor Create(AOwner: TComponent; ALv: TListView); reintroduce;
+  end;
+
+{ bọc C (đã đặt Parent + Align / toạ độ) trong khung bo tròn; TListView thì thêm tiêu đề cột tự vẽ. Trả về khung. }
+function WrapBox(C: TWinControl): TFieldBox;
+
 implementation
 
 uses
@@ -837,6 +895,341 @@ begin
   inherited MouseLeave;
   FHover := -1;
   Invalidate;
+end;
+
+
+{ ===== TCheckBox ===== }
+
+constructor TCheckBox.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  ControlStyle := ControlStyle + [csOpaque, csSetCaption];
+  TabStop := True;
+  SetInitialBounds(0, 0, S(160), S(24));
+end;
+
+procedure TCheckBox.SetChecked(V: Boolean);
+begin
+  if V = FChecked then
+    Exit;
+  FChecked := V;
+  Invalidate;
+  if Assigned(FOnChange) then
+    FOnChange(Self);
+end;
+
+procedure TCheckBox.Toggle;
+begin
+  SetChecked(not FChecked);
+  Click;
+end;
+
+procedure TCheckBox.Paint;
+var
+  cv: TCanvas;
+  bx, by, bs: Integer;
+  ts: TTextStyle;
+  cap: string;
+begin
+  cv := Canvas;
+  cv.Brush.Color := GetColorResolvingParent;
+  cv.FillRect(ClientRect);
+  bs := S(18);
+  bx := 0;
+  by := (ClientHeight - bs) div 2;
+  if FChecked then
+  begin
+    cv.Brush.Color := IfThen(Enabled, ClrPrimary, ClrMuted);
+    cv.Pen.Color := cv.Brush.Color;
+  end
+  else
+  begin
+    cv.Brush.Color := IfThen(Enabled, clWhite, ClrSoft);
+    if Focused or (FHot and Enabled) then
+      cv.Pen.Color := ClrPrimary
+    else
+      cv.Pen.Color := ClrMuted;
+  end;
+  cv.RoundRect(bx, by, bx + bs, by + bs, S(6), S(6));
+  if FChecked then
+    DrawIcon(cv, 'check', 'W', bx + (bs - S(16)) div 2, by + (bs - S(16)) div 2, S(16));
+  if Focused then
+  begin
+    cv.Brush.Style := bsClear;
+    cv.Pen.Color := ClrPrimary;
+    cv.RoundRect(bx - 2, by - 2, bx + bs + 2, by + bs + 2, S(8), S(8));
+    cv.Brush.Style := bsSolid;
+  end;
+  cv.Font := Font;
+  cv.Font.Color := IfThen(Enabled, ClrInk, ClrMuted);
+  cap := StringReplace(Caption, '&&', '&', [rfReplaceAll]);
+  ts := cv.TextStyle;
+  ts.Layout := tlCenter;
+  ts.SingleLine := True;
+  ts.EndEllipsis := True;
+  ts.Clipping := True;
+  cv.Brush.Style := bsClear;
+  cv.TextRect(Rect(bs + S(8), 0, ClientWidth, ClientHeight), bs + S(8), 0, cap, ts);
+  cv.Brush.Style := bsSolid;
+end;
+
+procedure TCheckBox.MouseEnter;
+begin
+  inherited MouseEnter;
+  FHot := True;
+  Invalidate;
+end;
+
+procedure TCheckBox.MouseLeave;
+begin
+  inherited MouseLeave;
+  FHot := False;
+  Invalidate;
+end;
+
+procedure TCheckBox.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseUp(Button, Shift, X, Y);
+  if (Button = mbLeft) and Enabled and PtInRect(ClientRect, Point(X, Y)) then
+  begin
+    if CanFocus then
+      SetFocus;
+    SetChecked(not FChecked);
+  end;
+end;
+
+procedure TCheckBox.KeyDown(var Key: Word; Shift: TShiftState);
+begin
+  inherited KeyDown(Key, Shift);
+  if Key = VK_SPACE then
+  begin
+    Key := 0;
+    Toggle;
+  end;
+end;
+
+procedure TCheckBox.DoEnter;
+begin
+  inherited DoEnter;
+  Invalidate;
+end;
+
+procedure TCheckBox.DoExit;
+begin
+  inherited DoExit;
+  Invalidate;
+end;
+
+procedure TCheckBox.TextChanged;
+begin
+  inherited TextChanged;
+  Invalidate;
+end;
+
+procedure TCheckBox.EnabledChanged;
+begin
+  inherited EnabledChanged;
+  Invalidate;
+end;
+
+{ ===== TFieldBox ===== }
+
+procedure TFieldBox.Paint;
+var
+  r: TRect;
+begin
+  r := ClientRect;
+  Canvas.Brush.Color := GetColorResolvingParent;
+  Canvas.FillRect(r);
+  Canvas.Brush.Color := clWhite;
+  Canvas.Pen.Color := ClrLine;
+  Canvas.RoundRect(r.Left, r.Top, r.Right, r.Bottom, S(10), S(10));
+end;
+
+function WrapBox(C: TWinControl): TFieldBox;
+var
+  p: TWinControl;
+  hd: TTableHead;
+begin
+  p := C.Parent;
+  Result := TFieldBox.Create(C.Owner);
+  Result.ControlStyle := Result.ControlStyle + [csOpaque];
+  Result.Align := C.Align;
+  Result.BorderSpacing.Assign(C.BorderSpacing);
+  if C.Align = alNone then
+    Result.BoundsRect := C.BoundsRect;
+  Result.Parent := p;
+  Result.ChildSizing.LeftRightSpacing := S(4);
+  Result.ChildSizing.TopBottomSpacing := S(4);
+  C.BorderSpacing.Around := 0;
+  C.BorderSpacing.Left := 0;
+  C.BorderSpacing.Right := 0;
+  C.BorderSpacing.Top := 0;
+  C.BorderSpacing.Bottom := 0;
+  if C is TCustomListBox then
+    TCustomListBox(C).BorderStyle := bsNone;
+  if C is TListView then
+  begin
+    TListView(C).BorderStyle := bsNone;
+    TListView(C).ShowColumnHeaders := False;
+    hd := TTableHead.Create(C.Owner, TListView(C));
+    hd.Align := alTop;
+    hd.Parent := Result;
+  end;
+  C.Align := alClient;
+  C.Parent := Result;
+end;
+
+{ ===== TTableHead ===== }
+
+constructor TTableHead.Create(AOwner: TComponent; ALv: TListView);
+begin
+  inherited Create(AOwner);
+  FLv := ALv;
+  FDrag := -1;
+  FHoverEdge := -1;
+  ControlStyle := ControlStyle + [csOpaque];
+  Height := S(34);
+  FTimer := TTimer.Create(Self);
+  FTimer.Interval := 150;
+  FTimer.OnTimer := @Tick;
+end;
+
+function TTableHead.Sig: string;
+var
+  i: Integer;
+begin
+  Result := '';
+  if FLv.HandleAllocated then
+    Result := IntToStr(FLv.ViewOrigin.X);
+  for i := 0 to FLv.Columns.Count - 1 do
+    Result := Result + '|' + IntToStr(FLv.Columns[i].Width) + FLv.Columns[i].Caption;
+end;
+
+procedure TTableHead.Tick(Sender: TObject);
+var
+  g: string;
+begin
+  if not IsVisible then
+    Exit;
+  g := Sig;
+  if g <> FSig then
+  begin
+    FSig := g;
+    Invalidate;
+  end;
+end;
+
+{ mép phải của cột (vùng kéo ±4px) – -1 nếu không trúng }
+function TTableHead.EdgeAt(X: Integer): Integer;
+var
+  i, x0: Integer;
+begin
+  Result := -1;
+  x0 := 0;
+  if FLv.HandleAllocated then
+    x0 := -FLv.ViewOrigin.X;
+  for i := 0 to FLv.Columns.Count - 1 do
+  begin
+    Inc(x0, FLv.Columns[i].Width);
+    if (FLv.Columns[i].Width > 0) and (Abs(X - x0) <= S(4)) then
+      Result := i;
+  end;
+end;
+
+procedure TTableHead.Paint;
+var
+  cv: TCanvas;
+  i, x0, w: Integer;
+  ts: TTextStyle;
+begin
+  cv := Canvas;
+  cv.Brush.Color := clWhite;
+  cv.FillRect(ClientRect);
+  cv.Font := FLv.Font;
+  cv.Font.Name := UIFontBody;
+  cv.Font.Style := [fsBold];
+  cv.Font.Color := ClrMuted;
+  ts := cv.TextStyle;
+  ts.Layout := tlCenter;
+  ts.SingleLine := True;
+  ts.EndEllipsis := True;
+  ts.Clipping := True;
+  x0 := 0;
+  if FLv.HandleAllocated then
+    x0 := -FLv.ViewOrigin.X;
+  cv.Brush.Style := bsClear;
+  for i := 0 to FLv.Columns.Count - 1 do
+  begin
+    w := FLv.Columns[i].Width;
+    if w > 0 then
+    begin
+      cv.TextRect(Rect(x0 + S(6), 0, x0 + w - S(4), ClientHeight - 1), x0 + S(6), 0, FLv.Columns[i].Caption, ts);
+      if (i = FHoverEdge) or (i = FDrag) then
+      begin
+        cv.Pen.Color := ClrPrimary;
+        cv.Line(x0 + w - 1, S(6), x0 + w - 1, ClientHeight - S(6));
+      end
+      else if i < FLv.Columns.Count - 1 then
+      begin
+        cv.Pen.Color := ClrSoft;
+        cv.Line(x0 + w - 1, S(9), x0 + w - 1, ClientHeight - S(9));
+      end;
+    end;
+    Inc(x0, w);
+  end;
+  cv.Brush.Style := bsSolid;
+  cv.Pen.Color := ClrLine;
+  cv.Line(0, ClientHeight - 1, ClientWidth, ClientHeight - 1);
+end;
+
+procedure TTableHead.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseDown(Button, Shift, X, Y);
+  FDrag := -1;
+  if Button = mbLeft then
+  begin
+    FDrag := EdgeAt(X);
+    if FDrag >= 0 then
+    begin
+      FStartX := X;
+      FStartW := FLv.Columns[FDrag].Width;
+    end;
+  end;
+end;
+
+procedure TTableHead.MouseMove(Shift: TShiftState; X, Y: Integer);
+var
+  e: Integer;
+begin
+  inherited MouseMove(Shift, X, Y);
+  if FDrag >= 0 then
+  begin
+    FLv.Columns[FDrag].Width := Max(S(30), FStartW + X - FStartX);
+    FSig := '';
+    Invalidate;
+    Exit;
+  end;
+  e := EdgeAt(X);
+  if e <> FHoverEdge then
+  begin
+    FHoverEdge := e;
+    if e >= 0 then
+      Cursor := crHSplit
+    else
+      Cursor := crDefault;
+    Invalidate;
+  end;
+end;
+
+procedure TTableHead.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  inherited MouseUp(Button, Shift, X, Y);
+  if FDrag >= 0 then
+  begin
+    FDrag := -1;
+    Invalidate;
+  end;
 end;
 
 end.

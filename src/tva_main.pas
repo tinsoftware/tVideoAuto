@@ -467,6 +467,7 @@ begin
     c.Caption := Cols[i];
     c.Width := S(Widths[i]);
   end;
+  WrapBox(Result);   // khung bo tròn + tiêu đề cột tự vẽ
 end;
 
 procedure TMainForm.BuildUI;
@@ -1266,6 +1267,7 @@ begin
   LbSteps := TListBox.Create(Self);
   LbSteps.Parent := side;
   LbSteps.SetBounds(S(12), y, w - S(42), S(108));
+  WrapBox(LbSteps);
   IconBtn('arrow-up', _('Lên'), S(12) + w - S(36), y, @PStepUp);
   IconBtn('arrow-down', _('Xuống'), S(12) + w - S(36), y + S(36), @PStepDown);
   IconBtn('trash-2', _('Xoá bước'), S(12) + w - S(36), y + S(72), @PStepDel);
@@ -2339,6 +2341,7 @@ begin
   v := EnsureRange(Store.Settings.QueueView, 0, 2);
   FJobList.Visible := v = 0;
   LvQueue.Visible := v <> 0;
+  LvQueue.Parent.Visible := v <> 0;   // khung bọc bảng (WrapBox)
   LvQueue.Items.BeginUpdate;
   try
     LvQueue.Items.Clear;
