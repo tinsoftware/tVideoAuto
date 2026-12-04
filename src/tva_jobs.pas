@@ -130,6 +130,8 @@ type
     procedure ClearFinished;
     { xoá một việc khỏi danh sách (chỉ việc đã kết thúc) – False nếu việc còn chạy }
     function Remove(AId: Integer): Boolean;
+    { bỏ khỏi danh sách các việc đã xong (jsDone) quá DelaySec giây – đã có trong Lịch sử. Trả về số việc }
+    function ArchiveDone(DelaySec: Integer): Integer;
     { dừng mọi việc đang chạy / chờ (không chờ luồng kết thúc) – trả về số việc }
     function PauseAll: Integer;
     { chạy lại các việc đã dừng / lỗi – trả về số việc }
@@ -141,6 +143,9 @@ type
     function CountLive: Integer;
     property Shutdown: Boolean read FShutdown;
   end;
+
+const
+  ARCHIVE_DELAY = 30;   // giây – việc xong còn hiện ở Hàng đợi bao lâu trước khi chỉ còn ở Lịch sử
 
 var
   JobMgr: TJobMgr;
@@ -596,6 +601,9 @@ begin
   end;
   if not DiskLow then
     FDiskWarned := False;
+  // việc tải xong tự rời Hàng đợi sau ARCHIVE_DELAY giây (đã ghi ở thẻ Lịch sử) – để kịp thấy dấu ✓, kịp báo Telegram
+  if Store.Settings.AutoArchive then
+    ArchiveDone(ARCHIVE_DELAY);
   Lock;
   try
     vod := 0;
@@ -700,6 +708,31 @@ begin
     Unlock;
   end;
   Changed;
+end;
+
+function TJobMgr.ArchiveDone(DelaySec: Integer): Integer;
+var
+  i: Integer;
+  ids: array of Integer;
+  j: TJob;
+begin
+  Result := 0;
+  ids := nil;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+    begin
+      j := Job(i);
+      if (j.State = jsDone) and (j.Finished > 0) and (SecondsBetween(Now, j.Finished) >= DelaySec) and
+        ((j.Thread = nil) or j.Thread.Finished) then
+        ids := Concat(ids, [j.Id]);
+    end;
+  finally
+    Unlock;
+  end;
+  for i := 0 to High(ids) do
+    if Remove(ids[i]) then
+      Inc(Result);
 end;
 
 function TJobMgr.Remove(AId: Integer): Boolean;

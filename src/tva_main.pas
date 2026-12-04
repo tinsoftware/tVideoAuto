@@ -67,6 +67,7 @@ type
     TsQueue, TsChannels, TsHistory, TsRules, TsProc, TsSettings: TTabSheet;
     LvQueue, LvChannels, LvHistory, LvRules: TListView;
     FHist: THistItems;
+    FHistStamp: string;
     StatusBar: TPanel;
     LblStatus: TLabel;
     BtnMonitor, BtnOut: TTvaButton;
@@ -103,7 +104,7 @@ type
     SetBox: TScrollBox;
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
     SPar, SLive, SPerSite, SReqGap: TSpinEdit;
-    XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart: TCheckBox;
+    XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
     EMonWin, ELiveDelay: TEdit;
     SMinFree: TSpinEdit;
     CCookie, CLang, CZoom: TComboBox;
@@ -133,6 +134,7 @@ type
     procedure PagesChange(Sender: TObject);
     procedure PromoClick(Sender: TObject);
     procedure RefreshHistory;
+    procedure RefreshHistoryIfChanged;
     procedure RefreshRules;
     procedure RefreshStatus;
     procedure RefreshTools;
@@ -969,6 +971,8 @@ begin
   b.Top := y - S(3);
   Inc(y, S(36));
   Note(_('Loại (video / MP3 / M4A / WAV), chất lượng tới 8K, định dạng MP4 / MKV, ảnh bìa, phụ đề, tự cập nhật yt-dlp.'));
+  XArchive := Cb(_('Video tải xong tự chuyển sang thẻ Lịch sử'),
+    _('Sau 30 giây (kịp thấy dấu xong) việc đã xong rời Hàng đợi, chỉ còn ở Lịch sử. Việc lỗi / dừng vẫn ở lại để thử lại.'));
   SPar := Sp(_('Số video tải cùng lúc'), 1, 10);
   SLive := Sp(_('Số livestream ghi cùng lúc'), 1, 50, _('Live luôn được ưu tiên, không phải chờ video thường.'));
   SPerSite := Sp(_('Tối đa tải cùng lúc trên một nền tảng'), 0, 10,
@@ -1324,6 +1328,7 @@ begin
   ELiveDelay.Text := s.LiveDelay;
   SMinFree.Value := s.MinFreeGB;
   XTray.Checked := s.MinimizeToTray;
+  XArchive.Checked := s.AutoArchive;
   XUpdCheck.Checked := s.UpdateCheck;
   XTg.Checked := s.TgOn;
   if StartsStr('b64:', s.TgToken) or StartsStr('dpapi:', s.TgToken) then
@@ -1487,7 +1492,9 @@ begin
   if Pages.ActivePage = TsQueue then
     RefreshQueue
   else if Pages.ActivePage = TsChannels then
-    RefreshChannels;
+    RefreshChannels
+  else if Pages.ActivePage = TsHistory then
+    RefreshHistory;
 end;
 
 procedure TMainForm.RefreshChannels;
@@ -1556,6 +1563,18 @@ begin
   end;
 end;
 
+procedure TMainForm.RefreshHistoryIfChanged;
+var
+  stamp: string;
+begin
+  if FileExists(HistFile) then
+    stamp := IntToStr(FileAge(HistFile)) + ':' + IntToStr(FileSizeOf(HistFile))
+  else
+    stamp := '';
+  if stamp <> FHistStamp then
+    RefreshHistory;
+end;
+
 procedure TMainForm.RefreshHistory;
 var
   h: THistItems;
@@ -1564,6 +1583,10 @@ var
 begin
   h := HistLoad(2000);
   FHist := h;
+  if FileExists(HistFile) then
+    FHistStamp := IntToStr(FileAge(HistFile)) + ':' + IntToStr(FileSizeOf(HistFile))
+  else
+    FHistStamp := '';
   LvHistory.Items.BeginUpdate;
   try
     LvHistory.Items.Clear;
@@ -1884,9 +1907,9 @@ begin
       FreeAndNil(FBg);
     end;
   end;
-  if Pages.ActivePage = TsHistory then
-    if FTick mod 10 = 0 then
-      RefreshHistory;
+  // thẻ Lịch sử: chỉ vẽ lại khi history.jsonl đổi (không nháy danh sách mỗi 5 giây)
+  if (Pages.ActivePage = TsHistory) and (FTick mod 4 = 0) then
+    RefreshHistoryIfChanged;
 end;
 
 procedure TMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -3473,6 +3496,7 @@ begin
     s.LiveDelay := Trim(ELiveDelay.Text);
     s.MinFreeGB := SMinFree.Value;
     s.MinimizeToTray := XTray.Checked;
+    s.AutoArchive := XArchive.Checked;
     s.UpdateCheck := XUpdCheck.Checked;
     s.TgOn := XTg.Checked;
     s.TgToken := IfThen(Trim(ETgToken.Text) <> '', Protect(Trim(ETgToken.Text)), '');

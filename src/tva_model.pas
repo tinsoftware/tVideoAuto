@@ -111,6 +111,7 @@ type
     Thumbnail: Boolean;        // lưu ảnh bìa .jpg cạnh video (âm thanh MP3/M4A: gắn luôn ảnh bìa vào file)
     SubLangs: string;          // '' = không tải phụ đề · vi · en · vi,en · all
     MinimizeToTray: Boolean;
+    AutoArchive: Boolean;      // việc tải xong tự rời Hàng đợi (vẫn ở thẻ Lịch sử) sau ArchiveDelaySec giây
     StartMinimized: Boolean;
     NotifyLive: Boolean;
     Lang: string;
@@ -849,6 +850,7 @@ begin
   AudioFormat := 'mp3';
   VideoFormat := 'auto';
   MinimizeToTray := True;
+  AutoArchive := True;
   NotifyLive := True;
   Lang := 'auto';
   Zoom := 110;
@@ -884,6 +886,7 @@ begin
   Result.Add('thumbnail', Thumbnail);
   Result.Add('subLangs', SubLangs);
   Result.Add('minimizeToTray', MinimizeToTray);
+  Result.Add('queueAutoArchive', AutoArchive);
   Result.Add('startMinimized', StartMinimized);
   Result.Add('notifyLive', NotifyLive);
   Result.Add('lang', Lang);
@@ -938,6 +941,7 @@ begin
   Thumbnail := JBool(O, 'thumbnail', False);
   SubLangs := JStr(O, 'subLangs', '');
   MinimizeToTray := JBool(O, 'minimizeToTray', True);
+  AutoArchive := JBool(O, 'queueAutoArchive', True);
   StartMinimized := JBool(O, 'startMinimized', False);
   NotifyLive := JBool(O, 'notifyLive', True);
   Lang := JStr(O, 'lang', 'auto');

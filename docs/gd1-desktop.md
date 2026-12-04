@@ -93,6 +93,11 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
            ── tải lên YouTube (nếu quy tắc bật) ── ghi archive.txt + history.jsonl ── xoá thư mục tạm
 ```
 
+- **Việc xong rời Hàng đợi, ở lại Lịch sử**: Cài đặt *Video tải xong tự chuyển sang thẻ Lịch sử* (`queueAutoArchive`, mặc định bật) –
+  `TJobMgr.ArchiveDone(ARCHIVE_DELAY = 30 s)` trong `Tick` bỏ việc `jsDone` khỏi danh sách (đã có bản ghi `history.jsonl`);
+  việc lỗi / dừng / bỏ qua vẫn ở Hàng đợi để thử lại. 30 giây để kịp thấy dấu xong và kịp báo Telegram.
+  Thẻ Lịch sử chỉ vẽ lại khi `history.jsonl` đổi (so ngày giờ + dung lượng tệp).
+
 - **Chống trùng:** `archive.txt` (`extractor id` – cùng định dạng `--download-archive` của yt-dlp), kiểm tra cả URL đang trong hàng đợi.
 - **Lần đầu thêm kênh** (Baseline): đánh dấu 15 video gần nhất là "đã có" → chỉ tải video đăng **sau** khi thêm kênh.
   Muốn tải cả kênh: nút *Tải toàn bộ*.

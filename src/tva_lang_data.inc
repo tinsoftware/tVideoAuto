@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1243] of string = (
+  EMB_EN: array[0..1247] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join',
@@ -690,6 +690,8 @@ const
     'Compact',
     'Sao chép link',
     'Copy link',
+    'Sau 30 giây (kịp thấy dấu xong) việc đã xong rời Hàng đợi, chỉ còn ở Lịch sử. Việc lỗi / dừng vẫn ở lại để thử lại.',
+    'After 30 seconds (so you still see the done mark) finished items leave the Queue and stay in History. Failed / stopped items remain for retry.',
     'Số livestream ghi cùng lúc',
     'Livestreams recorded at once',
     'Số video tải cùng lúc',
@@ -916,6 +918,8 @@ const
     'Sample video %d',
     'Video mới',
     'New videos',
+    'Video tải xong tự chuyển sang thẻ Lịch sử',
+    'Move finished videos to the History tab',
     'Việc này đang chạy. Dừng lại? (Phần đã ghi / tải vẫn được giữ.)',
     'This job is running. Stop it? (What has been recorded / downloaded is kept.)',
     'Xoay 180°',
