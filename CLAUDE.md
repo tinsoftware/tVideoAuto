@@ -14,7 +14,7 @@
 - Thương hiệu: chữ **t** đỏ `#F87171` (nền sáng) / vàng `#FDE047` (nền tối) + phần còn lại xanh `#3d9bff`; phông Chakra Petch
   (tiêu đề, nút, số) + Exo 2 (nội dung); biểu tượng Lucide; nút chính viết HOA; màu live `#E11D48`; dữ liệu cá nhân xanh lá
   `#3E8C66`; nhà phát triển "tinsoftware" (https://tinsoftware.net · tinsoftware89@gmail.com).
-- Tên miền ngắn `V.tinsoftware.net` → trang giới thiệu `https://tinsoftware.net/#tvideoauto` (chuyển hướng ở Worker tvietcalendar).
+- Tên miền ngắn `V.tinsoftware.net` → trang sản phẩm `https://tinsoftware.net/app/tvideoauto` (chuyển hướng ở Worker tvietcalendar); tFolderAudit: `https://tinsoftware.net/app/tfolderaudit` (`TfaUrl`, link ngắn `F.`).
 - **Pháp lý:** app chỉ là công cụ; luôn nhắc người dùng chỉ tải / đăng lại nội dung mình sở hữu hoặc được phép
   (`RightsNote` trong `tva_brand.pas`). Không thêm tính năng vượt DRM, vượt đăng nhập trả phí, hay xoá watermark người khác.
   Không đưa dữ liệu thật của người dùng (tên kênh, cookie, token) vào repo / ảnh chụp – dùng kênh mẫu `tests/demo`.
