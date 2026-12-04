@@ -21,7 +21,7 @@
 
 ## Sản phẩm
 
-- **GĐ1 – Bản máy tính** (đang làm, `docs/gd1-desktop.md`): Windows 10+ / macOS 11+, Lazarus / Free Pascal, portable.
+- **GĐ1 – Bản máy tính** (đang làm – **thử nghiệm**, `docs/gd1-desktop.md`): Windows 10+ / macOS 11+ / Linux, Lazarus / Free Pascal, portable.
   Tải video đa nền tảng qua **yt-dlp + ffmpeg** (app tự tải về `tools/`), **bảng mapping kênh** (CSV nhập / xuất) + **quy tắc xử lý**
   (thư mục, tên file, đổi MP4, nối live bị ngắt, cắt phần, tải lên YouTube), tự ghi **livestream TikTok**, tự tải video mới,
   hàng đợi + chống tải trùng, chạy nền khay hệ thống, khởi động cùng máy + lịch theo dõi theo thứ / giờ, bản dòng lệnh `--watch` cho máy chủ; **bộ xử lý video** (thẻ *Xử lý video*,
