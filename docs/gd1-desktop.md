@@ -127,7 +127,7 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - **Chờ ngẫu nhiên** (`liveDelay`, mặc định `3-9` giây) trước khi ghi live do theo dõi kênh tự phát hiện; dán link thì ghi ngay.
 - **Thư mục / tên file riêng của kênh** (`folder` / `file` trong channels.json + 2 cột CSV): ghi đè mẫu của quy tắc lúc bắt đầu việc;
   `folder = "."` = thẳng vào thư mục chính.
-- **Bảo vệ ổ đĩa** (`minFreeGB`, mặc định 2): `TJobMgr.Tick` không khởi động việc mới khi ổ lưu còn trống dưới mức; việc đang chạy
+- **Bảo vệ ổ đĩa** (`minFreeMB`, mặc định 2048 MB, thấp nhất 200 MB, 0 = tắt; bản cũ `minFreeGB` tự đổi sang MB): `TJobMgr.Tick` không khởi động việc mới khi ổ lưu còn trống dưới mức; việc đang chạy
   kiểm tra mỗi 10 giây → dừng an toàn (giống bấm Dừng: phần đã ghi vẫn được xử lý). Bản dòng lệnh thoát mã 1 thay vì treo.
 - **Ảnh bìa ở hàng đợi:** yt-dlp `--print before_dl:[tvapre]{thumbnail,channel_url,…}` (TikTok live: `coverUrl` của API) →
   `TThumbThread` tải bằng curl, ffmpeg thu về PNG 192×108 trong `<dữ liệu>/thumbs` (dọn mỗi lần mở app).
@@ -170,7 +170,7 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - Hàng đợi / Kênh: `DoubleBuffered`, chỉ `BeginUpdate` khi số dòng đổi, chỉ ghi ô có giá trị đổi, không đặt lại vùng chọn;
   mỗi nhịp 500 ms chỉ vẽ lại danh sách của thẻ đang mở (`PagesChange` cập nhật khi chuyển thẻ).
 - Thanh trạng thái, bên trái ô dung lượng: `TTvaPromo` (tva_ui) giới thiệu **tFolderAudit** (`TfaUrl` trong tva_brand) –
-  chuyển nền vàng "Ổ sắp đầy" khi ổ lưu còn < 10 % hoặc < 2 × `minFreeGB`. Ẩn trên macOS (tFolderAudit chỉ có bản Windows).
+  chuyển nền vàng "Ổ sắp đầy" khi ổ lưu còn < 10 % hoặc < 2 × `minFreeMB` (ít nhất 2 GB). Ẩn trên macOS (tFolderAudit chỉ có bản Windows).
 
 ## 6. Tải lên YouTube
 

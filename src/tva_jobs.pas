@@ -200,13 +200,13 @@ begin
   end;
 end;
 
-{ ổ lưu còn trống dưới mức tối thiểu? (MinFreeGB = 0 → tắt) }
+{ ổ lưu còn trống dưới mức tối thiểu? (MinFreeMB = 0 → tắt) }
 function DiskIsLow(out FreeB: Int64): Boolean;
 var
   tot: Int64;
 begin
   FreeB := DiskFreeOf(Store.Settings.OutputDir, tot);
-  Result := (Store.Settings.MinFreeGB > 0) and (FreeB >= 0) and (FreeB < Int64(Store.Settings.MinFreeGB) * 1024 * 1024 * 1024);
+  Result := (Store.Settings.MinFreeMB > 0) and (FreeB >= 0) and (FreeB < Int64(Store.Settings.MinFreeMB) * 1024 * 1024);
 end;
 
 constructor TThumbThread.Create(AJobId: Integer; const AUrl: string);
@@ -632,8 +632,8 @@ begin
   if DiskLow and not FDiskWarned and (CountState([jsQueued]) > 0) then
   begin
     FDiskWarned := True;
-    Event(Format(_('Ổ lưu chỉ còn trống %s (dưới %d GB) – tạm không bắt đầu việc mới. Dọn bớt ổ hoặc đổi nơi lưu.'),
-      [HumanBytes(fb), Store.Settings.MinFreeGB]));
+    Event(Format(_('Ổ lưu chỉ còn trống %s (mức giữ trống: %s) – tạm không bắt đầu việc mới. Dọn bớt ổ, đổi nơi lưu hoặc hạ mức ở Cài đặt › Lưu trữ.'),
+      [HumanBytes(fb), HumanBytes(Int64(Store.Settings.MinFreeMB) * 1024 * 1024)]));
   end;
   if not DiskLow then
     FDiskWarned := False;
@@ -1062,8 +1062,8 @@ begin
   JobMgr.Lock;
   try
     FJob.StopReq := True;
-    FJob.Error := Format(_('Ổ lưu chỉ còn trống %s (dưới %d GB) – đã dừng để không hỏng file.'),
-      [HumanBytes(fb), Store.Settings.MinFreeGB]);
+    FJob.Error := Format(_('Ổ lưu chỉ còn trống %s (mức giữ trống: %s) – đã dừng để không hỏng file.'),
+      [HumanBytes(fb), HumanBytes(Int64(Store.Settings.MinFreeMB) * 1024 * 1024)]);
   finally
     JobMgr.Unlock;
   end;

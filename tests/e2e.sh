@@ -140,19 +140,19 @@ echo "== 1e. Ổ lưu sắp đầy → không bắt đầu việc mới =="
 python3 - "$TVA_DATA/settings.json" <<'PY'
 import json, sys
 p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))
-d.update(minFreeGB=500000)
+d.update(minFreeMB=500000000)
 json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
 PY
 if "$CLI" --download "http://127.0.0.1:$PORT/clip2.mp4" --out "$W/full-out" > "$W/full.log" 2>&1; then
   cat "$W/full.log"; fail "ổ 'đầy' mà vẫn báo tải thành công"
 fi
 cat "$W/full.log" | tail -3
-grep -q "500000 GB" "$W/full.log" || fail "không cảnh báo ổ đầy"
+grep -q "mức giữ trống: 476.8 TB" "$W/full.log" || fail "không cảnh báo ổ đầy"
 [ -z "$(find "$W/full-out" -name '*.mp4' 2>/dev/null)" ] || fail "ổ 'đầy' mà vẫn tải"
 python3 - "$TVA_DATA/settings.json" <<'PY'
 import json, sys
 p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))
-d.update(minFreeGB=0, liveDelay='1-2')
+d.update(minFreeMB=0, liveDelay='1-2')
 json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
 PY
 echo "✅ Chặn khi ổ đầy OK"

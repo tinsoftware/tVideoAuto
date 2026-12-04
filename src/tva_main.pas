@@ -1027,8 +1027,10 @@ begin
   EOut := Ed(_('Thư mục lưu video'), _('Quy tắc tạo thư mục con bên trong (theo nền tảng / nhóm / kênh / tháng).'));
   b := Bt(_('Chọn…'), 'folder-open', bkLight, @SBrowseOut, fx + fw + S(8));
   b.Top := EOut.Top - S(3);
-  SMinFree := Sp(_('Giữ trống tối thiểu (GB)'), 0, 500,
-    _('Ổ lưu còn trống ít hơn → không bắt đầu việc mới và dừng an toàn việc đang tải / ghi (ghi tới hết ổ làm hỏng file). 0 = tắt.'));
+  SMinFree := Sp(_('Giữ trống tối thiểu (MB)'), 0, 1000000,
+    _('Ổ lưu còn trống ít hơn → không bắt đầu việc mới và dừng an toàn việc đang tải / ghi (ghi tới hết ổ làm hỏng file).'));
+  SMinFree.Increment := 100;
+  Note(_('Mặc định 2048 MB (2 GB) · thấp nhất 200 MB · 0 = tắt. Ghi live dài nên để từ 2 GB.'));
 
   Sec(_('Khởi động & lịch theo dõi'));
   XAutoStart := Cb(_('Khởi động cùng máy tính'),
@@ -1408,7 +1410,7 @@ begin
   XAutoStart.Checked := StartupEnabled;
   EMonWin.Text := s.MonitorWindow;
   ELiveDelay.Text := s.LiveDelay;
-  SMinFree.Value := s.MinFreeGB;
+  SMinFree.Value := s.MinFreeMB;
   XTray.Checked := s.MinimizeToTray;
   XArchive.Checked := s.AutoArchive;
   XUpdCheck.Checked := s.UpdateCheck;
@@ -1847,7 +1849,8 @@ begin
     s := s + ' · ' + Format(_('%d đang chờ'), [wait]);
   if JobMgr.DiskLow then
   begin
-    s := Format(_('Ổ lưu sắp đầy (giữ trống tối thiểu %d GB) – không bắt đầu việc mới'), [Store.Settings.MinFreeGB]) + ' · ' + s;
+    s := Format(_('Ổ lưu sắp đầy (giữ trống tối thiểu %s) – không bắt đầu việc mới'),
+      [HumanBytes(Int64(Store.Settings.MinFreeMB) * 1024 * 1024)]) + ' · ' + s;
     LblStatus.Font.Color := ClrDanger;
   end
   else
@@ -1870,7 +1873,7 @@ begin
   end;
   {$ENDIF}
   // ổ còn dưới 10% (hoặc dưới 2 lần ngưỡng giữ trống) → ô tFolderAudit nổi bật, gợi ý dọn ổ
-  if (total > 0) and ((freeB * 10 < total) or (freeB < Int64(Max(1, Store.Settings.MinFreeGB)) * 2 * 1024 * 1024 * 1024)) then
+  if (total > 0) and ((freeB * 10 < total) or (freeB < Int64(Max(1024, Store.Settings.MinFreeMB)) * 2 * 1024 * 1024)) then
     Promo.SetWarn(True, _('Ổ sắp đầy – tìm thư mục chiếm chỗ'))
   else
     Promo.SetWarn(False, _('Ổ đầy? Xem thư mục nào chiếm chỗ'));
@@ -3901,7 +3904,9 @@ begin
     s.AutoStart := XAutoStart.Checked;
     s.MonitorWindow := Trim(EMonWin.Text);
     s.LiveDelay := Trim(ELiveDelay.Text);
-    s.MinFreeGB := SMinFree.Value;
+    s.MinFreeMB := SMinFree.Value;
+    if (s.MinFreeMB > 0) and (s.MinFreeMB < MIN_FREE_MB) then
+      s.MinFreeMB := MIN_FREE_MB;
     s.MinimizeToTray := XTray.Checked;
     s.AutoArchive := XArchive.Checked;
     s.UpdateCheck := XUpdCheck.Checked;

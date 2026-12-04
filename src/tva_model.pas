@@ -154,7 +154,7 @@ type
     LastUpdateCheck: TDateTime;  // lần kiểm tra gần nhất
     SkipVersion: string;       // bản người dùng chọn "bỏ qua"
     PresetsRev: Integer;       // phiên bản bộ mẫu xử lý đã bổ sung (để người dùng cũ nhận mẫu mới đúng 1 lần)
-    MinFreeGB: Integer;        // ổ lưu còn trống dưới N GB → không bắt đầu việc mới, dừng an toàn việc đang chạy (0 = tắt)
+    MinFreeMB: Integer;        // ổ lưu còn trống dưới N MB → không bắt đầu việc mới, dừng an toàn việc đang chạy (0 = tắt, tối thiểu 200)
     QueueView: Integer;        // kiểu xem hàng đợi: 0 chi tiết · 1 rút gọn · 2 ảnh bìa
     Profile: string;           // hồ sơ tải đang chọn ở thanh tải nhanh ('' = tuỳ chỉnh)
     QueueCols: string;         // cột thêm đang hiện ở hàng đợi: fmt,dir,added,done (phân cách dấu phẩy)
@@ -209,6 +209,7 @@ const
   VideoFormats: array[0..2] of string = ('auto', 'mp4', 'mkv');
   SubLangKeys: array[0..4] of string = ('', 'vi', 'en', 'vi,en', 'all');
   SubLangNames: array[0..4] of string = ('Không tải', 'Tiếng Việt', 'English', 'Tiếng Việt + English', 'Tất cả (phụ đề gốc)');
+  MIN_FREE_MB = 200;         // ngưỡng giữ trống thấp nhất cho phép (ngoài 0 = tắt)
   { nền tảng có trang live riêng mà tVideoAuto theo dõi được }
   LivePlatforms = [plTikTok, plYouTube, plTwitch, plKick, plFacebook, plDouyin, plBilibili];
 
@@ -970,7 +971,7 @@ begin
   Lang := 'auto';
   Zoom := 110;
   LiveDelay := '3-9';
-  MinFreeGB := 2;
+  MinFreeMB := 2048;
   UpdateCheck := True;
   TgLive := True;
 end;
@@ -1010,7 +1011,7 @@ begin
   Result.Add('googleClientSecret', GoogleClientSecret);
   Result.Add('procOutDir', ProcOutDir);
   Result.Add('liveDelay', LiveDelay);
-  Result.Add('minFreeGB', MinFreeGB);
+  Result.Add('minFreeMB', MinFreeMB);
   Result.Add('presetsRev', PresetsRev);
   Result.Add('updateCheck', UpdateCheck);
   Result.Add('telegramOn', TgOn);
@@ -1067,7 +1068,12 @@ begin
   GoogleClientSecret := JStr(O, 'googleClientSecret', '');
   ProcOutDir := JStr(O, 'procOutDir', '');
   LiveDelay := JStr(O, 'liveDelay', '3-9');
-  MinFreeGB := JInt(O, 'minFreeGB', 2);
+  // bản cũ lưu theo GB (minFreeGB) → đổi sang MB
+  MinFreeMB := JInt(O, 'minFreeMB', JInt(O, 'minFreeGB', 2) * 1024);
+  if MinFreeMB < 0 then
+    MinFreeMB := 0
+  else if (MinFreeMB > 0) and (MinFreeMB < MIN_FREE_MB) then
+    MinFreeMB := MIN_FREE_MB;
   PresetsRev := JInt(O, 'presetsRev', 0);
   UpdateCheck := JBool(O, 'updateCheck', True);
   TgOn := JBool(O, 'telegramOn', False);

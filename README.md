@@ -42,7 +42,7 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
   tên file từ tham số `{channel} {title} {date} {time} {yyyy} {mm} {dd} {hh} {nn} {kind} {platform} {group} {id}`.
   Hộp sửa quy tắc có **nút chèn biến** (bấm để chèn vào ô thư mục / tên file / tiêu đề YouTube) và dòng **Ví dụ:** cập nhật ngay khi gõ.
 - **Chờ ngẫu nhiên 3-9 giây** (chỉnh được) khi tự phát hiện live rồi mới ghi – giống người thật, ít bị chặn.
-- **Bảo vệ ổ đĩa**: ổ lưu còn trống dưới mức tối thiểu (mặc định 2 GB) → không bắt đầu việc mới, dừng an toàn việc đang tải / ghi
+- **Bảo vệ ổ đĩa**: ổ lưu còn trống dưới mức tối thiểu (Cài đặt › Lưu trữ, mặc định 2048 MB, thấp nhất 200 MB, 0 = tắt) → không bắt đầu việc mới, dừng an toàn việc đang tải / ghi
   (file đã ghi vẫn được xử lý) – tránh ghi tới hết ổ làm hỏng file.
 - **Tuỳ chọn tải** (nút cạnh ô chất lượng): loại **Video / Âm thanh MP3 / M4A / WAV**, chất lượng tới **8K**, định dạng
   **Tự động / MP4 / MKV** (chỉ đổi vỏ, không nén lại – không có AVI vì phải nén lại, giảm chất lượng), **ảnh bìa** (.jpg cùng tên;

@@ -558,6 +558,8 @@ begin
   end;
   if i = 0 then
     Result := IntToStr(B) + ' B'
+  else if (i >= 3) and (v < 10) then
+    Result := FormatFloat('0.00', v) + ' ' + U[i]   // 1.96 GB – không làm tròn thành "2.0 GB" sát ngưỡng
   else
     Result := FormatFloat('0.0', v) + ' ' + U[i];
 end;
