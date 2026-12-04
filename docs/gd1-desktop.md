@@ -145,6 +145,10 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   xong / kênh vừa lên live → gửi `sendMessage` / `sendVideo` / `sendAudio` / `sendDocument` (≤ 50 MB – giới hạn Bot API).
 - Bảo mật: chỉ chat trong `telegramChats` được ra lệnh; ghép bằng `/start <mã 6 số>` (hiện ở Cài đặt); chat lạ nhận 1 câu từ chối.
   Mã bot lưu bằng `Protect` (DPAPI trên Windows). Tin nhắn gửi khi máy tắt vẫn được xử lý khi bật lại (Telegram giữ 24 giờ).
+- **Gửi link nào app cũng tự nhận loại** (cả ô dán link, dòng lệnh – `ResolveJobUrl` trong `tva_jobs`, bot – `TTgBot.Handle`):
+  link rút gọn của nút Chia sẻ TikTok (`vt.`/`vm.tiktok.com`, `tiktok.com/t/`) được mở ra link thật (`ExpandShortUrl`, chỉ đọc
+  chuyển hướng); `…/@tên/live` → ghi live; trang kênh `tiktok.com/@tên` → đang live thì ghi live, không live thì báo + gợi ý
+  `/theodoi` (không tải cả kênh). Bot trả lời "🔴 Đã nhận live" cho phiên live.
 - Lệnh: link → video (chất lượng mặc định) · `mp3`/`/mp3`/`audio` · `/theodoi`/`/watch` · `/tatca`/`/all` · `/trangthai`/`/status` · `/help`.
 - Lưu ý: Telegram bị chặn ở một số nơi (gồm Việt Nam) → cần proxy / VPN; Bot API không gửi được file > 50 MB (chỉ báo đường dẫn).
 - Kiểm thử: `tests/e2e.sh` phần 3 chạy `--watch` với máy chủ Bot API giả (`tests/fake_telegram.py`, `TVA_TG_API`).

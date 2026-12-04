@@ -30,7 +30,7 @@ function TelegramChats: TStringArray;
 implementation
 
 uses
-  StrUtils, Math, SyncObjs, fpjson, jsonparser, tva_model, tva_sys, tva_jobs, tva_i18n, tva_youtube, tva_ytdlp, tva_brand;
+  StrUtils, Math, SyncObjs, fpjson, jsonparser, tva_model, tva_sys, tva_jobs, tva_i18n, tva_youtube, tva_ytdlp, tva_brand, tva_tiktok;
 
 const
   FILE_LIMIT = 49 * 1024 * 1024;   // Bot API: gửi file tối đa 50 MB
@@ -346,7 +346,9 @@ var
   kind: TJobKind;
   q: TQuality;
   j: TJob;
-  u, reply: string;
+  u, u0, reply: string;
+  k: Integer;
+  tt: TTikTokLive;
 begin
   words := Trim(Txt).Split([' ', #10]);
   cmd := '';
@@ -405,6 +407,10 @@ begin
     Send(Chat, HelpText);
     Exit;
   end;
+  // link rút gọn từ nút Chia sẻ của app TikTok (vt.tiktok.com/…) → link thật, để nhận ra live / kênh
+  for k := 0 to High(urls) do
+    if IsTikTokShortUrl(urls[k]) then
+      urls[k] := ExpandShortUrl(urls[k]);
   kind := jkVideo;
   q := Store.Settings.DefQuality;
   if (cmd = 'mp3') or (cmd = '/mp3') or (cmd = 'audio') or (cmd = '/audio') then
@@ -418,15 +424,36 @@ begin
     Exit;
   end;
   reply := '';
-  for u in urls do
+  for u0 in urls do
+  begin
+    u := u0;
+    // link trang kênh TikTok: đang live → ghi live; không live → không tải cả kênh, gợi ý /theodoi
+    if (kind = jkVideo) and (q <> qAudio) and IsTikTokProfileUrl(u) then
+    begin
+      tt := TikTokLiveInfo(TikTokUserOf(u), q);
+      if tt.Ok and tt.Live then
+        u := TikTokLiveUrl(TikTokUserOf(u))
+      else
+      begin
+        if tt.Ok then
+          reply := reply + Format(_('⚪ @%s hiện không live. Gửi "/theodoi %s" để tự ghi mỗi khi kênh lên sóng.'), [TikTokUserOf(u), u]) + LineEnding
+        else
+          reply := reply + Format(_('⚠️ Không kiểm tra được @%s: %s'), [TikTokUserOf(u), tt.Err]) + LineEnding;
+        Continue;
+      end;
+    end;
     if JobMgr.HasUrl(u) then
       reply := reply + Format(_('Đã có trong hàng đợi: %s'), [u]) + LineEnding
     else
     begin
       j := JobMgr.AddUrl(u, kind, q, '');
       FTrack.Values[IntToStr(j.Id)] := Chat;
-      reply := reply + Format(_('📥 Đã nhận #%d: %s'), [j.Id, u]) + LineEnding;
+      if j.Kind = jkLive then
+        reply := reply + Format(_('🔴 Đã nhận live #%d: %s – ghi tới khi hết live (rớt mạng tự nối lại).'), [j.Id, j.ChannelName]) + LineEnding
+      else
+        reply := reply + Format(_('📥 Đã nhận #%d: %s'), [j.Id, u]) + LineEnding;
     end;
+  end;
   Send(Chat, Trim(reply));
 end;
 

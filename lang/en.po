@@ -333,7 +333,7 @@ msgstr "Variables: {channel} {title} {date} {time} {id} {yyyy} {mm} {dd} {hh} {n
 msgid "Đổi sang MP4 (không nén lại, giữ nguyên chất lượng)"
 msgstr "Convert to MP4 (no re-encoding, original quality)"
 
-#: src/tva_dialogs.pas:513 src/tva_jobs.pas:293
+#: src/tva_dialogs.pas:513 src/tva_jobs.pas:294
 msgid "Livestream"
 msgstr "Livestream"
 
@@ -489,7 +489,7 @@ msgstr "Download"
 msgid "Loại"
 msgstr "Type"
 
-#: src/tva_dialogs.pas:689 src/tva_jobs.pas:291 src/tva_main.pas:588
+#: src/tva_dialogs.pas:689 src/tva_jobs.pas:292 src/tva_main.pas:588
 msgid "Video"
 msgstr "Video"
 
@@ -769,187 +769,203 @@ msgstr "This file has no Client ID / Client secret. Download the JSON of a Deskt
 msgid "Đã nhập khoá. Bấm Đóng rồi \"Kết nối tài khoản\"."
 msgstr "Key imported. Click Close, then \"Connect account\"."
 
-#: src/tva_jobs.pas:276
+#: src/tva_jobs.pas:277
 msgid "Đang chờ"
 msgstr "Queued"
 
-#: src/tva_jobs.pas:277
+#: src/tva_jobs.pas:278
 msgid "Đang ghi live"
 msgstr "Recording live"
 
-#: src/tva_jobs.pas:277
+#: src/tva_jobs.pas:278
 msgid "Đang tải"
 msgstr "Downloading"
 
-#: src/tva_jobs.pas:278
+#: src/tva_jobs.pas:279
 msgid "Chờ live nối lại"
 msgstr "Waiting for live to resume"
 
-#: src/tva_jobs.pas:279
+#: src/tva_jobs.pas:280
 msgid "Đang xử lý"
 msgstr "Processing"
 
-#: src/tva_jobs.pas:280
+#: src/tva_jobs.pas:281
 msgid "Đang tải lên YouTube"
 msgstr "Uploading to YouTube"
 
-#: src/tva_jobs.pas:281
+#: src/tva_jobs.pas:282
 msgid "Xong"
 msgstr "Done"
 
-#: src/tva_jobs.pas:282 src/tva_main.pas:3918 src/tva_ui.pas:145
+#: src/tva_jobs.pas:283 src/tva_main.pas:3918 src/tva_ui.pas:145
 msgid "Lỗi"
 msgstr "Error"
 
-#: src/tva_jobs.pas:283
+#: src/tva_jobs.pas:284
 msgid "Đã dừng"
 msgstr "Stopped"
 
-#: src/tva_jobs.pas:284
+#: src/tva_jobs.pas:285
 msgid "Bỏ qua"
 msgstr "Skipped"
 
-#: src/tva_jobs.pas:292
+#: src/tva_jobs.pas:293
 msgid "Kênh / playlist"
 msgstr "Channel / playlist"
 
-#: src/tva_jobs.pas:294 src/tva_main.pas:714 src/tva_main.pas:727 src/tva_main.pas:746
+#: src/tva_jobs.pas:295 src/tva_main.pas:714 src/tva_main.pas:727 src/tva_main.pas:746
 msgid "Xử lý video"
 msgstr "Video tools"
 
-#: src/tva_jobs.pas:432
+#: src/tva_jobs.pas:447
 msgid "Nối %d file: %s…"
 msgstr "Join %d files: %s…"
 
-#: src/tva_jobs.pas:579
+#: src/tva_jobs.pas:594
 msgid "Ổ lưu chỉ còn trống %s (dưới %d GB) – tạm không bắt đầu việc mới. Dọn bớt ổ hoặc đổi nơi lưu."
 msgstr "Only %s free on the save drive (below %d GB) – not starting new jobs. Free up space or change the save folder."
 
-#: src/tva_jobs.pas:837 src/tva_jobs.pas:862
+#: src/tva_jobs.pas:852 src/tva_jobs.pas:877
 msgid "_Chưa xử lý"
 msgstr "_Unprocessed"
 
-#: src/tva_jobs.pas:862
+#: src/tva_jobs.pas:877
 msgid "Khôi phục %d file ghi dở từ lần chạy trước → thư mục \"%s\"."
 msgstr "Recovered %d partial recordings from the previous run → folder \"%s\"."
 
-#: src/tva_jobs.pas:931
+#: src/tva_jobs.pas:946
 msgid "Ổ lưu chỉ còn trống %s (dưới %d GB) – đã dừng để không hỏng file."
 msgstr "Only %s free on the save drive (below %d GB) – stopped so the file is not corrupted."
 
-#: src/tva_jobs.pas:1057
+#: src/tva_jobs.pas:1072
 msgid "Video %s / %s"
 msgstr "Video %s / %s"
 
-#: src/tva_jobs.pas:1111 src/tva_ytdlp.pas:355
+#: src/tva_jobs.pas:1105
+msgid "Đang mở link rút gọn…"
+msgstr "Opening the short link…"
+
+#: src/tva_jobs.pas:1126
+msgid "Link trang kênh – đang kiểm tra kênh có live không…"
+msgstr "Channel link – checking whether the channel is live…"
+
+#: src/tva_jobs.pas:1141
+msgid "Kênh @%s hiện không live. Thêm vào Kênh theo dõi để tự ghi khi lên sóng, hoặc dùng \"Tải toàn bộ kênh\"."
+msgstr "@%s is not live right now. Add it to Watched channels to record automatically when it goes live, or use \"Download entire channel\"."
+
+#: src/tva_jobs.pas:1152
+msgid "Link là phiên live %s – chuyển sang ghi live."
+msgstr "The link is a live session of %s – switched to live recording."
+
+#: src/tva_jobs.pas:1187 src/tva_ytdlp.pas:355
 msgid "Chưa có yt-dlp – vào Cài đặt › Công cụ để cài."
 msgstr "yt-dlp is missing – go to Settings › Tools to install it."
 
-#: src/tva_jobs.pas:1195
+#: src/tva_jobs.pas:1274
 msgid "yt-dlp lỗi, mã "
 msgstr "yt-dlp error, code "
 
-#: src/tva_jobs.pas:1201
+#: src/tva_jobs.pas:1280
 msgid "Đã tải trước đó – bỏ qua (tránh tải trùng)."
 msgstr "Already downloaded – skipped (no duplicates)."
 
-#: src/tva_jobs.pas:1328
+#: src/tva_jobs.pas:1407
 msgid "Đang kiểm tra phiên live…"
 msgstr "Checking the live session…"
 
-#: src/tva_jobs.pas:1333
+#: src/tva_jobs.pas:1412
 msgid "@%s hiện không livestream."
 msgstr "@%s is not live right now."
 
-#: src/tva_jobs.pas:1357
+#: src/tva_jobs.pas:1436
 msgid "Trùng: phiên live bắt đầu %s của kênh này đang được ghi (việc #%d)."
 msgstr "Duplicate: this channel's live session started %s is already being recorded (job #%d)."
 
-#: src/tva_jobs.pas:1360
+#: src/tva_jobs.pas:1439
 msgid "Trùng: kênh này đang được ghi live (việc #%d)."
 msgstr "Duplicate: this channel's live is already being recorded (job #%d)."
 
-#: src/tva_jobs.pas:1370
+#: src/tva_jobs.pas:1449
 msgid "Phát hiện live – chờ ngẫu nhiên %d giây rồi ghi"
 msgstr "Live detected – random wait, recording in %d s"
 
-#: src/tva_jobs.pas:1384
+#: src/tva_jobs.pas:1463
 msgid "%s đang livestream – bắt đầu ghi."
 msgstr "%s is live – recording started."
 
-#: src/tva_jobs.pas:1421
+#: src/tva_jobs.pas:1500
 msgid "Live đã ngắt – chờ nối lại thêm %s"
 msgstr "Live dropped – waiting for it to resume, %s left"
 
-#: src/tva_jobs.pas:1437
+#: src/tva_jobs.pas:1516
 msgid "Không ghi được dữ liệu nào từ livestream."
 msgstr "No data could be recorded from the livestream."
 
-#: src/tva_jobs.pas:1443
+#: src/tva_jobs.pas:1522
 msgid "Nối %d phần livestream…"
 msgstr "Joining %d livestream parts…"
 
-#: src/tva_jobs.pas:1454
+#: src/tva_jobs.pas:1533
 msgid "Không nối được các phần live, giữ riêng từng phần: "
 msgstr "Could not join the live parts, keeping them separate: "
 
-#: src/tva_jobs.pas:1461
+#: src/tva_jobs.pas:1540
 msgid "Bản ghi chỉ %d giây (< %d giây) – bỏ."
 msgstr "Recording is only %d seconds (< %d seconds) – discarded."
 
-#: src/tva_jobs.pas:1620 src/tva_model.pas:169
+#: src/tva_jobs.pas:1699 src/tva_model.pas:169
 msgid "Khác"
 msgstr "Other"
 
-#: src/tva_jobs.pas:1640
+#: src/tva_jobs.pas:1719
 msgid "Đổi sang MP4…"
 msgstr "Converting to MP4…"
 
-#: src/tva_jobs.pas:1648
+#: src/tva_jobs.pas:1727
 msgid "Không đổi được sang MP4, giữ file gốc: "
 msgstr "Could not convert to MP4, keeping the original file: "
 
-#: src/tva_jobs.pas:1662
+#: src/tva_jobs.pas:1741
 msgid "Xử lý video: "
 msgstr "Video processing: "
 
-#: src/tva_jobs.pas:1675
+#: src/tva_jobs.pas:1754
 msgid "Xử lý video lỗi, giữ file gốc: "
 msgstr "Video processing failed, original kept: "
 
-#: src/tva_jobs.pas:1693
+#: src/tva_jobs.pas:1772
 msgid "Cắt thành từng phần %d phút…"
 msgstr "Splitting into %d-minute parts…"
 
-#: src/tva_jobs.pas:1710 src/tva_proc.pas:870
+#: src/tva_jobs.pas:1789 src/tva_proc.pas:870
 msgid " - phần %d"
 msgstr " - part %d"
 
-#: src/tva_jobs.pas:1771
+#: src/tva_jobs.pas:1850
 msgid "Đã tải lên YouTube: %s"
 msgstr "Uploaded to YouTube: %s"
 
-#: src/tva_jobs.pas:1781 src/tva_youtube.pas:711
+#: src/tva_jobs.pas:1860 src/tva_youtube.pas:711
 msgid "Tải lên YouTube lỗi: "
 msgstr "YouTube upload error: "
 
-#: src/tva_jobs.pas:1785
+#: src/tva_jobs.pas:1864
 msgid "Chưa tải lên YouTube (đã thoát app)."
 msgstr "Not uploaded to YouTube (app was closed)."
 
-#: src/tva_jobs.pas:1824 src/tva_proc.pas:509
+#: src/tva_jobs.pas:1903 src/tva_proc.pas:509
 msgid "Chưa có ffmpeg – vào Cài đặt › Công cụ để cài."
 msgstr "ffmpeg is missing – go to Settings › Tools to install it."
 
-#: src/tva_jobs.pas:1835 src/tva_proc.pas:651
+#: src/tva_jobs.pas:1914 src/tva_proc.pas:651
 msgid "Không tìm thấy file: "
 msgstr "File not found: "
 
-#: src/tva_jobs.pas:1854
+#: src/tva_jobs.pas:1933
 msgid " (nối %d file)"
 msgstr " (%d files joined)"
 
-#: src/tva_jobs.pas:1857 src/tva_proc.pas:919 src/tva_proc.pas:968
+#: src/tva_jobs.pas:1936 src/tva_proc.pas:919 src/tva_proc.pas:968
 msgid "Nối các file…"
 msgstr "Joining files…"
 
@@ -2281,71 +2297,83 @@ msgstr "Now watching: %s (auto-download new videos%s)."
 msgid ", tự ghi live"
 msgstr ", auto-record lives"
 
-#: src/tva_telegram.pas:377
+#: src/tva_telegram.pas:379
 msgid "Telegram: đã cho phép %s (chat %s)"
 msgstr "Telegram: allowed %s (chat %s)"
 
-#: src/tva_telegram.pas:379
+#: src/tva_telegram.pas:381
 msgid "Đã kết nối với tVideoAuto."
 msgstr "Connected to tVideoAuto."
 
-#: src/tva_telegram.pas:388
+#: src/tva_telegram.pas:390
 msgid "Chưa được phép dùng bot này. Nhắn \"/start <mã ghép>\" – mã ở tVideoAuto › Cài đặt › Telegram."
 msgstr "You are not allowed to use this bot yet. Send \"/start <pairing code>\" – the code is in tVideoAuto › Settings › Telegram."
 
-#: src/tva_telegram.pas:423
+#: src/tva_telegram.pas:439
+msgid "⚪ @%s hiện không live. Gửi \"/theodoi %s\" để tự ghi mỗi khi kênh lên sóng."
+msgstr "⚪ @%s is not live right now. Send \"/watch %s\" to record automatically whenever the channel goes live."
+
+#: src/tva_telegram.pas:441
+msgid "⚠️ Không kiểm tra được @%s: %s"
+msgstr "⚠️ Could not check @%s: %s"
+
+#: src/tva_telegram.pas:446
 msgid "Đã có trong hàng đợi: %s"
 msgstr "Already in the queue: %s"
 
-#: src/tva_telegram.pas:428
+#: src/tva_telegram.pas:452
+msgid "🔴 Đã nhận live #%d: %s – ghi tới khi hết live (rớt mạng tự nối lại)."
+msgstr "🔴 Live received #%d: %s – recording until the live ends (dropped streams are rejoined)."
+
+#: src/tva_telegram.pas:454
 msgid "📥 Đã nhận #%d: %s"
 msgstr "📥 Received #%d: %s"
 
-#: src/tva_telegram.pas:472
+#: src/tva_telegram.pas:499
 msgid "✅ #%d xong: %s"
 msgstr "✅ #%d done: %s"
 
-#: src/tva_telegram.pas:478
+#: src/tva_telegram.pas:505
 msgid " (+%d file)"
 msgstr " (+%d files)"
 
-#: src/tva_telegram.pas:483
+#: src/tva_telegram.pas:510
 msgid "⏭ #%d đã tải trước đó: %s"
 msgstr "⏭ #%d already downloaded: %s"
 
-#: src/tva_telegram.pas:484
+#: src/tva_telegram.pas:511
 msgid "⏹ #%d đã dừng: %s"
 msgstr "⏹ #%d stopped: %s"
 
-#: src/tva_telegram.pas:486
+#: src/tva_telegram.pas:513
 msgid "❌ #%d lỗi: %s"
 msgstr "❌ #%d failed: %s"
 
-#: src/tva_telegram.pas:527
+#: src/tva_telegram.pas:554
 msgid "🔴 %s đang live – tVideoAuto đang ghi."
 msgstr "🔴 %s is live – tVideoAuto is recording."
 
-#: src/tva_telegram.pas:558 src/tva_telegram.pas:585
+#: src/tva_telegram.pas:585 src/tva_telegram.pas:612
 msgid "Lỗi kết nối Telegram: "
 msgstr "Telegram connection error: "
 
-#: src/tva_telegram.pas:572 src/tva_telegram.pas:589
+#: src/tva_telegram.pas:599 src/tva_telegram.pas:616
 msgid "Đã kết nối @%s"
 msgstr "Connected @%s"
 
-#: src/tva_telegram.pas:649
+#: src/tva_telegram.pas:676
 msgid "Chưa có mã bot"
 msgstr "No bot token"
 
-#: src/tva_telegram.pas:653
+#: src/tva_telegram.pas:680
 msgid "Đang kết nối…"
 msgstr "Connecting…"
 
-#: src/tva_tiktok.pas:165
+#: src/tva_tiktok.pas:230
 msgid "đang giới hạn tần suất (gọi quá dày) – tạm nghỉ rồi thử lại"
 msgstr "rate limited (too many requests) – pausing before retrying"
 
-#: src/tva_tiktok.pas:320
+#: src/tva_tiktok.pas:385
 msgid "TikTok: không tìm thấy tài khoản @%s"
 msgstr "TikTok: account @%s not found"
 

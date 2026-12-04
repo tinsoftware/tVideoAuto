@@ -33,6 +33,7 @@ type
     procedure OnLine(const S: string);
     procedure RunVod;
     procedure RunLive;
+    function ResolveJobUrl: Boolean;
     function RecordPart(const WorkDir: string; First: Boolean): string;
     function DiskStop: Boolean;
     procedure SetThumb(const Url: string);
@@ -376,19 +377,33 @@ begin
   Result := nil;
 end;
 
+{ link live TikTok → chuyển việc thành ghi live (Url gọn, tên kênh @user). False nếu không phải link live }
+function MakeTikTokLive(J: TJob; const Url: string): Boolean;
+var
+  u: string;
+begin
+  Result := IsTikTokLiveUrl(Url);
+  if not Result then
+    Exit;
+  u := TikTokUserOf(Url);
+  J.Kind := jkLive;
+  J.Url := TikTokLiveUrl(u);
+  J.Platform := plTikTok;
+  if J.ChannelName = '' then
+    J.ChannelName := '@' + u;
+  if J.ChannelUrl = '' then
+    J.ChannelUrl := 'https://www.tiktok.com/@' + u;
+  J.Title := J.Url;
+end;
+
 function TJobMgr.AddUrl(const AUrl: string; AKind: TJobKind; Q: TQuality; const ARule: string; C: TChannel): TJob;
 begin
   Result := TJob.Create;
   Result.Kind := AKind;
   Result.Url := Trim(AUrl);
   // dán link live TikTok (…/@user/live?enter_from…) → việc ghi live, bỏ tham số thừa
-  if (AKind = jkVideo) and IsTikTokLiveUrl(Result.Url) then
-  begin
-    Result.Kind := jkLive;
-    Result.Url := TikTokLiveUrl(TikTokUserOf(Result.Url));
-    Result.ChannelName := '@' + TikTokUserOf(Result.Url);
-    Result.ChannelUrl := 'https://www.tiktok.com/@' + TikTokUserOf(Result.Url);
-  end;
+  if AKind = jkVideo then
+    MakeTikTokLive(Result, Result.Url);
   Result.Quality := Q;
   Result.RuleName := ARule;
   Result.Platform := DetectPlatform(AUrl);
@@ -1076,6 +1091,67 @@ begin
   JobMgr.Changed;
 end;
 
+{ "cứ gửi link, app tự biết là gì": link rút gọn TikTok → link thật; link live → ghi live;
+  link trang kênh TikTok → đang live thì ghi live, không live thì bỏ qua (gợi ý thêm vào Kênh theo dõi).
+  False = việc đã kết thúc tại đây. }
+function TJobThread.ResolveJobUrl: Boolean;
+var
+  u: string;
+  tt: TTikTokLive;
+begin
+  Result := True;
+  if IsTikTokShortUrl(FJob.Url) then
+  begin
+    SetMsg(FJob, _('Đang mở link rút gọn…'));
+    u := ExpandShortUrl(FJob.Url);
+    SetMsg(FJob, '');
+    if u <> FJob.Url then
+    begin
+      JobMgr.Lock;
+      try
+        if not MakeTikTokLive(FJob, u) then
+        begin
+          FJob.Url := u;
+          FJob.Title := u;
+          FJob.Platform := DetectPlatform(u);
+        end;
+      finally
+        JobMgr.Unlock;
+      end;
+      JobMgr.Changed;
+    end;
+  end;
+  if (FJob.Kind = jkVideo) and IsTikTokProfileUrl(FJob.Url) then
+  begin
+    SetMsg(FJob, _('Link trang kênh – đang kiểm tra kênh có live không…'));
+    tt := TikTokLiveInfo(TikTokUserOf(FJob.Url), FJob.Quality);
+    SetMsg(FJob, '');
+    if tt.Ok and tt.Live then
+    begin
+      JobMgr.Lock;
+      try
+        MakeTikTokLive(FJob, TikTokLiveUrl(TikTokUserOf(FJob.Url)));
+      finally
+        JobMgr.Unlock;
+      end;
+      JobMgr.Changed;
+    end
+    else if tt.Ok then
+    begin
+      SetState(FJob, jsSkipped, Format(_('Kênh @%s hiện không live. Thêm vào Kênh theo dõi để tự ghi khi lên sóng, hoặc dùng "Tải toàn bộ kênh".'),
+        [TikTokUserOf(FJob.Url)]));
+      Exit(False);
+    end
+    else
+    begin
+      SetState(FJob, jsFailed, tt.Err);
+      Exit(False);
+    end;
+  end;
+  if FJob.Kind = jkLive then
+    JobMgr.Event(Format(_('Link là phiên live %s – chuyển sang ghi live.'), [FJob.ChannelName]));
+end;
+
 procedure TJobThread.Execute;
 var
   ch: TChannel;
@@ -1111,6 +1187,9 @@ begin
       SetState(FJob, jsFailed, _('Chưa có yt-dlp – vào Cài đặt › Công cụ để cài.'));
       Exit;
     end;
+    // link rút gọn của nút Chia sẻ TikTok (vt.tiktok.com/…) → mở ra link thật; là link live thì chuyển sang ghi live
+    if (FJob.Kind = jkVideo) and not ResolveJobUrl then
+      Exit;
     if FJob.Kind = jkLive then
       RunLive
     else

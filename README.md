@@ -77,6 +77,8 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
   `/start <mã ghép>` cho bot. Sau đó gửi link → máy tính tự tải và báo lại (kèm file nếu ≤ 50 MB); `mp3 <link>`,
   `/theodoi <link>` (theo dõi kênh), `/tatca <link>`, `/trangthai`; báo khi kênh theo dõi lên live. Máy chỉ gọi ra Telegram
   (không mở cổng), chạy được cả với `--watch` trên máy chủ; chat lạ bị từ chối; mã bot lưu mã hoá.
+- **Cứ gửi / dán link, app tự nhận loại**: link Chia sẻ từ app TikTok trên điện thoại (`vt.tiktok.com/…`) được mở ra link thật;
+  link phiên live → tự ghi live (rớt mạng tự nối lại); link trang kênh TikTok → kênh đang live thì ghi live, không thì báo và gợi ý theo dõi.
 - **Xoay hình** trong *Xử lý video*: xoay phải / trái 90°, 180°, lật ngang / dọc (có sẵn mẫu).
 
 ### Biến trong mẫu thư mục / tên file

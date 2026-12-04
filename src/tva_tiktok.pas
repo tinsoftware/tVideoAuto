@@ -36,6 +36,12 @@ type
 function TikTokUserOf(const UrlOrHandle: string): string;
 { link live của một tài khoản TikTok (dán từ trình duyệt) }
 function IsTikTokLiveUrl(const Url: string): Boolean;
+{ link trang kênh TikTok (tiktok.com/@tên, không phải /video/, /photo/, /live) }
+function IsTikTokProfileUrl(const Url: string): Boolean;
+{ link rút gọn của nút Chia sẻ trong app TikTok: vt.tiktok.com/…, vm.tiktok.com/…, tiktok.com/t/… }
+function IsTikTokShortUrl(const Url: string): Boolean;
+{ mở link rút gọn (theo chuyển hướng, tối đa 6 lần, không tải nội dung) → link thật; lỗi / không chuyển hướng → trả lại Url }
+function ExpandShortUrl(const Url: string): string;
 function TikTokLiveUrl(const User: string): string;
 function TikTokLiveInfo(const User: string; Q: TQuality): TTikTokLive;
 { JSON giống "--print before_dl" của yt-dlp – để đặt tên file / thư mục như khi yt-dlp tự ghi }
@@ -76,6 +82,65 @@ begin
   low := LowerCase(Url);
   Result := (Pos('tiktok.com/', low) > 0) and (TikTokUserOf(Url) <> '') and
     ((Pos('/live', low) > 0) and (Pos('/video/', low) = 0));
+end;
+
+function IsTikTokProfileUrl(const Url: string): Boolean;
+var
+  low, rest: string;
+  p: Integer;
+begin
+  Result := False;
+  low := LowerCase(Trim(Url));
+  if (Pos('tiktok.com/@', low) = 0) or (TikTokUserOf(Url) = '') then
+    Exit;
+  p := Pos('/@', low);
+  rest := Copy(low, p + 2 + Length(TikTokUserOf(Url)), MaxInt);   // phần sau @tên
+  p := Pos('?', rest);
+  if p > 0 then
+    SetLength(rest, p - 1);
+  Result := (rest = '') or (rest = '/');
+end;
+
+function IsTikTokShortUrl(const Url: string): Boolean;
+var
+  low: string;
+begin
+  low := LowerCase(Trim(Url));
+  Result := StartsStr('https://vt.tiktok.com/', low) or StartsStr('https://vm.tiktok.com/', low) or
+    StartsStr('http://vt.tiktok.com/', low) or StartsStr('http://vm.tiktok.com/', low) or
+    (Pos('tiktok.com/t/', low) > 0);
+end;
+
+function ExpandShortUrl(const Url: string): string;
+var
+  hop: Integer;
+  o, nxt: string;
+  st: TSettings;
+  a: array of string;
+begin
+  Result := Trim(Url);
+  if CurlExe = '' then
+    Exit;
+  st := Store.Settings;
+  for hop := 1 to 6 do
+  begin
+    // đã tới link có @tên (trang kênh / video / live) → đủ, không tải trang TikTok
+    if (hop > 1) and (Pos('tiktok.com/@', LowerCase(Result)) > 0) then
+      Exit;
+    // chỉ đọc địa chỉ chuyển hướng của từng bước (không theo -L, không lưu nội dung)
+    a := ['-sS', '-o', {$IFDEF WINDOWS}'NUL'{$ELSE}'/dev/null'{$ENDIF}, '-m', '15', '-A', UA, '-w', '%{redirect_url}'];
+    if st.Proxy <> '' then
+      a := Concat(a, ['-x', st.Proxy]);
+    a := Concat(a, [Result]);
+    if Pos('tiktok.com', LowerCase(Result)) > 0 then
+      PoliteWait('tiktok');
+    if RunCapture(CurlExe, a, o, 20000) <> 0 then
+      Exit;
+    nxt := Trim(o);
+    if (nxt = '') or not (StartsText('http://', nxt) or StartsText('https://', nxt)) or (nxt = Result) then
+      Exit;
+    Result := nxt;
+  end;
 end;
 
 function TikTokLiveUrl(const User: string): string;

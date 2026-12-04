@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1229] of string = (
+  EMB_EN: array[0..1243] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join',
@@ -444,6 +444,8 @@ const
     'Channel',
     'Kênh / playlist',
     'Channel / playlist',
+    'Kênh @%s hiện không live. Thêm vào Kênh theo dõi để tự ghi khi lên sóng, hoặc dùng "Tải toàn bộ kênh".',
+    '@%s is not live right now. Add it to Watched channels to record automatically when it goes live, or use "Download entire channel".',
     'Kênh lên live là ghi ngay từ phút đầu – hữu ích với live không xem lại được.',
     'Records from the first minute the channel goes live – useful for lives with no replay.',
     'Kênh theo dõi',
@@ -464,6 +466,10 @@ const
     'Connect accounts in Settings › YouTube.',
     'Link / @tên kênh',
     'Link / @channel',
+    'Link là phiên live %s – chuyển sang ghi live.',
+    'The link is a live session of %s – switched to live recording.',
+    'Link trang kênh – đang kiểm tra kênh có live không…',
+    'Channel link – checking whether the channel is live…',
     'Linux: cài ffmpeg bằng trình quản lý gói (VD: sudo apt install ffmpeg).',
     'Linux: install ffmpeg with your package manager (e.g. sudo apt install ffmpeg).',
     'Live',
@@ -1074,6 +1080,8 @@ const
     'Checking…',
     'Đang kết nối…',
     'Connecting…',
+    'Đang mở link rút gọn…',
+    'Opening the short link…',
     'Đang tìm kênh của video…',
     'Finding the video''s channel…',
     'Đang tải',
@@ -1226,6 +1234,10 @@ const
     '⏭ #%d already downloaded: %s',
     '⏹ #%d đã dừng: %s',
     '⏹ #%d stopped: %s',
+    '⚠️ Không kiểm tra được @%s: %s',
+    '⚠️ Could not check @%s: %s',
+    '⚪ @%s hiện không live. Gửi "/theodoi %s" để tự ghi mỗi khi kênh lên sóng.',
+    '⚪ @%s is not live right now. Send "/watch %s" to record automatically whenever the channel goes live.',
     '✅ #%d xong: %s',
     '✅ #%d done: %s',
     '❌ #%d lỗi: %s',
@@ -1233,7 +1245,9 @@ const
     '📥 Đã nhận #%d: %s',
     '📥 Received #%d: %s',
     '🔴 %s đang live – tVideoAuto đang ghi.',
-    '🔴 %s is live – tVideoAuto is recording.');
+    '🔴 %s is live – tVideoAuto is recording.',
+    '🔴 Đã nhận live #%d: %s – ghi tới khi hết live (rớt mạng tự nối lại).',
+    '🔴 Live received #%d: %s – recording until the live ends (dropped streams are rejoined).');
 
 procedure LoadEmbedded(const Code: string; Tbl: TFPStringHashTable);
 var
