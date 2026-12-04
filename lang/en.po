@@ -2645,19 +2645,23 @@ msgstr "❌ #%d failed: %s"
 msgid "🔴 %s đang live – tVideoAuto đang ghi."
 msgstr "🔴 %s is live – tVideoAuto is recording."
 
-#: src/tva_telegram.pas:585 src/tva_telegram.pas:612
+#: src/tva_telegram.pas:585 src/tva_telegram.pas:620
 msgid "Lỗi kết nối Telegram: "
 msgstr "Telegram connection error: "
 
-#: src/tva_telegram.pas:599 src/tva_telegram.pas:616
+#: src/tva_telegram.pas:599 src/tva_telegram.pas:625
 msgid "Đã kết nối @%s"
 msgstr "Connected @%s"
 
-#: src/tva_telegram.pas:676
+#: src/tva_telegram.pas:615
+msgid "Bot này đang chạy ở máy khác – mỗi bot chỉ dùng cho một máy. Tạo bot khác cho máy này."
+msgstr "This bot is running on another computer – each bot works on one computer only. Create another bot for this one."
+
+#: src/tva_telegram.pas:685
 msgid "Chưa có mã bot"
 msgstr "No bot token"
 
-#: src/tva_telegram.pas:680
+#: src/tva_telegram.pas:689
 msgid "Đang kết nối…"
 msgstr "Connecting…"
 

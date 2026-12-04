@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1423] of string = (
+  EMB_EN: array[0..1425] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join',
@@ -86,6 +86,8 @@ const
     '@%s is not live right now.',
     'Biến như tên file (bấm nút biến ở trên khi đang ở ô này). Tối đa 100 ký tự.',
     'Same variables as the file name (click a variable button above while in this box). Max 100 characters.',
+    'Bot này đang chạy ở máy khác – mỗi bot chỉ dùng cho một máy. Tạo bot khác cho máy này.',
+    'This bot is running on another computer – each bot works on one computer only. Create another bot for this one.',
     'Bán hàng',
     'Sales',
     'Báo khi kênh theo dõi bắt đầu live',

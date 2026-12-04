@@ -609,8 +609,17 @@ begin
       if not Call('getUpdates', ['offset', IntToStr(FOffset), 'timeout', '8', 'allowed_updates', '["message"]'],
         body, 20000) then
       begin
-        SetStatus(_('Lỗi kết nối Telegram: ') + LeftStr(Trim(body), 150));
-        Nap(15);
+        // 409: cùng mã bot đang được máy / chương trình khác hỏi tin (getUpdates) – mỗi bot chỉ dùng cho một máy
+        if (Pos('"error_code":409', body) > 0) or (Pos('terminated by other getUpdates', body) > 0) then  {noi18n}
+        begin
+          SetStatus(_('Bot này đang chạy ở máy khác – mỗi bot chỉ dùng cho một máy. Tạo bot khác cho máy này.'));
+          Nap(30);
+        end
+        else
+        begin
+          SetStatus(_('Lỗi kết nối Telegram: ') + LeftStr(Trim(body), 150));
+          Nap(15);
+        end;
         Break;
       end;
       SetStatus(Format(_('Đã kết nối @%s'), [nm]));
