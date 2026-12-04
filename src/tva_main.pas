@@ -732,6 +732,8 @@ begin
   LvHistory.OnMouseDown := @ListMouseDown;
 
   // ---- Quy tắc
+  // Lịch sử nằm ngay sau Hàng đợi (video tải xong chuyển sang đây)
+  TsHistory.PageIndex := 1;
   TsRules := Pages.AddTabSheet;
   TsRules.Caption := _('Quy tắc');
   bar := MkBar(TsRules);
