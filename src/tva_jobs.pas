@@ -102,6 +102,7 @@ type
     FEvents: TStringList;
     FShutdown: Boolean;
     FDiskWarned: Boolean;
+    FNextStart: array[TPlatform] of TDateTime;   // lần bắt đầu việc kế tiếp sớm nhất của từng nền tảng
   public
     DiskLow: Boolean;          // ổ lưu còn trống dưới mức tối thiểu (Cài đặt) – không bắt đầu việc mới
     Jobs: TObjectList;
@@ -148,7 +149,7 @@ function StateColorKey(S: TJobState): Char;
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_history, tva_youtube, tva_proc, tva_tiktok, tva_i18n;
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_history, tva_youtube, tva_proc, tva_tiktok, tva_i18n, tva_polite;
 
 type
   { tải ảnh bìa & thu nhỏ (curl + ffmpeg, đọc được cả .webp) – chạy riêng để không chặn luồng tải }
@@ -561,6 +562,8 @@ var
   i, vod, live: Integer;
   j: TJob;
   fb: Int64;
+  p: TPlatform;
+  site: array[TPlatform] of Integer;
 begin
   if FShutdown then
     Exit;
@@ -580,11 +583,20 @@ begin
   try
     vod := 0;
     live := 0;
+    for p := Low(TPlatform) to High(TPlatform) do
+      site[p] := 0;
     for i := 0 to Jobs.Count - 1 do
     begin
       j := Job(i);
       if j.State in [jsRunning, jsWaiting, jsProcessing, jsUploading] then
-        if j.Kind = jkLive then Inc(live) else Inc(vod);
+        if j.Kind = jkLive then
+          Inc(live)
+        else
+        begin
+          Inc(vod);
+          if j.State = jsRunning then
+            Inc(site[j.Platform]);
+        end;
     end;
     for i := 0 to Jobs.Count - 1 do
     begin
@@ -595,7 +607,16 @@ begin
       if (j.Kind = jkLive) and (live < Store.Settings.MaxLive) then
         Inc(live)
       else if (j.Kind <> jkLive) and (vod < Store.Settings.MaxParallel) then
-        Inc(vod)
+      begin
+        // lịch sự với nền tảng: tối đa N việc / nền tảng, bắt đầu so le 2–5 giây, nền tảng đang báo gọi quá dày thì chờ
+        if (Store.Settings.MaxPerSite > 0) and (site[j.Platform] >= Store.Settings.MaxPerSite) then
+          Continue;
+        if (Now < FNextStart[j.Platform]) or PoliteBlockedNow(PlatformKeys[j.Platform]) then
+          Continue;
+        FNextStart[j.Platform] := IncMilliSecond(Now, 2000 + Random(3000));
+        Inc(site[j.Platform]);
+        Inc(vod);
+      end
       else
         Continue;
       j.State := jsRunning;
@@ -940,6 +961,9 @@ var
   po: TJSONObject;
 begin
   j := FJob;
+  // nền tảng báo gọi quá dày (HTTP 429 / captcha) → cả app tạm nghỉ với nền tảng này
+  if (not StartsStr(PROG_TAG, S)) and IsRateLimitText(S) then
+    PoliteBackoff(PlatformKeys[j.Platform]);
   if StartsStr(PROG_TAG, S) then
   begin
     // status|downloaded|total|estimate|speed|eta|elapsed

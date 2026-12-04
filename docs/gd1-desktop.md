@@ -122,6 +122,20 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - **Chống ghi trùng phiên live:** khoá = kênh + giờ:phút bắt đầu phiên (TikTok `startTime`). Việc khác đang ghi đúng khoá đó
   → việc mới *Bỏ qua* ("Trùng: …"); phiên có giờ bắt đầu khác (kênh live lại) vẫn ghi bình thường.
 
+## 5b. Lịch sự với nền tảng & tự cập nhật
+
+- `src/tva_polite.pas`: giãn cách các lần hỏi cùng nền tảng (`requestGap`, mặc định 2 giây + ngẫu nhiên ≤1 giây), tối đa
+  `maxPerSite` việc tải thường / nền tảng (mặc định 2; live không giới hạn để không lỡ phiên), bắt đầu so le 2–5 giây.
+  HTTP 429 / captcha / "too many requests" (API TikTok hoặc dòng yt-dlp) → nghỉ cả nền tảng 1 → 2 → 4 … 30 phút; luồng theo dõi
+  ghi trạng thái "tạm nghỉ tới hh:mm". Tải cả kênh thêm `--sleep-requests 1 --sleep-interval N --max-sleep-interval 3N`.
+  **Không** đổi User-Agent / dấu vết / proxy xoay vòng để né phát hiện – chỉ giảm tần suất.
+- TikTok không công bố giới hạn "3 luồng"; con số 3 là mặc định *Số video tải cùng lúc* của tVideoAuto.
+- `src/tva_update.pas`: `GET api.github.com/repos/<UpdateRepo>/releases/latest` → so `tag_name` với `AppVersion`, chọn file
+  `*win64*.zip` / `*macos*.zip`, tải bằng curl, kiểm dung lượng + SHA-256 (trường `digest` của GitHub). Windows: đổi tên file đang
+  chạy thành `*.old`, chép bản mới, mở lại (`--relaunch` chờ phiên cũ nhả khoá); macOS: thay gói `.app` (giải nén bằng `ditto`).
+  **Kho phát hành phải công khai** (hoặc đổi `UpdateRepo` sang một kho công khai chỉ chứa Releases). CI chặn phát hành khi thẻ
+  `vX.Y.Z` khác `AppVersion`.
+
 ## 6. Tải lên YouTube
 
 - YouTube Data API v3, **resumable upload** qua `curl` (có sẵn trên Windows 10+ / macOS) – token đưa qua file header

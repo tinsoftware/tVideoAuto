@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update;
 
 type
   { nguồn để đưa vào Kênh theo dõi (từ Lịch sử / Hàng đợi) }
@@ -19,6 +19,19 @@ type
   TWatchSrcs = array of TWatchSrc;
 
   { TBgTask – việc chạy nền ngắn (cài công cụ, đăng nhập YouTube) để cửa sổ không bị đơ }
+
+  { TUpdTask – kiểm tra / tải bản mới từ GitHub Releases }
+  TUpdTask = class(TThread)
+  public
+    Download: Boolean;
+    Manual: Boolean;
+    Info: TUpdateInfo;
+    Zip, Err: string;
+    Ok: Boolean;
+    constructor Create(ADownload, AManual: Boolean; const AInfo: TUpdateInfo);
+  protected
+    procedure Execute; override;
+  end;
 
   TBgTask = class(TThread)
   public
@@ -71,10 +84,20 @@ type
     FLastVer, FTick: Integer;
     FQuitting: Boolean;
     FBg: TBgTask;
+    // thanh đầu: ngôn ngữ, cỡ chữ, cập nhật
+    HdrBar: TPanel;
+    BtnLang, BtnZoom, BtnUpd, BtnAbout: TTvaButton;
+    LangMenu, ZoomMenu: TPopupMenu;
+    FRelaunch: Boolean;
+    FUpd: TUpdTask;
+    FUpdInfo: TUpdateInfo;
+    FUpdZip, FApplyZip: string;
+    XUpdCheck: TCheckBox;
+    LblUpd: TLabel;
     // cài đặt
     SetBox: TScrollBox;
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
-    SPar, SLive: TSpinEdit;
+    SPar, SLive, SPerSite, SReqGap: TSpinEdit;
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart: TCheckBox;
     EMonWin, ELiveDelay: TEdit;
     SMinFree: TSpinEdit;
@@ -139,6 +162,18 @@ type
     procedure ViewPick(Sender: TObject);
     procedure ShotQueue;
     function CurQuality: TQuality;
+    function CurRuleName: string;
+    procedure LayoutHeader;
+    procedure LangClick(Sender: TObject);
+    procedure LangPick(Sender: TObject);
+    procedure ZoomClick(Sender: TObject);
+    procedure ZoomPick(Sender: TObject);
+    procedure AskRelaunch;
+    procedure StartUpdCheck(Manual: Boolean);
+    procedure PollUpdate;
+    procedure ShowUpdate;
+    procedure UpdClick(Sender: TObject);
+    procedure SCheckUpdate(Sender: TObject);
     procedure SyncQuickOpts;
     procedure QuickOptChange(Sender: TObject);
     procedure SaveToClick(Sender: TObject);
@@ -219,6 +254,37 @@ implementation
 
 uses
   DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_dialogs, tva_assets;
+
+{ TUpdTask }
+
+constructor TUpdTask.Create(ADownload, AManual: Boolean; const AInfo: TUpdateInfo);
+begin
+  Download := ADownload;
+  Manual := AManual;
+  Info := AInfo;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+procedure TUpdTask.Execute;
+begin
+  try
+    if Download then
+      Ok := DownloadUpdate(Info, Zip, Err)
+    else
+    begin
+      Info := CheckForUpdate;
+      Ok := Info.Ok;
+      Err := Info.Err;
+    end;
+  except
+    on E: Exception do
+    begin
+      Ok := False;
+      Err := E.Message;
+    end;
+  end;
+end;
 
 { TBgTask }
 
@@ -409,14 +475,47 @@ begin
   Header := TTvaHeader.Create(Self);
   Header.Parent := Self;
   Header.Align := alTop;
-  bar := TPanel.Create(Self);
-  bar.Parent := Header;
-  bar.Align := alRight;
-  bar.Width := S(150);
-  bar.BevelOuter := bvNone;
-  bar.Color := ClrNavy;
-  with MkBtn(bar, _('Giới thiệu'), 'info', bkDark, @AboutClick) do
-    SetBounds(S(10), S(13), S(130), S(34));
+  HdrBar := TPanel.Create(Self);
+  HdrBar.Parent := Header;
+  HdrBar.Align := alRight;
+  HdrBar.BevelOuter := bvNone;
+  HdrBar.Color := ClrNavy;
+  // nút đổi ngôn ngữ / cỡ chữ luôn trong tầm tay (không phải vào Cài đặt)
+  BtnUpd := MkBtn(HdrBar, '', 'cloud-download', bkWarn, @UpdClick);
+  BtnUpd.Visible := False;
+  BtnLang := MkBtn(HdrBar, IfThen(IsVi, 'Tiếng Việt', 'English'), 'languages', bkDark, @LangClick);  {noi18n}
+  BtnLang.Hint := 'Ngôn ngữ / Language';  {noi18n}
+  BtnLang.ShowHint := True;
+  BtnZoom := MkBtn(HdrBar, IntToStr(UiZoom) + '%', 'a-large-small', bkDark, @ZoomClick);
+  BtnZoom.Hint := _('Cỡ chữ & giao diện');
+  BtnZoom.ShowHint := True;
+  BtnAbout := MkBtn(HdrBar, _('Giới thiệu'), 'info', bkDark, @AboutClick);
+  LangMenu := TPopupMenu.Create(Self);
+  for i := 0 to 2 do
+  begin
+    mi := TMenuItem.Create(LangMenu);
+    case i of
+      0: mi.Caption := 'Tiếng Việt';  {noi18n}
+      1: mi.Caption := 'English';  {noi18n}
+      2: mi.Caption := _('Theo hệ thống');
+    end;
+    mi.Tag := i;
+    mi.RadioItem := True;
+    mi.OnClick := @LangPick;
+    LangMenu.Items.Add(mi);
+  end;
+  ZoomMenu := TPopupMenu.Create(Self);
+  for i := 0 to High(UI_ZOOMS) do
+  begin
+    mi := TMenuItem.Create(ZoomMenu);
+    mi.Caption := IntToStr(UI_ZOOMS[i]) + '%' + IfThen(UI_ZOOMS[i] = UI_ZOOM_DEFAULT, ' · ' + _('mặc định'), '');
+    mi.Tag := UI_ZOOMS[i];
+    mi.RadioItem := True;
+    mi.Checked := UI_ZOOMS[i] = UiZoom;
+    mi.OnClick := @ZoomPick;
+    ZoomMenu.Items.Add(mi);
+  end;
+  LayoutHeader;
 
   // thanh tải nhanh
   QuickBar := TPanel.Create(Self);
@@ -851,6 +950,10 @@ begin
   Note(_('Loại (video / MP3 / M4A / WAV), chất lượng tới 8K, định dạng MP4 / MKV, ảnh bìa, phụ đề, tự cập nhật yt-dlp.'));
   SPar := Sp(_('Số video tải cùng lúc'), 1, 10);
   SLive := Sp(_('Số livestream ghi cùng lúc'), 1, 50, _('Live luôn được ưu tiên, không phải chờ video thường.'));
+  SPerSite := Sp(_('Tối đa tải cùng lúc trên một nền tảng'), 0, 10,
+    _('Tránh dồn nhiều yêu cầu vào cùng một nền tảng (VD TikTok) dễ bị giới hạn tạm thời. 0 = không giới hạn riêng.'));
+  SReqGap := Sp(_('Giãn cách giữa các lần hỏi cùng nền tảng (giây)'), 0, 30,
+    _('Áp dụng khi kiểm tra kênh và tải cả kênh. Nền tảng báo gọi quá dày (HTTP 429 / captcha) → app tự nghỉ 1 → 2 → 4… phút.'));
   XH264 := Cb(_('Ưu tiên H.264 + AAC khi cùng độ phân giải'), _('Mở được trên mọi máy / TV, đăng lại không lỗi. Bỏ chọn để lấy bản AV1/VP9 nhẹ hơn.'));
   ERate := Ed(_('Giới hạn tốc độ'), _('VD 5M = 5 MB/giây · để trống = không giới hạn.'));
   EProxy := Ed(_('Proxy'), _('VD http://127.0.0.1:8080 hoặc socks5://… · để trống = không dùng.'));
@@ -901,10 +1004,21 @@ begin
   Note(_('Hạn mức mặc định của YouTube API ~6 video/ngày cho mỗi dự án. Dự án chưa được duyệt (audit) chỉ đăng được ở chế độ Riêng tư.'));
 
   Sec(_('Giao diện'));
-  CLang := Co(_('Ngôn ngữ'), [_('Theo hệ thống'), 'Tiếng Việt', 'English'], _('Đổi ngôn ngữ / cỡ chữ: mở lại app để áp dụng.')); {noi18n}
+  CLang := Co(_('Ngôn ngữ'), [_('Theo hệ thống'), 'Tiếng Việt', 'English'], _('Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng.')); {noi18n}
   CZoom := Co(_('Cỡ chữ & giao diện'), []);
   for i := 0 to High(UI_ZOOMS) do
     CZoom.Items.Add(IntToStr(UI_ZOOMS[i]) + '%');
+
+  Sec(_('Cập nhật tVideoAuto'));
+  XUpdCheck := Cb(_('Tự kiểm tra bản mới khi mở app (tối đa 1 lần / ngày)'),
+    Format(_('Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), có kiểm tra mã SHA-256 trước khi cài.'), [AppVersion]));
+  Bt(_('Kiểm tra cập nhật'), 'cloud-download', bkLight, @SCheckUpdate, fx);
+  LblUpd := TLabel.Create(Self);
+  LblUpd.Parent := SetBox;
+  LblUpd.ShowAccelChar := False;
+  LblUpd.AutoSize := False;
+  LblUpd.SetBounds(fx + S(200), y + S(8), fw - S(200), S(22));
+  Inc(y, S(48));
   Inc(y, S(10));
   with TLabel.Create(Self) do
   begin
@@ -1069,7 +1183,7 @@ begin
   Store.Lock;
   try
     for i := 0 to Store.Presets.Count - 1 do
-      CPreset.Items.Add(Store.Presets.Names[i]);
+      CPreset.Items.Add(_(Store.Presets.Names[i]));
   finally
     Store.Unlock;
   end;
@@ -1145,6 +1259,8 @@ begin
   EOut.Text := s.OutputDir;
   SPar.Value := s.MaxParallel;
   SLive.Value := s.MaxLive;
+  SPerSite.Value := s.MaxPerSite;
+  SReqGap.Value := s.RequestGap;
   XH264.Checked := s.PreferH264;
   ERate.Text := s.RateLimit;
   EProxy.Text := s.Proxy;
@@ -1161,6 +1277,7 @@ begin
   ELiveDelay.Text := s.LiveDelay;
   SMinFree.Value := s.MinFreeGB;
   XTray.Checked := s.MinimizeToTray;
+  XUpdCheck.Checked := s.UpdateCheck;
   XStartMin.Checked := s.StartMinimized;
   XNotify.Checked := s.NotifyLive;
   case s.Lang of
@@ -1182,7 +1299,7 @@ begin
   keep := CRule.ItemIndex;
   CRule.Items.Clear;
   for i := 0 to Store.Rules.Count - 1 do
-    CRule.Items.Add(Store.Rule(i).Name);
+    CRule.Items.Add(_(Store.Rule(i).Name));   // tên mặc định lưu bằng tiếng Việt → hiển thị theo ngôn ngữ
   CRule.ItemIndex := EnsureRange(keep, 0, CRule.Items.Count - 1);
 end;
 
@@ -1328,7 +1445,7 @@ begin
       it.SubItems[2] := IfThen(c.WatchLive, '✓', '');
       it.SubItems[3] := IfThen(c.WatchNew, '✓', '');
       it.SubItems[4] := IfThen(c.Hours = '', _('cả ngày'), c.Hours);
-      it.SubItems[5] := Store.RuleByName(c.Rule).Name;
+      it.SubItems[5] := _(Store.RuleByName(c.Rule).Name);
       if not c.Enabled then
         it.SubItems[6] := _('Tạm dừng')
       else if c.Checking then
@@ -1394,7 +1511,7 @@ begin
     begin
       r := Store.Rule(i);
       it := LvRules.Items.Add;
-      it.Caption := r.Name;
+      it.Caption := _(r.Name);
       it.Data := r;
       it.SubItems.Add(r.FolderTpl);
       it.SubItems.Add(r.FileTpl);
@@ -1589,6 +1706,11 @@ begin
   if FTick mod 20 = 0 then
     if JobMgr.CountState([jsDone]) > 0 then
       ; // giữ trong hàng đợi để người dùng xem – lịch sử làm mới khi chuyển thẻ
+  PollUpdate;
+  // kiểm tra bản mới của app: 15 giây sau khi mở, tối đa 1 lần / ngày (TVA_DATA = dữ liệu thử → bỏ qua)
+  if (FTick = 30) and Store.Settings.UpdateCheck and (Now - Store.Settings.LastUpdateCheck >= 1) and
+    (GetEnvironmentVariable('TVA_DATA') = '') then
+    StartUpdCheck(False);
   // cập nhật yt-dlp tự động theo lịch (mỗi ngày / mỗi tuần): kiểm tra mỗi phút, bắt đầu từ 60 giây sau khi mở
   if (FTick >= 120) and (FTick mod 120 = 0) and Store.Settings.AutoUpdateTools and (FBg = nil) and
     (Now - Store.Settings.LastToolUpdate >= Store.Settings.UpdateDays - 0.02) and ToolsReady then
@@ -1649,6 +1771,7 @@ end;
 procedure TMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 var
   live: Integer;
+  err: string;
 begin
   if (not FQuitting) and Store.Settings.MinimizeToTray then
   begin
@@ -1664,7 +1787,11 @@ begin
   else
     CanClose := True;
   if not CanClose then
-    FQuitting := False
+  begin
+    FQuitting := False;
+    FRelaunch := False;
+    FApplyZip := '';
+  end
   else
   begin
     Timer.Enabled := False;
@@ -1673,6 +1800,18 @@ begin
     JobMgr.StopAll(20000);
     Screen.Cursor := crDefault;
     Store.Save;
+    // đang kiểm tra / tải bản mới: không chờ (tải dở bị bỏ, lần cập nhật sau dọn file tạm)
+    if (FUpd <> nil) and FUpd.Finished then
+      FreeAndNil(FUpd);
+    if FApplyZip <> '' then
+      if not ApplyUpdate(FApplyZip, err) then
+      begin
+        MessageDlg(AppName, Format(_('Cài bản mới không thành công: %s'), [err]) + LineEnding + LineEnding +
+          _('tVideoAuto sẽ mở lại bản đang dùng. Bạn có thể tải bản mới từ trang phát hành.'), mtWarning, [mbOK], 0);
+        OpenInShell(ReleasesUrl);
+      end;
+    if FRelaunch then
+      RelaunchSelf;
   end;
 end;
 
@@ -1694,7 +1833,7 @@ begin
   for ln in string(EUrl.Text).Split([#10, #13, ' ']) do
     if Pos('://', ln) > 0 then
     begin
-      JobMgr.AddUrl(Trim(ln), jkVideo, CurQuality, CRule.Text);
+      JobMgr.AddUrl(Trim(ln), jkVideo, CurQuality, CurRuleName);
       Inc(n);
     end;
   if n = 0 then
@@ -1717,7 +1856,7 @@ begin
     MessageDlg(AppName, _('Dán link kênh hoặc playlist rồi bấm nút này để tải toàn bộ.'), mtInformation, [mbOK], 0);
     Exit;
   end;
-  JobMgr.AddUrl(ln, jkPlaylist, CurQuality, CRule.Text);
+  JobMgr.AddUrl(ln, jkPlaylist, CurQuality, CurRuleName);
   EUrl.Text := '';
   Pages.ActivePage := TsQueue;
   JobMgr.Tick;
@@ -1994,9 +2133,9 @@ begin
   if not HistSel(LvHistory, FHist, h) then
     Exit;
   if h.Kind = 'playlist' then
-    JobMgr.AddUrl(h.Url, jkPlaylist, CurQuality, CRule.Text)
+    JobMgr.AddUrl(h.Url, jkPlaylist, CurQuality, CurRuleName)
   else
-    JobMgr.AddUrl(h.Url, jkVideo, CurQuality, CRule.Text);
+    JobMgr.AddUrl(h.Url, jkVideo, CurQuality, CurRuleName);
   Pages.ActivePage := TsQueue;
   JobMgr.Tick;
 end;
@@ -2137,6 +2276,19 @@ begin
   Result := '…' + string(Copy(u, Length(u) - MaxLen + 2, MaxLen));
 end;
 
+{ tên thật của quy tắc đang chọn (ô chọn hiển thị tên đã dịch) }
+function TMainForm.CurRuleName: string;
+begin
+  Result := '';
+  Store.Lock;
+  try
+    if (CRule.ItemIndex >= 0) and (CRule.ItemIndex < Store.Rules.Count) then
+      Result := Store.Rule(CRule.ItemIndex).Name;
+  finally
+    Store.Unlock;
+  end;
+end;
+
 function TMainForm.CurQuality: TQuality;
 begin
   if (CType <> nil) and (CType.ItemIndex > 0) then
@@ -2228,7 +2380,7 @@ end;
 
 procedure TMainForm.OptResize(Sender: TObject);
 var
-  x, y: Integer;
+  x, y, sw, avail: Integer;
 
   procedure Put(C: TControl; W: Integer; Gap: Integer = 6);
   begin
@@ -2259,10 +2411,17 @@ begin
   Put(CFmtQ, S(100));
   Put(XThumbQ, S(90));
   Put(LblSub, 0);
-  Put(CSubQ, S(170));
+  // cửa sổ hẹp / chữ to: thu ô phụ đề trước, rồi nút "Lưu vào" chỉ còn biểu tượng – không chồng lên nút Tuỳ chọn
+  sw := EnsureRange(OptBar.ClientWidth - S(14) - S(36) - S(8) - S(150) - x - S(14), S(100), S(170));
+  Put(CSubQ, sw);
   BtnOpts.SetBounds(OptBar.ClientWidth - S(14) - S(36), y - S(3), S(36), S(32));
+  avail := BtnOpts.Left - S(8) - x;
+  BtnSaveTo.IconOnly := avail < S(120);
+  BtnSaveTo.Hint := Store.Settings.OutputDir;
+  BtnSaveTo.ShowHint := True;
   BtnSaveTo.FitWidth;
-  BtnSaveTo.SetBounds(x, y - S(3), Min(BtnSaveTo.Width, Max(S(60), BtnOpts.Left - S(8) - x)), S(32));
+  BtnSaveTo.Visible := avail >= S(36);
+  BtnSaveTo.SetBounds(x, y - S(3), Min(BtnSaveTo.Width, Max(S(36), avail)), S(32));
 end;
 
 procedure TMainForm.OptsClick(Sender: TObject);
@@ -2748,7 +2907,7 @@ begin
       c.Name := names[i];
       c.WatchNew := True;                       // tự tải video mới đăng (lần đầu chỉ đánh dấu video cũ)
       c.WatchLive := p in LivePlatforms;        // tự ghi live nếu nền tảng có live
-      c.Rule := CRule.Text;
+      c.Rule := CurRuleName;
       c.Quality := Store.Settings.DefQuality;
       // một kênh → mở hộp thoại để xem lại / chỉnh; nhiều kênh → thêm luôn
       if (urls.Count = 1) and not EditChannel(Self, c, True) then
@@ -2878,7 +3037,8 @@ begin
     Exit;
   Store.Lock;
   try
-    spec := Store.Presets.Values[CPreset.Text];
+    if CPreset.ItemIndex - 1 < Store.Presets.Count then
+      spec := Store.Presets.ValueFromIndex[CPreset.ItemIndex - 1];
   finally
     Store.Unlock;
   end;
@@ -2920,8 +3080,8 @@ begin
     Exit;
   Store.Lock;
   try
-    i := Store.Presets.IndexOfName(CPreset.Text);
-    if i >= 0 then
+    i := CPreset.ItemIndex - 1;   // ô chọn hiển thị tên đã dịch → xoá theo vị trí
+    if (i >= 0) and (i < Store.Presets.Count) then
       Store.Presets.Delete(i);
   finally
     Store.Unlock;
@@ -3142,10 +3302,12 @@ const
   Browsers: array[0..5] of string = ('', 'chrome', 'edge', 'firefox', 'brave', 'safari');
 var
   s: TSettings;
-  err: string;
-  i, k: Integer;
+  err, oldLang: string;
+  i, k, oldZoom: Integer;
 begin
   s := Store.Settings;
+  oldLang := s.Lang;
+  oldZoom := s.Zoom;
   if not WindowValid(EMonWin.Text) or not WindowValid(EWindow.Text) then
   begin
     MessageDlg(AppName, _('Lịch / khung giờ chưa đúng. Ví dụ đúng: T2-T6 18:00-23:59; T7+CN · 01:00-06:00'), mtWarning, [mbOK], 0);
@@ -3171,6 +3333,8 @@ begin
       s.OutputDir := DefaultOutputDir;
     s.MaxParallel := SPar.Value;
     s.MaxLive := SLive.Value;
+    s.MaxPerSite := SPerSite.Value;
+    s.RequestGap := SReqGap.Value;
     s.PreferH264 := XH264.Checked;
     s.RateLimit := Trim(ERate.Text);
     s.Proxy := Trim(EProxy.Text);
@@ -3185,6 +3349,7 @@ begin
     s.LiveDelay := Trim(ELiveDelay.Text);
     s.MinFreeGB := SMinFree.Value;
     s.MinimizeToTray := XTray.Checked;
+    s.UpdateCheck := XUpdCheck.Checked;
     s.StartMinimized := XStartMin.Checked;
     s.NotifyLive := XNotify.Checked;
     case CLang.ItemIndex of
@@ -3201,7 +3366,10 @@ begin
   ForceDirectories(s.OutputDir);
   Store.Save;
   RefreshStatus;
-  MessageDlg(AppName, _('Đã lưu cài đặt.'), mtInformation, [mbOK], 0);
+  if (s.Lang <> oldLang) or (s.Zoom <> oldZoom) then
+    AskRelaunch
+  else
+    MessageDlg(AppName, _('Đã lưu cài đặt.'), mtInformation, [mbOK], 0);
 end;
 
 procedure TMainForm.SBrowseOut(Sender: TObject);
@@ -3311,6 +3479,244 @@ end;
 procedure TMainForm.AboutClick(Sender: TObject);
 begin
   ShowAbout(Self);
+end;
+
+{ ---------- thanh đầu: ngôn ngữ, cỡ chữ, cập nhật ---------- }
+
+procedure TMainForm.LayoutHeader;
+var
+  x: Integer;
+  procedure Put(B: TTvaButton);
+  begin
+    if not B.Visible then
+      Exit;
+    B.Height := S(34);
+    B.FitWidth;
+    B.SetBounds(x, S(13), B.Width, S(34));
+    Inc(x, B.Width + S(8));
+  end;
+begin
+  x := S(10);
+  Put(BtnUpd);
+  Put(BtnLang);
+  Put(BtnZoom);
+  Put(BtnAbout);
+  HdrBar.Width := x + S(2);
+end;
+
+procedure TMainForm.LangClick(Sender: TObject);
+var
+  p: TPoint;
+begin
+  case Store.Settings.Lang of
+    'vi': LangMenu.Items[0].Checked := True;
+    'en': LangMenu.Items[1].Checked := True;
+  else
+    LangMenu.Items[2].Checked := True;
+  end;
+  p := BtnLang.ClientToScreen(Point(0, BtnLang.Height));
+  LangMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.LangPick(Sender: TObject);
+var
+  v: string;
+begin
+  case (Sender as TMenuItem).Tag of
+    0: v := 'vi';
+    1: v := 'en';
+  else
+    v := 'auto';
+  end;
+  if v = Store.Settings.Lang then
+    Exit;
+  Store.Lock;
+  Store.Settings.Lang := v;
+  Store.Unlock;
+  Store.Save;
+  LoadSettingsUI;
+  AskRelaunch;
+end;
+
+procedure TMainForm.ZoomClick(Sender: TObject);
+var
+  p: TPoint;
+begin
+  p := BtnZoom.ClientToScreen(Point(0, BtnZoom.Height));
+  ZoomMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.ZoomPick(Sender: TObject);
+var
+  z: Integer;
+begin
+  z := (Sender as TMenuItem).Tag;
+  (Sender as TMenuItem).Checked := True;
+  if z = Store.Settings.Zoom then
+    Exit;
+  Store.Lock;
+  Store.Settings.Zoom := z;
+  Store.Unlock;
+  Store.Save;
+  LoadSettingsUI;
+  AskRelaunch;
+end;
+
+{ ngôn ngữ / cỡ chữ áp dụng khi dựng cửa sổ → mở lại app (việc đang chạy được dừng an toàn, phần đã ghi vẫn giữ) }
+procedure TMainForm.AskRelaunch;
+var
+  msg: string;
+begin
+  msg := _('Đã lưu. Mở lại tVideoAuto ngay để áp dụng?');
+  if JobMgr.CountState([jsRunning]) > 0 then
+    msg := msg + LineEnding + LineEnding + _('Các việc đang tải sẽ dừng và tiếp tục được sau khi mở lại.');
+  if MessageDlg(AppName, msg, mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  FRelaunch := True;
+  FQuitting := True;
+  Close;
+end;
+
+procedure TMainForm.StartUpdCheck(Manual: Boolean);
+begin
+  if FUpd <> nil then
+    Exit;
+  if Manual and (LblUpd <> nil) then
+    LblUpd.Caption := _('Đang kiểm tra bản mới…');
+  FUpd := TUpdTask.Create(False, Manual, Default(TUpdateInfo));
+end;
+
+procedure TMainForm.SCheckUpdate(Sender: TObject);
+begin
+  if FUpd = nil then
+    StartUpdCheck(True);
+end;
+
+{ gọi từ Timer: xử lý kết quả kiểm tra / tải bản mới }
+procedure TMainForm.PollUpdate;
+var
+  t: TUpdTask;
+  pct: Integer;
+begin
+  if FUpd = nil then
+    Exit;
+  if not FUpd.Finished then
+  begin
+    if FUpd.Download and (FUpdInfo.AssetSize > 0) then
+    begin
+      pct := Round(100 * FileSizeOf(UpdateStageDir + SafeFileName(FUpdInfo.AssetName)) / FUpdInfo.AssetSize);
+      BtnUpd.Caption := Format(_('Đang tải bản mới… %d%%'), [EnsureRange(pct, 0, 100)]);
+      LayoutHeader;
+    end;
+    Exit;
+  end;
+  t := FUpd;
+  FUpd := nil;
+  try
+    if not t.Download then
+    begin
+      if t.Ok then
+      begin
+        FUpdInfo := t.Info;
+        Store.Lock;
+        Store.Settings.LastUpdateCheck := Now;
+        Store.Unlock;
+        Store.Save;
+      end;
+      if LblUpd <> nil then
+        if not t.Ok then
+          LblUpd.Caption := Format(_('Không kiểm tra được bản mới: %s'), [t.Err])
+        else if t.Info.Newer then
+          LblUpd.Caption := Format(_('Có bản mới %s.'), [t.Info.Version])
+        else
+          LblUpd.Caption := Format(_('Bạn đang dùng bản mới nhất (%s).'), [AppVersion]);
+      if t.Ok and t.Info.Newer and (t.Manual or (t.Info.Version <> Store.Settings.SkipVersion)) then
+      begin
+        BtnUpd.Caption := Format(_('Có bản mới %s'), [t.Info.Version]);
+        BtnUpd.Visible := True;
+        LayoutHeader;
+        if t.Manual then
+          ShowUpdate
+        else
+          Notify(AppName, Format(_('Có bản mới tVideoAuto %s – bấm nút trên thanh đầu để cập nhật.'), [t.Info.Version]));
+      end
+      else if t.Manual and not t.Ok then
+        MessageDlg(AppName, Format(_('Không kiểm tra được bản mới: %s'), [t.Err]), mtWarning, [mbOK], 0)
+      else if t.Manual then
+        MessageDlg(AppName, Format(_('Bạn đang dùng bản mới nhất (%s).'), [AppVersion]), mtInformation, [mbOK], 0);
+    end
+    else if t.Ok then
+    begin
+      FUpdZip := t.Zip;
+      BtnUpd.Caption := Format(_('Cài bản %s'), [FUpdInfo.Version]);
+      LayoutHeader;
+      ShowUpdate;
+    end
+    else
+    begin
+      BtnUpd.Caption := Format(_('Có bản mới %s'), [FUpdInfo.Version]);
+      LayoutHeader;
+      if MessageDlg(AppName, Format(_('Tải bản mới không thành công: %s'), [t.Err]) + LineEnding + LineEnding +
+        _('Mở trang tải về để tải tay?'), mtWarning, [mbYes, mbNo], 0) = mrYes then
+        OpenInShell(IfThen(FUpdInfo.PageUrl <> '', FUpdInfo.PageUrl, ReleasesUrl));
+    end;
+  finally
+    t.Free;
+  end;
+end;
+
+procedure TMainForm.ShowUpdate;
+var
+  msg: string;
+  r: TModalResult;
+begin
+  if FUpd <> nil then
+    Exit;
+  // đã tải xong → cài
+  if FUpdZip <> '' then
+  begin
+    if MessageDlg(AppName, Format(_('Đã tải xong tVideoAuto %s. Mở lại app để cài đặt ngay?'), [FUpdInfo.Version]),
+      mtConfirmation, [mbYes, mbNo], 0) = mrYes then
+    begin
+      FApplyZip := FUpdZip;
+      FRelaunch := True;
+      FQuitting := True;
+      Close;
+    end;
+    Exit;
+  end;
+  msg := Format(_('Có bản mới tVideoAuto %s (đang dùng %s).'), [FUpdInfo.Version, AppVersion]);
+  if Trim(FUpdInfo.Notes) <> '' then
+    msg := msg + LineEnding + LineEnding + LeftStr(Trim(FUpdInfo.Notes), 700);
+  if (FUpdInfo.AssetUrl = '') or not CanSelfUpdate then
+  begin
+    // Linux / thư mục không ghi được (VD Program Files) → tải tay
+    if QuestionDlg(AppName, msg, mtInformation, [mrYes, _('Mở trang tải về'), mrNo, _('Để sau')], 0) = mrYes then
+      OpenInShell(IfThen(FUpdInfo.PageUrl <> '', FUpdInfo.PageUrl, ReleasesUrl));
+    Exit;
+  end;
+  r := QuestionDlg(AppName, msg, mtInformation, [mrYes, _('Cập nhật ngay'), mrNo, _('Để sau'),
+    mrIgnore, _('Bỏ qua bản này')], 0);
+  if r = mrIgnore then
+  begin
+    Store.Lock;
+    Store.Settings.SkipVersion := FUpdInfo.Version;
+    Store.Unlock;
+    Store.Save;
+    BtnUpd.Visible := False;
+    LayoutHeader;
+  end
+  else if r = mrYes then
+  begin
+    BtnUpd.Caption := Format(_('Đang tải bản mới… %d%%'), [0]);
+    LayoutHeader;
+    FUpd := TUpdTask.Create(True, True, FUpdInfo);
+  end;
+end;
+
+procedure TMainForm.UpdClick(Sender: TObject);
+begin
+  ShowUpdate;
 end;
 
 procedure TMainForm.OpenOutClick(Sender: TObject);

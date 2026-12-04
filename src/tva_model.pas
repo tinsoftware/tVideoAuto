@@ -90,6 +90,8 @@ type
   public
     OutputDir: string;
     MaxParallel: Integer;      // số video thường tải cùng lúc
+    MaxPerSite: Integer;       // tối đa tải cùng lúc trên MỘT nền tảng (0 = không giới hạn riêng)
+    RequestGap: Integer;       // giãn cách tối thiểu (giây) giữa 2 lần hỏi cùng một nền tảng
     MaxLive: Integer;          // số livestream ghi cùng lúc
     PreferH264: Boolean;       // ưu tiên H.264/AAC – mở được trên mọi máy
     CookiesBrowser: string;    // '' | chrome | edge | firefox | brave | safari
@@ -117,6 +119,10 @@ type
     GoogleClientSecret: string;
     ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
     LiveDelay: string;         // chờ ngẫu nhiên trước khi tự ghi live, giây "3-9" (tránh bị coi là bot) – trống / "0" = không chờ
+    UpdateCheck: Boolean;      // tự kiểm tra bản mới (GitHub Releases) khi mở app, tối đa 1 lần / ngày
+    LastUpdateCheck: TDateTime;  // lần kiểm tra gần nhất
+    SkipVersion: string;       // bản người dùng chọn "bỏ qua"
+    PresetsRev: Integer;       // phiên bản bộ mẫu xử lý đã bổ sung (để người dùng cũ nhận mẫu mới đúng 1 lần)
     MinFreeGB: Integer;        // ổ lưu còn trống dưới N GB → không bắt đầu việc mới, dừng an toàn việc đang chạy (0 = tắt)
     QueueView: Integer;        // kiểu xem hàng đợi: 0 chi tiết · 1 rút gọn · 2 ảnh bìa
     constructor Create;
@@ -825,6 +831,8 @@ constructor TSettings.Create;
 begin
   OutputDir := DefaultOutputDir;
   MaxParallel := 3;
+  MaxPerSite := 2;
+  RequestGap := 2;
   MaxLive := 10;
   PreferH264 := True;
   MonitorOn := True;
@@ -839,6 +847,7 @@ begin
   Zoom := 110;
   LiveDelay := '3-9';
   MinFreeGB := 2;
+  UpdateCheck := True;
 end;
 
 function TSettings.ToJson: TJSONObject;
@@ -846,6 +855,8 @@ begin
   Result := TJSONObject.Create;
   Result.Add('outputDir', OutputDir);
   Result.Add('maxParallel', MaxParallel);
+  Result.Add('maxPerSite', MaxPerSite);
+  Result.Add('requestGap', RequestGap);
   Result.Add('maxLive', MaxLive);
   Result.Add('preferH264', PreferH264);
   Result.Add('cookiesBrowser', CookiesBrowser);
@@ -874,6 +885,10 @@ begin
   Result.Add('procOutDir', ProcOutDir);
   Result.Add('liveDelay', LiveDelay);
   Result.Add('minFreeGB', MinFreeGB);
+  Result.Add('presetsRev', PresetsRev);
+  Result.Add('updateCheck', UpdateCheck);
+  Result.Add('lastUpdateCheck', LastUpdateCheck);
+  Result.Add('skipVersion', SkipVersion);
   Result.Add('queueView', QueueView);
 end;
 
@@ -881,6 +896,8 @@ procedure TSettings.FromJson(O: TJSONObject);
 begin
   OutputDir := JStr(O, 'outputDir', OutputDir);
   MaxParallel := JInt(O, 'maxParallel', 3);
+  MaxPerSite := JInt(O, 'maxPerSite', 2);
+  RequestGap := JInt(O, 'requestGap', 2);
   MaxLive := JInt(O, 'maxLive', 10);
   PreferH264 := JBool(O, 'preferH264', True);
   CookiesBrowser := JStr(O, 'cookiesBrowser', '');
@@ -915,6 +932,10 @@ begin
   ProcOutDir := JStr(O, 'procOutDir', '');
   LiveDelay := JStr(O, 'liveDelay', '3-9');
   MinFreeGB := JInt(O, 'minFreeGB', 2);
+  PresetsRev := JInt(O, 'presetsRev', 0);
+  UpdateCheck := JBool(O, 'updateCheck', True);
+  LastUpdateCheck := O.Get('lastUpdateCheck', Double(0));
+  SkipVersion := JStr(O, 'skipVersion', '');
   QueueView := JInt(O, 'queueView', 0);
 end;
 
@@ -981,9 +1002,23 @@ begin
 end;
 
 procedure TStore.EnsureDefaultPresets;
+  { mẫu xoay hình (thêm từ bản 1.x) – người dùng cũ chưa có mẫu xoay nào thì bổ sung }
+  procedure AddRotate;
+  begin
+    if Settings.PresetsRev >= 1 then
+      Exit;
+    Settings.PresetsRev := 1;
+    Presets.Values[_('Xoay phải 90°')] := 'rotate=90';
+    Presets.Values[_('Xoay trái 90°')] := 'rotate=270';
+    Presets.Values[_('Xoay 180°')] := 'rotate=180';
+    Presets.Values[_('Lật dọc')] := 'flip=v';
+  end;
 begin
   if Presets.Count > 0 then
+  begin
+    AddRotate;
     Exit;
+  end;
   // bộ xử lý mẫu – người dùng sửa / xoá / thêm ở thẻ Xử lý video
   Presets.Values[_('Chuyển thành MP3')] := 'audio=mp3';
   Presets.Values[_('Khung dọc 9:16 (TikTok, Shorts, Reels)')] := 'crop=9:16;scale=1080';
@@ -992,6 +1027,7 @@ begin
   Presets.Values[_('Tua nhanh ×2')] := 'speed=2';
   Presets.Values[_('Chậm ×0.5')] := 'speed=0.5';
   Presets.Values[_('Lật ngang (soi gương)')] := 'flip=h';
+  AddRotate;
   Presets.Values[_('Cắt mỗi 10 phút')] := 'split=10';
   Presets.Values[_('Nối các file')] := 'join';
 end;

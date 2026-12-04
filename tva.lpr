@@ -8,9 +8,29 @@ program tva;
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Interfaces, Forms, Dialogs, SysUtils, tva_sys,
-  tva_brand, tva_cli, tva_startup, tva_ui, tva_i18n, tva_model, tva_main;
+  tva_brand, tva_cli, tva_startup, tva_ui, tva_i18n, tva_model, tva_update, tva_main;
 
 {$R *.res}
+
+function RelaunchLock: Boolean;
+var
+  i: Integer;
+  again: Boolean;
+begin
+  again := False;
+  for i := 1 to ParamCount do
+    if ParamStr(i) = '--relaunch' then
+      again := True;
+  // --relaunch: phiên cũ đang thoát (dừng việc, lưu dữ liệu) → chờ tối đa ~20 giây
+  Result := AcquireInstanceLock;
+  i := 0;
+  while (not Result) and (i < 80) and again do
+  begin
+    Sleep(250);
+    Inc(i);
+    Result := AcquireInstanceLock;
+  end;
+end;
 
 begin
   if IsCliMode then
@@ -20,15 +40,18 @@ begin
   end;
   Store.Load;
   I18nInit(Store.Settings.Lang);
-  if not AcquireInstanceLock then
+  TranslateLclStrings;
+  if not RelaunchLock then
   begin
     Application.Initialize;
     MessageDlg(AppName, _('tVideoAuto đang chạy (xem biểu tượng ở khay hệ thống).'), mtInformation, [mbOK], 0);
     Halt(0);
   end;
+  CleanupUpdate;
   UiZoom := Store.Settings.Zoom;
   RequireDerivedFormResource := False;
-  Application.Scaled := True;
+  // giao diện dựng bằng code đã nhân DPI qua S() – tắt tự phóng của LCL (nếu bật: màn hình 125–150% bị phóng 2 lần, tràn màn hình)
+  Application.Scaled := False;
   Application.Title := AppName;
   Application.Initialize;
   RegisterBrandFonts;

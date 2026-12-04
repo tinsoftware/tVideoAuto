@@ -10,6 +10,9 @@ const
   AppName      = 'tVideoAuto';
   AppNameRest  = 'VideoAuto';              // phần sau chữ "t" (màu xanh #3d9bff)
   AppVersion   = '0.1.0';
+  { kho GitHub chứa bản phát hành (Releases) để app tự cập nhật – phải CÔNG KHAI thì máy người dùng mới đọc được }
+  UpdateRepo   = 'tinsoftware/tVideoAuto';
+  ReleasesUrl  = 'https://github.com/' + UpdateRepo + '/releases/latest';
   AppTagline   = 'Tải video & tự ghi livestream';
   AppTaglineFull = 'tVideoAuto – Tải video HD và tự động lưu trữ nội dung đa nền tảng';
   Developer    = 'tinsoftware';

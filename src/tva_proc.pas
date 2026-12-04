@@ -205,8 +205,10 @@ begin
     skRotate:
       if (v1 = '90') or (v1 = '180') or (v1 = '270') then
         Result := v1
-      else if v1 = '-90' then
-        Result := '270';
+      else if (v1 = '-90') or (v1 = 'left') or (v1 = 'ccw') or (v1 = 'trai') then
+        Result := '270'
+      else if (v1 = 'right') or (v1 = 'cw') or (v1 = 'phai') then
+        Result := '90';
     skFlip:
       if (v1 = 'h') or (v1 = 'v') or (v1 = 'hv') then
         Result := v1
@@ -351,7 +353,10 @@ begin
     skTrim: Result := Format(_('Cắt đoạn %s'), [StringReplace(v, '-', ' – ', [])]);
     skCrop: Result := IfThen(Pos('+', v) > 0, Format(_('Khung %s'), [v]), Format(_('Khung %s'), [v]));
     skScale: Result := v + 'p';
-    skRotate: Result := Format(_('Xoay %s°'), [v]);
+    skRotate:
+      if v = '90' then Result := _('Xoay phải 90°')
+      else if v = '270' then Result := _('Xoay trái 90°')
+      else Result := _('Xoay 180°');
     skFlip:
       if v = 'h' then Result := _('Lật ngang')
       else if v = 'v' then Result := _('Lật dọc')

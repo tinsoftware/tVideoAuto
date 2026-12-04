@@ -2,7 +2,8 @@
   - Live: đến chu kỳ (mặc định 60 giây ± 20%) và trong khung giờ của kênh → hỏi trang live; đang live mà chưa ghi → thêm việc ghi.
   - Video mới: đến chu kỳ (mặc định 30 phút) và trong khung giờ lập lịch chung → lấy 15 video mới nhất; video chưa có
     trong danh sách đã tải → thêm việc tải. Lần đầu (Baseline) chỉ đánh dấu video cũ, không tải lại cả kênh.
-  Kiểm tra chạy song song tối đa 4 kênh, không khoá dữ liệu trong lúc chờ mạng. Không phụ thuộc LCL. }
+  Kiểm tra chạy song song tối đa 4 kênh, không khoá dữ liệu trong lúc chờ mạng. Các lần hỏi cùng một nền tảng được giãn
+  cách (tva_polite); nền tảng báo gọi quá dày (429 / captcha) → tạm nghỉ cả nền tảng, lùi dần. Không phụ thuộc LCL. }
 unit tva_monitor;
 
 {$mode objfpc}{$H+}
@@ -41,7 +42,7 @@ procedure StopMonitor;
 implementation
 
 uses
-  DateUtils, Math, tva_model, tva_ytdlp, tva_jobs, tva_i18n;
+  DateUtils, Math, tva_model, tva_ytdlp, tva_jobs, tva_i18n, tva_polite;
 
 type
   TCheckThread = class(TThread)
@@ -246,6 +247,7 @@ var
   todo: TStringList;
   k: Integer;
   newOk: Boolean;
+  blkEnd: TDateTime;
 begin
   Randomize;
   todo := TStringList.Create;
@@ -264,6 +266,12 @@ begin
             c := Store.Channel(i);
             if (not c.Enabled) or c.Checking then
               Continue;
+            // nền tảng vừa báo gọi quá dày → không hỏi kênh nào của nền tảng đó cho tới hết thời gian nghỉ
+            if PoliteBlocked(PlatformKeys[c.Platform], blkEnd) then
+            begin
+              c.StatusText := Format(_('Nền tảng đang giới hạn tần suất – tạm nghỉ tới %s'), [FormatDateTime('hh:nn', blkEnd)]);
+              Continue;
+            end;
             if c.WatchLive and c.InHours(Now) and (Now >= c.NextLiveCheck) and
               not JobMgr.HasActiveLive(c.Id) then
               todo.Add('L' + c.Id)

@@ -68,7 +68,7 @@ function UpdateYtDlp(Log: TProgressText): string;
 implementation
 
 uses
-  StrUtils, zipper, tva_sys, tva_i18n, tva_tiktok;
+  StrUtils, zipper, tva_sys, tva_i18n, tva_tiktok, tva_polite;
 
 { "ERROR: [tiktok:live] abc: Unable…" → "[tiktok:live] abc: Unable…" (giao diện đã ghi "Lỗi: ") }
 function CleanErr(const L: string): string;
@@ -155,6 +155,16 @@ begin
   begin
     A.Add('-r');
     A.Add(Store.Settings.RateLimit);
+  end;
+  // cả kênh / playlist: nghỉ giữa các yêu cầu và giữa các video (tải hàng trăm video liền mạch dễ bị nền tảng chặn tạm)
+  if Playlist and (Store.Settings.RequestGap > 0) then
+  begin
+    A.Add('--sleep-requests');
+    A.Add('1');
+    A.Add('--sleep-interval');
+    A.Add(IntToStr(Store.Settings.RequestGap));
+    A.Add('--max-sleep-interval');
+    A.Add(IntToStr(Store.Settings.RequestGap * 3));
   end;
   A.Add('-f');
   A.Add(FormatSel(Q));
@@ -331,7 +341,8 @@ begin
         Result.State := lsOffline;
       Exit;
     end;
-    if Pos('not found', tt.Err) > 0 then
+    // không có tài khoản / TikTok đang giới hạn tần suất → không hỏi tiếp bằng yt-dlp (càng gọi dày càng bị chặn lâu)
+    if tt.NotFound or tt.Limited then
     begin
       Result.State := lsError;
       Result.Message := tt.Err;
@@ -353,10 +364,13 @@ begin
     A.Add('-J');
     A.Add('--');
     A.Add(Url);
+    PoliteWait(PlatformKeys[P]);
     code := RunCapture(FindTool('yt-dlp'), A.ToStringArray, outp, 60000);
   finally
     A.Free;
   end;
+  if (code <> 0) and IsRateLimitText(outp) then
+    PoliteBackoff(PlatformKeys[P]);
   low := LowerCase(outp);
   if code = 0 then
   begin
@@ -435,10 +449,13 @@ begin
     A.Add('%(.{id,ie_key,url,title})j');
     A.Add('--');
     A.Add(Url);
+    PoliteWait(PlatformKeys[P]);
     code := RunCapture(FindTool('yt-dlp'), A.ToStringArray, outp, 120000);
   finally
     A.Free;
   end;
+  if (code <> 0) and IsRateLimitText(outp) then
+    PoliteBackoff(PlatformKeys[P]);
   lines := outp.Split([#10]);
   n := 0;
   for i := 0 to High(lines) do

@@ -314,7 +314,7 @@ begin
   ri := 0;
   for i := 0 to Store.Rules.Count - 1 do
   begin
-    rules[i] := Store.Rule(i).Name;
+    rules[i] := _(Store.Rule(i).Name);
     if SameText(Store.Rule(i).Name, C.Rule) then
       ri := i;
   end;
@@ -376,7 +376,7 @@ begin
       C.Hours := Trim(f.EHours.Text);
       C.Quality := TQuality(Max(0, f.CQual.ItemIndex));
       if f.CRule.ItemIndex >= 0 then
-        C.Rule := f.CRule.Items[f.CRule.ItemIndex];
+        C.Rule := Store.Rule(f.CRule.ItemIndex).Name;
       C.Note := Trim(f.ENote.Text);
       if (f.CFolder.ItemIndex = 0) or (Trim(f.CFolder.Text) = f.CFolder.Items[0]) or (Trim(f.CFolder.Text) = '') then
         C.FolderTpl := ''
@@ -524,7 +524,7 @@ begin
       for k := 0 to Store.Presets.Count - 1 do
       begin
         SetLength(pnames, Length(pnames) + 1);
-        pnames[High(pnames)] := Store.Presets.Names[k];
+        pnames[High(pnames)] := _(Store.Presets.Names[k]);
         f.Specs.Add(NormalizeSpec(Store.Presets.ValueFromIndex[k]));
       end;
     finally

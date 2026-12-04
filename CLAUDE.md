@@ -39,6 +39,8 @@
 | `tva_ffmpeg` | đo thời lượng, đổi MP4, nối, cắt (đều `-c copy`) | không |
 | `tva_proc` | bộ xử lý video: chuỗi `crop=9:16;scale=1080;…` (parse / tóm tắt), chạy một lần ffmpeg, chia phần, nối | không |
 | `tva_tiktok` | live TikTok qua API web (`api-live/user/room`, dự phòng `webcast/room/info`) bằng curl: trạng thái, giờ bắt đầu, link FLV | không |
+| `tva_polite` | giãn cách yêu cầu / giới hạn mỗi nền tảng, nghỉ lùi dần khi bị 429 / captcha (không né phát hiện) | không |
+| `tva_update` | tự cập nhật từ GitHub Releases (`UpdateRepo`), SHA-256, thay file + `--relaunch` | không |
 | `tva_startup` | khởi động cùng máy (Run / LaunchAgent / autostart), tham số `--tray` | không |
 | `tva_youtube` | OAuth Desktop (loopback 127.0.0.1 + PKCE), tải lên resumable qua curl, DPAPI | không |
 | `tva_jobs` | `TJobMgr` (hàng đợi, khoá, `Version`) + `TJobThread` (tải / ghi live / xử lý / tải lên) | không |
@@ -73,5 +75,9 @@
 - Icon exe: Lazarus lấy `tva.ico` cạnh `tva.lpi` (sinh từ logo bởi `scripts/gen_assets.py`, cùng `assets/brand/tva.icns` cho .app).
 - Nút trong hộp thoại: xếp trong `OnResize` (không neo `akRight` lúc tạo – Windows co giãn DPI làm nút ra ngoài khung).
 - Chuỗi trong `_('…')` **không quá 255 byte** (tra bản dịch nhúng bị hỏng) – chia thành 2 câu nếu dài.
-- `TVA_DATA=<thư mục>` tách dữ liệu thử khỏi dữ liệu thật; `TVA_LANG=vi|en`.
+- `TVA_DATA=<thư mục>` tách dữ liệu thử khỏi dữ liệu thật (cũng tắt tự kiểm tra cập nhật); `TVA_LANG=vi|en`.
+- `Application.Scaled := False` (tva.lpr): kích thước đã nhân DPI qua `S()` – bật lại sẽ phóng 2 lần ở màn hình 125–150%.
+  Chụp thử DPI cao: thêm `-dpi 120` vào `xvfb-run -s`.
+- Phát hành: tăng `AppVersion` (tva_brand.pas) rồi gắn thẻ `vX.Y.Z` trùng số đó.
+- Tên quy tắc / mẫu xử lý mặc định lưu bằng tiếng Việt (msgid) – hiển thị qua `_()`, ô chọn tra theo **vị trí**, không theo chữ.
 - CI `.github/workflows/build.yml`: Linux (e2e), Windows (exe + zip portable + Release khi gắn thẻ `v*`), macOS (.app chưa ký).

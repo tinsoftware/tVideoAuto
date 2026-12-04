@@ -27,6 +27,8 @@ type
     StartTime: Int64;      // giờ bắt đầu phiên live (Unix, giây) – 0 nếu không biết
     StreamUrl: string;     // link FLV / HLS trực tiếp (chỉ khi Live)
     Cover: string;         // ảnh bìa phiên live (hoặc ảnh đại diện)
+    NotFound: Boolean;     // tài khoản không tồn tại
+    Limited: Boolean;      // TikTok đang giới hạn tần suất (HTTP 429 / captcha / xác minh) → nghỉ rồi thử lại
     Err: string;
   end;
 
@@ -42,7 +44,7 @@ function TikTokMetaJson(const L: TTikTokLive): string;
 implementation
 
 uses
-  StrUtils, fpjson, jsonparser, tva_sys;
+  StrUtils, fpjson, jsonparser, tva_sys, tva_i18n, tva_polite;
 
 const
   UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -95,8 +97,11 @@ begin
       Result := Result + '%' + IntToHex(Ord(S[i]), 2);
 end;
 
-{ GET → nội dung (JSON); '' nếu lỗi (Err) }
-function HttpGet(const Url: string; out Err: string): string;
+const
+  HTTP_TAG = #10'__tva_http=';
+
+{ GET → nội dung (JSON); '' nếu lỗi (Err). Limited = máy chủ báo gọi quá dày (429 / captcha). }
+function HttpGet(const Url: string; out Err: string; out Limited: Boolean): string;
 var
   a: array of string;
   procedure Add(const V: string);
@@ -105,10 +110,11 @@ var
     a[High(a)] := V;
   end;
 var
-  code: Integer;
+  code, p, http: Integer;
   st: TSettings;
 begin
   Err := '';
+  Limited := False;
   a := nil;
   Add('-sS');
   Add('-L');
@@ -133,20 +139,45 @@ begin
     Add('-x');
     Add(st.Proxy);
   end;
+  Add('-w');
+  Add(HTTP_TAG + '%{http_code}');
   Add(Url);
   if CurlExe = '' then
   begin
     Err := 'curl?';
     Exit('');
   end;
+  // giãn cách các lần gọi TikTok (cả app dùng chung) – tránh dồn nhiều yêu cầu cùng lúc
+  PoliteWait('tiktok');
   code := RunCapture(CurlExe, a, Result, 40000);
+  http := 0;
+  p := RPos(HTTP_TAG, Result);
+  if p > 0 then
+  begin
+    http := StrToIntDef(Trim(Copy(Result, p + Length(HTTP_TAG), 5)), 0);
+    SetLength(Result, p - 1);
+  end;
+  if (http = 429) or (Pos('captcha', LowerCase(LeftStr(Result, 2000))) > 0) or
+    (Pos('verify', LowerCase(LeftStr(Result, 300))) > 0) then
+  begin
+    Limited := True;
+    PoliteBackoff('tiktok');
+    Err := 'TikTok: ' + _('đang giới hạn tần suất (gọi quá dày) – tạm nghỉ rồi thử lại');
+    Exit('');
+  end;
   if code <> 0 then
   begin
     Err := Trim(RightStr(Result, 200));
     if Err = '' then
       Err := 'curl ' + IntToStr(code);
-    Result := '';
+    Exit('');
   end;
+  if http >= 400 then
+  begin
+    Err := Format('TikTok: HTTP %d', [http]);
+    Exit('');
+  end;
+  PoliteOk('tiktok');
 end;
 
 function JStr(D: TJSONData; const Path: string): string;
@@ -213,8 +244,9 @@ var
   body, err, k: string;
   d: TJSONData;
   keys: TStringArray;
+  lim: Boolean;
 begin
-  body := HttpGet('https://webcast.tiktok.com/webcast/room/info/?aid=1988&room_id=' + UrlEnc(L.RoomId), err);
+  body := HttpGet('https://webcast.tiktok.com/webcast/room/info/?aid=1988&room_id=' + UrlEnc(L.RoomId), err, lim);
   if body = '' then
     Exit;
   try
@@ -266,7 +298,7 @@ begin
     Exit;
   end;
   body := HttpGet('https://www.tiktok.com/api-live/user/room/?aid=1988&app_name=tiktok_web&device_platform=web_pc' +
-    '&uniqueId=' + UrlEnc(User) + '&sourceType=54', err);
+    '&uniqueId=' + UrlEnc(User) + '&sourceType=54', err, Result.Limited);
   if body = '' then
   begin
     Result.Err := err;
@@ -283,7 +315,10 @@ begin
     if (d.FindPath('data.user') = nil) then
     begin
       if msg = 'user_not_found' then
-        Result.Err := Format('TikTok: @%s – user not found', [User])
+      begin
+        Result.NotFound := True;
+        Result.Err := Format(_('TikTok: không tìm thấy tài khoản @%s'), [User]);
+      end
       else
         Result.Err := 'TikTok: ' + IfThen(msg <> '', msg, LeftStr(Trim(body), 120));
       Exit;

@@ -150,6 +150,9 @@ jobs:
         run: |
           $tag = '${{ inputs.release }}'
           if (-not $tag) { $tag = '${{ github.ref_name }}' }
+          # thẻ phải khớp AppVersion trong src/tva_brand.pas – app so 2 số này để biết có bản mới (lệch → báo cập nhật mãi)
+          $ver = (Select-String -Path src/tva_brand.pas -Pattern "AppVersion\s*=\s*'([^']+)'").Matches[0].Groups[1].Value
+          if ($tag -ne "v$ver") { Write-Error "Thẻ $tag khác AppVersion v$ver – sửa src/tva_brand.pas trước khi phát hành"; exit 1 }
           $notes = "tVideoAuto $tag – bản Windows 64-bit portable. Giải nén, chạy tVideoAuto.exe; lần đầu app tự tải yt-dlp + ffmpeg."
           gh release create $tag tVideoAuto-win64.zip --title "tVideoAuto $tag" --notes $notes --latest --target $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { gh release upload $tag tVideoAuto-win64.zip --clobber }
@@ -207,12 +210,29 @@ jobs:
             <key>CFBundleExecutable</key><string>tVideoAuto</string>
             <key>CFBundleIconFile</key><string>tva</string>
             <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleShortVersionString</key><string>0.1.0</string>
+            <key>CFBundleShortVersionString</key><string>__VER__</string>
             <key>NSHighResolutionCapable</key><true/>
           </dict></plist>
           EOF
+          VER=$(sed -n "s/.*AppVersion *= *'\([^']*\)'.*/\1/p" src/tva_brand.pas)
+          sed -i '' "s/__VER__/$VER/" $APP/Info.plist
           cd pkg && ditto -c -k --keepParent tVideoAuto.app ../tVideoAuto-macos.zip
       - uses: actions/upload-artifact@v4
         with:
           name: tVideoAuto-macos
           path: tVideoAuto-macos.zip
+      # thêm bản macOS vào cùng Release (bản Windows tạo Release – chờ tối đa ~25 phút)
+      - name: GitHub Release (macOS)
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag='${{ inputs.release }}'
+          [ -n "$tag" ] || tag='${{ github.ref_name }}'
+          for i in $(seq 1 50); do
+            if gh release view "$tag" >/dev/null 2>&1; then
+              gh release upload "$tag" tVideoAuto-macos.zip --clobber && exit 0
+            fi
+            sleep 30
+          done
+          echo "Chưa có Release $tag" >&2; exit 1

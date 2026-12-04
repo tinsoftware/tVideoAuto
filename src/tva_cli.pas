@@ -52,7 +52,7 @@ end;
 
 procedure Help;
 begin
-  WriteLn(AppTaglineFull + ' ' + AppVersion);
+  WriteLn(_(AppTaglineFull) + ' ' + AppVersion);
   WriteLn('');
   WriteLn(_('Cách dùng:'));
   WriteLn(_('  tVideoAuto --download <URL> [--quality best|4320|2160|1440|1080|720|480|360|audio] [--rule <tên>] [--out <thư mục>]'));
@@ -69,7 +69,7 @@ begin
   WriteLn(_('  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join'));
   WriteLn('');
   WriteLn(_('Dữ liệu: ') + DataDir);
-  WriteLn(RightsNote);
+  WriteLn(_(RightsNote));
 end;
 
 procedure PrintJobs(var LastLine: string);
@@ -224,7 +224,7 @@ begin
       begin
         c := Store.Channel(i);
         WriteLn(Format('%s  %-9s  %-30s  %-15s  live:%s  new:%s  %s', [BoolToStr(c.Enabled, '●', '○'),
-          PlatformNames[c.Platform], c.DisplayName, c.Group, BoolToStr(c.WatchLive, 'x', '-'),
+          _(PlatformNames[c.Platform]), c.DisplayName, c.Group, BoolToStr(c.WatchLive, 'x', '-'),
           BoolToStr(c.WatchNew, 'x', '-'), c.LiveUrl]));
       end;
       WriteLn(Format(_('%d kênh.'), [Store.Channels.Count]));

@@ -81,6 +81,8 @@ procedure DrawIcon(Cv: TCanvas; const Name: string; C: Char; X, Y, Px: Integer);
 function AddIconToList(IL: TCustomImageList; const Name: string; C: Char): Integer;
 function MakeImageList(AOwner: TComponent; Px: Integer): TImageList;
 procedure RegisterBrandFonts;
+{ nút / tiêu đề hộp thoại của LCL (Yes/No/OK, Information…) theo ngôn ngữ app – gọi sau I18nInit }
+procedure TranslateLclStrings;
 function BrandFontsOk: Boolean;
 function UIFontBody: string;
 function UIFontHead: string;
@@ -99,6 +101,40 @@ implementation
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   Math, tva_brand, tva_assets, tva_i18n;
+
+function LclStr(Name, Value: AnsiString; Hash: LongInt; Arg: Pointer): AnsiString;
+var
+  k: string;
+begin
+  k := LowerCase(Name);
+  if Pos('.', k) > 0 then
+    k := Copy(k, Pos('.', k) + 1, MaxInt);
+  case k of
+    'rsmbyes': Result := _('&Có');
+    'rsmbno': Result := _('&Không');
+    'rsmbok': Result := _('&OK');
+    'rsmbcancel': Result := _('Huỷ');
+    'rsmbabort': Result := _('Dừng');
+    'rsmbretry': Result := _('Thử lại');
+    'rsmbignore': Result := _('&Bỏ qua');
+    'rsmball': Result := _('Tất cả');
+    'rsmbnotoall': Result := _('Không với tất cả');
+    'rsmbyestoall': Result := _('Có với tất cả');
+    'rsmbhelp': Result := _('Trợ giúp');
+    'rsmbclose': Result := _('Đóng');
+    'rsmtwarning': Result := _('Cảnh báo');
+    'rsmterror': Result := _('Lỗi');
+    'rsmtinformation': Result := _('Thông tin');
+    'rsmtconfirmation': Result := _('Xác nhận');
+  else
+    Result := Value;
+  end;
+end;
+
+procedure TranslateLclStrings;
+begin
+  SetUnitResourceStrings('lclstrconsts', @LclStr, nil);
+end;
 
 var
   GFontsOk: Boolean = False;
