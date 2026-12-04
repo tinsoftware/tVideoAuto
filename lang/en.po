@@ -89,55 +89,55 @@ msgstr "  Processing chain: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=
 msgid "Dữ liệu: "
 msgstr "Data: "
 
-#: src/tva_cli.pas:201
+#: src/tva_cli.pas:210
 msgid "ĐANG LIVE: "
 msgstr "LIVE: "
 
-#: src/tva_cli.pas:202
+#: src/tva_cli.pas:211
 msgid "Không live."
 msgstr "Not live."
 
-#: src/tva_cli.pas:205 src/tva_main.pas:2045 src/tva_monitor.pas:133 src/tva_monitor.pas:179
+#: src/tva_cli.pas:214 src/tva_main.pas:2045 src/tva_monitor.pas:133 src/tva_monitor.pas:179
 msgid "Lỗi: "
 msgstr "Error: "
 
-#: src/tva_cli.pas:221
+#: src/tva_cli.pas:230
 msgid "%d kênh."
 msgstr "%d channels."
 
-#: src/tva_cli.pas:236
+#: src/tva_cli.pas:245
 msgid "Đã thêm: "
 msgstr "Added: "
 
-#: src/tva_cli.pas:249 src/tva_main.pas:2537
+#: src/tva_cli.pas:258 src/tva_main.pas:2537
 msgid "Thêm %d kênh, cập nhật %d kênh."
 msgstr "Added %d channels, updated %d channels."
 
-#: src/tva_cli.pas:255
+#: src/tva_cli.pas:264
 msgid "Đã xuất: "
 msgstr "Exported: "
 
-#: src/tva_cli.pas:284
+#: src/tva_cli.pas:293
 msgid "Khởi động cùng máy: BẬT"
 msgstr "Start with computer: ON"
 
-#: src/tva_cli.pas:286
+#: src/tva_cli.pas:295
 msgid "Khởi động cùng máy: TẮT"
 msgstr "Start with computer: OFF"
 
-#: src/tva_cli.pas:288
+#: src/tva_cli.pas:297
 msgid "Lịch theo dõi kênh: "
 msgstr "Channel watch schedule: "
 
-#: src/tva_cli.pas:323
+#: src/tva_cli.pas:332
 msgid "Chưa chọn file cần xử lý."
 msgstr "No files selected for processing."
 
-#: src/tva_cli.pas:340
+#: src/tva_cli.pas:349
 msgid "Theo dõi %d kênh – nhấn Ctrl+C để dừng. Lưu vào: %s"
 msgstr "Watching %d channels – press Ctrl+C to stop. Saving to: %s"
 
-#: src/tva_cli.pas:344
+#: src/tva_cli.pas:353
 msgid "tVideoAuto đang chạy với cùng thư mục dữ liệu – không chạy thêm phiên theo dõi."
 msgstr "tVideoAuto is already running with the same data folder – not starting another watch session."
 
