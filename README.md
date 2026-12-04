@@ -31,8 +31,9 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
   (MP4 H.264)* · *HD 720p – nhẹ* · *480p* · *4K* · *Hình đẹp nhất (AV1 / VP9, MKV)* · *Video + phụ đề Việt / Anh* · *Âm thanh MP3* ·
   *Âm thanh M4A*. *Quản lý hồ sơ…*: thêm, sửa, nhân bản, xoá, ẩn / hiện, sắp xếp, đặt lại mặc định. Gán hồ sơ cho **từng kênh theo
   dõi**; mỗi việc giữ tuỳ chọn lúc thêm (đổi thanh tải nhanh sau đó không ảnh hưởng việc đang chờ).
-- **Hàng đợi 3 kiểu xem**: *Chi tiết* (dòng cao, chấm trạng thái) · *Rút gọn* · *Ảnh bìa* (ảnh thu nhỏ của video / phiên live);
-  cột thêm bật / tắt ở *Kiểu xem*: **Định dạng** · **Lưu tại** · **Thêm lúc** · **Xong lúc**.
+- **Hàng đợi 3 kiểu xem**: *Thẻ* (mặc định – ảnh bìa, biểu tượng loại có chú thích, tiêu đề đậm, thanh tiến độ, dòng trạng thái;
+  thẻ chỉ cao thêm một dòng đỏ khi có lỗi; nút **Dừng / Thử lại / Mở file** ngay trên thẻ) · *Bảng rút gọn* · *Bảng chi tiết*;
+  cột thêm của bảng bật / tắt ở *Kiểu xem*: **Định dạng** · **Lưu tại** · **Thêm lúc** · **Xong lúc**.
 - **Lọc hàng đợi** bằng chip có số đếm: *Tất cả · Đang chạy · Chờ · Lỗi · Đã dừng · Xong*. **Chọn nhiều dòng** (Ctrl / Shift) rồi
   *Dừng / Thử lại / Xoá* cùng lúc. **Tải ngay**: bắt đầu mục đang chọn không chờ lượt (vượt giới hạn tải cùng lúc; nền tảng đang
   yêu cầu nghỉ thì vẫn chờ). Chọn một mục **lỗi** → dải đỏ dưới bảng hiện đủ lý do + *Thử lại* / *Nhật ký* / *Sao chép lỗi*.

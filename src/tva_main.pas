@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khoá lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -97,6 +97,7 @@ type
     FQFilter: Integer;
     ErrBar: TPanel;
     LblErr: TLabel;
+    FJobList: TJobList;              // kiểu xem "Thẻ": ảnh bìa, tiêu đề đậm, thanh tiến độ, dòng lỗi, nút thao tác
     FErrBtns: array[0..2] of TTvaButton;
     MiMonitor: TMenuItem;
     FLastVer, FTick: Integer;
@@ -222,6 +223,9 @@ type
     procedure ColToggle(Sender: TObject);
     procedure UpdateErrBar;
     function SelJobIds: TIntArr;
+    procedure BuildCards(var Cnt: array of Integer);
+    procedure RowAction(Sender: TObject; AId: Integer; Act: TRowAction);
+    procedure OpenJobFile(j: TJob);
     procedure QOpenFile(Sender: TObject);
     procedure QOpenDir(Sender: TObject);
     procedure QLog(Sender: TObject);
@@ -697,7 +701,7 @@ begin
   MkBtn(bar, _('Nhật ký'), 'file-text', bkLight, @QLog);
   MkBtn(bar, _('Xoá mục đã xong'), 'list-x', bkLight, @QClear);
   BtnView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @ViewClick);
-  ViewMenu := MkMenu([_('Chi tiết'), _('Rút gọn'), _('Ảnh bìa'), '-', _('Cột: Định dạng'), _('Cột: Lưu tại'),
+  ViewMenu := MkMenu([_('Thẻ (ảnh bìa + tiến độ)'), _('Bảng rút gọn'), _('Bảng chi tiết'), '-', _('Cột: Định dạng'), _('Cột: Lưu tại'),
     _('Cột: Thêm lúc'), _('Cột: Xong lúc')], [@ViewPick, @ViewPick, @ViewPick, nil, @ColToggle, @ColToggle, @ColToggle,
     @ColToggle]);
   for i := 0 to 2 do
@@ -745,10 +749,17 @@ begin
     _('Tốc độ'), _('Thời gian'), _('Ghi chú'), _('Định dạng'), _('Lưu tại'), _('Thêm lúc'), _('Xong lúc')],
     [130, 100, 300, 140, 70, 90, 90, 80, 300, 110, 260, 100, 100]);
   LvQueue.MultiSelect := True;
+  FJobList := TJobList.Create(Self);
+  FJobList.Parent := TsQueue;
+  FJobList.Align := alClient;
+  FJobList.EmptyText := _('Hàng đợi trống – dán link ở trên rồi bấm TẢI XUỐNG.');
+  FJobList.OnAction := @RowAction;
+  FJobList.OnDblClick := @QOpenFile;
   LvQueue.OnSelectItem := @QSelect;
   LvQueue.OnCustomDrawSubItem := @QueueCustomDraw;
   LvQueue.OnDblClick := @QOpenFile;
   BuildQueueImages;
+  FJobList.Thumbs := ThumbImages;
   SetLength(FQColW, LvQueue.Columns.Count);
   for i := 0 to LvQueue.Columns.Count - 1 do
     FQColW[i] := LvQueue.Columns[i].Width;
@@ -758,6 +769,7 @@ begin
     [@QOpenFile, @QOpenDir, nil, @QCopyLink, @QBrowser, nil, @QPrio, @QRetry, @QStop, @QWatch, nil, @QPauseAll, @QResumeAll, nil, @QLog,
     @QDelete, @QClear]);
   LvQueue.PopupMenu := QueueMenu;
+  FJobList.PopupMenu := QueueMenu;
   LvQueue.OnMouseDown := @ListMouseDown;
   ApplyQueueView;
 
@@ -1528,6 +1540,14 @@ var
 begin
   // chỉ khoá vẽ cả danh sách khi thêm / bớt dòng; đổi chữ trong ô thì chỉ ô đó vẽ lại (không nháy cả bảng)
   structural := False;
+  if FJobList.Visible then
+  begin
+    for k := 0 to High(cnt) do
+      cnt[k] := 0;
+    BuildCards(cnt);
+  end
+  else
+  begin
   JobMgr.Lock;
   try
     // xoá dòng của việc đã bị dọn
@@ -1581,8 +1601,6 @@ begin
       else
         k := 5;
       end;
-      if Store.Settings.QueueView = 2 then
-        k := ThumbIndex(j.ThumbFile);
       if it.ImageIndex <> k then
         it.ImageIndex := k;
       SetSub(0, j.KindText + IfThen(j.Auto, ' · ' + _('tự động'), ''));
@@ -1630,6 +1648,7 @@ begin
     JobMgr.Unlock;
     if structural then
       LvQueue.Items.EndUpdate;
+  end;
   end;
   // số đếm trên chip lọc – chỉ đổi chữ khi số thay đổi
   for k := 0 to High(FChips) do
@@ -1927,9 +1946,23 @@ begin
 end;
 
 function TMainForm.SelJob: TJob;
+var
+  id: Integer;
 begin
   Result := nil;
-  if LvQueue.Selected <> nil then
+  if FJobList.Visible then
+  begin
+    id := FJobList.FirstSelected;
+    if id < 0 then
+      Exit;
+    JobMgr.Lock;
+    try
+      Result := JobMgr.ById(id);
+    finally
+      JobMgr.Unlock;
+    end;
+  end
+  else if LvQueue.Selected <> nil then
     Result := TJob(LvQueue.Selected.Data);
 end;
 
@@ -2289,13 +2322,15 @@ const
 var
   v, i: Integer;
 begin
+  // 0 thẻ (mặc định) · 1 bảng rút gọn · 2 bảng chi tiết
   v := EnsureRange(Store.Settings.QueueView, 0, 2);
+  FJobList.Visible := v = 0;
+  LvQueue.Visible := v <> 0;
   LvQueue.Items.BeginUpdate;
   try
     LvQueue.Items.Clear;
     case v of
       1: LvQueue.SmallImages := QueueImagesSm;
-      2: LvQueue.SmallImages := ThumbImages;
     else
       LvQueue.SmallImages := QueueImages;
     end;
@@ -2304,10 +2339,6 @@ begin
         LvQueue.Columns[i].Width := 0
       else if (v = 1) and (i in CompactHide) then
         LvQueue.Columns[i].Width := 0
-      else if (v = 2) and (i = 0) then
-        LvQueue.Columns[i].Width := FQColW[i] + S(132)   // ảnh bìa nằm trong cột đầu
-      else if (v = 2) and (i = 2) then
-        LvQueue.Columns[i].Width := FQColW[i] + S(60)
       else
         LvQueue.Columns[i].Width := FQColW[i];
     if v = 1 then
@@ -2416,7 +2447,7 @@ begin
   if ErrBar = nil then
     Exit;
   j := nil;
-  if LvQueue.SelCount = 1 then
+  if LvQueue.Visible and (LvQueue.SelCount = 1) then
     j := SelJob;
   e := '';
   if j <> nil then
@@ -2450,12 +2481,135 @@ begin
   UpdateErrBar;
 end;
 
+procedure TMainForm.RowAction(Sender: TObject; AId: Integer; Act: TRowAction);
+var
+  j: TJob;
+begin
+  case Act of
+    raStop: JobMgr.Stop(AId);
+    raRetry:
+      begin
+        JobMgr.Retry(AId);
+        JobMgr.Tick;
+      end;
+    raOpen:
+      begin
+        JobMgr.Lock;
+        try
+          j := JobMgr.ById(AId);
+        finally
+          JobMgr.Unlock;
+        end;
+        OpenJobFile(j);
+      end;
+  end;
+  RefreshQueue;
+end;
+
+{ chụp các việc (lọc theo chip) thành thẻ – mới nhất ở trên }
+procedure TMainForm.BuildCards(var Cnt: array of Integer);
+var
+  rows: TJobRows;
+  r: TJobRow;
+  j: TJob;
+  i, k: Integer;
+  info, b: string;
+  el: Int64;
+
+  procedure Add(const T: string);
+  begin
+    if T <> '' then
+      info := info + IfThen(info <> '', '  ·  ', '') + T;
+  end;
+
+begin
+  rows := nil;
+  JobMgr.Lock;
+  try
+    for i := JobMgr.Jobs.Count - 1 downto 0 do
+    begin
+      j := JobMgr.Job(i);
+      for k := 0 to High(Cnt) do
+        if InFilter(j, k) then
+          Inc(Cnt[k]);
+      if not InFilter(j, FQFilter) then
+        Continue;
+      r := Default(TJobRow);
+      r.Id := j.Id;
+      r.Kind := j.Kind;
+      r.State := j.State;
+      r.Live := j.Kind = jkLive;
+      r.Title := j.Title;
+      r.KindHint := j.KindText + IfThen(j.Auto, ' · ' + _('tự động (theo dõi kênh)'), '');
+      r.StateText := j.StateText;
+      r.Pct := IfThen(j.State = jsDone, 100.0, j.Pct);
+      r.Thumb := ThumbIndex(j.ThumbFile);
+      // nhãn: định dạng · dung lượng · tự động
+      b := JobFormat(j);
+      if j.Bytes > 0 then
+        b := b + '|' + HumanBytes(j.Bytes)
+      else if j.Total > 0 then
+        b := b + '|' + HumanBytes(j.Total);
+      if j.Auto then
+        b := b + '|' + _('tự động');
+      r.Badges := b;
+      // dòng thông tin
+      info := '';
+      Add(j.ChannelName);
+      if (j.Kind = jkPlaylist) and (j.Count > 0) then
+        Add(Format(_('%d/%d video'), [j.Done, j.Count]));
+      if j.State in [jsRunning, jsUploading] then
+      begin
+        if (j.Total > 0) and (j.Kind <> jkLive) then
+          Add(HumanBytes(j.Bytes) + ' / ' + HumanBytes(j.Total));
+        if (j.Eta > 0) and (j.Kind <> jkLive) then
+          Add(Format(_('còn %s'), [HumanDuration(j.Eta)]));
+        r.Right := FmtSpeed(j.Speed);
+      end;
+      if j.Started > 0 then
+      begin
+        if j.Finished > 0 then
+          el := SecondsBetween(j.Finished, j.Started)
+        else
+          el := SecondsBetween(Now, j.Started);
+        if (j.Kind = jkLive) or (j.Finished > 0) then
+          Add(HumanDuration(el));
+      end;
+      if (j.Error = '') and (j.Msg <> '') then
+        Add(j.Msg)
+      else if (j.Error = '') and (j.State = jsDone) then
+      begin
+        if j.Upload <> '' then
+          Add(j.Upload)
+        else if j.Files.Count > 0 then
+          Add(ExtractFileName(j.Files[j.Files.Count - 1]));
+      end;
+      r.Info := info;
+      if (j.Error <> '') and not j.Active then
+      begin
+        r.Err := FriendlyErr(j.Error);
+        r.ErrHint := j.Error;
+      end;
+      rows := Concat(rows, [r]);
+    end;
+  finally
+    JobMgr.Unlock;
+  end;
+  FJobList.SetRows(rows);
+end;
+
 function TMainForm.SelJobIds: TIntArr;
 var
   k: Integer;
   j: TJob;
 begin
   Result := nil;
+  if FJobList.Visible then
+  begin
+    for k in FJobList.SelectedIds do
+      Result := Concat(Result, [k]);
+    Exit;
+  end;
   JobMgr.Lock;
   try
     for k := 0 to LvQueue.Items.Count - 1 do
@@ -2668,11 +2822,13 @@ begin
   end;
   JobMgr.Changed;
   RefreshQueue;
-  if LvQueue.Items.Count > 0 then
-  begin
+  if FJobList.Visible then
+    FJobList.SelectFirst
+  else if LvQueue.Items.Count > 0 then
     LvQueue.Items[0].Selected := True;
+  // TVA_QMENU=0: chụp hàng đợi không mở menu chuột phải
+  if GetEnvironmentVariable('TVA_QMENU') <> '0' then
     QueueMenu.PopUp(Left + S(420), Top + S(260));
-  end;
 end;
 
 procedure TMainForm.PasteClick(Sender: TObject);
@@ -3027,11 +3183,14 @@ begin
 end;
 
 procedure TMainForm.QOpenFile(Sender: TObject);
+begin
+  OpenJobFile(SelJob);
+end;
+
+procedure TMainForm.OpenJobFile(j: TJob);
 var
-  j: TJob;
   f: string;
 begin
-  j := SelJob;
   if j = nil then
     Exit;
   f := '';

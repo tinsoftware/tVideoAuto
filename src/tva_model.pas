@@ -155,7 +155,7 @@ type
     SkipVersion: string;       // bản người dùng chọn "bỏ qua"
     PresetsRev: Integer;       // phiên bản bộ mẫu xử lý đã bổ sung (để người dùng cũ nhận mẫu mới đúng 1 lần)
     MinFreeMB: Integer;        // ổ lưu còn trống dưới N MB → không bắt đầu việc mới, dừng an toàn việc đang chạy (0 = tắt, tối thiểu 200)
-    QueueView: Integer;        // kiểu xem hàng đợi: 0 chi tiết · 1 rút gọn · 2 ảnh bìa
+    QueueView: Integer;        // kiểu xem hàng đợi: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết
     Profile: string;           // hồ sơ tải đang chọn ở thanh tải nhanh ('' = tuỳ chỉnh)
     QueueCols: string;         // cột thêm đang hiện ở hàng đợi: fmt,dir,added,done (phân cách dấu phẩy)
     constructor Create;
@@ -1023,7 +1023,7 @@ begin
   Result.Add('telegramFile', TgFile);
   Result.Add('lastUpdateCheck', LastUpdateCheck);
   Result.Add('skipVersion', SkipVersion);
-  Result.Add('queueView', QueueView);
+  Result.Add('queueMode', QueueView);
   Result.Add('queueCols', QueueCols);
   Result.Add('profile', Profile);
 end;
@@ -1085,7 +1085,12 @@ begin
   TgFile := JBool(O, 'telegramFile', False);
   LastUpdateCheck := O.Get('lastUpdateCheck', Double(0));
   SkipVersion := JStr(O, 'skipVersion', '');
-  QueueView := JInt(O, 'queueView', 0);
+  if O.IndexOfName('queueMode') >= 0 then
+    QueueView := JInt(O, 'queueMode', 0)
+  else if JInt(O, 'queueView', 0) = 1 then   // bản cũ: 0 chi tiết · 1 rút gọn · 2 ảnh bìa
+    QueueView := 1
+  else
+    QueueView := 0;
   QueueCols := JStr(O, 'queueCols', QueueCols);
   Profile := JStr(O, 'profile', Profile);
 end;
