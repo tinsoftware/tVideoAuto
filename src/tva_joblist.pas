@@ -401,7 +401,7 @@ begin
   else if r.Pct >= 0 then
     k := Round(w * Min(100, r.Pct) / 100)
   else if r.State in [jsRunning, jsProcessing, jsUploading] then
-    k := w div 6 + Round((GetTickCount64 div 40) mod QWord(Max(1, w - w div 6)))   // chưa biết tổng → vạch chạy
+    k := w div 6 + Integer((GetTickCount64 div 40) mod QWord(Max(1, w - w div 6)))   // chưa biết tổng → vạch chạy
   else
     k := 0;
   if k > 0 then
