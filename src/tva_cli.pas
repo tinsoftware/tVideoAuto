@@ -147,7 +147,7 @@ begin
       if j.Msg <> '' then
         WriteLn('   ' + j.Msg);
       if j.Error <> '' then
-        WriteLn('   ' + j.Error);
+        WriteLn('   ' + FriendlyErr(j.Error));
       if j.State = jsFailed then
         Result := 1;
     end;

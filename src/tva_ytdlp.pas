@@ -55,6 +55,12 @@ function CheckLiveUrl(const Url: string; P: TPlatform): TLiveInfo;
 function ChannelUrlOf(const VideoUrl: string): string;
 function ListRecent(const Url: string; P: TPlatform; Count: Integer; out Err: string): TRecentItems;
 
+{ lỗi tiếng Anh của yt-dlp / mạng → câu tiếng Việt dễ hiểu (giao diện tiếng Anh: giữ nguyên văn bản gốc).
+  Lỗi đã là tiếng Việt / không nhận ra → trả lại như cũ }
+function FriendlyErr(const E: string): string;
+{ lỗi "kênh không live" (yt-dlp / API) – việc ghi live nên là Bỏ qua, không phải Lỗi }
+function IsNotLiveErr(const E: string): Boolean;
+
 function ArchiveFile: string;
 function ArchiveHas(const Extractor, Id: string): Boolean;
 procedure ArchiveAdd(const Extractor, Id: string);
@@ -76,6 +82,74 @@ begin
   Result := Trim(L);
   if AnsiStartsText('ERROR:', Result) then
     Result := Trim(Copy(Result, 7, MaxInt));
+end;
+
+function IsNotLiveErr(const E: string): Boolean;
+var
+  l: string;
+begin
+  l := LowerCase(E);
+  Result := (Pos('not currently live', l) > 0) or (Pos('is not live', l) > 0) or (Pos('not live now', l) > 0) or
+    (Pos('stream is offline', l) > 0) or (Pos('user is offline', l) > 0) or (Pos('channel is offline', l) > 0);
+end;
+
+function FriendlyErr(const E: string): string;
+var
+  l: string;
+
+  function Has(const Keys: array of string): Boolean;
+  var
+    k: string;
+  begin
+    for k in Keys do
+      if Pos(k, l) > 0 then
+        Exit(True);
+    Result := False;
+  end;
+
+begin
+  Result := E;
+  if (E = '') or (CurLang = 'en') then
+    Exit;
+  l := LowerCase(E);
+  if IsNotLiveErr(E) then
+    Result := _('Kênh hiện không livestream.')
+  else if Has(['will begin in', 'premieres in', 'scheduled to start', 'upcoming live']) then
+    Result := _('Phiên live / công chiếu chưa bắt đầu.')
+  else if Has(['not a bot']) then
+    Result := _('YouTube yêu cầu xác minh không phải bot – chọn cookie trình duyệt ở Cài đặt › Đăng nhập nền tảng hoặc thử lại sau.')
+  else if Has(['confirm your age', 'age-restricted', 'age restricted', 'inappropriate for some users']) then
+    Result := _('Video giới hạn độ tuổi – cần cookie của tài khoản đã xác minh tuổi (Cài đặt › Đăng nhập nền tảng).')
+  else if Has(['private video', 'this video is private', 'is private']) then
+    Result := _('Video riêng tư – chỉ tải được bằng tài khoản có quyền xem (cookie).')
+  else if Has(['members-only', 'members only', 'join this channel', 'requires a subscription', 'premium']) then
+    Result := _('Nội dung dành cho hội viên / trả phí – tVideoAuto không tải nội dung này.')
+  else if Has(['login required', 'log in', 'sign in', 'requires authentication', 'use --cookies']) then
+    Result := _('Nền tảng yêu cầu đăng nhập – chọn cookie trình duyệt ở Cài đặt › Đăng nhập nền tảng.')
+  else if Has(['not available in your country', 'geo restrict', 'geo-restrict', 'not available in your region']) then
+    Result := _('Video bị chặn ở quốc gia của bạn.')
+  else if Has(['video unavailable', 'is unavailable', 'has been removed', 'no longer available', 'been deleted',
+    'does not exist']) then
+    Result := _('Video không còn (đã bị xoá, ẩn hoặc link sai).')
+  else if Has(['http error 429', 'too many requests', 'rate-limit', 'rate limit']) then
+    Result := _('Nền tảng báo gọi quá dày (429) – app tự nghỉ, thử lại sau ít phút.')
+  else if Has(['http error 403', 'forbidden']) then
+    Result := _('Bị từ chối truy cập (403) – cập nhật yt-dlp (Cài đặt › Công cụ tải) hoặc dùng cookie rồi thử lại.')
+  else if Has(['http error 404']) then
+    Result := _('Không tìm thấy (404) – link sai hoặc video đã bị xoá.')
+  else if Has(['unsupported url']) then
+    Result := _('Link này chưa được hỗ trợ.')
+  else if Has(['requested format is not available', 'no video formats']) then
+    Result := _('Không có định dạng / chất lượng đã chọn – thử chất lượng hoặc hồ sơ khác.')
+  else if Has(['no space left', 'disk full']) then
+    Result := _('Ổ lưu đã đầy.')
+  else if Has(['ffmpeg']) and Has(['not found', 'not installed']) then
+    Result := _('Thiếu ffmpeg – vào Cài đặt › Công cụ tải để cài.')
+  else if Has(['timed out', 'timeout', 'connection reset', 'connection refused', 'getaddrinfo', 'name or service not known',
+    'network is unreachable', 'unable to download webpage', 'temporary failure in name resolution', 'ssl:']) then
+    Result := _('Lỗi mạng – kiểm tra kết nối / proxy rồi thử lại.')
+  else if AnsiStartsText('ERROR:', E) then
+    Result := _('Lỗi từ yt-dlp: ') + CleanErr(E);
 end;
 
 var

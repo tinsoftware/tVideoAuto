@@ -1528,7 +1528,8 @@ begin
     SetMsg(FJob, '');
     if tt.Ok and not tt.Live then
     begin
-      SetState(FJob, jsFailed, Format(_('@%s hiện không livestream.'), [tt.User]));
+      SetMsg(FJob, Format(_('@%s hiện không livestream.'), [tt.User]));
+      SetState(FJob, jsSkipped);
       Exit;
     end;
     FTik := tt.Ok and (tt.StreamUrl <> '');
@@ -1631,6 +1632,15 @@ begin
     begin
       if FJob.StopReq then
         SetState(FJob, jsStopped)
+      else if IsNotLiveErr(FJob.Error) then
+      begin
+        // link live nhưng kênh không live → Bỏ qua (không tính là lỗi)
+        JobMgr.Lock;
+        FJob.Msg := FriendlyErr(FJob.Error);
+        FJob.Error := '';
+        JobMgr.Unlock;
+        SetState(FJob, jsSkipped);
+      end
       else
         SetState(FJob, jsFailed, IfThen(FJob.Error <> '', FJob.Error, _('Không ghi được dữ liệu nào từ livestream.')));
       Exit;

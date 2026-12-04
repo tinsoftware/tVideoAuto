@@ -727,7 +727,7 @@ begin
   ErrBar := TPanel.Create(Self);
   ErrBar.Parent := TsQueue;
   ErrBar.Align := alBottom;
-  ErrBar.Height := S(58);
+  ErrBar.Height := S(66);
   ErrBar.BevelOuter := bvNone;
   ErrBar.Color := HexToColor('#FEF2F2');
   ErrBar.Visible := False;
@@ -1607,7 +1607,7 @@ begin
       else
         SetSub(6, '');
       if j.Error <> '' then
-        SetSub(7, j.Error)
+        SetSub(7, FriendlyErr(j.Error))
       else if j.Msg <> '' then
         SetSub(7, j.Msg)
       else if j.Upload <> '' then
@@ -1777,7 +1777,7 @@ begin
       it.SubItems.Add(h[i].Title);
       it.SubItems.Add(HumanBytes(h[i].Size));
       it.SubItems.Add(IfThen(h[i].Duration > 0, HumanDuration(h[i].Duration), ''));
-      it.SubItems.Add(IfThen(h[i].Upload <> '', h[i].Upload, h[i].Error));
+      it.SubItems.Add(IfThen(h[i].Upload <> '', h[i].Upload, FriendlyErr(h[i].Error)));
       it.SubItems.Add(h[i].FilePath);
     end;
   finally
@@ -2424,7 +2424,12 @@ begin
     JobMgr.Lock;
     try
       if (JobMgr.Jobs.IndexOf(j) >= 0) and (j.State = jsFailed) then
-        e := IfThen(j.Error <> '', j.Error, _('Lỗi không rõ – xem Nhật ký.'));
+      begin
+        e := IfThen(j.Error <> '', FriendlyErr(j.Error), _('Lỗi không rõ – xem Nhật ký.'));
+        // đã dịch → kèm dòng gốc (để tra cứu / gửi hỗ trợ)
+        if (j.Error <> '') and (e <> j.Error) then
+          e := e + LineEnding + _('Chi tiết: ') + j.Error;
+      end;
     finally
       JobMgr.Unlock;
     end;
@@ -2650,7 +2655,7 @@ begin
     j.Title := Format(_('Video mẫu %d'), [i + 1]);
     j.Bytes := Int64(i + 1) * 23456789;
     if St[i] = jsFailed then
-      j.Error := _('Lỗi: ') + 'demo';
+      j.Error := 'ERROR: [youtube] demo: Video unavailable. This video has been removed by the uploader';   {noi18n}
     j.ThumbFile := DataDir + 'demo-thumbs' + PathDelim + IntToStr(i) + '.png';
     JobMgr.Unlock;
     // ảnh bìa mẫu (khung màu của ffmpeg) cho kiểu xem "Ảnh bìa"

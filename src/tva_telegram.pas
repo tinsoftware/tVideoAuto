@@ -510,7 +510,7 @@ begin
         jsSkipped: txt := Format(_('⏭ #%d đã tải trước đó: %s'), [j.Id, j.Title]);
         jsStopped: txt := Format(_('⏹ #%d đã dừng: %s'), [j.Id, j.Title]);
       else
-        txt := Format(_('❌ #%d lỗi: %s'), [j.Id, IfThen(j.Error <> '', j.Error, j.Title)]);
+        txt := Format(_('❌ #%d lỗi: %s'), [j.Id, IfThen(j.Error <> '', FriendlyErr(j.Error), j.Title)]);
       end;
       // gửi kèm file: chỉ cho người gửi link, file nhỏ hơn giới hạn Bot API
       if not ((chat <> '') and st.TgFile and (fn <> '') and (FileSizeOf(fn) > 0) and (FileSizeOf(fn) <= FILE_LIMIT)) then

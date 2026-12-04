@@ -36,6 +36,9 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
 - **Lọc hàng đợi** bằng chip có số đếm: *Tất cả · Đang chạy · Chờ · Lỗi · Đã dừng · Xong*. **Chọn nhiều dòng** (Ctrl / Shift) rồi
   *Dừng / Thử lại / Xoá* cùng lúc. **Tải ngay**: bắt đầu mục đang chọn không chờ lượt (vượt giới hạn tải cùng lúc; nền tảng đang
   yêu cầu nghỉ thì vẫn chờ). Chọn một mục **lỗi** → dải đỏ dưới bảng hiện đủ lý do + *Thử lại* / *Nhật ký* / *Sao chép lỗi*.
+- **Lỗi bằng tiếng Việt**: lỗi tiếng Anh của yt-dlp (không live, video riêng tư / bị xoá, giới hạn tuổi, xác minh bot, 403 / 404 / 429,
+  mạng…) hiện thành câu tiếng Việt kèm cách xử lý; dòng gốc vẫn có ở dải lỗi (*Chi tiết*). Giao diện tiếng Anh giữ nguyên lỗi gốc.
+  Link live mà kênh không live → *Bỏ qua* (không tính là lỗi).
   **Menu chuột phải**: mở file / thư mục, sao chép link, mở trong trình duyệt, tải lại, dừng, **theo dõi kênh này**
   (kênh đã có thì mở hồ sơ kênh), dừng tất cả, chạy lại tất cả, xoá khỏi danh sách, xoá mục đã xong (Lịch sử và Kênh theo dõi cũng có menu).
 - **Thư mục / tên file riêng cho từng kênh** (ghi đè quy tắc): thẳng vào thư mục chính, hoặc `{platform}/{group}/{channel}/{yyyy}-{mm}`…;

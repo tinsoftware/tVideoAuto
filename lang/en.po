@@ -109,7 +109,7 @@ msgstr "LIVE: "
 msgid "Không live."
 msgstr "Not live."
 
-#: src/tva_cli.pas:217 src/tva_main.pas:2653 src/tva_monitor.pas:134 src/tva_monitor.pas:180
+#: src/tva_cli.pas:217 src/tva_monitor.pas:134 src/tva_monitor.pas:180
 msgid "Lỗi: "
 msgstr "Error: "
 
@@ -121,7 +121,7 @@ msgstr "%d channels."
 msgid "Đã thêm: "
 msgstr "Added: "
 
-#: src/tva_cli.pas:261 src/tva_main.pas:3253
+#: src/tva_cli.pas:261 src/tva_main.pas:3258
 msgid "Thêm %d kênh, cập nhật %d kênh."
 msgstr "Added %d channels, updated %d channels."
 
@@ -169,7 +169,7 @@ msgstr "Cancel"
 msgid "Nhập link kênh hoặc @tên kênh."
 msgstr "Enter a channel link or @channel name."
 
-#: src/tva_dialogs.pas:308 src/tva_main.pas:3870
+#: src/tva_dialogs.pas:308 src/tva_main.pas:3875
 msgid "Lịch / khung giờ chưa đúng. Ví dụ đúng: T2-T6 18:00-23:59; T7+CN · 01:00-06:00"
 msgstr "Invalid schedule / hours. Valid examples: Mon-Fri 18:00-23:59; Sat+Sun · 01:00-06:00"
 
@@ -973,7 +973,7 @@ msgstr "Uploading to YouTube"
 msgid "Xong"
 msgstr "Done"
 
-#: src/tva_jobs.pas:296 src/tva_main.pas:1641 src/tva_main.pas:4355 src/tva_ui.pas:145
+#: src/tva_jobs.pas:296 src/tva_main.pas:1641 src/tva_main.pas:4360 src/tva_ui.pas:145
 msgid "Lỗi"
 msgstr "Error"
 
@@ -1033,7 +1033,7 @@ msgstr "@%s is not live right now. Add it to Watched channels to record automati
 msgid "Link là phiên live %s – chuyển sang ghi live."
 msgstr "The link is a live session of %s – switched to live recording."
 
-#: src/tva_jobs.pas:1306 src/tva_ytdlp.pas:358
+#: src/tva_jobs.pas:1306 src/tva_ytdlp.pas:432
 msgid "Chưa có yt-dlp – vào Cài đặt › Công cụ để cài."
 msgstr "yt-dlp is missing – go to Settings › Tools to install it."
 
@@ -1053,95 +1053,95 @@ msgstr "Checking the live session…"
 msgid "@%s hiện không livestream."
 msgstr "@%s is not live right now."
 
-#: src/tva_jobs.pas:1555
+#: src/tva_jobs.pas:1556
 msgid "Trùng: phiên live bắt đầu %s của kênh này đang được ghi (việc #%d)."
 msgstr "Duplicate: this channel's live session started %s is already being recorded (job #%d)."
 
-#: src/tva_jobs.pas:1558
+#: src/tva_jobs.pas:1559
 msgid "Trùng: kênh này đang được ghi live (việc #%d)."
 msgstr "Duplicate: this channel's live is already being recorded (job #%d)."
 
-#: src/tva_jobs.pas:1568
+#: src/tva_jobs.pas:1569
 msgid "Phát hiện live – chờ ngẫu nhiên %d giây rồi ghi"
 msgstr "Live detected – random wait, recording in %d s"
 
-#: src/tva_jobs.pas:1582
+#: src/tva_jobs.pas:1583
 msgid "%s đang livestream – bắt đầu ghi."
 msgstr "%s is live – recording started."
 
-#: src/tva_jobs.pas:1619
+#: src/tva_jobs.pas:1620
 msgid "Live đã ngắt – chờ nối lại thêm %s"
 msgstr "Live dropped – waiting for it to resume, %s left"
 
-#: src/tva_jobs.pas:1635
+#: src/tva_jobs.pas:1645
 msgid "Không ghi được dữ liệu nào từ livestream."
 msgstr "No data could be recorded from the livestream."
 
-#: src/tva_jobs.pas:1641
+#: src/tva_jobs.pas:1651
 msgid "Nối %d phần livestream…"
 msgstr "Joining %d livestream parts…"
 
-#: src/tva_jobs.pas:1652
+#: src/tva_jobs.pas:1662
 msgid "Không nối được các phần live, giữ riêng từng phần: "
 msgstr "Could not join the live parts, keeping them separate: "
 
-#: src/tva_jobs.pas:1659
+#: src/tva_jobs.pas:1669
 msgid "Bản ghi chỉ %d giây (< %d giây) – bỏ."
 msgstr "Recording is only %d seconds (< %d seconds) – discarded."
 
-#: src/tva_jobs.pas:1818 src/tva_model.pas:203
+#: src/tva_jobs.pas:1828 src/tva_model.pas:203
 msgid "Khác"
 msgstr "Other"
 
-#: src/tva_jobs.pas:1838
+#: src/tva_jobs.pas:1848
 msgid "Đổi sang MP4…"
 msgstr "Converting to MP4…"
 
-#: src/tva_jobs.pas:1846
+#: src/tva_jobs.pas:1856
 msgid "Không đổi được sang MP4, giữ file gốc: "
 msgstr "Could not convert to MP4, keeping the original file: "
 
-#: src/tva_jobs.pas:1860
+#: src/tva_jobs.pas:1870
 msgid "Xử lý video: "
 msgstr "Video processing: "
 
-#: src/tva_jobs.pas:1873
+#: src/tva_jobs.pas:1883
 msgid "Xử lý video lỗi, giữ file gốc: "
 msgstr "Video processing failed, original kept: "
 
-#: src/tva_jobs.pas:1891
+#: src/tva_jobs.pas:1901
 msgid "Cắt thành từng phần %d phút…"
 msgstr "Splitting into %d-minute parts…"
 
-#: src/tva_jobs.pas:1908 src/tva_proc.pas:870
+#: src/tva_jobs.pas:1918 src/tva_proc.pas:870
 msgid " - phần %d"
 msgstr " - part %d"
 
-#: src/tva_jobs.pas:1969
+#: src/tva_jobs.pas:1979
 msgid "Đã tải lên YouTube: %s"
 msgstr "Uploaded to YouTube: %s"
 
-#: src/tva_jobs.pas:1979 src/tva_youtube.pas:711
+#: src/tva_jobs.pas:1989 src/tva_youtube.pas:711
 msgid "Tải lên YouTube lỗi: "
 msgstr "YouTube upload error: "
 
-#: src/tva_jobs.pas:1983
+#: src/tva_jobs.pas:1993
 msgid "Chưa tải lên YouTube (đã thoát app)."
 msgstr "Not uploaded to YouTube (app was closed)."
 
-#: src/tva_jobs.pas:2022 src/tva_proc.pas:509
+#: src/tva_jobs.pas:2032 src/tva_proc.pas:509
 msgid "Chưa có ffmpeg – vào Cài đặt › Công cụ để cài."
 msgstr "ffmpeg is missing – go to Settings › Tools to install it."
 
-#: src/tva_jobs.pas:2033 src/tva_proc.pas:651
+#: src/tva_jobs.pas:2043 src/tva_proc.pas:651
 msgid "Không tìm thấy file: "
 msgstr "File not found: "
 
-#: src/tva_jobs.pas:2052
+#: src/tva_jobs.pas:2062
 msgid " (nối %d file)"
 msgstr " (%d files joined)"
 
-#: src/tva_jobs.pas:2055 src/tva_proc.pas:919 src/tva_proc.pas:968
+#: src/tva_jobs.pas:2065 src/tva_proc.pas:919 src/tva_proc.pas:968
 msgid "Nối các file…"
 msgstr "Joining files…"
 
@@ -1157,11 +1157,11 @@ msgstr "missing"
 msgid "có"
 msgstr "yes"
 
-#: src/tva_main.pas:399 src/tva_main.pas:651 src/tva_main.pas:4043
+#: src/tva_main.pas:399 src/tva_main.pas:651 src/tva_main.pas:4048
 msgid "Theo dõi: BẬT"
 msgstr "Watching: ON"
 
-#: src/tva_main.pas:399 src/tva_main.pas:4043
+#: src/tva_main.pas:399 src/tva_main.pas:4048
 msgid "Theo dõi: TẮT"
 msgstr "Watching: OFF"
 
@@ -2001,219 +2001,223 @@ msgstr "Paste a video link (starting with https://)."
 msgid "Dán link kênh hoặc playlist rồi bấm nút này để tải toàn bộ."
 msgstr "Paste a channel or playlist link, then press this button to download everything."
 
-#: src/tva_main.pas:2427
+#: src/tva_main.pas:2428
 msgid "Lỗi không rõ – xem Nhật ký."
 msgstr "Unknown error – see the Log."
 
-#: src/tva_main.pas:2477
+#: src/tva_main.pas:2431
+msgid "Chi tiết: "
+msgstr "Details: "
+
+#: src/tva_main.pas:2482
 msgid "Chọn mục đang chờ / đã dừng / lỗi để tải ngay."
 msgstr "Select queued / stopped / failed items to start now."
 
-#: src/tva_main.pas:2560
+#: src/tva_main.pas:2565
 msgid "Việc này đang chạy. Dừng lại? (Phần đã ghi / tải vẫn được giữ.)"
 msgstr "This job is running. Stop it? (What has been recorded / downloaded is kept.)"
 
-#: src/tva_main.pas:2561
+#: src/tva_main.pas:2566
 msgid "%d việc đang chạy. Dừng lại? (Phần đã ghi / tải vẫn được giữ.)"
 msgstr "%d jobs are running. Stop them? (What has been recorded / downloaded is kept.)"
 
-#: src/tva_main.pas:2650
+#: src/tva_main.pas:2655
 msgid "Video mẫu %d"
 msgstr "Sample video %d"
 
-#: src/tva_main.pas:2685
+#: src/tva_main.pas:2690
 msgid "Bộ nhớ tạm chưa có link – hãy sao chép link video / live (bắt đầu bằng https://) rồi bấm lại."
 msgstr "The clipboard has no link – copy a video / live link (starting with https://) and click again."
 
-#: src/tva_main.pas:2841
+#: src/tva_main.pas:2846
 msgid "(Tuỳ chỉnh)"
 msgstr "(Custom)"
 
-#: src/tva_main.pas:2845
+#: src/tva_main.pas:2850
 msgid "Quản lý hồ sơ…"
 msgstr "Manage profiles…"
 
-#: src/tva_main.pas:2923
+#: src/tva_main.pas:2928
 msgid "Chọn thư mục lưu video"
 msgstr "Choose the video save folder"
 
-#: src/tva_main.pas:3083
+#: src/tva_main.pas:3088
 msgid "Nhật ký (đã chép vào bộ nhớ tạm)"
 msgstr "Log (copied to clipboard)"
 
-#: src/tva_main.pas:3162
+#: src/tva_main.pas:3167
 msgid "Xoá kênh \"%s\" khỏi danh sách theo dõi? (Video đã tải vẫn giữ.)"
 msgstr "Remove channel \"%s\" from the watch list? (Downloaded videos are kept.)"
 
-#: src/tva_main.pas:3171
+#: src/tva_main.pas:3176
 msgid "Kênh đang được kiểm tra – đã tạm dừng, thử xoá lại sau vài giây."
 msgstr "The channel is being checked – paused it, try deleting again in a few seconds."
 
-#: src/tva_main.pas:3222
+#: src/tva_main.pas:3227
 msgid "Tải toàn bộ video của \"%s\"? Video đã tải trước đó sẽ được bỏ qua."
 msgstr "Download all videos of \"%s\"? Videos downloaded before are skipped."
 
-#: src/tva_main.pas:3227
+#: src/tva_main.pas:3232
 msgid "toàn bộ kênh"
 msgstr "entire channel"
 
-#: src/tva_main.pas:3306
+#: src/tva_main.pas:3311
 msgid "Xoá toàn bộ lịch sử? (File video và danh sách chống tải trùng vẫn giữ.)"
 msgstr "Clear the whole history? (Video files and the duplicate-prevention list are kept.)"
 
-#: src/tva_main.pas:3342
+#: src/tva_main.pas:3347
 msgid "Chọn một hoặc nhiều video trong Lịch sử (giữ Ctrl / Shift để chọn nhiều)."
 msgstr "Select one or more videos in History (hold Ctrl / Shift to select several)."
 
-#: src/tva_main.pas:3416
+#: src/tva_main.pas:3421
 msgid "Đang tìm kênh của video…"
 msgstr "Finding the video's channel…"
 
-#: src/tva_main.pas:3457
+#: src/tva_main.pas:3462
 msgid "đã có trong Kênh theo dõi"
 msgstr "already in Watched channels"
 
-#: src/tva_main.pas:3492
+#: src/tva_main.pas:3497
 msgid "Đã thêm %d kênh vào Kênh theo dõi (tự tải video mới, tự ghi live)."
 msgstr "Added %d channels to Watched channels (auto-download new videos, auto-record lives)."
 
-#: src/tva_main.pas:3493
+#: src/tva_main.pas:3498
 msgid "Bỏ qua:"
 msgstr "Skipped:"
 
-#: src/tva_main.pas:3516
+#: src/tva_main.pas:3521
 msgid "Video & âm thanh"
 msgstr "Video & audio"
 
-#: src/tva_main.pas:3517
+#: src/tva_main.pas:3522
 msgid "Tất cả file"
 msgstr "All files"
 
-#: src/tva_main.pas:3552
+#: src/tva_main.pas:3557
 msgid "Thêm file video cần xử lý trước (nút Thêm file hoặc kéo thả vào cửa sổ)."
 msgstr "Add the video files to process first (Add files button or drag & drop onto the window)."
 
-#: src/tva_main.pas:3557
+#: src/tva_main.pas:3562
 msgid "Chưa có bước xử lý nào – chọn mẫu có sẵn hoặc thêm bước."
 msgstr "No processing steps yet – pick a preset or add a step."
 
-#: src/tva_main.pas:3564
+#: src/tva_main.pas:3569
 msgid "Không tạo được thư mục: %s"
 msgstr "Cannot create folder: %s"
 
-#: src/tva_main.pas:3585
+#: src/tva_main.pas:3590
 msgid "Đã thêm %d việc xử lý vào hàng đợi."
 msgstr "Added %d processing jobs to the queue."
 
-#: src/tva_main.pas:3614
+#: src/tva_main.pas:3619
 msgid "Tên mẫu xử lý:"
 msgstr "Preset name:"
 
-#: src/tva_main.pas:3636
+#: src/tva_main.pas:3641
 msgid "Xoá mẫu \"%s\"?"
 msgstr "Delete preset \"%s\"?"
 
-#: src/tva_main.pas:3761
+#: src/tva_main.pas:3766
 msgid "Quy tắc mới"
 msgstr "New rule"
 
-#: src/tva_main.pas:3820
+#: src/tva_main.pas:3825
 msgid " (bản sao)"
 msgstr " (copy)"
 
-#: src/tva_main.pas:3839
+#: src/tva_main.pas:3844
 msgid "Cần giữ ít nhất một quy tắc."
 msgstr "At least one rule is required."
 
-#: src/tva_main.pas:3843
+#: src/tva_main.pas:3848
 msgid "Xoá quy tắc \"%s\"? Kênh đang dùng sẽ chuyển sang quy tắc đầu tiên."
 msgstr "Delete rule \"%s\"? Channels using it switch to the first rule."
 
-#: src/tva_main.pas:3875
+#: src/tva_main.pas:3880
 msgid "Thời gian chờ trước khi ghi live chưa đúng. Ví dụ: 3-9 (giây) hoặc 0."
 msgstr "The wait before recording a live is invalid. Example: 3-9 (seconds) or 0."
 
-#: src/tva_main.pas:3940
+#: src/tva_main.pas:3945
 msgid "Đã lưu cài đặt."
 msgstr "Settings saved."
 
-#: src/tva_main.pas:4012
+#: src/tva_main.pas:4017
 msgid "Gỡ tài khoản số:"
 msgstr "Remove account number:"
 
-#: src/tva_main.pas:4033
+#: src/tva_main.pas:4038
 msgid "Đã nhập khoá Google. Bấm \"Kết nối tài khoản\" cho từng kênh YouTube muốn thêm."
 msgstr "Google key imported. Click \"Connect account\" for each YouTube channel you want to add."
 
-#: src/tva_main.pas:4139
+#: src/tva_main.pas:4144
 msgid "Đã lưu. Mở lại tVideoAuto ngay để áp dụng?"
 msgstr "Saved. Restart tVideoAuto now to apply?"
 
-#: src/tva_main.pas:4141
+#: src/tva_main.pas:4146
 msgid "Các việc đang tải sẽ dừng và tiếp tục được sau khi mở lại."
 msgstr "Running downloads will stop and can be resumed after the restart."
 
-#: src/tva_main.pas:4154
+#: src/tva_main.pas:4159
 msgid "Đang kiểm tra bản mới…"
 msgstr "Checking for updates…"
 
-#: src/tva_main.pas:4177 src/tva_main.pas:4280
+#: src/tva_main.pas:4182 src/tva_main.pas:4285
 msgid "Đang tải bản mới… %d%%"
 msgstr "Downloading update… %d%%"
 
-#: src/tva_main.pas:4197 src/tva_main.pas:4213
+#: src/tva_main.pas:4202 src/tva_main.pas:4218
 msgid "Không kiểm tra được bản mới: %s"
 msgstr "Could not check for updates: %s"
 
-#: src/tva_main.pas:4199
+#: src/tva_main.pas:4204
 msgid "Có bản mới %s."
 msgstr "Version %s is available."
 
-#: src/tva_main.pas:4201 src/tva_main.pas:4215
+#: src/tva_main.pas:4206 src/tva_main.pas:4220
 msgid "Bạn đang dùng bản mới nhất (%s)."
 msgstr "You are on the latest version (%s)."
 
-#: src/tva_main.pas:4204 src/tva_main.pas:4226
+#: src/tva_main.pas:4209 src/tva_main.pas:4231
 msgid "Có bản mới %s"
 msgstr "Update %s available"
 
-#: src/tva_main.pas:4210
+#: src/tva_main.pas:4215
 msgid "Có bản mới tVideoAuto %s – bấm nút trên thanh đầu để cập nhật."
 msgstr "tVideoAuto %s is available – click the button in the top bar to update."
 
-#: src/tva_main.pas:4220
+#: src/tva_main.pas:4225
 msgid "Cài bản %s"
 msgstr "Install %s"
 
-#: src/tva_main.pas:4228
+#: src/tva_main.pas:4233
 msgid "Tải bản mới không thành công: %s"
 msgstr "Could not download the update: %s"
 
-#: src/tva_main.pas:4229
+#: src/tva_main.pas:4234
 msgid "Mở trang tải về để tải tay?"
 msgstr "Open the download page to download it manually?"
 
-#: src/tva_main.pas:4247
+#: src/tva_main.pas:4252
 msgid "Đã tải xong tVideoAuto %s. Mở lại app để cài đặt ngay?"
 msgstr "tVideoAuto %s has been downloaded. Restart the app to install it now?"
 
-#: src/tva_main.pas:4257
+#: src/tva_main.pas:4262
 msgid "Có bản mới tVideoAuto %s (đang dùng %s)."
 msgstr "tVideoAuto %s is available (you have %s)."
 
-#: src/tva_main.pas:4263
+#: src/tva_main.pas:4268
 msgid "Mở trang tải về"
 msgstr "Open download page"
 
-#: src/tva_main.pas:4263 src/tva_main.pas:4267
+#: src/tva_main.pas:4268 src/tva_main.pas:4272
 msgid "Để sau"
 msgstr "Later"
 
-#: src/tva_main.pas:4267
+#: src/tva_main.pas:4272
 msgid "Cập nhật ngay"
 msgstr "Update now"
 
-#: src/tva_main.pas:4268
+#: src/tva_main.pas:4273
 msgid "Bỏ qua bản này"
 msgstr "Skip this version"
 
@@ -2733,27 +2737,99 @@ msgstr "YouTube refused to start the upload session: "
 msgid "Đã hết hạn mức tải lên YouTube hôm nay (quota) – thử lại ngày mai."
 msgstr "Today's YouTube upload quota is used up – try again tomorrow."
 
-#: src/tva_ytdlp.pas:597
+#: src/tva_ytdlp.pas:116
+msgid "Kênh hiện không livestream."
+msgstr "The channel is not live right now."
+
+#: src/tva_ytdlp.pas:118
+msgid "Phiên live / công chiếu chưa bắt đầu."
+msgstr "The live / premiere has not started yet."
+
+#: src/tva_ytdlp.pas:120
+msgid "YouTube yêu cầu xác minh không phải bot – chọn cookie trình duyệt ở Cài đặt › Đăng nhập nền tảng hoặc thử lại sau."
+msgstr "YouTube asks to confirm you're not a bot – pick browser cookies in Settings › Platform sign-in or try again later."
+
+#: src/tva_ytdlp.pas:122
+msgid "Video giới hạn độ tuổi – cần cookie của tài khoản đã xác minh tuổi (Cài đặt › Đăng nhập nền tảng)."
+msgstr "Age-restricted video – needs cookies of an age-verified account (Settings › Platform sign-in)."
+
+#: src/tva_ytdlp.pas:124
+msgid "Video riêng tư – chỉ tải được bằng tài khoản có quyền xem (cookie)."
+msgstr "Private video – only downloadable with an account allowed to watch it (cookies)."
+
+#: src/tva_ytdlp.pas:126
+msgid "Nội dung dành cho hội viên / trả phí – tVideoAuto không tải nội dung này."
+msgstr "Members-only / paid content – tVideoAuto does not download it."
+
+#: src/tva_ytdlp.pas:128
+msgid "Nền tảng yêu cầu đăng nhập – chọn cookie trình duyệt ở Cài đặt › Đăng nhập nền tảng."
+msgstr "The platform requires sign-in – pick browser cookies in Settings › Platform sign-in."
+
+#: src/tva_ytdlp.pas:130
+msgid "Video bị chặn ở quốc gia của bạn."
+msgstr "The video is blocked in your country."
+
+#: src/tva_ytdlp.pas:133
+msgid "Video không còn (đã bị xoá, ẩn hoặc link sai)."
+msgstr "The video is gone (deleted, hidden or wrong link)."
+
+#: src/tva_ytdlp.pas:135
+msgid "Nền tảng báo gọi quá dày (429) – app tự nghỉ, thử lại sau ít phút."
+msgstr "The platform reports too many requests (429) – the app backs off; try again in a few minutes."
+
+#: src/tva_ytdlp.pas:137
+msgid "Bị từ chối truy cập (403) – cập nhật yt-dlp (Cài đặt › Công cụ tải) hoặc dùng cookie rồi thử lại."
+msgstr "Access denied (403) – update yt-dlp (Settings › Download tools) or use cookies, then retry."
+
+#: src/tva_ytdlp.pas:139
+msgid "Không tìm thấy (404) – link sai hoặc video đã bị xoá."
+msgstr "Not found (404) – wrong link or the video was deleted."
+
+#: src/tva_ytdlp.pas:141
+msgid "Link này chưa được hỗ trợ."
+msgstr "This link is not supported yet."
+
+#: src/tva_ytdlp.pas:143
+msgid "Không có định dạng / chất lượng đã chọn – thử chất lượng hoặc hồ sơ khác."
+msgstr "The chosen format / quality is not available – try another quality or profile."
+
+#: src/tva_ytdlp.pas:145
+msgid "Ổ lưu đã đầy."
+msgstr "The save drive is full."
+
+#: src/tva_ytdlp.pas:147
+msgid "Thiếu ffmpeg – vào Cài đặt › Công cụ tải để cài."
+msgstr "ffmpeg is missing – install it in Settings › Download tools."
+
+#: src/tva_ytdlp.pas:150
+msgid "Lỗi mạng – kiểm tra kết nối / proxy rồi thử lại."
+msgstr "Network error – check your connection / proxy and retry."
+
+#: src/tva_ytdlp.pas:152
+msgid "Lỗi từ yt-dlp: "
+msgstr "yt-dlp error: "
+
+#: src/tva_ytdlp.pas:671
 msgid "Đang tải %s …"
 msgstr "Downloading %s …"
 
-#: src/tva_ytdlp.pas:601
+#: src/tva_ytdlp.pas:675
 msgid "Lỗi tải: "
 msgstr "Download error: "
 
-#: src/tva_ytdlp.pas:665
+#: src/tva_ytdlp.pas:739
 msgid "Không tìm thấy đủ file trong gói tải về."
 msgstr "Could not find all files in the downloaded package."
 
-#: src/tva_ytdlp.pas:723
+#: src/tva_ytdlp.pas:797
 msgid "Linux: cài ffmpeg bằng trình quản lý gói (VD: sudo apt install ffmpeg)."
 msgstr "Linux: install ffmpeg with your package manager (e.g. sudo apt install ffmpeg)."
 
-#: src/tva_ytdlp.pas:747
+#: src/tva_ytdlp.pas:821
 msgid "Đã cài đủ công cụ."
 msgstr "All tools installed."
 
-#: src/tva_ytdlp.pas:747
+#: src/tva_ytdlp.pas:821
 msgid "Chưa cài đủ công cụ – xem thông báo lỗi phía trên."
 msgstr "Some tools are missing – see the errors above."
 

@@ -68,6 +68,8 @@
   `TProfile` (JSON) + hộp sửa hồ sơ, không đọc `Store.Settings` trong luồng tải.
 - Thêm trường vào kênh / quy tắc / cài đặt: sửa `Create`, `Assign`, `LoadJson`, `SaveJson` (+ cột CSV nếu là kênh), hộp thoại
   `tva_dialogs.pas`, cờ CLI nếu cần.
+- `TJob.Error` giữ lỗi **gốc** (tiếng Anh của yt-dlp – `tva_polite` dò 429 / captcha trên đó); chỉ dịch khi hiển thị bằng
+  `FriendlyErr` (`tva_ytdlp`; giao diện `en` trả nguyên văn). Mẫu lỗi mới: thêm nhánh trong `FriendlyErr`.
 - Tham số yt-dlp mới: chỉ thêm trong `tva_ytdlp.pas` (một chỗ), giữ `--print after_move:[tvajson]…` và `--progress-template`.
 
 ## Kiểm tra
