@@ -18,8 +18,8 @@ os.makedirs(OUT, exist_ok=True)
 COLORS = {'W': '#FFFFFF', 'D': '#334155', 'G': '#D99A00', 'R': '#DC2626', 'M': '#64748B', 'B': '#2563EB'}
 SIZES = [16, 20, 24, 32, 40]
 ICONS = {
-    'W': 'info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal',
-    'D': 'info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal',
+    'W': 'info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list',
+    'D': 'info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list',
 }
 
 entries = []  # (file, resname)
@@ -76,6 +76,12 @@ def write_ico(path, src_svg, sizes):
     open(path, 'wb').write(out + body)
 
 write_ico(os.path.join(ASSETS, 'brand', 'tva.ico'), logo, [16, 20, 24, 32, 40, 48, 64, 128, 256])
+# Lazarus lấy icon exe từ <tên dự án>.ico cạnh tva.lpi (Icon Value="0") → chép ra gốc repo
+import shutil
+shutil.copyfile(os.path.join(ASSETS, 'brand', 'tva.ico'), os.path.join(ASSETS, '..', 'tva.ico'))
+# icon .app macOS
+im1024 = Image.open(__import__('io').BytesIO(cairosvg.svg2png(url=logo, output_width=1024, output_height=1024))).convert('RGBA')
+im1024.save(os.path.join(ASSETS, 'brand', 'tva.icns'), sizes=[(16, 16), (32, 32), (64, 64), (128, 128), (256, 256), (512, 512), (1024, 1024)])
 
 fonts = os.path.join(ASSETS, 'fonts')
 for f, r in (('Exo2-Regular.ttf', 'FONT_EXO2_R'), ('Exo2-Bold.ttf', 'FONT_EXO2_B'),

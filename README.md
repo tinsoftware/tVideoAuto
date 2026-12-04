@@ -25,8 +25,15 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
   720p · 480p · Chỉ âm thanh → **TẢI XUỐNG**). Hình và tiếng được ghép tự động thành **MP4** (ưu tiên H.264 + AAC để mở được
   mọi nơi). Dán nhiều link cùng lúc được. Link live TikTok (`…/@kenh/live`) → tự **ghi live**; cùng kênh + cùng giờ:phút bắt đầu
   phiên thì không ghi lần hai, phiên khác vẫn ghi bình thường.
-- **Hàng đợi dạng lưới lớn** có chấm trạng thái và **menu chuột phải**: mở file / thư mục, sao chép link, mở trong trình duyệt,
-  tải lại, dừng, dừng tất cả, chạy lại tất cả, xoá khỏi danh sách, xoá mục đã xong (Lịch sử và Kênh theo dõi cũng có menu).
+- **Thanh tuỳ chọn nhanh** ngay dưới ô dán link: loại (Video / MP3 / M4A / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, nơi lưu.
+- **Hàng đợi 3 kiểu xem**: *Chi tiết* (dòng cao, chấm trạng thái) · *Rút gọn* · *Ảnh bìa* (ảnh thu nhỏ của video / phiên live).
+  **Menu chuột phải**: mở file / thư mục, sao chép link, mở trong trình duyệt, tải lại, dừng, **theo dõi kênh này**
+  (kênh đã có thì mở hồ sơ kênh), dừng tất cả, chạy lại tất cả, xoá khỏi danh sách, xoá mục đã xong (Lịch sử và Kênh theo dõi cũng có menu).
+- **Thư mục / tên file riêng cho từng kênh** (ghi đè quy tắc): thẳng vào thư mục chính, hoặc `{platform}/{group}/{channel}/{yyyy}-{mm}`…;
+  tên file từ tham số `{channel} {title} {date} {time} {yyyy} {mm} {dd} {hh} {nn} {kind} {platform} {group} {id}`.
+- **Chờ ngẫu nhiên 3-9 giây** (chỉnh được) khi tự phát hiện live rồi mới ghi – giống người thật, ít bị chặn.
+- **Bảo vệ ổ đĩa**: ổ lưu còn trống dưới mức tối thiểu (mặc định 2 GB) → không bắt đầu việc mới, dừng an toàn việc đang tải / ghi
+  (file đã ghi vẫn được xử lý) – tránh ghi tới hết ổ làm hỏng file.
 - **Tuỳ chọn tải** (nút cạnh ô chất lượng): loại **Video / Âm thanh MP3 / M4A / WAV**, chất lượng tới **8K**, định dạng
   **Tự động / MP4 / MKV** (chỉ đổi vỏ, không nén lại – không có AVI vì phải nén lại, giảm chất lượng), **ảnh bìa** (.jpg cùng tên;
   nhạc MP3 / M4A được gắn ảnh bìa & tên bài), **phụ đề** (.srt cùng tên: Tiếng Việt / English / cả hai / tất cả), nơi lưu,

@@ -62,12 +62,16 @@ function FileSizeOf(const FN: string): Int64;
 procedure OpenInShell(const PathOrUrl: string);
 { chỉ cho một phiên tVideoAuto dùng một thư mục dữ liệu (giao diện hoặc --watch) – False nếu đã có phiên khác }
 function AcquireInstanceLock: Boolean;
+{ dung lượng trống / tổng của ổ chứa Dir (byte); -1 nếu không đọc được }
+function DiskFreeOf(const Dir: string; out Total: Int64): Int64;
+{ curl có sẵn (Windows 10+ / macOS / Linux) }
+function CurlExe: string;
 
 implementation
 
 uses
   {$IFDEF WINDOWS}Windows, ShellApi,{$ENDIF}
-  {$IFDEF UNIX}BaseUnix,{$ENDIF}
+  {$IFDEF UNIX}BaseUnix, Unix,{$ENDIF}
   tva_brand;
 
 { Tiến trình con (yt-dlp là Python) phải in UTF-8 để tên video có dấu không bị lỗi.
@@ -413,6 +417,47 @@ begin
   Result := Base + '.exe';
   {$ELSE}
   Result := Base;
+  {$ENDIF}
+end;
+
+function DiskFreeOf(const Dir: string; out Total: Int64): Int64;
+var
+  d: string;
+  {$IFDEF WINDOWS}
+  avail, tot, fr: QWord;
+  w: UnicodeString;
+  {$ELSE}
+  st: TStatFs;
+  {$ENDIF}
+begin
+  Result := -1;
+  Total := 0;
+  d := ExcludeTrailingPathDelimiter(ExpandFileName(Dir));
+  // thư mục chưa tạo → đi ngược lên thư mục cha có thật
+  while (d <> '') and not DirectoryExists(d) and (ExtractFileDir(d) <> d) do
+    d := ExtractFileDir(d);
+  {$IFDEF WINDOWS}
+  w := UnicodeString(IncludeTrailingPathDelimiter(d));
+  if GetDiskFreeSpaceExW(PWideChar(w), @avail, @tot, @fr) then
+  begin
+    Result := Int64(avail);
+    Total := Int64(tot);
+  end;
+  {$ELSE}
+  if fpStatFS(PChar(d), @st) = 0 then
+  begin
+    Result := Int64(st.bavail) * Int64(st.bsize);
+    Total := Int64(st.blocks) * Int64(st.bsize);
+  end;
+  {$ENDIF}
+end;
+
+function CurlExe: string;
+begin
+  Result := FindTool('curl');
+  {$IFDEF WINDOWS}
+  if Result = '' then
+    Result := SysUtils.GetEnvironmentVariable('SystemRoot') + '\System32\curl.exe';
   {$ENDIF}
 end;
 

@@ -112,6 +112,13 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   (Netscape) + proxy trong Cài đặt nếu có; lỗi API → quay về yt-dlp. Ghi: yt-dlp tải thẳng link FLV (lấy link mới mỗi phần,
   link có hạn), xong đổi `.flv` → `.ts` (-c copy) để đo thời lượng / nối / cắt đúng.
 - **Dán link live** (`tiktok.com/@user/live?…`) → việc *Livestream* (bỏ tham số thừa, kênh = `@user`).
+- **Chờ ngẫu nhiên** (`liveDelay`, mặc định `3-9` giây) trước khi ghi live do theo dõi kênh tự phát hiện; dán link thì ghi ngay.
+- **Thư mục / tên file riêng của kênh** (`folder` / `file` trong channels.json + 2 cột CSV): ghi đè mẫu của quy tắc lúc bắt đầu việc;
+  `folder = "."` = thẳng vào thư mục chính.
+- **Bảo vệ ổ đĩa** (`minFreeGB`, mặc định 2): `TJobMgr.Tick` không khởi động việc mới khi ổ lưu còn trống dưới mức; việc đang chạy
+  kiểm tra mỗi 10 giây → dừng an toàn (giống bấm Dừng: phần đã ghi vẫn được xử lý). Bản dòng lệnh thoát mã 1 thay vì treo.
+- **Ảnh bìa ở hàng đợi:** yt-dlp `--print before_dl:[tvapre]{thumbnail,channel_url,…}` (TikTok live: `coverUrl` của API) →
+  `TThumbThread` tải bằng curl, ffmpeg thu về PNG 192×108 trong `<dữ liệu>/thumbs` (dọn mỗi lần mở app).
 - **Chống ghi trùng phiên live:** khoá = kênh + giờ:phút bắt đầu phiên (TikTok `startTime`). Việc khác đang ghi đúng khoá đó
   → việc mới *Bỏ qua* ("Trùng: …"); phiên có giờ bắt đầu khác (kênh live lại) vẫn ghi bình thường.
 

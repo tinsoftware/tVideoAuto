@@ -28,11 +28,14 @@ type
     FDoneBytes: Int64;         // live: dung lượng các phần đã ghi xong
     FTik: Boolean;             // live TikTok: ghi thẳng luồng FLV lấy từ API (tva_tiktok)
     FTikMeta, FTikUrl: string;
+    FDiskCheck: QWord;
     FRule: TRule;              // bản sao quy tắc lúc bắt đầu (người dùng sửa / xoá quy tắc không ảnh hưởng)
     procedure OnLine(const S: string);
     procedure RunVod;
     procedure RunLive;
     function RecordPart(const WorkDir: string; First: Boolean): string;
+    function DiskStop: Boolean;
+    procedure SetThumb(const Url: string);
     procedure ProcessFile(const Src: string; Meta: TJSONObject; IsLive: Boolean);
     procedure UploadPct(Pct: Double);
     procedure RunProcess;
@@ -61,6 +64,9 @@ type
     Quality: TQuality;
     RuleName: string;
     LiveKey: string;          // live: kênh + giờ:phút bắt đầu phiên – chống ghi trùng
+    ChannelUrl: string;       // trang kênh (để "Theo dõi kênh này")
+    ThumbUrl: string;         // ảnh bìa trên mạng
+    ThumbFile: string;        // ảnh bìa đã thu nhỏ (PNG 192×108) – hiện ở hàng đợi kiểu "Ảnh bìa"
     Auto: Boolean;            // do theo dõi kênh tự thêm
     Pct: Double;              // -1 = không biết tổng
     Bytes, Total: Int64;
@@ -95,7 +101,9 @@ type
     FNextId: Integer;
     FEvents: TStringList;
     FShutdown: Boolean;
+    FDiskWarned: Boolean;
   public
+    DiskLow: Boolean;          // ổ lưu còn trống dưới mức tối thiểu (Cài đặt) – không bắt đầu việc mới
     Jobs: TObjectList;
     Version: Integer;          // tăng mỗi khi có thay đổi – giao diện so sánh để vẽ lại
     constructor Create;
@@ -141,6 +149,94 @@ implementation
 
 uses
   StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_history, tva_youtube, tva_proc, tva_tiktok, tva_i18n;
+
+type
+  { tải ảnh bìa & thu nhỏ (curl + ffmpeg, đọc được cả .webp) – chạy riêng để không chặn luồng tải }
+  TThumbThread = class(TThread)
+  private
+    FJobId: Integer;
+    FUrl: string;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(AJobId: Integer; const AUrl: string);
+  end;
+
+var
+  ThumbsCleaned: Boolean = False;
+
+function ThumbDir: string;
+var
+  sr: TSearchRec;
+begin
+  Result := DataDir + 'thumbs' + PathDelim;
+  ForceDirectories(Result);
+  // ảnh bìa chỉ dùng trong một phiên chạy → lần đầu dùng thì dọn ảnh cũ
+  if not ThumbsCleaned then
+  begin
+    ThumbsCleaned := True;
+    if FindFirst(Result + '*', faAnyFile, sr) = 0 then
+    begin
+      repeat
+        if (sr.Attr and faDirectory) = 0 then
+          DeleteFile(Result + sr.Name);
+      until FindNext(sr) <> 0;
+      FindClose(sr);
+    end;
+  end;
+end;
+
+{ ổ lưu còn trống dưới mức tối thiểu? (MinFreeGB = 0 → tắt) }
+function DiskIsLow(out FreeB: Int64): Boolean;
+var
+  tot: Int64;
+begin
+  FreeB := DiskFreeOf(Store.Settings.OutputDir, tot);
+  Result := (Store.Settings.MinFreeGB > 0) and (FreeB >= 0) and (FreeB < Int64(Store.Settings.MinFreeGB) * 1024 * 1024 * 1024);
+end;
+
+constructor TThumbThread.Create(AJobId: Integer; const AUrl: string);
+begin
+  FJobId := AJobId;
+  FUrl := AUrl;
+  FreeOnTerminate := True;
+  inherited Create(False);
+end;
+
+procedure TThumbThread.Execute;
+var
+  tmp, dst, o: string;
+  j: TJob;
+  a: array of string;
+begin
+  try
+    tmp := ThumbDir + Format('%d-%d.img', [FJobId, Random(1000000)]);
+    dst := ChangeFileExt(tmp, '.png');
+    a := ['-sSL', '-m', '30', '-A', 'Mozilla/5.0', '-o', tmp];
+    if Store.Settings.Proxy <> '' then
+      a := Concat(a, ['-x', Store.Settings.Proxy]);
+    a := Concat(a, [FUrl]);
+    if (CurlExe = '') or (RunCapture(CurlExe, a, o, 40000) <> 0) or not FileExists(tmp) then
+      Exit;
+    RunCapture(FindTool('ffmpeg'), ['-y', '-hide_banner', '-loglevel', 'error', '-i', tmp, '-vf',
+      'scale=192:108:force_original_aspect_ratio=decrease,pad=192:108:(ow-iw)/2:(oh-ih)/2:color=0x1F2937',
+      '-frames:v', '1', dst], o, 30000);
+    DeleteFile(tmp);
+    if not FileExists(dst) then
+      Exit;
+    JobMgr.Lock;
+    try
+      j := JobMgr.ById(FJobId);
+      if j <> nil then
+        j.ThumbFile := dst;
+    finally
+      JobMgr.Unlock;
+    end;
+    JobMgr.Changed;
+  except
+    // ảnh bìa chỉ để xem – lỗi thì bỏ qua
+  end;
+end;
 
 function StateColorKey(S: TJobState): Char;
 begin
@@ -290,6 +386,7 @@ begin
     Result.Kind := jkLive;
     Result.Url := TikTokLiveUrl(TikTokUserOf(Result.Url));
     Result.ChannelName := '@' + TikTokUserOf(Result.Url);
+    Result.ChannelUrl := 'https://www.tiktok.com/@' + TikTokUserOf(Result.Url);
   end;
   Result.Quality := Q;
   Result.RuleName := ARule;
@@ -300,6 +397,7 @@ begin
     Result.ChannelId := C.Id;
     Result.ChannelName := C.DisplayName;
     Result.Group := C.Group;
+    Result.ChannelUrl := C.Url;
     Result.Platform := C.Platform;
     Result.Auto := True;
     if Result.RuleName = '' then
@@ -462,9 +560,22 @@ procedure TJobMgr.Tick;
 var
   i, vod, live: Integer;
   j: TJob;
+  fb: Int64;
 begin
   if FShutdown then
     Exit;
+  if not ThumbsCleaned then
+    ThumbDir;
+  // ổ sắp đầy: không bắt đầu việc mới (ghi tới hết ổ làm hỏng file đang ghi)
+  DiskLow := DiskIsLow(fb);
+  if DiskLow and not FDiskWarned and (CountState([jsQueued]) > 0) then
+  begin
+    FDiskWarned := True;
+    Event(Format(_('Ổ lưu chỉ còn trống %s (dưới %d GB) – tạm không bắt đầu việc mới. Dọn bớt ổ hoặc đổi nơi lưu.'),
+      [HumanBytes(fb), Store.Settings.MinFreeGB]));
+  end;
+  if not DiskLow then
+    FDiskWarned := False;
   Lock;
   try
     vod := 0;
@@ -478,7 +589,7 @@ begin
     for i := 0 to Jobs.Count - 1 do
     begin
       j := Job(i);
-      if (j.State <> jsQueued) or (j.Thread <> nil) then
+      if (j.State <> jsQueued) or (j.Thread <> nil) or DiskLow then
         Continue;
       // live ưu tiên: không chờ video thường (live không xem lại được)
       if (j.Kind = jkLive) and (live < Store.Settings.MaxLive) then
@@ -768,11 +879,65 @@ begin
     Result := StrToFloatDef(S, Def, DefaultFormatSettings);
 end;
 
+{ kiểm tra ổ lưu mỗi 10 giây; sắp đầy → dừng an toàn (file đã ghi vẫn được xử lý / giữ lại) }
+function TJobThread.DiskStop: Boolean;
+var
+  fb: Int64;
+begin
+  Result := False;
+  if GetTickCount64 - FDiskCheck < 10000 then
+    Exit;
+  FDiskCheck := GetTickCount64;
+  if not DiskIsLow(fb) then
+    Exit;
+  Result := True;
+  JobMgr.Lock;
+  try
+    FJob.StopReq := True;
+    FJob.Error := Format(_('Ổ lưu chỉ còn trống %s (dưới %d GB) – đã dừng để không hỏng file.'),
+      [HumanBytes(fb), Store.Settings.MinFreeGB]);
+  finally
+    JobMgr.Unlock;
+  end;
+  JobMgr.Event(FJob.Title + ': ' + FJob.Error);
+end;
+
+procedure TJobThread.SetThumb(const Url: string);
+var
+  go: Boolean;
+begin
+  if not StartsText('http', Url) then
+    Exit;
+  JobMgr.Lock;
+  try
+    go := FJob.ThumbUrl = '';
+    if go then
+      FJob.ThumbUrl := Url;
+  finally
+    JobMgr.Unlock;
+  end;
+  if go then
+    TThumbThread.Create(FJob.Id, Url);
+end;
+
+function StrOrEmpty(O: TJSONObject; const K, Def: string): string;
+var
+  d: TJSONData;
+begin
+  d := O.Find(K);
+  if (d = nil) or (d.JSONType <> jtString) or (d.AsString = 'NA') then
+    Result := Def
+  else
+    Result := d.AsString;
+end;
+
 procedure TJobThread.OnLine(const S: string);
 var
   f: TStringArray;
   tot: Double;
   j: TJob;
+  pre: TJSONData;
+  po: TJSONObject;
 begin
   j := FJob;
   if StartsStr(PROG_TAG, S) then
@@ -798,6 +963,37 @@ begin
     end;
     JobMgr.Changed;
     Exit;
+  end;
+  if StartsStr(PRE_TAG, S) or (StartsStr(FILE_TAG, S) and (j.Kind = jkLive)) then
+  begin
+    // ảnh bìa + kênh + tiêu đề trước khi tải → hiện ngay ở hàng đợi
+    try
+      pre := GetJSON(Copy(S, Pos(']', S) + 1, MaxInt));
+    except
+      pre := nil;
+    end;
+    if pre is TJSONObject then
+    begin
+      po := TJSONObject(pre);
+      JobMgr.Lock;
+      try
+        if j.ChannelUrl = '' then
+          j.ChannelUrl := StrOrEmpty(po, 'channel_url', StrOrEmpty(po, 'uploader_url', ''));
+        if j.ChannelName = '' then
+          j.ChannelName := StrOrEmpty(po, 'channel', StrOrEmpty(po, 'uploader', ''));
+        if (j.Kind = jkVideo) and (StrOrEmpty(po, 'title', '') <> '') then
+          j.Title := StrOrEmpty(po, 'title', '');
+      finally
+        JobMgr.Unlock;
+      end;
+      SetThumb(StrOrEmpty(po, 'thumbnail', ''));
+    end;
+    pre.Free;
+    if StartsStr(PRE_TAG, S) then
+    begin
+      JobMgr.Changed;
+      Exit;
+    end;
   end;
   if StartsStr(FILE_TAG, S) then
   begin
@@ -844,12 +1040,27 @@ begin
 end;
 
 procedure TJobThread.Execute;
+var
+  ch: TChannel;
 begin
   try
     FRule := TRule.Create;
     Store.Lock;
     try
       FRule.Assign(Store.RuleByName(FJob.RuleName));
+      // kênh có thư mục / tên file riêng → ghi đè quy tắc ("." = thẳng vào thư mục chính)
+      ch := nil;
+      if FJob.ChannelId <> '' then
+        ch := Store.ChannelById(FJob.ChannelId);
+      if ch <> nil then
+      begin
+        if ch.FolderTpl = '.' then
+          FRule.FolderTpl := ''
+        else if ch.FolderTpl <> '' then
+          FRule.FolderTpl := ch.FolderTpl;
+        if ch.FileTpl <> '' then
+          FRule.FileTpl := ch.FileTpl;
+      end;
     finally
       Store.Unlock;
     end;
@@ -907,7 +1118,7 @@ begin
     FProc.Start;
     while FProc.Pump do
     begin
-      if FJob.StopReq then
+      if FJob.StopReq or DiskStop then
         FProc.Stop(3000);
       // video tải xong → xử lý ngay (playlist dài không phải chờ hết)
       while FPending.Count > 0 do
@@ -1009,7 +1220,7 @@ begin
     t0 := GetTickCount64;
     while FProc.Pump do
     begin
-      if FJob.StopReq then
+      if FJob.StopReq or DiskStop then
         FProc.Stop(6000);
       // đo dung lượng thật trên đĩa (trình tải ffmpeg không báo tiến độ)
       if FindFirst(WorkDir + base + '.*', faAnyFile, sr) = 0 then
@@ -1065,6 +1276,8 @@ var
   tt: TTikTokLive;
   other: TJob;
   first: Boolean;
+  dmin, dmax, wait: Integer;
+  t0: QWord;
 begin
   work := WorkDirFor(FJob);
   rule := FRule;
@@ -1084,6 +1297,7 @@ begin
       Exit;
     end;
     FTik := tt.Ok and (tt.StreamUrl <> '');
+    SetThumb(tt.Cover);
     if FTik then
     begin
       FTikUrl := tt.StreamUrl;
@@ -1108,6 +1322,23 @@ begin
     else
       SetState(FJob, jsSkipped, Format(_('Trùng: kênh này đang được ghi live (việc #%d).'), [other.Id]));
     Exit;
+  end;
+  // tự phát hiện live → chờ ngẫu nhiên vài giây rồi mới ghi (không mở luồng ngay giây đầu như bot)
+  if FJob.Auto and LiveDelayRange(Store.Settings.LiveDelay, dmin, dmax) and (dmax > 0) then
+  begin
+    wait := dmin + Random(dmax - dmin + 1);
+    t0 := GetTickCount64;
+    while (GetTickCount64 - t0 < QWord(wait) * 1000) and not FJob.StopReq and not JobMgr.Shutdown do
+    begin
+      SetMsg(FJob, Format(_('Phát hiện live – chờ ngẫu nhiên %d giây rồi ghi'), [wait - Integer((GetTickCount64 - t0) div 1000)]));
+      Sleep(250);
+    end;
+    SetMsg(FJob, '');
+    if FJob.StopReq then
+    begin
+      SetState(FJob, jsStopped);
+      Exit;
+    end;
   end;
   parts := TStringList.Create;
   meta := nil;

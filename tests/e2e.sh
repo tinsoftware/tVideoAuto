@@ -26,7 +26,7 @@ cat > "$TVA_DATA/rules.json" <<'J'
  {"name":"Dọc","folder":"doc","file":"clip","mp4":true,"minLiveSec":0,"mergeGapMin":0,"splitMin":0,"upload":false,"process":"crop=9:16;scale=360","processKeep":true}]
 J
 cat > "$TVA_DATA/channels.json" <<J
-[{"id":"t1","enabled":true,"platform":"other","handle":"","url":"http://127.0.0.1:$PORT/live/index.m3u8","name":"Kênh Thử","group":"Nhóm A","live":true,"new":false,"quality":"best","rule":"Mặc định","liveEverySec":15,"newEveryMin":30,"hours":"","baseline":false,"note":""}]
+[{"id":"t1","enabled":true,"platform":"other","handle":"","url":"http://127.0.0.1:$PORT/live/index.m3u8","name":"Kênh Thử","group":"Nhóm A","live":true,"new":false,"quality":"best","rule":"Mặc định","liveEverySec":15,"newEveryMin":30,"hours":"","baseline":false,"note":"","folder":"kenh-rieng/{group}/{channel}","file":"{channel} live {yyyy}{mm}{dd}"}]
 J
 
 ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 -t 4 \
@@ -127,7 +127,28 @@ python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if 6.5<d<7.6 else 1)" "
 ls "$PW/res"
 echo "✅ Bộ xử lý video OK"
 
-echo "== 2. Ghi livestream bị ngắt giữa chừng =="
+echo "== 1e. Ổ lưu sắp đầy → không bắt đầu việc mới =="
+python3 - "$TVA_DATA/settings.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))
+d.update(minFreeGB=500000)
+json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+PY
+if "$CLI" --download "http://127.0.0.1:$PORT/clip2.mp4" --out "$W/full-out" > "$W/full.log" 2>&1; then
+  cat "$W/full.log"; fail "ổ 'đầy' mà vẫn báo tải thành công"
+fi
+cat "$W/full.log" | tail -3
+grep -q "500000 GB" "$W/full.log" || fail "không cảnh báo ổ đầy"
+[ -z "$(find "$W/full-out" -name '*.mp4' 2>/dev/null)" ] || fail "ổ 'đầy' mà vẫn tải"
+python3 - "$TVA_DATA/settings.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))
+d.update(minFreeGB=0, liveDelay='1-2')
+json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+PY
+echo "✅ Chặn khi ổ đầy OK"
+
+echo "== 2. Ghi livestream bị ngắt giữa chừng (thư mục / tên file riêng của kênh, chờ ngẫu nhiên 1-2 giây) =="
 LOUT=$W/live-out
 mkdir -p "$LOUT"
 (
@@ -155,5 +176,5 @@ cat "$W/watch.log"
 D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F" | cut -d. -f1)
 echo "File live: $F (${D}s)"
 [ "$D" -ge 26 ] || fail "file live quá ngắn (${D}s) – chưa nối được 2 phần"
-case "$F" in *"Nhóm A/Kênh Thử/"*) ;; *) fail "sai thư mục / tên có dấu: $F";; esac
+case "$F" in *"kenh-rieng/Nhóm A/Kênh Thử/Kênh Thử live 20"*) ;; *) fail "sai thư mục / tên file riêng của kênh: $F";; esac
 echo "✅ Ghi live + nối phần OK"

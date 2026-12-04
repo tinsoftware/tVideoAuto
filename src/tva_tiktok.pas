@@ -26,6 +26,7 @@ type
     Title: string;
     StartTime: Int64;      // giờ bắt đầu phiên live (Unix, giây) – 0 nếu không biết
     StreamUrl: string;     // link FLV / HLS trực tiếp (chỉ khi Live)
+    Cover: string;         // ảnh bìa phiên live (hoặc ảnh đại diện)
     Err: string;
   end;
 
@@ -78,15 +79,6 @@ end;
 function TikTokLiveUrl(const User: string): string;
 begin
   Result := 'https://www.tiktok.com/@' + User + '/live';
-end;
-
-function Curl: string;
-begin
-  Result := FindTool('curl');
-  {$IFDEF WINDOWS}
-  if Result = '' then
-    Result := GetEnvironmentVariable('SystemRoot') + '\System32\curl.exe';
-  {$ENDIF}
 end;
 
 function UrlEnc(const S: string): string;
@@ -142,12 +134,12 @@ begin
     Add(st.Proxy);
   end;
   Add(Url);
-  if Curl = '' then
+  if CurlExe = '' then
   begin
     Err := 'curl?';
     Exit('');
   end;
-  code := RunCapture(Curl, a, Result, 40000);
+  code := RunCapture(CurlExe, a, Result, 40000);
   if code <> 0 then
   begin
     Err := Trim(RightStr(Result, 200));
@@ -306,6 +298,9 @@ begin
     if not Result.Live then
       Exit;
     Result.Title := JStr(d, 'data.liveRoom.title');
+    Result.Cover := JStr(d, 'data.liveRoom.coverUrl');
+    if Result.Cover = '' then
+      Result.Cover := JStr(d, 'data.user.avatarMedium');
     Result.StartTime := JInt(d, 'data.liveRoom.startTime');
     Result.StreamUrl := PickFromStreamData(JStr(d, 'data.liveRoom.streamData.pull_data.stream_data'), Q);
   finally

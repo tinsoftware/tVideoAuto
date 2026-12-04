@@ -106,10 +106,11 @@ var
   last, ev: string;
   i: Integer;
   j: TJob;
-  busy: Boolean;
+  busy, diskFull: Boolean;
   lastPrint: QWord;
 begin
   last := '';
+  diskFull := False;
   lastPrint := 0;
   repeat
     JobMgr.Tick;
@@ -121,9 +122,17 @@ begin
       PrintJobs(last);
       lastPrint := GetTickCount64;
     end;
-    busy := JobMgr.CountState([jsQueued, jsRunning, jsWaiting, jsProcessing, jsUploading]) > 0;
+    // ổ lưu sắp đầy: không việc nào chạy được nữa → dừng các việc đang chờ rồi thoát (không treo)
+    diskFull := JobMgr.DiskLow and (JobMgr.CountState([jsRunning, jsWaiting, jsProcessing, jsUploading]) = 0);
+    if diskFull then
+      JobMgr.PauseAll;
+    busy := not diskFull and (JobMgr.CountState([jsQueued, jsRunning, jsWaiting, jsProcessing, jsUploading]) > 0);
   until not busy;
+  for ev in JobMgr.PopEvents do
+    WriteLn('» ' + ev);
   Result := 0;
+  if diskFull then
+    Result := 1;
   JobMgr.Lock;
   try
     for i := 0 to JobMgr.Jobs.Count - 1 do

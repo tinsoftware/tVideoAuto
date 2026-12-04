@@ -38,6 +38,8 @@ type
     Baseline: Boolean;      // đã đánh dấu video cũ (chỉ tải video đăng SAU khi thêm kênh)
     AddedAt: TDateTime;
     Note: string;
+    FolderTpl: string;      // thư mục lưu riêng của kênh – trống = theo quy tắc; "." = thẳng vào thư mục chính
+    FileTpl: string;        // tên file riêng của kênh – trống = theo quy tắc
     // trạng thái lúc chạy (không lưu)
     LastLiveCheck, LastNewCheck: TDateTime;
     NextLiveCheck: TDateTime;
@@ -114,6 +116,9 @@ type
     GoogleClientId: string;    // OAuth client (Desktop app) của chính người dùng
     GoogleClientSecret: string;
     ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
+    LiveDelay: string;         // chờ ngẫu nhiên trước khi tự ghi live, giây "3-9" (tránh bị coi là bot) – trống / "0" = không chờ
+    MinFreeGB: Integer;        // ổ lưu còn trống dưới N GB → không bắt đầu việc mới, dừng an toàn việc đang chạy (0 = tắt)
+    QueueView: Integer;        // kiểu xem hàng đợi: 0 chi tiết · 1 rút gọn · 2 ảnh bìa
     constructor Create;
     function ToJson: TJSONObject;
     procedure FromJson(O: TJSONObject);
@@ -160,6 +165,8 @@ const
   { nền tảng có trang live riêng mà tVideoAuto theo dõi được }
   LivePlatforms = [plTikTok, plYouTube, plTwitch, plKick, plFacebook, plDouyin, plBilibili];
 
+{ "3-9" → 3, 9 · "5" → 5, 5 · trống / sai → False }
+function LiveDelayRange(const S: string; out AMin, AMax: Integer): Boolean;
 function DetectPlatform(const UrlOrHandle: string): TPlatform;
 function PlatformFromKey(const K: string): TPlatform;
 function QualityFromKey(const K: string): TQuality;
@@ -188,6 +195,30 @@ var
 begin
   CreateGUID(g);
   Result := LowerCase(Copy(GUIDToString(g), 2, 8));
+end;
+
+function LiveDelayRange(const S: string; out AMin, AMax: Integer): Boolean;
+var
+  p: Integer;
+  t: string;
+begin
+  t := StringReplace(Trim(S), ' ', '', [rfReplaceAll]);
+  AMin := 0;
+  AMax := 0;
+  if t = '' then
+    Exit(False);
+  p := Pos('-', t);
+  if p > 0 then
+  begin
+    AMin := StrToIntDef(Copy(t, 1, p - 1), -1);
+    AMax := StrToIntDef(Copy(t, p + 1, MaxInt), -1);
+  end
+  else
+  begin
+    AMin := StrToIntDef(t, -1);
+    AMax := AMin;
+  end;
+  Result := (AMin >= 0) and (AMax >= AMin) and (AMax <= 600);
 end;
 
 function DetectPlatform(const UrlOrHandle: string): TPlatform;
@@ -447,6 +478,8 @@ begin
   NewEveryMin := Src.NewEveryMin;
   Hours := Src.Hours;
   Note := Src.Note;
+  FolderTpl := Src.FolderTpl;
+  FileTpl := Src.FileTpl;
 end;
 
 function TChannel.DisplayName: string;
@@ -673,6 +706,10 @@ begin
   Result.Add('baseline', Baseline);
   Result.Add('added', FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', AddedAt));
   Result.Add('note', Note);
+  if FolderTpl <> '' then
+    Result.Add('folder', FolderTpl);
+  if FileTpl <> '' then
+    Result.Add('file', FileTpl);
 end;
 
 procedure TChannel.FromJson(O: TJSONObject);
@@ -698,6 +735,8 @@ begin
   if s <> '' then
     AddedAt := ScanDateTime('yyyy-mm-dd"T"hh:nn:ss', s);
   Note := JStr(O, 'note', '');
+  FolderTpl := JStr(O, 'folder', '');
+  FileTpl := JStr(O, 'file', '');
 end;
 
 { TRule }
@@ -798,6 +837,8 @@ begin
   NotifyLive := True;
   Lang := 'auto';
   Zoom := 110;
+  LiveDelay := '3-9';
+  MinFreeGB := 2;
 end;
 
 function TSettings.ToJson: TJSONObject;
@@ -831,6 +872,9 @@ begin
   Result.Add('googleClientId', GoogleClientId);
   Result.Add('googleClientSecret', GoogleClientSecret);
   Result.Add('procOutDir', ProcOutDir);
+  Result.Add('liveDelay', LiveDelay);
+  Result.Add('minFreeGB', MinFreeGB);
+  Result.Add('queueView', QueueView);
 end;
 
 procedure TSettings.FromJson(O: TJSONObject);
@@ -869,6 +913,9 @@ begin
   GoogleClientId := JStr(O, 'googleClientId', '');
   GoogleClientSecret := JStr(O, 'googleClientSecret', '');
   ProcOutDir := JStr(O, 'procOutDir', '');
+  LiveDelay := JStr(O, 'liveDelay', '3-9');
+  MinFreeGB := JInt(O, 'minFreeGB', 2);
+  QueueView := JInt(O, 'queueView', 0);
 end;
 
 { TStore }
@@ -1069,7 +1116,7 @@ begin
 end;
 
 const
-  CsvCols = 'enabled,platform,channel,name,group,live,new,quality,rule,live_every_sec,new_every_min,hours,note'; {noi18n}
+  CsvCols = 'enabled,platform,channel,name,group,live,new,quality,rule,live_every_sec,new_every_min,hours,note,folder,file'; {noi18n}
 
 function B2S(B: Boolean): string;
 begin
@@ -1103,7 +1150,8 @@ begin
         sl.Add(B2S(c.Enabled) + ',' + PlatformKeys[c.Platform] + ',' + CsvField(IfThen(c.Handle <> '', c.Handle, c.Url)) + ',' +
           CsvField(c.Name) + ',' + CsvField(c.Group) + ',' + B2S(c.WatchLive) + ',' + B2S(c.WatchNew) + ',' +
           QualityKeys[c.Quality] + ',' + CsvField(c.Rule) + ',' + IntToStr(c.LiveEverySec) + ',' +
-          IntToStr(c.NewEveryMin) + ',' + CsvField(c.Hours) + ',' + CsvField(c.Note));
+          IntToStr(c.NewEveryMin) + ',' + CsvField(c.Hours) + ',' + CsvField(c.Note) + ',' + CsvField(c.FolderTpl) + ',' +
+          CsvField(c.FileTpl));
       end;
     finally
       Unlock;
@@ -1199,6 +1247,8 @@ begin
         c.NewEveryMin := StrToIntDef(Col('new_every_min'), 30);
         c.Hours := Col('hours');
         c.Note := Col('note');
+        c.FolderTpl := Col('folder');
+        c.FileTpl := Col('file');
       end;
     finally
       Unlock;

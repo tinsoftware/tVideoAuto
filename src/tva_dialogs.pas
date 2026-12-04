@@ -263,7 +263,7 @@ type
   TChannelForm = class(TFieldForm)
   public
     EUrl, EName, EGroup, EHours, ENote: TEdit;
-    CPlat, CQual, CRule: TComboBox;
+    CPlat, CQual, CRule, CFolder, CFile: TComboBox;
     XEnabled, XLive, XNew: TCheckBox;
     SLive, SNew: TSpinEdit;
     procedure UrlChange(Sender: TObject);
@@ -342,6 +342,22 @@ begin
     f.CQual := f.AddCombo(_('Chất lượng'), quals, Ord(C.Quality),
       _('Tối đa theo nguồn – không nâng được chất lượng cao hơn bản gốc.'));
     f.CRule := f.AddCombo(_('Quy tắc xử lý'), rules, ri, _('Thư mục, tên file, nối / cắt live, tải lên YouTube – sửa ở thẻ Quy tắc.'));
+    // thư mục / tên file riêng của kênh (ghi đè quy tắc) – chọn mẫu hoặc gõ tự do
+    f.CFolder := f.AddCombo(_('Thư mục lưu'), [_('(theo quy tắc)'), _('(thư mục chính – không tạo thư mục con)'),
+      '{platform}/{channel}', '{group}/{channel}', '{channel}/{yyyy}-{mm}', '{platform}/{group}/{channel}',
+      '{platform}/{group}/{channel}/{yyyy}-{mm}'], 0,
+      _('Bên trong thư mục chính (Cài đặt › Lưu trữ). Dùng / để tạo nhiều cấp.'));
+    f.CFolder.Style := csDropDown;
+    if C.FolderTpl = '.' then
+      f.CFolder.ItemIndex := 1
+    else if C.FolderTpl <> '' then
+      f.CFolder.Text := C.FolderTpl;
+    f.CFile := f.AddCombo(_('Tên file'), [_('(theo quy tắc)'), '{channel} {date} {time}', '{date} {time} - {title}',
+      '{title}', '{channel} - {title}', '{yyyy}{mm}{dd}_{hh}{nn} {channel}', '{channel} {kind} {date} {time}'], 0,
+      _('Tham số: {channel} {title} {id} {platform} {group} {kind} {date} {time} {yyyy} {mm} {dd} {hh} {nn} (giờ bắt đầu ghi / ngày đăng).'));
+    f.CFile.Style := csDropDown;
+    if C.FileTpl <> '' then
+      f.CFile.Text := C.FileTpl;
     f.ENote := f.AddEdit(_('Ghi chú'), C.Note);
     f.Finish;
     Result := f.ShowModal = mrOk;
@@ -362,6 +378,16 @@ begin
       if f.CRule.ItemIndex >= 0 then
         C.Rule := f.CRule.Items[f.CRule.ItemIndex];
       C.Note := Trim(f.ENote.Text);
+      if (f.CFolder.ItemIndex = 0) or (Trim(f.CFolder.Text) = f.CFolder.Items[0]) or (Trim(f.CFolder.Text) = '') then
+        C.FolderTpl := ''
+      else if (f.CFolder.ItemIndex = 1) or (Trim(f.CFolder.Text) = f.CFolder.Items[1]) then
+        C.FolderTpl := '.'
+      else
+        C.FolderTpl := Trim(f.CFolder.Text);
+      if (f.CFile.ItemIndex = 0) or (Trim(f.CFile.Text) = f.CFile.Items[0]) then
+        C.FileTpl := ''
+      else
+        C.FileTpl := Trim(f.CFile.Text);
     end;
   finally
     f.Free;
