@@ -166,7 +166,7 @@ end;
 
 function FS(Pt: Integer): Integer;
 begin
-  Result := Max(6, Round(Pt * UiZoom / 100));
+  Result := Max(6, Round((Pt + 1) * UiZoom / 100));   // +1: chữ mặc định to hơn một cỡ
 end;
 
 function HexToColor(const Hex: string): TColor;

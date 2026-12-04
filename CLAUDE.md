@@ -51,6 +51,7 @@
 | `tva_cli` | bản dòng lệnh | không |
 | `tva_joblist` | danh sách hàng đợi kiểu thẻ (`TJobList`: ảnh bìa, thanh tiến độ, dòng lỗi, nút thao tác) | có |
 | `tva_combo` | ô chọn xổ xuống tự vẽ `TTvaCombo` (thay `TComboBox` – giống nhau mọi hệ điều hành; `csDropDown` = ô gõ được) | có |
+| `tva_field` | ô nhập đồng bộ: `TEdit` / `TMemo` lớp chèn (khung bo tròn), `TTvaSpin` (ô số − +), `TTabBar` (hàng thẻ trang) | có |
 | `tva_ui`, `tva_dialogs`, `tva_main` | giao diện | có |
 
 - Luồng nền **không gọi ngược** vào giao diện: giao diện hỏi `JobMgr.Version` mỗi 500 ms rồi vẽ lại. Thứ tự khoá: `Store` → `JobMgr`.
@@ -82,6 +83,8 @@
 - Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tuỳ chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueMode` trong settings.json: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết; `TVA_QMENU=0` bỏ menu) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `profiles` (Quản lý hồ sơ tải) · `combo` (mở danh sách ô Chất lượng).
 - Icon exe: Lazarus lấy `tva.ico` cạnh `tva.lpi` (sinh từ logo bởi `scripts/gen_assets.py`, cùng `assets/brand/tva.icns` cho .app).
 - Ô chọn: luôn dùng `TTvaCombo` (`tva_combo`), không dùng `TComboBox` của LCL; độ rộng vừa chữ: `IdealWidth`.
+- Ô nhập: unit giao diện dùng `tva_field` **sau** `StdCtrls` → `TEdit` / `TMemo` tự có khung; `Left/Top/Width/Height` là phần chữ bên
+  trong – đặt nút cạnh ô theo `OuterRect`. Ô số dùng `TTvaSpin` (không dùng `TSpinEdit`). Cỡ chữ: `FS(pt)` đã cộng 1.
 - Nút trong hộp thoại: xếp trong `OnResize` (không neo `akRight` lúc tạo – Windows co giãn DPI làm nút ra ngoài khung).
 - Chuỗi trong `_('…')` **không quá 255 byte** (tra bản dịch nhúng bị hỏng) – chia thành 2 câu nếu dài.
 - Telegram: `TVA_TG_API=<url>` thay `api.telegram.org` (e2e dùng `tests/fake_telegram.py`); `TVA_SCROLL=<px>` cuộn trang Cài đặt khi chụp ảnh.

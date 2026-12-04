@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khoá lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -73,6 +73,7 @@ type
     BtnGo, BtnAll, BtnPaste, BtnOpts: TTvaButton;
     LblDlOpts: TLabel;
     Pages: TPageControl;
+    TabBar: TTabBar;
     TsQueue, TsChannels, TsHistory, TsRules, TsProc, TsSettings: TTabSheet;
     LvQueue, LvChannels, LvHistory, LvRules: TListView;
     FHist: THistItems;
@@ -120,10 +121,10 @@ type
     // cài đặt
     SetBox: TScrollBox;
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
-    SPar, SLive, SPerSite, SReqGap: TSpinEdit;
+    SPar, SLive, SPerSite, SReqGap: TTvaSpin;
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
     EMonWin, ELiveDelay: TEdit;
-    SMinFree: TSpinEdit;
+    SMinFree: TTvaSpin;
     CCookie, CLang, CZoom: TTvaCombo;
     LblTools, LblAccounts: TLabel;
     MemoLog: TMemo;
@@ -684,6 +685,13 @@ begin
   Pages.Align := alClient;
   Pages.Font.Size := FS(9);
   Pages.OnChange := @PagesChange;
+  Pages.ShowTabs := False;   // hàng thẻ tự vẽ (TTabBar) ở trên
+  TabBar := TTabBar.Create(Self, Pages);
+  TabBar.Parent := Self;
+  TabBar.Align := alTop;
+  TabBar.Top := 10000;       // dưới các thanh trên cùng
+  TabBar.Font.Name := UIFontBody;
+  TabBar.Font.Size := FS(10);
 
   // ---- Hàng đợi
   TsQueue := Pages.AddTabSheet;
@@ -942,7 +950,9 @@ var
     l.Caption := T;
     l.ShowAccelChar := False;
     l.Font.Color := ClrText;
-    l.SetBounds(lx, y + S(4), fx - lx - S(8), S(20));
+    l.AutoSize := False;
+    l.WordWrap := True;   // nhãn dài / chữ to: xuống dòng thay vì đè lên ô
+    l.SetBounds(lx, y + S(4), fx - lx - S(12), S(40));
   end;
 
   procedure Note(const T: string);
@@ -972,10 +982,10 @@ var
       Note(N);
   end;
 
-  function Sp(const T: string; AMin, AMax: Integer; const N: string = ''): TSpinEdit;
+  function Sp(const T: string; AMin, AMax: Integer; const N: string = ''): TTvaSpin;
   begin
     Lb(T);
-    Result := TSpinEdit.Create(Self);
+    Result := TTvaSpin.Create(Self);
     Result.Parent := SetBox;
     Result.MinValue := AMin;
     Result.MaxValue := AMax;
@@ -1033,14 +1043,14 @@ begin
   SetBox.Color := clWhite;
   SetBox.HorzScrollBar.Visible := False;
   lx := S(24);
-  fx := S(250);
+  fx := S(290);
   fw := S(560);
   y := S(6);
 
   Sec(_('Lưu trữ'));
   EOut := Ed(_('Thư mục lưu video'), _('Quy tắc tạo thư mục con bên trong (theo nền tảng / nhóm / kênh / tháng).'));
   b := Bt(_('Chọn…'), 'folder-open', bkLight, @SBrowseOut, fx + fw + S(8));
-  b.Top := EOut.Top - S(3);
+  b.Top := EOut.OuterRect.Top;
   SMinFree := Sp(_('Giữ trống tối thiểu (MB)'), 0, 1000000,
     _('Ổ lưu còn trống ít hơn → không bắt đầu việc mới và dừng an toàn việc đang tải / ghi (ghi tới hết ổ làm hỏng file).'));
   SMinFree.Increment := 100;
@@ -1087,7 +1097,7 @@ begin
     _('Cần cho video riêng tư / giới hạn tuổi, Instagram, một số live. Nên dùng trình duyệt ĐÃ ĐÓNG (Chrome đang mở có thể khoá file).'));
   ECookieFile := Ed(_('Hoặc file cookies.txt'), _('Định dạng Netscape (xuất bằng tiện ích trình duyệt). Ưu tiên hơn lựa chọn trên.'));
   b := Bt(_('Chọn…'), 'folder-open', bkLight, @SBrowseCookie, fx + fw + S(8));
-  b.Top := ECookieFile.Top - S(3);
+  b.Top := ECookieFile.OuterRect.Top;
 
   Sec(_('Công cụ tải (yt-dlp, ffmpeg)'));
   LblTools := TLabel.Create(Self);
@@ -2029,6 +2039,7 @@ var
   bgDone: Boolean;
 begin
   Inc(FTick);
+  TabBar.Sync;
   v := JobMgr.Version;
   if v <> FLastVer then
   begin
@@ -3153,14 +3164,21 @@ begin
   BtnSaveTo.IconOnly := False;
   BtnSaveTo.FitWidth;
   Layout;
-  for pass := 1 to 2 do
+  for pass := 1 to 3 do
   begin
     over := x - (BtnOpts.Left - S(8) - S(36));   // giữ tối thiểu chỗ cho nút "Lưu vào" dạng biểu tượng
     if over <= 0 then
       Break;
     if pass = 2 then
+    begin
+      // lượt 2: thu ô Hồ sơ trước (tên hồ sơ dài, các ô bên cạnh đã cho biết chi tiết)
       for i := 0 to NC - 1 do
-        mn[i] := Min(w[i], S(84));   // lượt 2: cửa sổ quá hẹp – cắt chữ
+        mn[i] := w[i];
+      mn[0] := Min(w[0], S(110));
+    end
+    else if pass = 3 then
+      for i := 0 to NC - 1 do
+        mn[i] := Min(w[i], S(84));   // lượt 3: cửa sổ quá hẹp – cắt chữ
     room := 0;
     for i := 0 to NC - 1 do
       Inc(room, w[i] - mn[i]);

@@ -7,7 +7,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Dialogs, Controls, Graphics, StdCtrls, ExtCtrls, Spin, CheckLst, Contnrs, LCLIntf,
-  tva_model, tva_combo;
+  tva_model, tva_combo, tva_field;
 
 type
   { TFieldForm – hộp thoại nhiều ô nhập xếp dọc: nhãn trái, ô nhập phải, ghi chú nhỏ bên dưới }
@@ -31,7 +31,7 @@ type
     function AddEdit(const Cap, Value: string; const ANote: string = ''): TEdit;
     function AddCombo(const Cap: string; const Items: array of string; Index: Integer; const ANote: string = ''): TTvaCombo;
     function AddCheck(const Cap: string; Value: Boolean; const ANote: string = ''): TCheckBox;
-    function AddSpin(const Cap: string; Value, AMin, AMax: Integer; const ANote: string = ''): TSpinEdit;
+    function AddSpin(const Cap: string; Value, AMin, AMax: Integer; const ANote: string = ''): TTvaSpin;
     function AddMemo(const Cap, Value: string; Lines: Integer; const ANote: string = ''): TMemo;
     procedure AddNote(const AText: string; Clr: TColor);
     procedure Finish;
@@ -197,10 +197,10 @@ begin
     AddNote(ANote, ClrMuted);
 end;
 
-function TFieldForm.AddSpin(const Cap: string; Value, AMin, AMax: Integer; const ANote: string): TSpinEdit;
+function TFieldForm.AddSpin(const Cap: string; Value, AMin, AMax: Integer; const ANote: string): TTvaSpin;
 begin
   MkLabel(Self, FBox, Cap, S(20), FY, FLabelW - S(8));
-  Result := TSpinEdit.Create(Self);
+  Result := TTvaSpin.Create(Self);
   Result.Parent := FBox;
   Result.MinValue := AMin;
   Result.MaxValue := AMax;
@@ -219,7 +219,7 @@ begin
   Result.Text := Value;
   Result.ScrollBars := ssAutoVertical;
   Result.SetBounds(S(20) + FLabelW, FY, FFieldW, S(20) * Lines + S(8));
-  Inc(FY, Result.Height + S(8));
+  Inc(FY, S(20) * Lines + S(16));
   if ANote <> '' then
     AddNote(ANote, ClrMuted);
 end;
@@ -273,7 +273,7 @@ type
     EUrl, EName, EGroup, EHours, ENote: TEdit;
     CPlat, CQual, CRule, CFolder, CFile, CProf: TTvaCombo;
     XEnabled, XLive, XNew: TCheckBox;
-    SLive, SNew: TSpinEdit;
+    SLive, SNew: TTvaSpin;
     procedure UrlChange(Sender: TObject);
     procedure ProfChange(Sender: TObject);
   protected
@@ -636,7 +636,7 @@ var
   eName, eFolder, eFile, eTitle, eTags, ePl: TEdit;
   mDesc: TMemo;
   xMp4, xUp, xDel: TCheckBox;
-  sMin, sGap, sSplit: TSpinEdit;
+  sMin, sGap, sSplit: TTvaSpin;
   cAcc, cPriv: TTvaCombo;
   accs: TYtAccounts;
   names: array of string;
@@ -888,7 +888,7 @@ begin
     b.IconOnly := True;
     b.Hint := _('Chọn thư mục');
     b.ShowHint := True;
-    b.SetBounds(f.EOut.Left + f.EOut.Width + S(8), f.EOut.Top - S(3), S(36), S(34));
+    b.SetBounds(f.EOut.OuterRect.Right + S(8), f.EOut.OuterRect.Top - S(3), S(36), S(34));
     b.OnClick := @f.BrowseClick;
     cUpd := f.AddCombo(_('Tự cập nhật yt-dlp'), [_('Mỗi ngày'), _('Mỗi tuần'), _('Tắt')], ui,
       _('Nền tảng hay đổi cách phát video – yt-dlp mới nhất giúp tải ổn định.'));
