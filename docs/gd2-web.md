@@ -10,6 +10,7 @@
 | Gói Cloudflare **miễn phí** làm được không? | **Được một phần.** Giao diện web, API, tài khoản / token, hàng đợi đều chạy trên Workers + Pages + D1 miễn phí. **Không** chạy được yt-dlp / ffmpeg (Workers chỉ chạy JavaScript/WASM, 10 ms CPU mỗi yêu cầu) → không tự ghép YouTube Full HD, không ghi live trên Cloudflare. |
 | Bật thêm **R2 miễn phí** thì sao? | R2 là **kho chứa file**, không phải máy xử lý. Nó giải bài toán *giao file* (10 GB lưu trữ / tháng, **tải ra miễn phí**, đúng chỗ Cloudflare cho phép phát video) nhưng vẫn cần một nơi chạy yt-dlp + ffmpeg. |
 | Vậy làm sao vẫn **0 đồng**? | Dùng **chính máy tính đang chạy tVideoAuto làm "máy xử lý"**: máy nhận việc từ API, tải + ghép bằng yt-dlp/ffmpeg như hiện nay, đẩy file lên R2, điện thoại tải về từ R2. Máy chỉ *gọi ra* Cloudflare (không mở cổng, không cần Tunnel). |
+| Bot Telegram **chung** (khỏi tự tạo bot)? | **Được, ở GĐ2** – bot `@tVideoAutoBot` (tên tạm) nhận tin qua webhook về Worker, chuyển việc tới đúng máy nhà (chế độ B). GĐ1 giữ **bot riêng** mỗi người (mục 4b). |
 | Khi nào phải trả tiền? | Khi mở **dịch vụ công khai** cho người không có máy tính chạy app: cần **Workers Paid (5 USD/tháng) + Cloudflare Containers** (tính theo thời gian chạy) hoặc 1 VPS nhỏ – kèm chi phí proxy vì YouTube chặn IP máy chủ. |
 
 Giới hạn gói miễn phí liên quan: Workers 100.000 yêu cầu / ngày, 10 ms CPU / yêu cầu (thời gian chờ mạng không tính), 128 MB RAM,
@@ -62,11 +63,14 @@ hiện mã QR) hoặc trên web; D1 chỉ lưu **băm SHA-256** của token. M�
 | GET | `/v1/jobs?limit=20` | việc gần đây |
 | POST | `/v1/channels` `{url}` | thêm kênh theo dõi (máy nhà nhận ở lần hỏi kế tiếp) |
 | GET | `/v1/status` | máy nhà online?, kênh đang live, dung lượng R2 còn |
+| POST | `/v1/telegram` | webhook bot chung (Telegram gọi; kiểm secret header) |
+| POST | `/v1/telegram/pair` | (app) tạo mã ghép 6 số → `{code, expires, link}` |
 | GET | `/v1/agent/next` | (máy nhà) lấy việc kế tiếp + link tải lên R2 ký sẵn |
 | POST | `/v1/agent/jobs/{id}` `{status, pct, error, file}` | (máy nhà) báo tiến độ / xong |
 
 - Bảng D1: `users`, `tokens(hash, user, name, created, last_used)`, `agents(id, user, last_seen, version)`,
-  `jobs(id, user, url, kind, q, status, pct, title, r2_key, size, error, created, updated)`.
+  `jobs(id, user, url, kind, q, status, pct, title, r2_key, size, error, created, updated, tg_chat)`,
+  `tg_links(chat_id, user, name, created)`, `tg_pair(code, user, expires)`.
 - Link tải file: URL R2 ký sẵn (S3 presigned) 24 giờ, hoặc Worker đọc R2 trả về (đọc R2 qua Worker cũng miễn phí tải ra).
 - Chống lạm dụng: chỉ nhận link thuộc danh sách tên miền nền tảng (chống SSRF), Turnstile cho bản web, giới hạn theo token / IP.
 
@@ -80,6 +84,36 @@ hiện mã QR) hoặc trên web; D1 chỉ lưu **băm SHA-256** của token. M�
    kèm `headers`.
 
 Phát hành: file `.shortcut` ký sẵn + link iCloud trên trang tinsoftware.net; token nhập một lần khi cài (câu hỏi lúc nhập).
+
+## 4b. Bot Telegram chung
+
+**Vì sao GĐ1 dùng bot riêng:** app nhận tin bằng long polling (`getUpdates`) – mỗi bot chỉ **một** chương trình được hỏi
+(nhiều máy cùng hỏi → lỗi 409, tin người này rơi sang máy người kia); mã bot nhúng trong app thì ai cũng lấy ra được. Bot
+chung bắt buộc phải có **máy chủ trung gian** – chính là Worker của chế độ B.
+
+```
+Telegram ──webhook──▶ Worker /v1/telegram (kiểm header X-Telegram-Bot-Api-Secret-Token)
+                         │ chat_id → user (bảng tg_links) – chưa ghép thì chỉ trả lời hướng dẫn
+                         ├─ link / "mp3 <link>" / "/theodoi <link>" → ghi việc vào D1 (như POST /v1/jobs, /v1/channels)
+                         └─ "/trangthai" → đọc D1 trả lời ngay
+Máy nhà ──GET /v1/agent/next──▶ nhận việc như mọi việc khác → báo tiến độ POST /v1/agent/jobs/{id}
+Worker ── sendMessage ──▶ Telegram: "✅ xong: <tên> · <link R2 24 giờ>" / "❌ lỗi: …" / "🔴 <kênh> đang live"
+```
+
+- **Ghép tài khoản:** *Cài đặt › Điều khiển từ xa* hiện mã ghép 6 số (hết hạn 10 phút) + nút mở `t.me/tVideoAutoBot?start=<mã>`
+  → Worker lưu `chat_id ↔ user`. Một tài khoản tVideoAuto ghép được nhiều chat (cả nhà dùng chung một máy nhà);
+  `/huyghep` để gỡ. Tin từ chat chưa ghép: chỉ trả lời hướng dẫn, không tạo việc.
+- **Cùng lệnh với bot riêng GĐ1** (`link`, `mp3 <link>`, `/theodoi`, `/tatca`, `/trangthai`) → người dùng chuyển qua lại không
+  phải học lại. App có lựa chọn *Telegram: Bot riêng (mã bot của bạn) | Bot chung tVideoAuto* – không bật cả hai cùng lúc.
+- **Gửi file:** gửi **link R2** (24 giờ) thay vì gửi file – Bot API chỉ cho bot gửi tối đa 50 MB; video nhỏ (≤ 20 MB) có thể
+  gửi thẳng bằng `sendVideo` với URL R2 (Telegram tự tải).
+- **Chế độ A qua bot:** link TikTok / Reels có MP4 sẵn → Worker trả link tải trực tiếp ngay, không cần máy nhà bật.
+- **Hạn mức:** mỗi tin tới = 1 yêu cầu Worker (chung hạn 100.000 / ngày); Telegram giới hạn bot gửi ~30 tin / giây toàn bot,
+  ~1 tin / giây mỗi chat → gom báo tiến độ (chỉ báo bắt đầu / xong / lỗi), không báo từng %.
+- **Bảo mật:** mã bot + secret webhook là *Worker secret* (không nằm trong app / repo); chỉ nhận link thuộc danh sách nền
+  tảng; giới hạn 30 việc / giờ mỗi chat; không lưu nội dung tin nhắn ngoài URL của việc.
+- **Riêng tư (ghi rõ trong chính sách):** khác bot riêng, tin nhắn gửi bot chung **đi qua máy chủ tinsoftware** (Cloudflare);
+  ai cần kín hoàn toàn thì dùng bot riêng.
 
 ## 5. Pháp lý & an toàn (bắt buộc trước khi mở cho người khác)
 
@@ -95,4 +129,5 @@ Phát hành: file `.shortcut` ký sẵn + link iCloud trên trang tinsoftware.ne
 3. Phím tắt iOS (chế độ B) + trang hướng dẫn cài.
 4. Chế độ A `/v1/resolve` cho TikTok (dùng lại logic `tva_tiktok`, viết lại bằng TypeScript).
 5. Giao diện web `V.tinsoftware.net` (PWA, vi/en): dán link → chọn máy nhà / tải trực tiếp → theo dõi tiến độ.
-6. Thử kín 1 tháng → đo hạn mức → quyết định chế độ C (Containers, trả phí).
+6. **Bot Telegram chung** (mục 4b): webhook `/v1/telegram`, ghép mã, báo xong / lỗi / live; app thêm lựa chọn bot riêng | bot chung.
+7. Thử kín 1 tháng → đo hạn mức → quyết định chế độ C (Containers, trả phí).
