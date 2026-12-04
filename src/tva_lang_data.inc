@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1425] of string = (
+  EMB_EN: array[0..1427] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join',
@@ -1280,6 +1280,8 @@ const
     'The trim start is past the end of the video.',
     'Đã cài đủ công cụ.',
     'All tools installed.',
+    'Đã có mẫu "%s" – lưu đè bằng chuỗi hiện tại?',
+    'Preset "%s" already exists – overwrite it with the current chain?',
     'Đã có trong hàng đợi: %s',
     'Already in the queue: %s',
     'Đã dừng',

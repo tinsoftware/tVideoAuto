@@ -141,6 +141,7 @@ type
     procedure ProcSetSteps(const St: TProcSteps);
     procedure ProcAddFiles(const Files: array of string);
     function ProcTrySpec(const Spec: string): Boolean;
+    function PresetSpec(I: Integer): string;
     function MkBar(AParent: TWinControl): TPanel;
     function MkBtn(AParent: TWinControl; const Cap, AIcon: string; K: TBtnKind; Ev: TNotifyEvent): TTvaButton;
     function MkList(AParent: TWinControl; const Cols: array of string; const Widths: array of Integer): TListView;
@@ -1370,6 +1371,26 @@ begin
     LblSpec.Caption := _('Chưa có bước nào – chọn mẫu có sẵn hoặc thêm bước.')
   else
     LblSpec.Caption := SpecSummary(ESpec.Text);
+  // chuỗi đã khác mẫu đang hiện → bỏ chọn mẫu (tránh tưởng đang dùng mẫu, lưu đè nhầm)
+  if (CPreset <> nil) and (CPreset.ItemIndex > 0) and (PresetSpec(CPreset.ItemIndex - 1) <> ESpec.Text) then
+    CPreset.ItemIndex := 0;
+end;
+
+function TMainForm.PresetSpec(I: Integer): string;
+var
+  st: TProcSteps;
+  e: string;
+begin
+  Result := '';
+  Store.Lock;
+  try
+    if (I >= 0) and (I < Store.Presets.Count) then
+      Result := Store.Presets.ValueFromIndex[I];
+  finally
+    Store.Unlock;
+  end;
+  if (Result <> '') and ParseSpec(Result, st, e) then
+    Result := StepsToSpec(st);   // cùng cách viết với ESpec để so sánh
 end;
 
 function TMainForm.ProcTrySpec(const Spec: string): Boolean;
@@ -1474,6 +1495,8 @@ begin
   for i := 0 to Store.Rules.Count - 1 do
     CRule.Items.Add(_(Store.Rule(i).Name));   // tên mặc định lưu bằng tiếng Việt → hiển thị theo ngôn ngữ
   CRule.ItemIndex := EnsureRange(keep, 0, CRule.Items.Count - 1);
+  if QuickBar <> nil then
+    QuickResize(QuickBar);   // độ rộng ô quy tắc theo tên dài nhất
 end;
 
 { ---------- làm mới danh sách ---------- }
@@ -2000,16 +2023,18 @@ end;
 
 procedure TMainForm.QuickResize(Sender: TObject);
 var
-  x: Integer;
+  x, w: Integer;
 begin
   // xếp từ phải sang trái, ô link chiếm phần còn lại
+  // ô link · TẢI XUỐNG · tải cả kênh · quy tắc xử lý (sau cùng bên phải)
   x := QuickBar.ClientWidth - S(14);
+  w := CRule.IdealWidth(S(200));
+  CRule.SetBounds(x - w, S(16), w, S(32));
+  x := CRule.Left - S(10);
   BtnAll.SetBounds(x - S(36), S(14), S(36), S(36));
   x := BtnAll.Left - S(6);
   BtnGo.SetBounds(x - BtnGo.Width, S(14), BtnGo.Width, S(36));
-  x := BtnGo.Left - S(10);
-  CRule.SetBounds(x - S(170), S(18), S(170), S(28));
-  x := CRule.Left - S(8);
+  x := BtnGo.Left - S(8);
   EUrl.SetBounds(BtnPaste.Left + BtnPaste.Width + S(8), S(16),
     Max(S(120), x - (BtnPaste.Left + BtnPaste.Width + S(8))), S(32));
 end;
@@ -3826,6 +3851,7 @@ end;
 procedure TMainForm.PSavePreset(Sender: TObject);
 var
   nm: string;
+  i: Integer;
 begin
   if Length(FSteps) = 0 then
     Exit;
@@ -3836,6 +3862,15 @@ begin
     Exit;
   nm := Trim(StringReplace(nm, '=', '-', [rfReplaceAll]));
   if nm = '' then
+    Exit;
+  Store.Lock;
+  try
+    i := Store.Presets.IndexOfName(nm);
+  finally
+    Store.Unlock;
+  end;
+  if (i >= 0) and (MessageDlg(AppName, Format(_('Đã có mẫu "%s" – lưu đè bằng chuỗi hiện tại?'), [nm]), mtConfirmation,
+    [mbYes, mbNo], 0) <> mrYes) then
     Exit;
   Store.Lock;
   try
