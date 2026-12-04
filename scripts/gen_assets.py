@@ -46,6 +46,10 @@ for s in (32, 64, 128, 256):
     fn = os.path.join(OUT, 'logo_%d.png' % s)
     cairosvg.svg2png(url=logo, write_to=fn, output_width=s, output_height=s)
     entries.append((fn, 'LOGO_%d' % s))
+# logo app cùng hệ sinh thái (ô giới thiệu ở thanh trạng thái) – bản gốc: repo tinsoftware/tFolderAudit
+fn = os.path.join(OUT, 'tfa_logo_64.png')
+cairosvg.svg2png(url=os.path.join(ASSETS, 'brand', 'tfa-logo.svg'), write_to=fn, output_width=64, output_height=64)
+entries.append((fn, 'TFA_LOGO_64'))
 # icon exe: cỡ nhỏ dạng BMP 32-bit (tương thích mọi loader, kể cả LCL), 256 dạng PNG
 def write_ico(path, src_svg, sizes):
     import io, struct

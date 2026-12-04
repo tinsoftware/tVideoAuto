@@ -149,6 +149,13 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - Lưu ý: Telegram bị chặn ở một số nơi (gồm Việt Nam) → cần proxy / VPN; Bot API không gửi được file > 50 MB (chỉ báo đường dẫn).
 - Kiểm thử: `tests/e2e.sh` phần 3 chạy `--watch` với máy chủ Bot API giả (`tests/fake_telegram.py`, `TVA_TG_API`).
 
+## 5d. Danh sách mượt & ô giới thiệu tFolderAudit
+
+- Hàng đợi / Kênh: `DoubleBuffered`, chỉ `BeginUpdate` khi số dòng đổi, chỉ ghi ô có giá trị đổi, không đặt lại vùng chọn;
+  mỗi nhịp 500 ms chỉ vẽ lại danh sách của thẻ đang mở (`PagesChange` cập nhật khi chuyển thẻ).
+- Thanh trạng thái, bên trái ô dung lượng: `TTvaPromo` (tva_ui) giới thiệu **tFolderAudit** (`TfaUrl` trong tva_brand) –
+  chuyển nền vàng "Ổ sắp đầy" khi ổ lưu còn < 10 % hoặc < 2 × `minFreeGB`. Ẩn trên macOS (tFolderAudit chỉ có bản Windows).
+
 ## 6. Tải lên YouTube
 
 - YouTube Data API v3, **resumable upload** qua `curl` (có sẵn trên Windows 10+ / macOS) – token đưa qua file header

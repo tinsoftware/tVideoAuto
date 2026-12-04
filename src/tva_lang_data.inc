@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1159] of string = (
+  EMB_EN: array[0..1165] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join',
@@ -960,6 +960,8 @@ const
     'import / export the channel mapping table',
     'phụ đề',
     'subtitles',
+    'tFolderAudit – xem dung lượng & phân quyền thư mục (tinsoftware, miễn phí, portable). Bấm để xem.',
+    'tFolderAudit – folder size & permission reports (tinsoftware, free, portable). Click to learn more.',
     'tVideoAuto chạy hoàn toàn trên máy này. Danh sách kênh, lịch sử và tài khoản YouTube chỉ lưu trên máy, không gửi về tinsoftware.',
     'tVideoAuto runs entirely on this computer. Your channel list, history and YouTube accounts stay on this computer and are never sent to tinsoftware.',
     'tVideoAuto sẽ mở lại bản đang dùng. Bạn có thể tải bản mới từ trang phát hành.',
@@ -1144,6 +1146,10 @@ const
     'Storage: %s free',
     'Ổ lưu: trống %s / %s',
     'Storage: %s free of %s',
+    'Ổ sắp đầy – tìm thư mục chiếm chỗ',
+    'Disk almost full – find what takes up space',
+    'Ổ đầy? Xem thư mục nào chiếm chỗ',
+    'Disk full? See which folders take up space',
     '• /tatca <link> – tải cả kênh / playlist',
     '• /all <link> – download a whole channel / playlist',
     '• /theodoi <link> – theo dõi kênh (tự tải video mới, tự ghi live)',

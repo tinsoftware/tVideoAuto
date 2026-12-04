@@ -71,6 +71,7 @@ type
     LblStatus: TLabel;
     BtnMonitor, BtnOut: TTvaButton;
     Usage: TTvaUsageBar;
+    Promo: TTvaPromo;                 // giới thiệu tFolderAudit (cạnh dung lượng ổ)
     Timer: TTimer;
     Tray: TTrayIcon;
     TrayMenu: TPopupMenu;
@@ -129,6 +130,8 @@ type
     procedure FillRuleCombo;
     procedure RefreshQueue;
     procedure RefreshChannels;
+    procedure PagesChange(Sender: TObject);
+    procedure PromoClick(Sender: TObject);
     procedure RefreshHistory;
     procedure RefreshRules;
     procedure RefreshStatus;
@@ -424,6 +427,7 @@ begin
   Result.MultiSelect := False;
   Result.BorderStyle := bsNone;
   Result.GridLines := False;
+  Result.DoubleBuffered := True;   // vẽ đệm – không nháy khi cập nhật tiến độ
   for i := 0 to High(Cols) do
   begin
     c := Result.Columns.Add;
@@ -624,6 +628,14 @@ begin
   Usage.Parent := StatusBar;
   Usage.Color := StatusBar.Color;
   Usage.SetBounds(StatusBar.Width - S(330), S(2), S(250), S(36));
+  // tFolderAudit chỉ chạy trên Windows → không giới thiệu trên macOS
+  Promo := TTvaPromo.Create(Self);
+  Promo.Parent := StatusBar;
+  Promo.Color := StatusBar.Color;
+  Promo.Setup('TFA_LOGO_64', 'FolderAudit', _('Ổ đầy? Xem thư mục nào chiếm chỗ'));
+  Promo.Hint := _('tFolderAudit – xem dung lượng & phân quyền thư mục (tinsoftware, miễn phí, portable). Bấm để xem.');
+  Promo.OnClick := @PromoClick;
+  Promo.Visible := OSName <> 'macos';
   BtnOut := MkBtn(StatusBar, '', 'folder-open', bkLight, @OpenOutClick);
   BtnOut.IconOnly := True;
   BtnOut.Hint := _('Mở thư mục lưu video');
@@ -634,6 +646,7 @@ begin
   Pages.Parent := Self;
   Pages.Align := alClient;
   Pages.Font.Size := FS(9);
+  Pages.OnChange := @PagesChange;
 
   // ---- Hàng đợi
   TsQueue := Pages.AddTabSheet;
@@ -1360,7 +1373,7 @@ var
   i, k: Integer;
   j: TJob;
   it: TListItem;
-  found: Boolean;
+  found, structural: Boolean;
   elapsed: Int64;
 
   procedure SetSub(Idx: Integer; const V: string);
@@ -1372,7 +1385,8 @@ var
   end;
 
 begin
-  LvQueue.Items.BeginUpdate;
+  // chỉ khoá vẽ cả danh sách khi thêm / bớt dòng; đổi chữ trong ô thì chỉ ô đó vẽ lại (không nháy cả bảng)
+  structural := False;
   JobMgr.Lock;
   try
     // xoá dòng của việc đã bị dọn
@@ -1383,7 +1397,12 @@ begin
         if Pointer(JobMgr.Job(i)) = LvQueue.Items[k].Data then
           found := True;
       if not found then
+      begin
+        if not structural then
+          LvQueue.Items.BeginUpdate;
+        structural := True;
         LvQueue.Items.Delete(k);
+      end;
     end;
     for i := 0 to JobMgr.Jobs.Count - 1 do
     begin
@@ -1397,6 +1416,9 @@ begin
         end;
       if it = nil then
       begin
+        if not structural then
+          LvQueue.Items.BeginUpdate;
+        structural := True;
         it := LvQueue.Items.Insert(0);   // mới nhất ở trên
         it.Data := j;
       end;
@@ -1451,20 +1473,40 @@ begin
     end;
   finally
     JobMgr.Unlock;
-    LvQueue.Items.EndUpdate;
+    if structural then
+      LvQueue.Items.EndUpdate;
   end;
+end;
+
+{ đổi thẻ → làm mới ngay danh sách vừa hiện (khi ẩn không vẽ lại cho nhẹ) }
+procedure TMainForm.PagesChange(Sender: TObject);
+begin
+  if Pages.ActivePage = TsQueue then
+    RefreshQueue
+  else if Pages.ActivePage = TsChannels then
+    RefreshChannels;
 end;
 
 procedure TMainForm.RefreshChannels;
 var
-  i, sel: Integer;
+  i: Integer;
   c: TChannel;
   it: TListItem;
+  structural: Boolean;
+  st: string;
+
+  procedure SetSub(Idx: Integer; const V: string);
+  begin
+    while it.SubItems.Count <= Idx do
+      it.SubItems.Add('');
+    if it.SubItems[Idx] <> V then   // chỉ ô đổi mới vẽ lại – không nháy, không nhảy dòng đang chọn
+      it.SubItems[Idx] := V;
+  end;
+
 begin
-  sel := -1;
-  if LvChannels.Selected <> nil then
-    sel := LvChannels.Selected.Index;
-  LvChannels.Items.BeginUpdate;
+  structural := (LvChannels.Items.Count <> Store.Channels.Count);
+  if structural then
+    LvChannels.Items.BeginUpdate;
   Store.Lock;
   try
     while LvChannels.Items.Count > Store.Channels.Count do
@@ -1475,40 +1517,40 @@ begin
       if i < LvChannels.Items.Count then
         it := LvChannels.Items[i]
       else
-      begin
         it := LvChannels.Items.Add;
-        while it.SubItems.Count < 8 do
-          it.SubItems.Add('');
-      end;
-      it.Data := c;
-      it.Caption := IfThen(c.IsLive, '● ', '') + c.DisplayName;
-      it.SubItems[0] := _(PlatformNames[c.Platform]);
-      it.SubItems[1] := c.Group;
-      it.SubItems[2] := IfThen(c.WatchLive, '✓', '');
-      it.SubItems[3] := IfThen(c.WatchNew, '✓', '');
-      it.SubItems[4] := IfThen(c.Hours = '', _('cả ngày'), c.Hours);
-      it.SubItems[5] := _(Store.RuleByName(c.Rule).Name);
+      if it.Data <> Pointer(c) then
+        it.Data := c;
+      st := IfThen(c.IsLive, '● ', '') + c.DisplayName;
+      if it.Caption <> st then
+        it.Caption := st;
+      SetSub(0, _(PlatformNames[c.Platform]));
+      SetSub(1, c.Group);
+      SetSub(2, IfThen(c.WatchLive, '✓', ''));
+      SetSub(3, IfThen(c.WatchNew, '✓', ''));
+      SetSub(4, IfThen(c.Hours = '', _('cả ngày'), c.Hours));
+      SetSub(5, _(Store.RuleByName(c.Rule).Name));
       if not c.Enabled then
-        it.SubItems[6] := _('Tạm dừng')
+        st := _('Tạm dừng')
       else if c.Checking then
-        it.SubItems[6] := _('Đang kiểm tra…')
+        st := _('Đang kiểm tra…')
       else if c.IsLive and (c.LiveTitle <> '') then
-        it.SubItems[6] := _('ĐANG LIVE') + ' · ' + c.LiveTitle
+        st := _('ĐANG LIVE') + ' · ' + c.LiveTitle
       else
-        it.SubItems[6] := c.StatusText;
+        st := c.StatusText;
+      SetSub(6, st);
       if c.LastLiveCheck > c.LastNewCheck then
-        it.SubItems[7] := FormatDateTime('hh:nn:ss', c.LastLiveCheck)
+        st := FormatDateTime('hh:nn:ss', c.LastLiveCheck)
       else if c.LastNewCheck > 0 then
-        it.SubItems[7] := FormatDateTime('hh:nn:ss', c.LastNewCheck)
+        st := FormatDateTime('hh:nn:ss', c.LastNewCheck)
       else
-        it.SubItems[7] := '';
+        st := '';
+      SetSub(7, st);
     end;
   finally
     Store.Unlock;
-    LvChannels.Items.EndUpdate;
+    if structural then
+      LvChannels.Items.EndUpdate;
   end;
-  if (sel >= 0) and (sel < LvChannels.Items.Count) then
-    LvChannels.Selected := LvChannels.Items[sel];
 end;
 
 procedure TMainForm.RefreshHistory;
@@ -1612,8 +1654,12 @@ begin
   LblStatus.Caption := s;
   TsQueue.Caption := _('Hàng đợi') + IfThen(live + vod + wait > 0, Format(' (%d)', [live + Max(0, vod) + wait]), '');
   ForceDirectories(Store.Settings.OutputDir);
-  freeB := DiskFree(0);
-  total := 0;
+  freeB := DiskFreeOf(Store.Settings.OutputDir, total);   // macOS / Linux: cả dung lượng ổ
+  if freeB <= 0 then
+  begin
+    freeB := DiskFree(0);
+    total := 0;
+  end;
   {$IFDEF WINDOWS}
   i := Ord(UpCase(Store.Settings.OutputDir[1])) - Ord('A') + 1;
   if (i >= 1) and (i <= 26) then
@@ -1622,6 +1668,11 @@ begin
     total := DiskSize(i);
   end;
   {$ENDIF}
+  // ổ còn dưới 10% (hoặc dưới 2 lần ngưỡng giữ trống) → ô tFolderAudit nổi bật, gợi ý dọn ổ
+  if (total > 0) and ((freeB * 10 < total) or (freeB < Int64(Max(1, Store.Settings.MinFreeGB)) * 2 * 1024 * 1024 * 1024)) then
+    Promo.SetWarn(True, _('Ổ sắp đầy – tìm thư mục chiếm chỗ'))
+  else
+    Promo.SetWarn(False, _('Ổ đầy? Xem thư mục nào chiếm chỗ'));
   if total > 0 then
     Usage.SetData(100 - freeB * 100 / total, Format(_('Ổ lưu: trống %s / %s'), [HumanBytes(freeB), HumanBytes(total)]), 90)
   else if freeB > 0 then
@@ -1712,11 +1763,24 @@ begin
     Max(S(120), x - (BtnPaste.Left + BtnPaste.Width + S(8))), S(32));
 end;
 
+procedure TMainForm.PromoClick(Sender: TObject);
+begin
+  OpenInShell(TfaUrl);
+end;
+
 procedure TMainForm.StatusResize(Sender: TObject);
+var
+  x: Integer;
 begin
   BtnOut.SetBounds(StatusBar.ClientWidth - S(42), S(4), S(32), S(32));
   Usage.SetBounds(BtnOut.Left - S(270), S(2), S(260), S(36));
-  LblStatus.SetBounds(S(170), S(12), Max(S(100), Usage.Left - S(180)), S(20));
+  x := Usage.Left;
+  if Promo.Visible then
+  begin
+    Promo.SetBounds(Usage.Left - S(236), 0, S(228), StatusBar.ClientHeight);
+    x := Promo.Left;
+  end;
+  LblStatus.SetBounds(S(170), S(12), Max(S(100), x - S(180)), S(20));
 end;
 
 procedure TMainForm.TimerTick(Sender: TObject);
@@ -1730,7 +1794,8 @@ begin
   if v <> FLastVer then
   begin
     FLastVer := v;
-    RefreshQueue;
+    if Pages.ActivePage = TsQueue then
+      RefreshQueue;
     for ev in JobMgr.PopEvents do
     begin
       Notify(AppName, ev);
@@ -1738,11 +1803,13 @@ begin
         RefreshHistory;
     end;
   end
-  else if FTick mod 2 = 0 then
+  else if (FTick mod 2 = 0) and (Pages.ActivePage = TsQueue) then
     RefreshQueue;   // cập nhật thời gian chạy
+  // danh sách đang ẩn thì không vẽ lại (đổi thẻ sẽ làm mới ngay – PagesChange)
   if FTick mod 4 = 0 then
   begin
-    RefreshChannels;
+    if Pages.ActivePage = TsChannels then
+      RefreshChannels;
     RefreshStatus;
   end;
   if FTick mod 20 = 0 then

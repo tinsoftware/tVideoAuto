@@ -56,6 +56,25 @@ type
     property SubTitle: string read FSub write FSub;
   end;
 
+  { TTvaPromo – ô giới thiệu app cùng hệ sinh thái tinsoftware (logo + tên thương hiệu + 1 dòng mô tả), bấm để mở trang }
+
+  TTvaPromo = class(TCustomControl)
+  private
+    FLogoRes, FNameRest, FLine: string;
+    FHot, FWarn: Boolean;
+    FLogo: TPortableNetworkGraphic;
+  protected
+    procedure Paint; override;
+    procedure MouseEnter; override;
+    procedure MouseLeave; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    { tên app dạng "t" + NameRest (chữ t màu nhận diện), logo từ tài nguyên LogoRes }
+    procedure Setup(const ALogoRes, ANameRest, ALine: string);
+    procedure SetWarn(AValue: Boolean; const ALine: string);
+  end;
+
   { TTvaUsageBar – thanh dung lượng ổ đĩa }
 
   TTvaUsageBar = class(TCustomControl)
@@ -593,6 +612,101 @@ begin
   Canvas.Font.Size := FS(8);
   Canvas.Font.Color := HexToColor('#94A3B8');
   Canvas.TextOut(S(66), ty + S(27), FSub);
+  Canvas.Brush.Style := bsSolid;
+end;
+
+{ TTvaPromo }
+
+constructor TTvaPromo.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Cursor := crHandPoint;
+  ShowHint := True;
+end;
+
+destructor TTvaPromo.Destroy;
+begin
+  FLogo.Free;
+  inherited Destroy;
+end;
+
+procedure TTvaPromo.Setup(const ALogoRes, ANameRest, ALine: string);
+var
+  rs: TStream;
+begin
+  FLogoRes := ALogoRes;
+  FNameRest := ANameRest;
+  FLine := ALine;
+  FreeAndNil(FLogo);
+  rs := ResStream(ALogoRes);
+  if rs <> nil then
+  try
+    FLogo := TPortableNetworkGraphic.Create;
+    FLogo.LoadFromStream(rs);
+  finally
+    rs.Free;
+  end;
+  Invalidate;
+end;
+
+procedure TTvaPromo.SetWarn(AValue: Boolean; const ALine: string);
+begin
+  if (FWarn = AValue) and (FLine = ALine) then
+    Exit;
+  FWarn := AValue;
+  FLine := ALine;
+  Invalidate;
+end;
+
+procedure TTvaPromo.MouseEnter;
+begin
+  inherited MouseEnter;
+  FHot := True;
+  Invalidate;
+end;
+
+procedure TTvaPromo.MouseLeave;
+begin
+  inherited MouseLeave;
+  FHot := False;
+  Invalidate;
+end;
+
+procedure TTvaPromo.Paint;
+var
+  x, lg, w: Integer;
+  r: TRect;
+begin
+  Canvas.Brush.Color := Color;
+  Canvas.FillRect(ClientRect);
+  r := Types.Rect(0, S(3), Width, Height - S(3));
+  if FWarn or FHot then
+  begin
+    // ổ sắp đầy → nổi bật (nền vàng nhạt, viền cam); di chuột → nền trắng
+    Canvas.Brush.Color := IfThen(FWarn, HexToColor('#FEF3C7'), clWhite);
+    Canvas.Pen.Color := IfThen(FWarn, ClrWarn, ClrLine);
+    Canvas.RoundRect(r, S(8), S(8));
+  end;
+  lg := S(24);
+  x := S(6);
+  if FLogo <> nil then
+    Canvas.StretchDraw(Types.Rect(x, (Height - lg) div 2, x + lg, (Height - lg) div 2 + lg), FLogo);
+  x := x + lg + S(7);
+  w := Width - x - S(4);
+  Canvas.Brush.Style := bsClear;
+  // tên: chữ "t" đỏ (nền sáng) + phần còn lại xanh – theo nhận diện tinsoftware
+  Canvas.Font.Name := UIFontHead;
+  Canvas.Font.Style := [fsBold];
+  Canvas.Font.Size := FS(8);
+  Canvas.Font.Color := HexToColor(HexTLight);
+  Canvas.TextOut(x, S(4), 't');
+  Canvas.Font.Color := ClrBlue;
+  Canvas.TextOut(x + Canvas.TextWidth('t'), S(4), FNameRest);
+  Canvas.Font.Name := UIFontBody;
+  Canvas.Font.Style := [];
+  Canvas.Font.Size := FS(7);
+  Canvas.Font.Color := IfThen(FWarn, ClrWarn, ClrMuted);
+  Canvas.TextRect(Types.Rect(x, S(20), x + w, Height), x, S(20), FLine);
   Canvas.Brush.Style := bsSolid;
 end;
 
