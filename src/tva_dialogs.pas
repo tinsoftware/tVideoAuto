@@ -43,6 +43,9 @@ function EditRule(AOwner: TComponent; R: TRule; IsNew: Boolean): Boolean;
 function EditDownloadOptions(AOwner: TComponent): Boolean;
 function DownloadOptionsSummary: string;
 procedure ShowAbout(AOwner: TComponent);
+{ Hướng dẫn tự tạo Google OAuth Client (từng bước, nút mở đúng trang) + nhập tệp client_secret.json.
+  True khi người dùng đã nhập tệp → ClientId / ClientSecret có giá trị. }
+function ShowYtGuide(AOwner: TComponent; out ClientId, ClientSecret: string): Boolean;
 
 implementation
 
@@ -847,6 +850,250 @@ begin
   f := TAboutForm.CreateDlg(AOwner);
   try
     f.ShowModal;
+  finally
+    f.Free;
+  end;
+end;
+
+{ ---------- hướng dẫn kết nối YouTube ---------- }
+
+const
+  GC_PROJECT = 'https://console.cloud.google.com/projectcreate';
+  GC_API = 'https://console.cloud.google.com/apis/library/youtube.googleapis.com';
+  GC_BRAND = 'https://console.cloud.google.com/auth/overview';
+  GC_AUDIENCE = 'https://console.cloud.google.com/auth/audience';
+  GC_CLIENTS = 'https://console.cloud.google.com/auth/clients';
+  GC_QUOTA = 'https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas';
+  YT_AUDIT = 'https://support.google.com/youtube/contact/yt_api_form';
+
+type
+  TYtGuideForm = class(TForm)
+  private
+    FBox: TScrollBox;
+    FY, FW: Integer;
+    FId, FSecret: string;
+    FLblFile: TLabel;
+    FBtnClose: TTvaButton;
+    procedure BarResize(Sender: TObject);
+    procedure OpenClick(Sender: TObject);
+    procedure ImportClick(Sender: TObject);
+    procedure CloseClick(Sender: TObject);
+    function Lbl(const Cap: string; X, W, H: Integer; Bold: Boolean; Clr: TColor): TLabel;
+    procedure Step(N: Integer; const Title, Desc, Url: string);
+  public
+    constructor CreateDlg(AOwner: TComponent);
+  end;
+
+function TYtGuideForm.Lbl(const Cap: string; X, W, H: Integer; Bold: Boolean; Clr: TColor): TLabel;
+begin
+  Result := TLabel.Create(Self);
+  Result.Parent := FBox;
+  Result.AutoSize := False;
+  Result.WordWrap := True;
+  Result.ShowAccelChar := False;
+  Result.Caption := Cap;
+  Result.Font.Color := Clr;
+  if Bold then
+  begin
+    Result.Font.Name := UIFontHead;
+    Result.Font.Style := [fsBold];
+  end;
+  Result.SetBounds(X, FY, W, H);
+end;
+
+procedure TYtGuideForm.Step(N: Integer; const Title, Desc, Url: string);
+var
+  b: TTvaButton;
+  tw: Integer;
+begin
+  tw := FW - S(56) - S(24) - IfThen(Url <> '', S(150), 0);
+  with Lbl(IntToStr(N), S(20), S(28), S(24), True, ClrPrimary) do
+    Font.Size := FS(12);
+  Lbl(Title, S(56), tw, S(20), True, ClrInk);
+  if Url <> '' then
+  begin
+    b := TTvaButton.Create(Self);
+    b.Parent := FBox;
+    b.Kind := bkLight;
+    b.Icon := 'external-link';
+    b.Caption := _('Mở trang');
+    b.Hint := Url;
+    b.ShowHint := True;
+    b.SetBounds(FW - S(24) - S(140), FY, S(140), S(32));
+    b.OnClick := @OpenClick;
+  end;
+  Inc(FY, S(22));
+  Lbl(Desc, S(56), tw, S(52), False, ClrText);
+  Inc(FY, S(60));
+end;
+
+constructor TYtGuideForm.CreateDlg(AOwner: TComponent);
+var
+  hd: TTvaHeader;
+  bar: TPanel;
+  b: TTvaButton;
+begin
+  inherited CreateNew(AOwner, 1);
+  Caption := _('Kết nối YouTube – hướng dẫn');
+  BorderStyle := bsSizeable;
+  BorderIcons := [biSystemMenu];
+  Position := poOwnerFormCenter;
+  Font.Name := UIFontBody;
+  Font.Size := FS(9);
+  Color := clWhite;
+  FW := S(780);
+  ClientWidth := FW;
+  hd := TTvaHeader.Create(Self);
+  hd.Parent := Self;
+  hd.Align := alTop;
+  hd.Height := S(60);
+  hd.SubTitle := _('Kết nối YouTube – mỗi người dùng tự tạo khoá Google riêng (miễn phí, làm 1 lần)');
+  bar := TPanel.Create(Self);
+  bar.Parent := Self;
+  bar.Align := alBottom;
+  bar.Height := S(56);
+  bar.BevelOuter := bvNone;
+  bar.Color := ClrSoft;
+  b := TTvaButton.Create(Self);
+  b.Parent := bar;
+  b.Kind := bkPrimary;
+  b.Upper := True;
+  b.Icon := 'file-up';
+  b.Caption := _('Nhập tệp JSON');
+  b.SetBounds(S(16), S(10), S(190), S(36));
+  b.OnClick := @ImportClick;
+  FLblFile := TLabel.Create(Self);
+  FLblFile.Parent := bar;
+  FLblFile.ShowAccelChar := False;
+  FLblFile.Font.Color := ClrMuted;
+  FLblFile.Caption := _('Bước 5: chọn tệp client_secret_….json vừa tải về');
+  FLblFile.SetBounds(S(220), S(19), S(400), S(20));
+  b := TTvaButton.Create(Self);
+  b.Parent := bar;
+  b.Kind := bkLight;
+  b.Caption := _('Đóng');
+  b.SetBounds(FW - S(126), S(10), S(110), S(36));
+  b.OnClick := @CloseClick;
+  FBtnClose := b;
+  bar.OnResize := @BarResize;
+  FBox := TScrollBox.Create(Self);
+  FBox.Parent := Self;
+  FBox.Align := alClient;
+  FBox.BorderStyle := bsNone;
+  FBox.Color := clWhite;
+  FBox.HorzScrollBar.Visible := False;
+  FY := S(14);
+  Lbl(_('tVideoAuto tải video lên kênh YouTube của chính bạn qua YouTube Data API. Google yêu cầu mỗi ứng dụng có một khoá OAuth;') + ' ' +
+    _('bạn tự tạo khoá trong tài khoản Google của mình – hạn mức tải lên là của riêng bạn, tinsoftware không nhận tài khoản hay mật khẩu nào.'),
+    S(20), FW - S(44), S(58), False, ClrText);
+  Inc(FY, S(66));
+  Step(1, _('Tạo dự án Google Cloud'),
+    _('Đăng nhập Google (tài khoản nào cũng được), đặt tên dự án, VD "tVideoAuto của tôi" › Create. Không cần thẻ thanh toán.'), GC_PROJECT);
+  Step(2, _('Bật YouTube Data API v3'),
+    _('Chọn đúng dự án vừa tạo ở thanh trên cùng › bấm Enable (Bật).'), GC_API);
+  Step(3, _('Khai báo ứng dụng (Google Auth Platform)'),
+    _('Bấm Get started: App name "tVideoAuto", email hỗ trợ = email của bạn › Audience: External › email liên hệ › đồng ý › Create.'), GC_BRAND);
+  Step(4, _('Đối tượng sử dụng (Audience)'),
+    _('Nên bấm Publish app (In production) – đăng nhập không hết hạn. Nếu giữ Testing: thêm vào Test users email mọi tài khoản Google có kênh,') + ' ' +
+    _('và phải kết nối lại sau 7 ngày.'), GC_AUDIENCE);
+  Step(5, _('Tạo khoá (OAuth client) loại Desktop app'),
+    _('Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm "Nhập tệp JSON" ở dưới') + ' ' +
+    _('(hoặc chép Client ID + Client secret vào Cài đặt).'), GC_CLIENTS);
+  Step(6, _('Kết nối kênh YouTube'),
+    _('Cài đặt › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo "chưa xác minh" vì khoá là của chính bạn:') + ' ' +
+    _('bấm Nâng cao › Đi tới tVideoAuto › chọn hết quyền › Tiếp tục.'), '');
+  Step(7, _('Thêm nhiều kênh, nhiều tài khoản'),
+    _('Bấm Kết nối tài khoản lần nữa cho mỗi kênh: tài khoản Google khác, hoặc kênh thương hiệu khác trong cùng tài khoản (chọn ở màn hình chọn kênh).') + ' ' +
+    _('Không cần tạo khoá mới.'), '');
+  Step(8, _('Chọn kênh đích cho từng video'),
+    _('Mỗi kênh YouTube một quy tắc (thẻ Quy tắc › Tải lên YouTube › chọn tài khoản). Video thêm tay: chọn quy tắc cạnh ô dán link;') + ' ' +
+    _('kênh theo dõi: gán quy tắc cho kênh.'), '');
+  Inc(FY, S(4));
+  Lbl(_('Lưu ý của YouTube'), S(20), FW - S(44), S(20), True, ClrInk);
+  Inc(FY, S(24));
+  Lbl(_('• Hạn mức tải lên tính theo dự án (dùng chung cho mọi kênh đã kết nối) – xem trang Quotas của YouTube Data API v3.') + LineEnding +
+    _('• Dự án chưa qua kiểm duyệt của YouTube (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit.'),
+    S(20), FW - S(44) - S(190), S(60), False, ClrWarn);
+  b := TTvaButton.Create(Self);
+  b.Parent := FBox;
+  b.Kind := bkLight;
+  b.Icon := 'external-link';
+  b.Caption := _('Hạn mức');
+  b.Hint := GC_QUOTA;
+  b.SetBounds(FW - S(24) - S(170), FY, S(170), S(30));
+  b.OnClick := @OpenClick;
+  b := TTvaButton.Create(Self);
+  b.Parent := FBox;
+  b.Kind := bkLight;
+  b.Icon := 'external-link';
+  b.Caption := _('Đơn audit');
+  b.Hint := YT_AUDIT;
+  b.SetBounds(FW - S(24) - S(170), FY + S(34), S(170), S(30));
+  b.OnClick := @OpenClick;
+  Inc(FY, S(76));
+  ClientHeight := Min(FY + S(60) + S(56) + S(10), Screen.WorkAreaHeight - S(60));
+end;
+
+procedure TYtGuideForm.BarResize(Sender: TObject);
+begin
+  if FBtnClose <> nil then
+    FBtnClose.Left := TControl(Sender).ClientWidth - FBtnClose.Width - S(16);
+end;
+
+procedure TYtGuideForm.OpenClick(Sender: TObject);
+begin
+  OpenURL(TTvaButton(Sender).Hint);
+end;
+
+procedure TYtGuideForm.ImportClick(Sender: TObject);
+var
+  od: TOpenDialog;
+  sl: TStringList;
+  id, sec: string;
+begin
+  od := TOpenDialog.Create(Self);
+  sl := TStringList.Create;
+  try
+    od.Title := _('Chọn tệp client_secret_….json');
+    od.Filter := _('Tệp JSON') + ' (*.json)|*.json';
+    if not od.Execute then
+      Exit;
+    try
+      sl.LoadFromFile(od.FileName);
+    except
+      sl.Clear;
+    end;
+    if not ParseClientJson(sl.Text, id, sec) then
+    begin
+      MessageDlg(AppName, _('Tệp này không có Client ID / Client secret. Hãy tải đúng tệp JSON của khoá loại Desktop app (bước 5).'),
+        mtWarning, [mbOK], 0);
+      Exit;
+    end;
+    FId := id;
+    FSecret := sec;
+    FLblFile.Font.Color := HexToColor(HexMy);
+    FLblFile.Caption := _('Đã nhập khoá. Bấm Đóng rồi "Kết nối tài khoản".');
+  finally
+    sl.Free;
+    od.Free;
+  end;
+end;
+
+procedure TYtGuideForm.CloseClick(Sender: TObject);
+begin
+  ModalResult := mrOk;
+end;
+
+function ShowYtGuide(AOwner: TComponent; out ClientId, ClientSecret: string): Boolean;
+var
+  f: TYtGuideForm;
+begin
+  f := TYtGuideForm.CreateDlg(AOwner);
+  try
+    f.ShowModal;
+    ClientId := f.FId;
+    ClientSecret := f.FSecret;
+    Result := ClientId <> '';
   finally
     f.Free;
   end;

@@ -763,7 +763,9 @@ begin
   else if GetEnvironmentVariable('TVA_DLG') = 'channel' then
     Application.QueueAsyncCall(@ShotDialog, 2)
   else if GetEnvironmentVariable('TVA_DLG') = 'queue' then
-    Application.QueueAsyncCall(@ShotDialog, 3);
+    Application.QueueAsyncCall(@ShotDialog, 3)
+  else if GetEnvironmentVariable('TVA_DLG') = 'ytguide' then
+    Application.QueueAsyncCall(@ShotDialog, 4);
   FillRuleCombo;
 
   // khay hệ thống
@@ -1005,7 +1007,7 @@ begin
   Inc(y, S(100));
 
   Sec(_('YouTube (tải lên tự động)'));
-  EClientId := Ed(_('Google OAuth Client ID'), _('Google Cloud Console › APIs & Services › bật YouTube Data API v3 › Credentials › OAuth client ID › loại Desktop app.'));
+  EClientId := Ed(_('Google OAuth Client ID'), _('Khoá Google của riêng bạn (loại Desktop app) – bấm "Hướng dẫn" để tạo từng bước và nhập tệp JSON.'));
   EClientSecret := Ed(_('Client Secret'));
   EClientSecret.PasswordChar := '*';
   LblAccounts := TLabel.Create(Self);
@@ -1020,7 +1022,8 @@ begin
   Bt(_('Gỡ tài khoản'), 'x', bkLight, @SDisconnect, fx + S(180));
   Bt(_('Hướng dẫn'), 'info', bkLight, @SGuide, fx + S(330));
   Inc(y, S(44));
-  Note(_('Hạn mức mặc định của YouTube API ~6 video/ngày cho mỗi dự án. Dự án chưa được duyệt (audit) chỉ đăng được ở chế độ Riêng tư.'));
+  Note(_('Một khoá kết nối được nhiều kênh / tài khoản – bấm "Kết nối tài khoản" cho từng kênh. Hạn mức tải lên tính chung theo dự án Google;') + ' ' +
+    _('dự án chưa được YouTube duyệt (audit) chỉ đăng được ở chế độ Riêng tư.'));
 
   Sec(_('Telegram – gửi link từ điện thoại'));
   XTg := Cb(_('Nhận link qua bot Telegram'),
@@ -2359,6 +2362,8 @@ begin
     Pages.ActivePage := TsChannels;
     CAdd(nil);
   end
+  else if Data = 4 then
+    SGuide(nil)
   else if Data = 3 then
     ShotQueue
   else
@@ -3578,16 +3583,17 @@ begin
 end;
 
 procedure TMainForm.SGuide(Sender: TObject);
+var
+  id, sec: string;
 begin
-  MessageDlg(_('Kết nối YouTube'),
-    _('1. Vào console.cloud.google.com, tạo dự án (VD "tVideoAuto của tôi").') + LineEnding +
-    _('2. APIs & Services › Library › bật "YouTube Data API v3".') + LineEnding +
-    _('3. OAuth consent screen › External › thêm email của bạn vào Test users.') + LineEnding +
-    _('4. Credentials › Create credentials › OAuth client ID › Application type: Desktop app.') + LineEnding +
-    _('5. Chép Client ID và Client secret vào đây, bấm "Kết nối tài khoản", đăng nhập kênh YouTube muốn đăng.') + LineEnding +
-    LineEnding +
-    _('Token chỉ lưu trên máy này (Windows: mã hoá DPAPI). tinsoftware không nhận được tài khoản của bạn.'),
-    mtInformation, [mbOK], 0);
+  if not ShowYtGuide(Self, id, sec) then
+    Exit;
+  EClientId.Text := id;
+  EClientSecret.Text := sec;
+  Store.Settings.GoogleClientId := id;
+  Store.Settings.GoogleClientSecret := sec;
+  Store.Save;
+  MessageDlg(AppName, _('Đã nhập khoá Google. Bấm "Kết nối tài khoản" cho từng kênh YouTube muốn thêm.'), mtInformation, [mbOK], 0);
 end;
 
 procedure TMainForm.MonitorClick(Sender: TObject);

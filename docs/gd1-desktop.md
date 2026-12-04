@@ -163,6 +163,8 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - Đăng nhập: OAuth 2.0 *Desktop app* + **loopback** `http://127.0.0.1:<cổng ngẫu nhiên>` + PKCE + `state`.
   Phạm vi `youtube.upload` + `youtube` (cần để thêm vào playlist).
 - Người dùng **tự tạo OAuth Client** trong Google Cloud của mình (tinsoftware không giữ token / hạn mức của ai).
+  Hướng dẫn người dùng: `docs/huong-dan-youtube.md` + hộp thoại *Hướng dẫn* (`ShowYtGuide`, nút mở từng trang Google,
+  nhập `client_secret_….json` – `ParseClientJson`). Một khoá → nhiều kênh (mỗi lần *Kết nối tài khoản* thêm 1 kênh, khoá theo ID kênh).
   Refresh token: Windows mã hoá DPAPI (chỉ tài khoản Windows đó giải được); macOS / Linux: file quyền 600.
   *Lộ trình:* macOS Keychain.
 - **Giới hạn Google:** project chưa audit → video luôn *riêng tư*; 10.000 đơn vị / ngày, mỗi lần tải lên 1.600 → ~6 video / ngày.

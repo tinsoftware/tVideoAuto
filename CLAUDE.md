@@ -73,7 +73,7 @@
 - Linux: `lazbuild --ws=gtk2 tva.lpi`; dòng lệnh `fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr`.
 - **Chạy thử trọn quy trình** (máy chủ video + live HLS giả, không cần mạng): `bash tests/e2e.sh` (~2 phút).
 - Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..5 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Kênh · 2 Lịch sử · 3 Quy tắc · 4 Xử lý video · 5 Cài đặt).
-- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tuỳ chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueView` 0/1/2 trong settings.json).
+- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tuỳ chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueView` 0/1/2 trong settings.json) · `ytguide` (Hướng dẫn kết nối YouTube).
 - Icon exe: Lazarus lấy `tva.ico` cạnh `tva.lpi` (sinh từ logo bởi `scripts/gen_assets.py`, cùng `assets/brand/tva.icns` cho .app).
 - Nút trong hộp thoại: xếp trong `OnResize` (không neo `akRight` lúc tạo – Windows co giãn DPI làm nút ra ngoài khung).
 - Chuỗi trong `_('…')` **không quá 255 byte** (tra bản dịch nhúng bị hỏng) – chia thành 2 câu nếu dài.

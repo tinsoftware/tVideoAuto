@@ -27,6 +27,9 @@ type
 function Protect(const S: string): string;
 function Unprotect(const S: string): string;
 
+{ đọc tệp client_secret_….json tải từ Google Cloud (Clients › Desktop app › Tải JSON): {"installed":{"client_id","client_secret"}} }
+function ParseClientJson(const Text: string; out ClientId, ClientSecret: string): Boolean;
+
 function YtAccounts: TYtAccounts;
 function YtAccountTitle(const Id: string): string;
 procedure YtRemoveAccount(const Id: string);
@@ -242,6 +245,37 @@ begin
 end;
 
 { ---------- tài khoản ---------- }
+
+function ParseClientJson(const Text: string; out ClientId, ClientSecret: string): Boolean;
+var
+  d: TJSONData;
+  o: TJSONObject;
+begin
+  ClientId := '';
+  ClientSecret := '';
+  try
+    d := GetJSON(Text);
+  except
+    Exit(False);
+  end;
+  try
+    o := nil;
+    if d is TJSONObject then
+    begin
+      if TJSONObject(d).Find('installed') is TJSONObject then
+        o := TJSONObject(TJSONObject(d).Find('installed'))
+      else if TJSONObject(d).Find('web') is TJSONObject then
+        o := TJSONObject(TJSONObject(d).Find('web'))
+      else
+        o := TJSONObject(d);
+      ClientId := Trim(o.Get('client_id', ''));
+      ClientSecret := Trim(o.Get('client_secret', ''));
+    end;
+  finally
+    d.Free;
+  end;
+  Result := (ClientId <> '') and (ClientSecret <> '');
+end;
 
 function YtAccounts: TYtAccounts;
 var

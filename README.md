@@ -86,14 +86,16 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
 
 ## Tải lên YouTube
 
-1. Vào [Google Cloud Console](https://console.cloud.google.com/) → tạo project → bật **YouTube Data API v3**.
-2. *OAuth consent screen*: loại *External*, thêm email của bạn vào *Test users*.
-3. *Credentials › Create credentials › OAuth client ID* → loại **Desktop app** → chép **Client ID** và **Client secret**
-   vào *Cài đặt › YouTube* của tVideoAuto → **KẾT NỐI TÀI KHOẢN** → đăng nhập trong trình duyệt.
-4. Chọn tài khoản trong quy tắc xử lý (VD quy tắc mẫu *Live → YouTube (riêng tư)*).
+Mỗi người dùng tự tạo **khoá Google riêng** (miễn phí, làm một lần) rồi kết nối **bao nhiêu kênh / tài khoản cũng được** –
+hướng dẫn đầy đủ: [`docs/huong-dan-youtube.md`](docs/huong-dan-youtube.md), trong app: *Cài đặt › YouTube › Hướng dẫn*.
 
-Giới hạn của Google: project **chưa được YouTube kiểm duyệt** chỉ đăng được video **riêng tư**; hạn mức mặc định
-10.000 đơn vị / ngày ≈ **6 video / ngày**. Muốn đăng công khai / nhiều hơn: gửi YouTube API audit. Mã đăng nhập (refresh token)
+1. Google Cloud: tạo dự án → bật **YouTube Data API v3** → *Google Auth Platform* (External, nên *Publish app*) →
+   *Clients › Create client* loại **Desktop app** → **Download JSON**.
+2. tVideoAuto: *Cài đặt › YouTube › Hướng dẫn › **Nhập tệp JSON*** → **KẾT NỐI TÀI KHOẢN** cho từng kênh.
+3. Mỗi kênh đích một quy tắc (*Tải lên YouTube* + chọn tài khoản); video thêm tay chọn quy tắc cạnh ô dán link, kênh theo dõi gán quy tắc.
+
+Giới hạn của Google: dự án **chưa được YouTube kiểm duyệt** chỉ đăng được video **riêng tư**; hạn mức tính chung cho mọi kênh của
+một dự án (xem trang *Quotas*). Muốn đăng công khai / nhiều hơn: gửi YouTube API audit. Mã đăng nhập (refresh token)
 được mã hoá bằng DPAPI trên Windows, lưu trong thư mục dữ liệu, không gửi đi đâu ngoài Google.
 
 ## Dòng lệnh (máy chủ, Task Scheduler, launchd)
