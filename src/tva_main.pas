@@ -173,6 +173,7 @@ type
     procedure PasteClick(Sender: TObject);
     // menu chuột phải
     function MkMenu(const Items: array of string; const Icons: array of TNotifyEvent): TPopupMenu;
+    procedure MenuIcons(M: TPopupMenu; const Names: array of string);
     procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure QCopyLink(Sender: TObject);
     procedure QBrowser(Sender: TObject);
@@ -778,6 +779,8 @@ begin
     _('Xoá mục đã xong')],
     [@QOpenFile, @QOpenDir, nil, @QCopyLink, @QBrowser, nil, @QPrio, @QRetry, @QStop, @QWatch, nil, @QPauseAll, @QResumeAll, nil, @QLog,
     @QDelete, @QClear]);
+  MenuIcons(QueueMenu, ['play', 'folder-open', '', 'copy', 'external-link', '', 'zap', 'refresh-cw', 'square', 'radio', '',
+    'pause', 'rotate-ccw', '', 'file-text', 'trash-2', 'list-x']);
   LvQueue.PopupMenu := QueueMenu;
   FJobList.PopupMenu := QueueMenu;
   LvQueue.OnMouseDown := @ListMouseDown;
@@ -801,6 +804,7 @@ begin
   LvChannels.OnCustomDrawSubItem := @ChanCustomDraw;
   ChanMenu := MkMenu([_('Sửa'), _('Kiểm tra ngay'), _('Bật / tắt'), '-', _('Mở trong trình duyệt'), _('Tải toàn bộ kênh'), '-',
     _('Xoá')], [@CEdit, @CCheck, @CToggle, nil, @CBrowser, @CDownloadAll, nil, @CDelete]);
+  MenuIcons(ChanMenu, ['pencil', 'scan-search', 'toggle-right', '', 'external-link', 'cloud-download', '', 'trash-2']);
   LvChannels.PopupMenu := ChanMenu;
   LvChannels.OnMouseDown := @ListMouseDown;
 
@@ -826,6 +830,7 @@ begin
   HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Tải lại'), '-',
     _('Theo dõi kênh'), _('Xử lý video')], [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HBrowser, @HRedownload, nil, @HWatch,
     @HProcess]);
+  MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'external-link', 'refresh-cw', '', 'radio', 'wand-sparkles']);
   LvHistory.PopupMenu := HistMenu;
   LvHistory.OnMouseDown := @ListMouseDown;
 
@@ -893,6 +898,7 @@ begin
   mi.Caption := _('Thoát (dừng ghi live)');
   mi.OnClick := @TrayQuit;
   TrayMenu.Items.Add(mi);
+  MenuIcons(TrayMenu, ['app-window', 'radio', '', 'power']);
   Tray := TTrayIcon.Create(Self);
   Tray.Hint := AppName;
   Tray.PopUpMenu := TrayMenu;
@@ -2698,6 +2704,18 @@ begin
       mi.OnClick := Icons[i];
     Result.Items.Add(mi);
   end;
+end;
+
+{ gắn biểu tượng Lucide cho từng mục theo vị trí ('' = không có, bỏ qua dòng '-') }
+procedure TMainForm.MenuIcons(M: TPopupMenu; const Names: array of string);
+var
+  i: Integer;
+begin
+  if M.Images = nil then
+    M.Images := MakeImageList(M, 16);
+  for i := 0 to Min(High(Names), M.Items.Count - 1) do
+    if Names[i] <> '' then
+      M.Items[i].ImageIndex := AddIconToList(M.Images, Names[i], 'D');
 end;
 
 { chuột phải vào một dòng chưa chọn → chọn dòng đó trước khi hiện menu }

@@ -87,6 +87,7 @@
   trong – đặt nút cạnh ô theo `OuterRect`. Ô số dùng `TTvaSpin` (không dùng `TSpinEdit`). Cỡ chữ: `FS(pt)` đã cộng 1.
   `TCheckBox` là ô tự vẽ của `tva_field` (chỉ có `Checked` / `Caption` / `OnChange` / `OnClick`). Bảng / danh sách mới: gọi
   `WrapBox(ctl)` sau khi đặt Parent + Align (bọc khung; TListView ẩn tiêu đề gốc, dùng tiêu đề tự vẽ) – ẩn / hiện bảng thì ẩn cả `Parent`.
+- Menu chuột phải / khay: sau `MkMenu` gọi `MenuIcons(menu, ['tên-lucide', '', …])` theo vị trí mục (dòng `-` để `''`).
 - Nút trong hộp thoại: xếp trong `OnResize` (không neo `akRight` lúc tạo – Windows co giãn DPI làm nút ra ngoài khung).
 - Chuỗi trong `_('…')` **không quá 255 byte** (tra bản dịch nhúng bị hỏng) – chia thành 2 câu nếu dài.
 - Telegram: `TVA_TG_API=<url>` thay `api.telegram.org` (e2e dùng `tests/fake_telegram.py`); `TVA_SCROLL=<px>` cuộn trang Cài đặt khi chụp ảnh.
