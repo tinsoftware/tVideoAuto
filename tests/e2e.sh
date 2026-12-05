@@ -189,6 +189,38 @@ case "$F" in *"kenh-rieng/Nhóm A/Kênh Thử/Kênh Thử live 20"*) ;; *) fail 
 echo "✅ Ghi live + nối phần OK"
 grep -q '"lastOk"' "$TVA_DATA/channels.json" || fail "kênh chưa ghi lần tải thành công gần nhất (lastOk)"
 echo "✅ Lưu lần tải thành công gần nhất của kênh"
+
+echo "== 2b. Cắt (ghi tiếp sang file mới) + Dừng → tạm hoãn ghi live kênh, hết live thì theo dõi lại =="
+LOUT2=$W/live-out2
+mkdir -p "$LOUT2"
+rm -f "$W/srv/live/"*.ts "$W/srv/live/index.m3u8"
+(
+  cd "$W/srv/live"
+  ffmpeg -loglevel error -re -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=500 -t 48 \
+    -c:v libx264 -g 25 -c:a aac -f hls -hls_time 1 -hls_list_size 6 -start_number 300 index.m3u8
+  mv index.m3u8 off3.m3u8
+) &
+sleep 2
+TVA_TEST_LIVE="cut@14,stop@28" "$CLI" --watch --out "$LOUT2" > "$W/watch2.log" 2>&1 &
+WP=$!
+sleep 34
+# đã dừng nhưng kênh vẫn đang live → tạm hoãn, không tự ghi lại
+grep -q '"liveHold" : true' "$TVA_DATA/channels.json" || { cat "$W/watch2.log"; fail "Dừng ghi live chưa tạm hoãn theo dõi kênh (liveHold)"; }
+HELD=ok
+for i in $(seq 1 30); do
+  sleep 3
+  grep -q '"liveHold"' "$TVA_DATA/channels.json" || break
+done
+sleep 4
+kill $WP 2>/dev/null || true
+grep -E '\[test\]|cắt' "$W/watch2.log" || true
+N=$(find "$LOUT2" -name '*.mp4' -not -path '*/.tva-work/*' | wc -l)
+find "$LOUT2" -name '*.mp4' -not -path '*/.tva-work/*' -exec ffprobe -v error -show_entries format=duration -of csv=p=0 {} \;
+grep -q '\[test\] cut' "$W/watch2.log" || fail "không chạy được lệnh Cắt"
+[ "$N" -eq 2 ] || { cat "$W/watch2.log"; fail "Cắt + Dừng phải ra đúng 2 file (có $N) – Cắt không ghi tiếp hoặc Dừng xong lại tự ghi"; }
+echo "✅ Cắt: ghi tiếp sang file mới OK"
+grep -q '"liveHold"' "$TVA_DATA/channels.json" && fail "hết live mà chưa bỏ tạm hoãn ghi live"
+echo "✅ Dừng ghi live → tạm hoãn tới khi hết live OK"
 OUT=$(TVA_LANG=vi "$CLI" --scan-html "$ROOT/tests/fb-sample.html" --best)
 echo "$OUT" | grep -q "Tìm thấy 4 video" || fail "quét mã nguồn trang: không thấy đủ 4 video – $OUT"
 echo "$OUT" | grep -q "\[story\]" || fail "quét mã nguồn trang: không nhận ra story"

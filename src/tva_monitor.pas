@@ -38,6 +38,7 @@ const
 
 procedure StartMonitor;
 procedure StopMonitor;
+procedure ResumeLiveWatch(const ChannelId: string);
 
 implementation
 
@@ -84,7 +85,9 @@ var
   i, added: Integer;
   baseline: Boolean;
   jitter: Integer;
+  saveHold: Boolean;
 begin
+  saveHold := False;
   try
     Store.Lock;
     try
@@ -120,14 +123,26 @@ begin
           lsLive:
             begin
               c.LiveTitle := li.Title;
-              c.StatusText := _('ĐANG LIVE');
-              if not JobMgr.HasActiveLive(c.Id, url) then
-                JobMgr.AddUrl(url, jkLive, q, c.Rule, c);
+              if c.LiveHold then
+                // người dùng đã dừng ghi phiên này → không tự ghi lại
+                c.StatusText := _('ĐANG LIVE · tạm hoãn ghi (bạn đã dừng) – bấm Tiếp tục theo dõi để ghi')
+              else
+              begin
+                c.StatusText := _('ĐANG LIVE');
+                if not JobMgr.HasActiveLive(c.Id, url) then
+                  JobMgr.AddUrl(url, jkLive, q, c.Rule, c);
+              end;
             end;
           lsOffline:
             begin
               c.LiveTitle := '';
               c.StatusText := _('Không live');
+              // phiên live đã dừng ghi kết thúc → lần live sau ghi bình thường
+              if c.LiveHold then
+              begin
+                c.LiveHold := False;
+                saveHold := True;
+              end;
             end;
           lsError:
             begin
@@ -139,6 +154,8 @@ begin
       finally
         Store.Unlock;
       end;
+      if saveHold then
+        Store.Save;
     end
     else
     begin
@@ -156,7 +173,8 @@ begin
           begin
             if items[i].Url = '' then
               Continue;
-            if JobMgr.HasUrl(items[i].Url) then
+            // video người dùng đã dừng: không tự thêm lại (bấm Tải lại nếu muốn)
+            if JobMgr.HasUrl(items[i].Url, True) then
               Continue;
             Store.Lock;
             try
@@ -315,6 +333,26 @@ begin
   finally
     todo.Free;
   end;
+end;
+
+{ bỏ tạm hoãn ghi live của kênh (sau khi người dùng dừng ghi) – kiểm tra live ngay }
+procedure ResumeLiveWatch(const ChannelId: string);
+var
+  c: TChannel;
+begin
+  Store.Lock;
+  try
+    c := Store.ChannelById(ChannelId);
+    if c = nil then
+      Exit;
+    c.LiveHold := False;
+    c.NextLiveCheck := 0;
+    c.StatusText := _('Đang kiểm tra live…');
+  finally
+    Store.Unlock;
+  end;
+  Store.Save;
+  JobMgr.Changed;
 end;
 
 procedure StartMonitor;

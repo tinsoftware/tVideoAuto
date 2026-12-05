@@ -118,6 +118,11 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - **Phục hồi:** app bị tắt ngang → lần sau chuyển file trong `.tva-work` sang `_Chưa xử lý`.
 - **Tránh bị chặn:** chu kỳ ngẫu nhiên ± 20 %, tối đa 4 kiểm tra song song, lỗi → giãn chu kỳ ×3 (tối đa 10 phút).
   Cookie trình duyệt (`--cookies-from-browser`) / file cookie / proxy trong *Cài đặt* cho nội dung cần đăng nhập.
+- **Dừng / Cắt khi ghi live:** *Dừng* việc ghi live của kênh đang theo dõi → giữ phần đã ghi và **tạm hoãn ghi live kênh đó**
+  (`liveHold` trong channels.json, trạng thái kênh "tạm hoãn") – theo dõi không tự ghi lại phiên đang phát; hết live (kiểm tra
+  thấy không live) thì tự bỏ tạm hoãn, hoặc bấm *Tiếp tục theo dõi* (thẻ hàng đợi / menu kênh). Video thường đã *Dừng* không bị
+  theo dõi kênh tự thêm lại. *Cắt* (nút ✂ trên thẻ live đang ghi / menu): kết thúc file hiện tại (xử lý như bình thường) và
+  việc mới ghi tiếp ngay (không chờ ngẫu nhiên) – mất vài giây giữa 2 file. Thẻ hiện *thời lượng · dung lượng file* đang ghi.
 - **Trình duyệt trong app (Windows, `tva_browser`):** nút 🌐 cạnh Dán link mở cửa sổ Microsoft Edge WebView2
   (WebView4Delphi, MIT, ghim trong `third_party/`; không cần `WebView2Loader.dll`). Đăng nhập Facebook… ngay trong app,
   hồ sơ riêng ở `data/webview2`. Tải xong mỗi trang → ghi cookie ra `browser-cookies.txt` (Netscape) → yt-dlp `--cookies`

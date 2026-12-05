@@ -96,6 +96,8 @@
 - Hàng thẻ trang: biểu tượng theo vị trí trang ở `TabBar.Icons` (tên phải có trong màu `M` + `B` của `gen_assets.py`).
 - Hồ sơ kênh: Nhóm / Khung giờ / Thư mục / Tên file gợi ý giá trị đã từng nhập (`Settings.Remember` / `RecentOf`, khoá `recent`
   trong settings.json + giá trị của các kênh khác). `TChannel.LastOk` / `LastOkTitle` (JSON `lastOk`) ghi khi tải / ghi xong.
+- Ghi live: `JobMgr.Stop` việc live của kênh → `TChannel.LiveHold` (monitor không tự ghi lại; hết live tự bỏ; `ResumeLiveWatch`);
+  `JobMgr.Cut` → `CutReq` + `StartAfterCut` (việc mới `Continued`, nhả `LiveKey`). e2e giả lập bấm bằng `TVA_TEST_LIVE="cut@14,stop@28"` (`--watch`).
 - Thẻ hàng đợi: nút "Theo dõi kênh này" chỉ hiện khi kênh chưa có trong Kênh theo dõi (`CanWatchJob` + `WatchKeys`, chụp trước khi khoá JobMgr).
 - Menu: dùng `MkMenu` / `TTvaPopup` (`tva_menu`), không tạo `TPopupMenu` thường (trừ menu khay – giữ menu gốc vì cửa sổ có thể ẩn);
   biểu tượng: `MenuIcons(menu, ['tên-lucide', '', …])` theo vị trí mục (dòng `-` để `''`). Không hỗ trợ menu con.

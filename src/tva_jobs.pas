@@ -33,6 +33,7 @@ type
     procedure OnLine(const S: string);
     procedure RunVod;
     procedure RunLive;
+    procedure StartAfterCut;
     function ResolveJobUrl: Boolean;
     function RecordPart(const WorkDir: string; First: Boolean): string;
     function DiskStop: Boolean;
@@ -88,6 +89,8 @@ type
     Spec: string;             // việc xử lý video: chuỗi xử lý (tva_proc)
     OutDir: string;           // việc xử lý video: thư mục lưu ('' = cạnh file gốc)
     StopReq: Boolean;
+    CutReq: Boolean;          // live: "Cắt" – kết thúc file đang ghi, việc mới ghi tiếp ngay
+    Continued: Boolean;       // live: việc nối tiếp sau khi Cắt (không chờ ngẫu nhiên, không báo "bắt đầu ghi")
     Thread: TJobThread;
     constructor Create;
     destructor Destroy; override;
@@ -128,9 +131,13 @@ type
     function HasActiveLive(const ChannelId: string; const Url: string = ''): Boolean;
     { giữ phiên live cho việc J: False nếu việc khác đang ghi đúng phiên này (cùng khoá) }
     function ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
-    function HasUrl(const AUrl: string): Boolean;
+    { CountStopped: việc người dùng đã dừng cũng tính là "đã có" (theo dõi kênh không tự thêm lại) }
+    function HasUrl(const AUrl: string; CountStopped: Boolean = False): Boolean;
     procedure Tick;                            // khởi động việc đang chờ theo giới hạn song song
+    { dừng việc; ghi live của kênh đang theo dõi → tạm hoãn ghi live kênh đó (TChannel.LiveHold) để không tự ghi lại ngay }
     procedure Stop(AId: Integer);
+    { live đang ghi: kết thúc file hiện tại (xử lý như bình thường) rồi ghi tiếp sang việc / file mới. False nếu không phải live đang ghi }
+    function Cut(AId: Integer): Boolean;
     procedure Retry(AId: Integer);
     { "Tải ngay": việc đang chờ / đã dừng / lỗi → bắt đầu ngay, vượt giới hạn tải cùng lúc. False nếu việc đang chạy / đã xong }
     function Prioritize(AId: Integer): Boolean;
@@ -566,7 +573,7 @@ begin
   end;
 end;
 
-function TJobMgr.HasUrl(const AUrl: string): Boolean;
+function TJobMgr.HasUrl(const AUrl: string; CountStopped: Boolean): Boolean;
 var
   i: Integer;
 begin
@@ -574,7 +581,7 @@ begin
   Lock;
   try
     for i := 0 to Jobs.Count - 1 do
-      if SameText(Job(i).Url, AUrl) and not (Job(i).State in [jsFailed, jsStopped]) then
+      if SameText(Job(i).Url, AUrl) and ((Job(i).State <> jsFailed) and (CountStopped or (Job(i).State <> jsStopped))) then
         Exit(True);
   finally
     Unlock;
@@ -720,15 +727,55 @@ end;
 procedure TJobMgr.Stop(AId: Integer);
 var
   j: TJob;
+  ch: string;
+  c: TChannel;
 begin
+  ch := '';
   Lock;
   try
     j := ById(AId);
     if j = nil then
       Exit;
+    if (j.Kind = jkLive) and (j.ChannelId <> '') and not j.Finished_ and not j.CutReq then
+      ch := j.ChannelId;
     j.StopReq := True;
     if j.State = jsQueued then
       j.State := jsStopped;
+  finally
+    Unlock;
+  end;
+  // khoá Store sau khi đã nhả JobMgr (thứ tự khoá Store → JobMgr)
+  if ch <> '' then
+  begin
+    Store.Lock;
+    try
+      c := Store.ChannelById(ch);
+      if c <> nil then
+      begin
+        c.LiveHold := True;
+        c.StatusText := _('Tạm hoãn ghi live – bạn đã dừng phiên này');
+      end;
+    finally
+      Store.Unlock;
+    end;
+    Store.Save;
+  end;
+  Changed;
+end;
+
+function TJobMgr.Cut(AId: Integer): Boolean;
+var
+  j: TJob;
+begin
+  Lock;
+  try
+    j := ById(AId);
+    Result := (j <> nil) and (j.Kind = jkLive) and (j.State in [jsRunning, jsWaiting]) and not j.StopReq;
+    if Result then
+    begin
+      j.CutReq := True;
+      j.StopReq := True;
+    end;
   finally
     Unlock;
   end;
@@ -751,6 +798,7 @@ begin
     end;
     j.State := jsQueued;
     j.StopReq := False;
+    j.CutReq := False;
     j.Priority := False;
     j.Finished := 0;
     j.Error := '';
@@ -1560,7 +1608,7 @@ begin
     Exit;
   end;
   // tự phát hiện live → chờ ngẫu nhiên vài giây rồi mới ghi (không mở luồng ngay giây đầu như bot)
-  if FJob.Auto and LiveDelayRange(Store.Settings.LiveDelay, dmin, dmax) and (dmax > 0) then
+  if FJob.Auto and not FJob.Continued and LiveDelayRange(Store.Settings.LiveDelay, dmin, dmax) and (dmax > 0) then
   begin
     wait := dmin + Random(dmax - dmin + 1);
     t0 := GetTickCount64;
@@ -1580,7 +1628,8 @@ begin
   meta := nil;
   first := True;
   try
-    JobMgr.Event(Format(_('%s đang livestream – bắt đầu ghi.'), [FJob.ChannelName]));
+    if not FJob.Continued then
+      JobMgr.Event(Format(_('%s đang livestream – bắt đầu ghi.'), [FJob.ChannelName]));
     repeat
       SetState(FJob, jsRunning);
       part := RecordPart(work, first);
@@ -1627,6 +1676,10 @@ begin
       if li.State <> lsLive then
         Break;
     until False;
+
+    // "Cắt": file này kết thúc ở đây (xử lý bên dưới như bình thường), việc mới ghi tiếp ngay
+    if FJob.CutReq and not JobMgr.Shutdown then
+      StartAfterCut;
 
     if parts.Count = 0 then
     begin
@@ -1683,6 +1736,42 @@ begin
     meta.Free;
     RemoveDirIfEmpty(work);
   end;
+end;
+
+procedure TJobThread.StartAfterCut;
+var
+  c: TChannel;
+  nj: TJob;
+begin
+  // nhả khoá phiên live để việc mới giữ được (việc này còn xử lý / tải lên một lúc)
+  JobMgr.Lock;
+  FJob.LiveKey := '';
+  JobMgr.Unlock;
+  Store.Lock;
+  try
+    c := nil;
+    if FJob.ChannelId <> '' then
+      c := Store.ChannelById(FJob.ChannelId);
+    nj := JobMgr.AddUrl(FJob.Url, jkLive, FJob.Quality, FJob.RuleName, c, FJob.ProfileName);
+  finally
+    Store.Unlock;
+  end;
+  JobMgr.Lock;
+  try
+    nj.Opts := FJob.Opts;
+    nj.Auto := FJob.Auto;
+    nj.Continued := True;
+    nj.Priority := True;            // bắt đầu ngay, không chờ lượt
+    nj.Title := FJob.Title;
+    nj.ThumbUrl := FJob.ThumbUrl;
+    if FJob.ChannelName <> '' then
+      nj.ChannelName := FJob.ChannelName;
+    FJob.Msg := Format(_('Đã cắt – ghi tiếp ở việc #%d'), [nj.Id]);
+  finally
+    JobMgr.Unlock;
+  end;
+  JobMgr.Event(Format(_('%s: đã cắt file live, ghi tiếp sang file mới.'), [IfThen(FJob.ChannelName <> '', FJob.ChannelName, FJob.Title)]));
+  JobMgr.Tick;
 end;
 
 { bỏ bước "join" (đã xử lý riêng) }

@@ -493,6 +493,10 @@ begin
     (Pos('unable to find room', low) > 0) or (Pos('premieres in', low) > 0) or (Pos('live event will', low) > 0) or
     (Pos('does not have a live', low) > 0) or (Pos('channel is not', low) > 0) then
     Result.State := lsOffline
+  // link luồng trực tiếp (.m3u8 / .flv) trả 404 = luồng đã kết thúc
+  else if ((Pos('.m3u8', LowerCase(Url)) > 0) or (Pos('.flv', LowerCase(Url)) > 0)) and
+    ((Pos('http error 404', low) > 0) or (Pos('http error 410', low) > 0)) then
+    Result.State := lsOffline
   else
   begin
     Result.State := lsError;

@@ -40,6 +40,8 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Chờ live nối lại | Waiting for live to resume | |
 | Nối live / nối lại nếu live ngắt | Join live / join if the live drops | kỹ thuật: concat |
 | Cắt thành từng phần | Split into parts | kỹ thuật: segment |
+| Cắt (khi đang ghi live) | Split | kết thúc file đang ghi, ghi tiếp ngay sang file mới |
+| Tạm hoãn ghi live / Tiếp tục theo dõi | Live recording on hold / Resume watching | sau khi người dùng Dừng ghi live của kênh đang theo dõi |
 | Thời lượng tối thiểu | Minimum duration | |
 
 ## Trạng thái việc

@@ -65,6 +65,7 @@ type
     Profile: string;        // hồ sơ tải – trống = Chất lượng của kênh + tuỳ chọn tải chung
     LastOk: TDateTime;      // lần tải / ghi thành công gần nhất (0 = chưa có)
     LastOkTitle: string;
+    LiveHold: Boolean;         // người dùng dừng ghi live → tạm hoãn ghi live kênh này tới khi phiên live kết thúc / bấm Tiếp tục theo dõi
     // trạng thái lúc chạy (không lưu)
     LastLiveCheck, LastNewCheck: TDateTime;
     NextLiveCheck: TDateTime;
@@ -615,6 +616,7 @@ begin
   FileTpl := Src.FileTpl;
   LastOk := Src.LastOk;
   LastOkTitle := Src.LastOkTitle;
+  LiveHold := Src.LiveHold;
 end;
 
 function TChannel.DisplayName: string;
@@ -852,6 +854,8 @@ begin
     Result.Add('lastOk', FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', LastOk));
     Result.Add('lastOkTitle', LastOkTitle);
   end;
+  if LiveHold then
+    Result.Add('liveHold', True);
 end;
 
 procedure TChannel.FromJson(O: TJSONObject);
@@ -889,6 +893,7 @@ begin
       LastOk := 0;
     end;
   LastOkTitle := JStr(O, 'lastOkTitle', '');
+  LiveHold := JBool(O, 'liveHold', False);
 end;
 
 { TRule }

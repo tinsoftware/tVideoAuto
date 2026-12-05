@@ -158,6 +158,45 @@ begin
   end;
 end;
 
+{ kiểm thử (tests/e2e.sh): TVA_TEST_LIVE="cut@14,stop@28" – giả lập người dùng bấm Cắt / Dừng việc live đang ghi
+  sau N giây kể từ lúc bắt đầu --watch. Mục đã làm được xoá khỏi danh sách. }
+procedure TestLiveActs(var Acts: TStringArray; T0: TDateTime);
+var
+  k, i, id: Integer;
+  act: string;
+  sec: Integer;
+begin
+  for k := 0 to High(Acts) do
+  begin
+    act := Trim(Acts[k]);
+    if (act = '') or (Pos('@', act) = 0) then
+      Continue;
+    sec := StrToIntDef(Copy(act, Pos('@', act) + 1, 9), 0);
+    if SecondsBetween(Now, T0) < sec then
+      Continue;
+    id := -1;
+    JobMgr.Lock;
+    try
+      for i := JobMgr.Jobs.Count - 1 downto 0 do
+        if (JobMgr.Job(i).Kind = jkLive) and (JobMgr.Job(i).State = jsRunning) and not JobMgr.Job(i).StopReq then
+        begin
+          id := JobMgr.Job(i).Id;
+          Break;
+        end;
+    finally
+      JobMgr.Unlock;
+    end;
+    if id < 0 then
+      Continue;
+    if StartsText('cut', act) then
+      JobMgr.Cut(id)
+    else
+      JobMgr.Stop(id);
+    WriteLn(FormatDateTime('hh:nn:ss', Now) + ' » [test] ' + act + ' #' + IntToStr(id));   {noi18n}
+    Acts[k] := '';
+  end;
+end;
+
 function RunCli: Integer;
 var
   lg: TCliLog;
@@ -170,6 +209,8 @@ var
   t: TToolInfo;
   files: TStringList;
   st: TProcSteps;
+  t0: TDateTime;
+  tacts: TStringArray;
 begin
   Result := 0;
   if not IsCliMode then
@@ -408,8 +449,11 @@ begin
       ChanMonitor.Enabled := True;
       StartTelegram;   // bật trong settings.json (telegramOn) – nhận link từ điện thoại
       url := '';
+      t0 := Now;
+      tacts := EnvUtf8('TVA_TEST_LIVE').Split([',']);
       repeat
         CheckSynchronize(500);
+        TestLiveActs(tacts, t0);
         for err in JobMgr.PopEvents do
           WriteLn(FormatDateTime('hh:nn:ss', Now) + ' » ' + err);
         PrintJobs(url);

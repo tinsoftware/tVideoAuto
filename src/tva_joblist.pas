@@ -12,7 +12,7 @@ uses
   Classes, SysUtils, StrUtils, Math, Controls, Graphics, StdCtrls, Forms, ImgList, LCLType, LCLIntf, Types, tva_jobs;
 
 type
-  TRowAction = (raNone, raStop, raRetry, raOpen, raPrio, raDir, raLog, raBrowser, raCopy, raDelete, raWatch);
+  TRowAction = (raNone, raStop, raRetry, raOpen, raPrio, raDir, raLog, raBrowser, raCopy, raDelete, raWatch, raCut, raResume);
   TRowActions = array of TRowAction;
 
   TJobRow = record
@@ -31,6 +31,8 @@ type
     Thumb: Integer;        // vị trí trong Thumbs (0 = chưa có ảnh)
     Live: Boolean;         // đang ghi live (màu đỏ)
     CanWatch: Boolean;     // kênh của video chưa có trong Kênh theo dõi → hiện nút "Theo dõi kênh này"
+    CanCut: Boolean;       // live đang ghi → nút nhỏ "Cắt" (ghi tiếp sang file mới)
+    Held: Boolean;         // live đã dừng, kênh đang tạm hoãn ghi live → nút chính "Tiếp tục theo dõi"
   end;
   TJobRows = array of TJobRow;
   TRowActionEvent = procedure(Sender: TObject; AId: Integer; Act: TRowAction) of object;
@@ -238,7 +240,7 @@ var
   c: TRect;
 begin
   c := CardRect(I);
-  Result := Rect(c.Right - S(PAD) - S(108), c.Top + (S(BASE_H) - S(34)) div 2, c.Right - S(PAD), c.Top + (S(BASE_H) + S(34)) div 2);
+  Result := Rect(c.Right - S(PAD) - S(IfThen(ActOf(FRows[I]) = raResume, 168, 108)), c.Top + (S(BASE_H) - S(34)) div 2, c.Right - S(PAD), c.Top + (S(BASE_H) + S(34)) div 2);
 end;
 
 function TJobList.KindRect(I: Integer): TRect;
@@ -261,6 +263,8 @@ end;
 
 function TJobList.ActOf(const R: TJobRow): TRowAction;
 begin
+  if R.Held and (R.State in [jsDone, jsFailed, jsStopped, jsSkipped]) then
+    Exit(raResume);
   case R.State of
     jsQueued, jsRunning, jsWaiting, jsProcessing, jsUploading: Result := raStop;
     jsFailed, jsStopped, jsSkipped: Result := raRetry;
@@ -281,6 +285,8 @@ begin
   end;
   if R.CanWatch then
     Insert(raWatch, Result, Length(Result) - 3);
+  if R.CanCut then
+    Insert(raCut, Result, 0);
 end;
 
 function MiniIcon(A: TRowAction): string;
@@ -293,6 +299,7 @@ begin
     raCopy: Result := 'copy';
     raDelete: Result := 'trash-2';
     raWatch: Result := 'radio';
+    raCut: Result := 'scissors';
   else
     Result := '';
   end;
@@ -308,6 +315,7 @@ begin
     raCopy: Result := _('Sao chép link');
     raDelete: Result := _('Xoá khỏi danh sách');
     raWatch: Result := _('Theo dõi kênh này');
+    raCut: Result := _('Cắt: kết thúc file đang ghi và ghi tiếp ngay sang file mới');
   else
     Result := '';
   end;
@@ -550,11 +558,12 @@ begin
     case act of
       raStop: begin cap := _('Dừng'); ic := 'square'; end;
       raRetry: begin cap := _('Tải lại'); ic := 'refresh-cw'; end;
+      raResume: begin cap := _('Tiếp tục theo dõi'); ic := 'radio'; end;
     else
       begin cap := _('Mở file'); ic := 'play'; end;
     end;
     cv.Brush.Style := bsSolid;
-    if (act = raRetry) and (r.State = jsFailed) then
+    if (((act = raRetry) and (r.State = jsFailed)) or (act = raResume)) then
     begin
       cv.Brush.Color := ClrPrimary;
       cv.Pen.Color := ClrPrimary;
@@ -568,10 +577,10 @@ begin
     cv.Font.Name := UIFontHead;
     cv.Font.Size := FS(9);
     cv.Font.Style := [];
-    cv.Font.Color := IfThen((act = raRetry) and (r.State = jsFailed), clWhite, ClrInk);
+    cv.Font.Color := IfThen((((act = raRetry) and (r.State = jsFailed)) or (act = raResume)), clWhite, ClrInk);
     bw := S(16) + S(6) + cv.TextWidth(cap);
     tx := (b.Left + b.Right - bw) div 2;
-    DrawIcon(cv, ic, IfThen((act = raRetry) and (r.State = jsFailed), 'W', 'D')[1], tx, (b.Top + b.Bottom - S(16)) div 2, S(16));
+    DrawIcon(cv, ic, IfThen((((act = raRetry) and (r.State = jsFailed)) or (act = raResume)), 'W', 'D')[1], tx, (b.Top + b.Bottom - S(16)) div 2, S(16));
     cv.Brush.Style := bsClear;
     cv.TextOut(tx + S(22), (b.Top + b.Bottom - cv.TextHeight(cap)) div 2, cap);
   end;

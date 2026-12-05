@@ -216,6 +216,8 @@ type
     procedure ShotDialog(Data: PtrInt);
     procedure UrlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure QStop(Sender: TObject);
+    procedure QCut(Sender: TObject);
+    procedure QResume(Sender: TObject);
     procedure QRetry(Sender: TObject);
     procedure QPrio(Sender: TObject);
     procedure QCopyErr(Sender: TObject);
@@ -245,6 +247,8 @@ type
     procedure CDelete(Sender: TObject);
     procedure CToggle(Sender: TObject);
     procedure CCheck(Sender: TObject);
+    procedure CResume(Sender: TObject);
+    procedure ChanPopup(Sender: TObject);
     procedure CDownloadAll(Sender: TObject);
     procedure CImport(Sender: TObject);
     procedure CExport(Sender: TObject);
@@ -795,11 +799,12 @@ begin
   for i := 0 to LvQueue.Columns.Count - 1 do
     FQColW[i] := LvQueue.Columns[i].Width;
   QueueMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), '-',
-    _('Tải ngay (không chờ lượt)'), _('Tải lại'), _('Dừng'), _('Theo dõi kênh này'), '-', _('Dừng tất cả'), _('Chạy lại tất cả (đã dừng / lỗi)'), '-', _('Nhật ký'), _('Xoá khỏi danh sách'),
+    _('Tải ngay (không chờ lượt)'), _('Tải lại'), _('Dừng'), _('Cắt – ghi tiếp sang file mới'), _('Tiếp tục theo dõi live kênh này'),
+    _('Theo dõi kênh này'), '-', _('Dừng tất cả'), _('Chạy lại tất cả (đã dừng / lỗi)'), '-', _('Nhật ký'), _('Xoá khỏi danh sách'),
     _('Xoá mục đã xong')],
-    [@QOpenFile, @QOpenDir, nil, @QCopyLink, @QBrowser, nil, @QPrio, @QRetry, @QStop, @QWatch, nil, @QPauseAll, @QResumeAll, nil, @QLog,
+    [@QOpenFile, @QOpenDir, nil, @QCopyLink, @QBrowser, nil, @QPrio, @QRetry, @QStop, @QCut, @QResume, @QWatch, nil, @QPauseAll, @QResumeAll, nil, @QLog,
     @QDelete, @QClear]);
-  MenuIcons(QueueMenu, ['play', 'folder-open', '', 'copy', 'external-link', '', 'zap', 'refresh-cw', 'square', 'radio', '',
+  MenuIcons(QueueMenu, ['play', 'folder-open', '', 'copy', 'external-link', '', 'zap', 'refresh-cw', 'square', 'scissors', 'radio', 'radio', '',
     'pause', 'rotate-ccw', '', 'file-text', 'trash-2', 'list-x']);
   QueueMenu.OnPopup := @QueuePopup;
   LvQueue.PopupMenu := QueueMenu;
@@ -823,9 +828,10 @@ begin
     _('Quy tắc'), _('Trạng thái'), _('Kiểm tra lúc'), _('Tải xong gần nhất')], [180, 90, 110, 55, 80, 100, 130, 220, 85, 140]);
   LvChannels.OnDblClick := @CEdit;
   LvChannels.OnCustomDrawSubItem := @ChanCustomDraw;
-  ChanMenu := MkMenu([_('Sửa'), _('Kiểm tra ngay'), _('Bật / tắt'), '-', _('Mở trong trình duyệt'), _('Tải toàn bộ kênh'), '-',
-    _('Xoá')], [@CEdit, @CCheck, @CToggle, nil, @CBrowser, @CDownloadAll, nil, @CDelete]);
-  MenuIcons(ChanMenu, ['pencil', 'scan-search', 'toggle-right', '', 'external-link', 'cloud-download', '', 'trash-2']);
+  ChanMenu := MkMenu([_('Sửa'), _('Kiểm tra ngay'), _('Bật / tắt'), _('Tiếp tục theo dõi live'), '-', _('Mở trong trình duyệt'),
+    _('Tải toàn bộ kênh'), '-', _('Xoá')], [@CEdit, @CCheck, @CToggle, @CResume, nil, @CBrowser, @CDownloadAll, nil, @CDelete]);
+  MenuIcons(ChanMenu, ['pencil', 'scan-search', 'toggle-right', 'radio', '', 'external-link', 'cloud-download', '', 'trash-2']);
+  ChanMenu.OnPopup := @ChanPopup;
   LvChannels.PopupMenu := ChanMenu;
   LvChannels.OnMouseDown := @ListMouseDown;
 
@@ -1589,6 +1595,35 @@ begin
   end;
 end;
 
+{ kênh đang tạm hoãn ghi live (người dùng đã dừng phiên) – chỉ khi đang bật Theo dõi và kênh bật theo dõi live.
+  Chụp trước khi khoá JobMgr (thứ tự khoá Store → JobMgr) }
+function HeldChannels: TStringList;
+var
+  i: Integer;
+  c: TChannel;
+begin
+  Result := TStringList.Create;
+  Result.Sorted := True;
+  if (ChanMonitor = nil) or not ChanMonitor.Enabled then
+    Exit;
+  Store.Lock;
+  try
+    for i := 0 to Store.Channels.Count - 1 do
+    begin
+      c := Store.Channel(i);
+      if c.LiveHold and c.Enabled and c.WatchLive then
+        Result.Add(c.Id);
+    end;
+  finally
+    Store.Unlock;
+  end;
+end;
+
+function IsHeldJob(J: TJob; Held: TStringList): Boolean;
+begin
+  Result := (J.Kind = jkLive) and (J.ChannelId <> '') and J.Finished_ and (Held.IndexOf(J.ChannelId) >= 0);
+end;
+
 procedure TMainForm.RefreshQueue;
 var
   i, k: Integer;
@@ -1598,6 +1633,7 @@ var
   elapsed: Int64;
   cnt: array[0..5] of Integer;
   s0: string;
+  held: TStringList;
 
   procedure SetSub(Idx: Integer; const V: string);
   begin
@@ -1618,6 +1654,7 @@ begin
   end
   else
   begin
+  held := HeldChannels;
   JobMgr.Lock;
   try
     // xoá dòng của việc đã bị dọn
@@ -1694,7 +1731,9 @@ begin
       end
       else
         SetSub(6, '');
-      if j.Error <> '' then
+      if IsHeldJob(j, held) then
+        SetSub(7, _('Đã tạm hoãn ghi live kênh này – tự theo dõi lại khi phiên live kết thúc'))
+      else if j.Error <> '' then
         SetSub(7, FriendlyErr(j.Error))
       else if j.Msg <> '' then
         SetSub(7, j.Msg)
@@ -1716,6 +1755,7 @@ begin
     end;
   finally
     JobMgr.Unlock;
+    held.Free;
     if structural then
       LvQueue.Items.EndUpdate;
   end;
@@ -2598,6 +2638,8 @@ begin
     raCopy: QCopyLink(nil);
     raDelete: QDelete(nil);
     raWatch: QWatch(nil);
+    raCut: QCut(nil);
+    raResume: QResume(nil);
   end;
   RefreshQueue;
 end;
@@ -2654,19 +2696,24 @@ end;
 procedure TMainForm.QueuePopup(Sender: TObject);
 var
   j: TJob;
-  k: TStringList;
+  k, h: TStringList;
 begin
   k := WatchKeys;
+  h := HeldChannels;
   try
     j := SelJob;
     JobMgr.Lock;
     try
-      QueueMenu.Items[9].Visible := (j = nil) or CanWatchJob(j, k);
+      // 9 Cắt (live đang ghi) · 10 Tiếp tục theo dõi (kênh đang tạm hoãn) · 11 Theo dõi kênh này
+      QueueMenu.Items[9].Visible := (j <> nil) and (j.Kind = jkLive) and (j.State in [jsRunning, jsWaiting]) and not j.StopReq;
+      QueueMenu.Items[10].Visible := (j <> nil) and IsHeldJob(j, h);
+      QueueMenu.Items[11].Visible := (j = nil) or CanWatchJob(j, k);
     finally
       JobMgr.Unlock;
     end;
   finally
     k.Free;
+    h.Free;
   end;
 end;
 
@@ -2679,7 +2726,7 @@ var
   i, k: Integer;
   info, b: string;
   el: Int64;
-  wk: TStringList;
+  wk, held: TStringList;
 
   procedure Add(const T: string);
   begin
@@ -2690,6 +2737,7 @@ var
 begin
   rows := nil;
   wk := WatchKeys;
+  held := HeldChannels;
   JobMgr.Lock;
   try
     for i := JobMgr.Jobs.Count - 1 downto 0 do
@@ -2711,9 +2759,13 @@ begin
       r.Pct := IfThen(j.State = jsDone, 100.0, j.Pct);
       r.Thumb := ThumbIndex(j.ThumbFile);
       r.CanWatch := CanWatchJob(j, wk);
+      r.CanCut := (j.Kind = jkLive) and (j.State in [jsRunning, jsWaiting]) and not j.StopReq;
+      r.Held := IsHeldJob(j, held);
       // nhãn: định dạng · dung lượng · tự động
       b := JobFormat(j);
-      if j.Bytes > 0 then
+      // live đang ghi: dung lượng hiện ở dòng thông tin, cạnh thời lượng
+      if j.Active and ((j.Kind = jkLive) or (j.Total <= 0)) and (j.Bytes > 0) then
+      else if j.Bytes > 0 then
         b := b + '|' + HumanBytes(j.Bytes)
       else if j.Total > 0 then
         b := b + '|' + HumanBytes(j.Total);
@@ -2739,9 +2791,14 @@ begin
           el := SecondsBetween(j.Finished, j.Started)
         else
           el := SecondsBetween(Now, j.Started);
+        // thời lượng đã tải / ghi + dung lượng file hiện tại
         if (j.Kind = jkLive) or (j.Finished > 0) then
-          Add(HumanDuration(el));
+          Add(HumanDuration(el) + IfThen((j.Bytes > 0) and (j.Kind = jkLive), '  ·  ' + HumanBytes(j.Bytes), ''))
+        else if (j.State in [jsRunning, jsUploading]) and (j.Total <= 0) and (j.Bytes > 0) then
+          Add(HumanDuration(el) + '  ·  ' + HumanBytes(j.Bytes));
       end;
+      if r.Held then
+        Add(_('Đã tạm hoãn ghi live kênh này – tự theo dõi lại khi phiên live kết thúc'));
       if (j.Error = '') and (j.Msg <> '') then
         Add(j.Msg)
       else if (j.Error = '') and (j.State = jsDone) then
@@ -2762,6 +2819,7 @@ begin
   finally
     JobMgr.Unlock;
     wk.Free;
+    held.Free;
   end;
   FJobList.SetRows(rows);
 end;
@@ -2999,6 +3057,9 @@ begin
     end;
     j.Title := Format(_('Video mẫu %d'), [i + 1]);
     j.Bytes := Int64(i + 1) * 23456789;
+    j.Started := Now - (i + 1) * 7 / MinsPerDay;
+    if St[i] in [jsDone, jsFailed] then
+      j.Finished := Now;     // vừa xong – không bị tự dọn khỏi danh sách
     if St[i] = jsFailed then
       j.Error := 'ERROR: [youtube] demo: Video unavailable. This video has been removed by the uploader';   {noi18n}
     j.ThumbFile := DataDir + 'demo-thumbs' + PathDelim + IntToStr(i) + '.png';
@@ -3478,6 +3539,48 @@ begin
     JobMgr.Stop(id);
 end;
 
+{ live đang ghi: kết thúc file hiện tại, ghi tiếp ngay sang file mới }
+procedure TMainForm.QCut(Sender: TObject);
+var
+  id: Integer;
+begin
+  for id in SelJobIds do
+    JobMgr.Cut(id);
+  RefreshQueue;
+end;
+
+{ bỏ tạm hoãn ghi live của kênh (các việc đang chọn) }
+procedure TMainForm.QResume(Sender: TObject);
+var
+  id: Integer;
+  j: TJob;
+  ch: TStringList;
+  c: string;
+begin
+  ch := TStringList.Create;
+  try
+    ch.Sorted := True;
+    ch.Duplicates := dupIgnore;
+    JobMgr.Lock;
+    try
+      for id in SelJobIds do
+      begin
+        j := JobMgr.ById(id);
+        if (j <> nil) and (j.Kind = jkLive) and (j.ChannelId <> '') then
+          ch.Add(j.ChannelId);
+      end;
+    finally
+      JobMgr.Unlock;
+    end;
+    for c in ch do
+      ResumeLiveWatch(c);
+  finally
+    ch.Free;
+  end;
+  RefreshQueue;
+  RefreshChannels;
+end;
+
 procedure TMainForm.QRetry(Sender: TObject);
 var
   id: Integer;
@@ -3680,6 +3783,26 @@ begin
     ChanMonitor.CheckNow('')
   else
     ChanMonitor.CheckNow(c.Id);
+end;
+
+procedure TMainForm.CResume(Sender: TObject);
+var
+  c: TChannel;
+begin
+  c := SelChannel;
+  if c = nil then
+    Exit;
+  ResumeLiveWatch(c.Id);
+  RefreshChannels;
+  RefreshQueue;
+end;
+
+procedure TMainForm.ChanPopup(Sender: TObject);
+var
+  c: TChannel;
+begin
+  c := SelChannel;
+  ChanMenu.Items[3].Visible := (c <> nil) and c.LiveHold;
 end;
 
 procedure TMainForm.CDownloadAll(Sender: TObject);
