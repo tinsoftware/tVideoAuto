@@ -1,0 +1,1 @@
+{"data":{"node":{"__typename":"Comment","attachments":[{"media":{"__typename":"Video","id":"5000000000000005","playable_duration_in_ms":21000,"browser_native_sd_url":"https:\/\/video.example-cdn.test\/v\/c5_sd.mp4?oh=00_FFF&oe=6750A1B2","browser_native_hd_url":"https:\/\/video.example-cdn.test\/v\/c5_hd.mp4?oh=00_FFF&oe=6750A1B2"}}]}},"extensions":{"is_final":true}}

@@ -55,8 +55,8 @@
       <Filename Value="bin/tVideoAuto"/>
     </Target>
     <SearchPaths>
-      <IncludeFiles Value="$(ProjOutDir)"/>
-      <OtherUnitFiles Value="src"/>
+      <IncludeFiles Value="$(ProjOutDir);third_party/webview4delphi/source"/>
+      <OtherUnitFiles Value="src;third_party/webview4delphi/source"/>
       <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <CodeGeneration>

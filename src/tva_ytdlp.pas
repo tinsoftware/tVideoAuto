@@ -206,6 +206,15 @@ begin
     A.Add('--cookies');
     A.Add(s.CookiesFile);
   end
+  else if s.CookiesBrowser = 'app' then
+  begin
+    // Trình duyệt trong app: cookie ghi ra file mỗi khi tải xong trang
+    if FileExists(AppCookiesFile) then
+    begin
+      A.Add('--cookies');
+      A.Add(AppCookiesFile);
+    end;
+  end
   else if s.CookiesBrowser <> '' then
   begin
     A.Add('--cookies-from-browser');

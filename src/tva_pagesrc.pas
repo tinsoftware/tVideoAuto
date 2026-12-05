@@ -158,6 +158,7 @@ type
     StoryPage: Boolean;
     Found: TFoundVideos;
     function IndexOfId(const Id: string): Integer;
+    function IsStoryAt(K, P: Integer; const Id: string): Boolean;
     function IndexOfFile(const U: string): Integer;
     function IdNear(P: Integer): string;
     function OtherVideoBetween(A, B: Integer; const Id: string): Boolean;
@@ -223,6 +224,11 @@ begin
 end;
 
 { giữa A và B có khai báo một video KHÁC (mã khác Id) → thông tin ở A không thuộc video này }
+function TScanner.IsStoryAt(K, P: Integer; const Id: string): Boolean;
+begin
+  Result := (K > 0) and not OtherVideoBetween(K, P, Id) and (Pos(LineEnding + '{', Copy(H, K, P - K)) = 0);
+end;
+
 function TScanner.OtherVideoBetween(A, B: Integer; const Id: string): Boolean;
 var
   key, d: string;
@@ -308,7 +314,9 @@ begin
         Found[I].Title := t;
     end;
   end;
-  if StoryPage or (NearPos(H, 'story_bucket', P, 6000, True) > 0) or (NearPos(H, 'unified_stories', P, 6000, True) > 0) then
+  // dấu hiệu story phải thuộc chính đối tượng này: không có video khác xen giữa (phản hồi GraphQL nối sau trang story)
+  if StoryPage or IsStoryAt(NearPos(H, 'story_bucket', P, 6000, True), P, Found[I].Id) or
+    IsStoryAt(NearPos(H, 'unified_stories', P, 6000, True), P, Found[I].Id) then
     Found[I].Story := True;
 end;
 

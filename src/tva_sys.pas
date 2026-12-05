@@ -48,6 +48,8 @@ function ArgCount: Integer;
 function Arg(I: Integer): string;
 function DataDir: string;          // cấu hình, lịch sử, danh sách đã tải
 function ToolsDir: string;         // yt-dlp, ffmpeg, deno tải về tự động
+{ cookie do Trình duyệt trong app (Windows, WebView2) ghi ra – định dạng Netscape cho yt-dlp --cookies }
+function AppCookiesFile: string;
 function IsPortable: boolean;
 function DefaultOutputDir: string;
 function ExeName(const Base: string): string;   // thêm .exe trên Windows
@@ -390,6 +392,11 @@ begin
     {$ENDIF}
   end;
   ForceDirectories(Result);
+end;
+
+function AppCookiesFile: string;
+begin
+  Result := DataDir + 'browser-cookies.txt';
 end;
 
 function ToolsDir: string;

@@ -192,6 +192,11 @@ echo "✅ Lưu lần tải thành công gần nhất của kênh"
 OUT=$(TVA_LANG=vi "$CLI" --scan-html "$ROOT/tests/fb-sample.html" --best)
 echo "$OUT" | grep -q "Tìm thấy 4 video" || fail "quét mã nguồn trang: không thấy đủ 4 video – $OUT"
 echo "$OUT" | grep -q "\[story\]" || fail "quét mã nguồn trang: không nhận ra story"
+# Trình duyệt trong app nối phản hồi GraphQL (bình luận nạp sau) vào sau HTML
+cat "$ROOT/tests/fb-sample.html" "$ROOT/tests/fb-graphql.txt" > "$W/fb-gql.html"
+OUT=$(TVA_LANG=vi "$CLI" --scan-html "$W/fb-gql.html")
+echo "$OUT" | grep -q "Tìm thấy 5 video" || fail "quét HTML + GraphQL: không thấy đủ 5 video – $OUT"
+echo "$OUT" | grep "5000000000000005" | grep -q "story" && fail "video bình luận nạp thêm bị nhận nhầm là story"
 echo "✅ Tìm video trong mã nguồn trang OK"
 
 echo "== 3. Nhận link qua bot Telegram (máy chủ Bot API giả) =="

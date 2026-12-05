@@ -119,7 +119,7 @@ type
     RequestGap: Integer;       // giãn cách tối thiểu (giây) giữa 2 lần hỏi cùng một nền tảng
     MaxLive: Integer;          // số livestream ghi cùng lúc
     PreferH264: Boolean;       // ưu tiên H.264/AAC – mở được trên mọi máy
-    CookiesBrowser: string;    // '' | chrome | edge | firefox | brave | safari
+    CookiesBrowser: string;    // '' | chrome | edge | firefox | brave | safari | app (Trình duyệt trong app – AppCookiesFile)
     CookiesFile: string;
     Proxy: string;
     RateLimit: string;         // VD 5M (yt-dlp -r)

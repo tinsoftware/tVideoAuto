@@ -18,7 +18,9 @@ type
   TPickedVideos = array of TPickedVideo;
 
 { Initial: mã nguồn có sẵn (VD vừa dán) – '' = hộp trống chờ dán / mở file }
-function ShowPageSource(AOwner: TComponent; const Initial: string; out Picked: TPickedVideos): Boolean;
+{ FromBrowser: mã nguồn lấy từ Trình duyệt trong app (đã có cookie) → hướng dẫn ngắn, bật sẵn chất lượng cao nhất }
+function ShowPageSource(AOwner: TComponent; const Initial: string; out Picked: TPickedVideos;
+  FromBrowser: Boolean = False): Boolean;
 function ReadTextFile(const FN: string): string;
 
 implementation
@@ -343,13 +345,21 @@ begin
     end;
 end;
 
-function ShowPageSource(AOwner: TComponent; const Initial: string; out Picked: TPickedVideos): Boolean;
+function ShowPageSource(AOwner: TComponent; const Initial: string; out Picked: TPickedVideos;
+  FromBrowser: Boolean): Boolean;
 var
   f: TPageSrcForm;
 begin
   Picked := nil;
   f := TPageSrcForm.CreateDlg(AOwner);
   try
+    if FromBrowser then
+    begin
+      TLabel(f.FindComponent('LHelp')).Caption := _('Video tìm thấy trên trang đang mở trong Trình duyệt của app (gồm cả video trong bình luận đã mở).') +
+        LineEnding + _('Chưa thấy video cần lấy? Mở thêm bình luận / bấm phát video trong trình duyệt rồi bấm Tìm video trên trang lần nữa.') +
+        LineEnding + _('Tải qua mã video dùng cookie của Trình duyệt trong app.');
+      f.FBest.Checked := True;
+    end;
     if Initial <> '' then
       f.SetSource(Initial);
     Result := (f.ShowModal = mrOk);

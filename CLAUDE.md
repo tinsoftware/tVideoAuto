@@ -54,6 +54,7 @@
 | `tva_field` | ô nhập đồng bộ: `TEdit` / `TMemo` lớp chèn (khung bo tròn), `TTvaSpin` (ô số − +), `TTabBar` (hàng thẻ trang), `TCheckBox` tự vẽ, `WrapBox` (khung bảng + `TTableHead` tiêu đề cột) | có |
 | `tva_menu` | menu bật lên tự vẽ `TTvaPopup` (thay menu hệ điều hành: nền trắng, chữ cỡ giao diện, biểu tượng Lucide, ✓) | có |
 | `tva_pagesrc` | tìm video trong mã nguồn trang đã lưu / outerHTML (Facebook: bình luận, story, bài nhóm) – `FindVideos`, `FoundUrl`; CLI `--scan-html <file> [--best] [--download]`; mẫu tổng hợp `tests/fb-sample.html` (không commit HTML thật – chứa mã phiên) | không |
+| `tva_browser` | Trình duyệt trong app (chỉ Windows – WebView2 qua `third_party/webview4delphi`, ghim, MIT): đăng nhập, ghi cookie `AppCookiesFile` cho yt-dlp (`CookiesBrowser = 'app'`), *Tìm video trên trang* (outerHTML + phản hồi GraphQL), tự cài WebView2 Runtime rồi mở lại app; `NetscapeCookies` | có |
 | `tva_pagedlg` | hộp thoại *Tìm video trong mã nguồn trang* (nút `file-code` cạnh Dán link; Dán link tự nhận HTML; kéo thả .html) | có |
 | `tva_ui`, `tva_dialogs`, `tva_main` | giao diện | có |
 
@@ -81,6 +82,8 @@
 ## Kiểm tra
 
 - Linux: `lazbuild --ws=gtk2 tva.lpi`; dòng lệnh `fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr`.
+- **Mã chỉ-Windows** (`{$IFDEF MSWINDOWS}`, VD `tva_browser`): kiểm tra biên dịch bằng `bash scripts/cross-win64.sh` (biên dịch chéo
+  `bin/tVideoAuto.exe` trên Linux, lần đầu ~5 phút; không chạy thử được – không có Windows). `third_party/` không sửa tay.
 - **Chạy thử trọn quy trình** (máy chủ video + live HLS giả, không cần mạng): `bash tests/e2e.sh` (~2 phút).
 - Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..5 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Lịch sử · 2 Kênh theo dõi · 3 Quy tắc · 4 Xử lý video · 5 Cài đặt).
 - Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tuỳ chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueMode` trong settings.json: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết; `TVA_QMENU=0` bỏ menu) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `profiles` (Quản lý hồ sơ tải) · `combo` (mở danh sách ô Chất lượng).

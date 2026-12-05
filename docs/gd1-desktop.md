@@ -118,6 +118,13 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - **Phục hồi:** app bị tắt ngang → lần sau chuyển file trong `.tva-work` sang `_Chưa xử lý`.
 - **Tránh bị chặn:** chu kỳ ngẫu nhiên ± 20 %, tối đa 4 kiểm tra song song, lỗi → giãn chu kỳ ×3 (tối đa 10 phút).
   Cookie trình duyệt (`--cookies-from-browser`) / file cookie / proxy trong *Cài đặt* cho nội dung cần đăng nhập.
+- **Trình duyệt trong app (Windows, `tva_browser`):** nút 🌐 cạnh Dán link mở cửa sổ Microsoft Edge WebView2
+  (WebView4Delphi, MIT, ghim trong `third_party/`; không cần `WebView2Loader.dll`). Đăng nhập Facebook… ngay trong app,
+  hồ sơ riêng ở `data/webview2`. Tải xong mỗi trang → ghi cookie ra `browser-cookies.txt` (Netscape) → yt-dlp `--cookies`
+  khi *Đăng nhập nền tảng* = *Trình duyệt trong app* (tự chọn nếu chưa chọn gì) – tránh lỗi Chrome 127+ khoá cookie.
+  *Tìm video trên trang*: outerHTML + phản hồi GraphQL / JSON trang đã nhận (video bình luận nạp sau) → `tva_pagesrc`.
+  Máy chưa có WebView2 Runtime → tự tải bộ cài Microsoft (Evergreen bootstrapper), cài lặng cho người dùng hiện tại, mở lại app.
+  macOS / Linux: chưa có (dùng *Tìm video trong mã nguồn trang*).
 - **Live TikTok (`tva_tiktok`):** không qua trang `/@user/live` như yt-dlp (trang rút gọn ở một số nơi → yt-dlp báo nhầm
   *"The channel is not currently live"*) mà hỏi API web `api-live/user/room` (trạng thái 2 = đang live, `roomId`,
   `startTime`, link FLV theo chất lượng origin/uhd/hd/sd/ld), dự phòng `webcast/room/info`. Gọi bằng curl, dùng file cookie

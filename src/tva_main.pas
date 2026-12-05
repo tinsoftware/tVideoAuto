@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khoá lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -70,7 +70,7 @@ type
     CProf: TTvaCombo;                // hồ sơ tải (chọn → điền các ô bên cạnh)
     FProfMap: array of Integer;      // dòng của CProf → vị trí trong Store.Profiles (-1 tuỳ chỉnh · -2 quản lý hồ sơ)
     FSyncing: Boolean;
-    BtnGo, BtnAll, BtnPaste, BtnOpts, BtnSrc: TTvaButton;
+    BtnGo, BtnAll, BtnPaste, BtnOpts, BtnSrc, BtnWeb: TTvaButton;
     LblDlOpts: TLabel;
     Pages: TPageControl;
     TabBar: TTabBar;
@@ -228,8 +228,12 @@ type
     function SelJobIds: TIntArr;
     procedure BuildCards(var Cnt: array of Integer);
     procedure QueuePopup(Sender: TObject);
-    procedure OpenPageSource(const Src: string);
+    procedure OpenPageSource(const Src: string; FromBrowser: Boolean = False);
     procedure SrcClick(Sender: TObject);
+    procedure WebClick(Sender: TObject);
+    procedure BrowserSource(const Html, PageUrl: string);
+    procedure BrowserUrl(const Url: string);
+    procedure BrowserRestart(Sender: TObject);
     procedure RowAction(Sender: TObject; AId: Integer; Act: TRowAction);
     procedure OpenJobFile(j: TJob);
     procedure QOpenFile(Sender: TObject);
@@ -616,6 +620,13 @@ begin
   BtnSrc.Hint := _('Tìm video trong mã nguồn trang (video trong bình luận Facebook, story…)');
   BtnSrc.ShowHint := True;
   BtnSrc.SetBounds(S(1116), S(14), S(36), S(36));
+  // Trình duyệt trong app (Windows – WebView2): đăng nhập + dùng cookie, tìm video trên trang đang xem
+  BtnWeb := MkBtn(QuickBar, '', 'globe', bkLight, @WebClick);
+  BtnWeb.IconOnly := True;
+  BtnWeb.Hint := _('Trình duyệt trong app – đăng nhập Facebook… rồi tải video cần đăng nhập, tìm video trên trang');
+  BtnWeb.ShowHint := True;
+  BtnWeb.Visible := BrowserSupported;
+  BtnWeb.SetBounds(S(1156), S(14), S(36), S(36));
   QuickBar.OnResize := @QuickResize;
   QuickBar.Top := Header.Top + Header.Height;
   QuickBar.Height := S(56);
@@ -1113,7 +1124,8 @@ begin
   EWindow := Ed(_('Lập lịch tải video mới'), _('Chỉ tải video mới trong khung giờ, VD 01:00-06:00 (đêm, mạng rảnh). Live luôn ghi ngay. Trống = mọi lúc.'));
 
   Sec(_('Đăng nhập nền tảng (cookies)'));
-  CCookie := Co(_('Lấy cookies từ trình duyệt'), [_('Không dùng'), 'Chrome', 'Edge', 'Firefox', 'Brave', 'Safari'],
+  CCookie := Co(_('Lấy cookies từ trình duyệt'), [_('Không dùng'), 'Chrome', 'Edge', 'Firefox', 'Brave', 'Safari'
+    {$IFDEF WINDOWS}, _('Trình duyệt trong app'){$ENDIF}],
     _('Cần cho video riêng tư / giới hạn tuổi, Instagram, một số live. Nên dùng trình duyệt ĐÃ ĐÓNG (Chrome đang mở có thể khoá file).'));
   ECookieFile := Ed(_('Hoặc file cookies.txt'), _('Định dạng Netscape (xuất bằng tiện ích trình duyệt). Ưu tiên hơn lựa chọn trên.'));
   b := Bt(_('Chọn…'), 'folder-open', bkLight, @SBrowseCookie, fx + fw + S(8));
@@ -1465,8 +1477,11 @@ begin
   ERate.Text := s.RateLimit;
   EProxy.Text := s.Proxy;
   EWindow.Text := s.NewWindow;
-  CCookie.ItemIndex := Max(0, CCookie.Items.IndexOf(IfThen(s.CookiesBrowser = '', '-',
-    UpperCase(Copy(s.CookiesBrowser, 1, 1)) + Copy(s.CookiesBrowser, 2, 99))));
+  if s.CookiesBrowser = 'app' then
+    CCookie.ItemIndex := CCookie.Items.Count - 1
+  else
+    CCookie.ItemIndex := Max(0, CCookie.Items.IndexOf(IfThen(s.CookiesBrowser = '', '-',
+      UpperCase(Copy(s.CookiesBrowser, 1, 1)) + Copy(s.CookiesBrowser, 2, 99))));
   ECookieFile.Text := s.CookiesFile;
   LblDlOpts.Caption := DownloadOptionsSummary;
   EClientId.Text := s.GoogleClientId;
@@ -2060,6 +2075,11 @@ begin
   x := BtnAll.Left - S(6);
   BtnSrc.SetBounds(x - S(36), S(14), S(36), S(36));
   x := BtnSrc.Left - S(6);
+  if BtnWeb.Visible then
+  begin
+    BtnWeb.SetBounds(x - S(36), S(14), S(36), S(36));
+    x := BtnWeb.Left - S(6);
+  end;
   BtnGo.SetBounds(x - BtnGo.Width, S(14), BtnGo.Width, S(36));
   x := BtnGo.Left - S(8);
   EUrl.SetBounds(BtnPaste.Left + BtnPaste.Width + S(8), S(16),
@@ -3003,13 +3023,13 @@ begin
 end;
 
 { mã nguồn trang → hộp chọn video → hàng đợi (tên video lấy từ trang khi có) }
-procedure TMainForm.OpenPageSource(const Src: string);
+procedure TMainForm.OpenPageSource(const Src: string; FromBrowser: Boolean);
 var
   pk: TPickedVideos;
   i: Integer;
   j: TJob;
 begin
-  if not ShowPageSource(Self, Src, pk) then
+  if not ShowPageSource(Screen.ActiveCustomForm, Src, pk, FromBrowser) then
     Exit;
   for i := 0 to High(pk) do
   begin
@@ -3028,6 +3048,40 @@ end;
 procedure TMainForm.SrcClick(Sender: TObject);
 begin
   OpenPageSource('');
+end;
+
+procedure TMainForm.WebClick(Sender: TObject);
+var
+  u: string;
+begin
+  // ô link đang có link → mở luôn trang đó
+  u := Trim(EUrl.Text);
+  if (Pos(' ', u) > 0) or (Pos(#10, u) > 0) or (Pos('://', u) = 0) then
+    u := '';
+  OpenAppBrowser(u, @BrowserSource, @BrowserUrl, @BrowserRestart);
+end;
+
+procedure TMainForm.BrowserSource(const Html, PageUrl: string);
+begin
+  OpenPageSource(Html, True);
+end;
+
+procedure TMainForm.BrowserUrl(const Url: string);
+begin
+  JobMgr.AddUrl(Url, jkVideo, CurQuality, CurRuleName);
+  JobMgr.Tick;
+end;
+
+{ vừa cài WebView2 Runtime → mở lại app (đang tải thì hỏi trước) }
+procedure TMainForm.BrowserRestart(Sender: TObject);
+begin
+  if (JobMgr.CountState([jsRunning, jsProcessing, jsUploading]) > 0) and (QuestionDlg(AppName,
+    _('Đã cài xong WebView2. Cần mở lại tVideoAuto để dùng Trình duyệt trong app – các video đang tải sẽ dừng.'),
+    mtConfirmation, [mrYes, _('Mở lại ngay'), mrNo, _('Để sau')], 0) <> mrYes) then
+    Exit;
+  FRelaunch := True;
+  FQuitting := True;
+  Close;
 end;
 
 procedure TMainForm.PasteClick(Sender: TObject);
@@ -4294,7 +4348,7 @@ end;
 
 procedure TMainForm.SSave(Sender: TObject);
 const
-  Browsers: array[0..5] of string = ('', 'chrome', 'edge', 'firefox', 'brave', 'safari');
+  Browsers: array[0..6] of string = ('', 'chrome', 'edge', 'firefox', 'brave', 'safari', 'app');
 var
   s: TSettings;
   err, oldLang: string;
