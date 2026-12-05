@@ -49,7 +49,7 @@
 | `tva_monitor` | luồng theo dõi kênh (live + video mới), tối đa 4 kiểm tra song song | không |
 | `tva_history` | `history.jsonl` | không |
 | `tva_cli` | bản dòng lệnh | không |
-| `tva_joblist` | danh sách hàng đợi kiểu thẻ (`TJobList`: ảnh bìa, thanh tiến độ, dòng lỗi, nút thao tác) | có |
+| `tva_joblist` | danh sách hàng đợi kiểu thẻ (`TJobList`: ảnh bìa, thanh tiến độ, dòng lỗi, nút chính bên phải + hàng nút nhỏ dưới thanh tiến độ theo trạng thái – `MiniActs`) | có |
 | `tva_combo` | ô chọn xổ xuống tự vẽ `TTvaCombo` (thay `TComboBox` – giống nhau mọi hệ điều hành; `csDropDown` = ô gõ được) | có |
 | `tva_field` | ô nhập đồng bộ: `TEdit` / `TMemo` lớp chèn (khung bo tròn), `TTvaSpin` (ô số − +), `TTabBar` (hàng thẻ trang), `TCheckBox` tự vẽ, `WrapBox` (khung bảng + `TTableHead` tiêu đề cột) | có |
 | `tva_menu` | menu bật lên tự vẽ `TTvaPopup` (thay menu hệ điều hành: nền trắng, chữ cỡ giao diện, biểu tượng Lucide, ✓) | có |

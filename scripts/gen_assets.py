@@ -22,6 +22,7 @@ ICONS = {
     'D': 'info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap pause rotate-ccw toggle-right app-window',
     'M': 'chevron-down chevron-up minus plus',
     'B': 'check',
+    'R': 'trash-2',
 }
 
 entries = []  # (file, resname)

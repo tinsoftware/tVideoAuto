@@ -2549,6 +2549,13 @@ begin
         end;
         OpenJobFile(j);
       end;
+    // nút nhỏ trên thẻ: thẻ đó đã được chọn riêng → dùng chung thao tác của menu
+    raPrio: QPrio(nil);
+    raDir: QOpenDir(nil);
+    raLog: QLog(nil);
+    raBrowser: QBrowser(nil);
+    raCopy: QCopyLink(nil);
+    raDelete: QDelete(nil);
   end;
   RefreshQueue;
 end;

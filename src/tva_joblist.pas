@@ -12,7 +12,8 @@ uses
   Classes, SysUtils, StrUtils, Math, Controls, Graphics, StdCtrls, Forms, ImgList, LCLType, LCLIntf, Types, tva_jobs;
 
 type
-  TRowAction = (raNone, raStop, raRetry, raOpen);
+  TRowAction = (raNone, raStop, raRetry, raOpen, raPrio, raDir, raLog, raBrowser, raCopy, raDelete);
+  TRowActions = array of TRowAction;
 
   TJobRow = record
     Id: Integer;
@@ -46,6 +47,7 @@ type
     FAnchor: Integer;            // id mốc cho Shift+bấm
     FFocus: Integer;             // id dòng đang trỏ (bàn phím)
     FHoverBtn: Integer;          // id thẻ có nút đang rê chuột
+    FHoverMini, FHoverMiniK: Integer;  // id thẻ + vị trí nút nhỏ đang rê chuột
     FHintKey: string;
     FThumbs: TCustomImageList;
     FEmpty: string;
@@ -61,6 +63,9 @@ type
     function KindRect(I: Integer): TRect;
     function ErrRect(I: Integer): TRect;
     function ActOf(const R: TJobRow): TRowAction;
+    function MiniActs(const R: TJobRow): TRowActions;
+    function MiniRect(I, K: Integer): TRect;
+    function MiniAt(I, X, Y: Integer): Integer;
     procedure SetTop(V: Integer);
     procedure SelOnly(AId: Integer);
     procedure SelRange(AFrom, ATo: Integer);
@@ -114,6 +119,7 @@ begin
   FAnchor := -1;
   FFocus := -1;
   FHoverBtn := -1;
+  FHoverMini := -1;
   FScroll := TScrollBar.Create(Self);
   FScroll.Parent := Self;
   FScroll.Kind := sbVertical;
@@ -263,6 +269,77 @@ begin
   end;
 end;
 
+{ nút nhỏ dưới thanh tiến độ (thao tác phụ theo trạng thái; nút chính vẫn ở bên phải) }
+function TJobList.MiniActs(const R: TJobRow): TRowActions;
+begin
+  case R.State of
+    jsQueued: Result := [raPrio, raBrowser, raCopy, raDelete];
+    jsDone: Result := [raDir, raLog, raBrowser, raCopy, raDelete];
+  else
+    Result := [raLog, raBrowser, raCopy, raDelete];
+  end;
+end;
+
+function MiniIcon(A: TRowAction): string;
+begin
+  case A of
+    raPrio: Result := 'zap';
+    raDir: Result := 'folder-open';
+    raLog: Result := 'file-text';
+    raBrowser: Result := 'external-link';
+    raCopy: Result := 'copy';
+    raDelete: Result := 'trash-2';
+  else
+    Result := '';
+  end;
+end;
+
+function MiniHint(A: TRowAction): string;
+begin
+  case A of
+    raPrio: Result := _('Tải ngay (không chờ lượt)');
+    raDir: Result := _('Mở thư mục');
+    raLog: Result := _('Nhật ký');
+    raBrowser: Result := _('Mở trong trình duyệt');
+    raCopy: Result := _('Sao chép link');
+    raDelete: Result := _('Xoá khỏi danh sách');
+  else
+    Result := '';
+  end;
+end;
+
+{ xếp từ phải sang, nút Xoá cách xa hơn một chút }
+function TJobList.MiniRect(I, K: Integer): TRect;
+var
+  a: TRowActions;
+  x, j, bw: Integer;
+  c: TRect;
+begin
+  c := CardRect(I);
+  a := MiniActs(FRows[I]);
+  bw := S(30);
+  x := BtnRect(I).Left - S(14);
+  for j := High(a) downto K do
+  begin
+    if (j < High(a)) and (a[j + 1] = raDelete) then
+      Dec(x, S(8));
+    Dec(x, bw);
+    if j > K then
+      Dec(x, S(2));
+  end;
+  Result := Rect(x, c.Top + S(48), x + bw, c.Top + S(74));
+end;
+
+function TJobList.MiniAt(I, X, Y: Integer): Integer;
+var
+  k: Integer;
+begin
+  for k := 0 to High(MiniActs(FRows[I])) do
+    if PtInRect(MiniRect(I, k), Point(X, Y)) then
+      Exit(k);
+  Result := -1;
+end;
+
 function StateColor(const R: TJobRow): TColor;
 begin
   case R.State of
@@ -314,6 +391,9 @@ var
   t, cap, ic: string;
   bmp: TBitmap;
   act: TRowAction;
+  minis: TRowActions;
+  mr: TRect;
+  mx: Integer;
 begin
   cv := Canvas;
   r := FRows[I];
@@ -422,14 +502,36 @@ begin
   tx := x + cv.TextWidth(r.StateText);
   cv.Font.Style := [];
   cv.Font.Color := ClrMuted;
+  minis := MiniActs(r);
+  mx := MiniRect(I, 0).Left - S(12);   // chữ dừng trước hàng nút nhỏ
   bw := 0;
   if r.Right <> '' then
   begin
     bw := cv.TextWidth(r.Right);
-    cv.TextOut(x + w - bw, y, r.Right);
+    cv.TextOut(mx - bw, y, r.Right);
   end;
   if r.Info <> '' then
-    cv.TextOut(tx, y, Fit(cv, '  ·  ' + r.Info, x + w - bw - S(12) - tx));
+    cv.TextOut(tx, y, Fit(cv, '  ·  ' + r.Info, mx - bw - S(12) - tx));
+  // hàng nút nhỏ
+  for k := 0 to High(minis) do
+  begin
+    mr := MiniRect(I, k);
+    if (FHoverMini = r.Id) and (FHoverMiniK = k) then
+    begin
+      cv.Brush.Style := bsSolid;
+      if minis[k] = raDelete then
+        cv.Brush.Color := HexToColor('#FEE2E2')
+      else
+        cv.Brush.Color := HexToColor('#E2E8F0');
+      cv.Pen.Color := cv.Brush.Color;
+      cv.RoundRect(mr.Left, mr.Top, mr.Right, mr.Bottom, S(8), S(8));
+    end;
+    if (minis[k] = raDelete) and (FHoverMini = r.Id) and (FHoverMiniK = k) then
+      DrawIcon(cv, 'trash-2', 'R', (mr.Left + mr.Right - S(16)) div 2, (mr.Top + mr.Bottom - S(16)) div 2, S(16))
+    else
+      DrawIcon(cv, MiniIcon(minis[k]), 'D', (mr.Left + mr.Right - S(16)) div 2, (mr.Top + mr.Bottom - S(16)) div 2, S(16));
+  end;
+  cv.Brush.Style := bsClear;
   // dòng lỗi
   if r.Err <> '' then
   begin
@@ -611,7 +713,7 @@ end;
 
 procedure TJobList.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 var
-  i: Integer;
+  i, k: Integer;
 begin
   inherited MouseDown(Button, Shift, X, Y);
   if CanFocus then
@@ -621,6 +723,14 @@ begin
   begin
     if Button = mbLeft then
       ClearSel;
+    Exit;
+  end;
+  k := MiniAt(i, X, Y);
+  if (Button = mbLeft) and (k >= 0) then
+  begin
+    SelOnly(FRows[i].Id);
+    if Assigned(FOnAction) then
+      FOnAction(Self, FRows[i].Id, MiniActs(FRows[i])[k]);
     Exit;
   end;
   if (Button = mbLeft) and PtInRect(BtnRect(i), Point(X, Y)) and (ActOf(FRows[i]) <> raNone) then
@@ -648,17 +758,26 @@ end;
 
 procedure TJobList.MouseMove(Shift: TShiftState; X, Y: Integer);
 var
-  i, hb: Integer;
+  i, hb, hm, mk: Integer;
   key, h: string;
 begin
   inherited MouseMove(Shift, X, Y);
   i := RowAt(Y);
   hb := -1;
+  hm := -1;
+  mk := -1;
   key := '';
   h := '';
   if i >= 0 then
   begin
-    if PtInRect(BtnRect(i), Point(X, Y)) and (ActOf(FRows[i]) <> raNone) then
+    mk := MiniAt(i, X, Y);
+    if mk >= 0 then
+    begin
+      hm := FRows[i].Id;
+      key := 'm' + IntToStr(hm) + '.' + IntToStr(mk);
+      h := MiniHint(MiniActs(FRows[i])[mk]);
+    end
+    else if PtInRect(BtnRect(i), Point(X, Y)) and (ActOf(FRows[i]) <> raNone) then
       hb := FRows[i].Id
     else if PtInRect(KindRect(i), Point(X, Y)) then
     begin
@@ -671,12 +790,14 @@ begin
       h := FRows[i].ErrHint;
     end;
   end;
-  if hb <> FHoverBtn then
+  if (hb <> FHoverBtn) or (hm <> FHoverMini) or (mk <> FHoverMiniK) then
   begin
     FHoverBtn := hb;
+    FHoverMini := hm;
+    FHoverMiniK := mk;
     Invalidate;
   end;
-  Cursor := IfThen(hb >= 0, crHandPoint, crDefault);
+  Cursor := IfThen((hb >= 0) or (hm >= 0), crHandPoint, crDefault);
   if key <> FHintKey then
   begin
     FHintKey := key;
@@ -688,9 +809,10 @@ end;
 procedure TJobList.MouseLeave;
 begin
   inherited MouseLeave;
-  if FHoverBtn >= 0 then
+  if (FHoverBtn >= 0) or (FHoverMini >= 0) then
   begin
     FHoverBtn := -1;
+    FHoverMini := -1;
     Invalidate;
   end;
 end;
