@@ -189,6 +189,10 @@ case "$F" in *"kenh-rieng/Nhóm A/Kênh Thử/Kênh Thử live 20"*) ;; *) fail 
 echo "✅ Ghi live + nối phần OK"
 grep -q '"lastOk"' "$TVA_DATA/channels.json" || fail "kênh chưa ghi lần tải thành công gần nhất (lastOk)"
 echo "✅ Lưu lần tải thành công gần nhất của kênh"
+OUT=$(TVA_LANG=vi "$CLI" --scan-html "$ROOT/tests/fb-sample.html" --best)
+echo "$OUT" | grep -q "Tìm thấy 4 video" || fail "quét mã nguồn trang: không thấy đủ 4 video – $OUT"
+echo "$OUT" | grep -q "\[story\]" || fail "quét mã nguồn trang: không nhận ra story"
+echo "✅ Tìm video trong mã nguồn trang OK"
 
 echo "== 3. Nhận link qua bot Telegram (máy chủ Bot API giả) =="
 TGP=$((PORT + 7))

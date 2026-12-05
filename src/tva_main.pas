@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khoá lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -70,7 +70,7 @@ type
     CProf: TTvaCombo;                // hồ sơ tải (chọn → điền các ô bên cạnh)
     FProfMap: array of Integer;      // dòng của CProf → vị trí trong Store.Profiles (-1 tuỳ chỉnh · -2 quản lý hồ sơ)
     FSyncing: Boolean;
-    BtnGo, BtnAll, BtnPaste, BtnOpts: TTvaButton;
+    BtnGo, BtnAll, BtnPaste, BtnOpts, BtnSrc: TTvaButton;
     LblDlOpts: TLabel;
     Pages: TPageControl;
     TabBar: TTabBar;
@@ -228,6 +228,8 @@ type
     function SelJobIds: TIntArr;
     procedure BuildCards(var Cnt: array of Integer);
     procedure QueuePopup(Sender: TObject);
+    procedure OpenPageSource(const Src: string);
+    procedure SrcClick(Sender: TObject);
     procedure RowAction(Sender: TObject; AId: Integer; Act: TRowAction);
     procedure OpenJobFile(j: TJob);
     procedure QOpenFile(Sender: TObject);
@@ -609,6 +611,11 @@ begin
   BtnAll.Hint := _('Tải toàn bộ kênh / playlist (bỏ qua video đã tải)');
   BtnAll.ShowHint := True;
   BtnAll.SetBounds(S(1076), S(14), S(36), S(36));
+  BtnSrc := MkBtn(QuickBar, '', 'file-code', bkLight, @SrcClick);
+  BtnSrc.IconOnly := True;
+  BtnSrc.Hint := _('Tìm video trong mã nguồn trang (video trong bình luận Facebook, story…)');
+  BtnSrc.ShowHint := True;
+  BtnSrc.SetBounds(S(1116), S(14), S(36), S(36));
   QuickBar.OnResize := @QuickResize;
   QuickBar.Top := Header.Top + Header.Height;
   QuickBar.Height := S(56);
@@ -881,7 +888,9 @@ begin
   else if GetEnvironmentVariable('TVA_DLG') = 'profiles' then
     Application.QueueAsyncCall(@ShotDialog, 6)
   else if GetEnvironmentVariable('TVA_DLG') = 'combo' then
-    Application.QueueAsyncCall(@ShotDialog, 7);
+    Application.QueueAsyncCall(@ShotDialog, 7)
+  else if GetEnvironmentVariable('TVA_DLG') = 'pagesrc' then
+    Application.QueueAsyncCall(@ShotDialog, 8);
   FillRuleCombo;
 
   // khay hệ thống
@@ -2049,6 +2058,8 @@ begin
   x := CRule.Left - S(10);
   BtnAll.SetBounds(x - S(36), S(14), S(36), S(36));
   x := BtnAll.Left - S(6);
+  BtnSrc.SetBounds(x - S(36), S(14), S(36), S(36));
+  x := BtnSrc.Left - S(6);
   BtnGo.SetBounds(x - BtnGo.Width, S(14), BtnGo.Width, S(36));
   x := BtnGo.Left - S(8);
   EUrl.SetBounds(BtnPaste.Left + BtnPaste.Width + S(8), S(16),
@@ -2991,11 +3002,45 @@ begin
     QueueMenu.PopUp(Left + S(420), Top + S(260));
 end;
 
+{ mã nguồn trang → hộp chọn video → hàng đợi (tên video lấy từ trang khi có) }
+procedure TMainForm.OpenPageSource(const Src: string);
+var
+  pk: TPickedVideos;
+  i: Integer;
+  j: TJob;
+begin
+  if not ShowPageSource(Self, Src, pk) then
+    Exit;
+  for i := 0 to High(pk) do
+  begin
+    j := JobMgr.AddUrl(pk[i].Url, jkVideo, CurQuality, CurRuleName);
+    if (j <> nil) and (pk[i].Title <> '') then
+    begin
+      JobMgr.Lock;
+      j.Title := pk[i].Title;
+      JobMgr.Unlock;
+    end;
+  end;
+  Pages.ActivePage := TsQueue;
+  JobMgr.Tick;
+end;
+
+procedure TMainForm.SrcClick(Sender: TObject);
+begin
+  OpenPageSource('');
+end;
+
 procedure TMainForm.PasteClick(Sender: TObject);
 var
   t: string;
 begin
   t := Trim(Clipboard.AsText);
+  // bộ nhớ tạm là mã nguồn trang (outerHTML) → tìm video trong đó
+  if LooksLikeHtml(t) then
+  begin
+    OpenPageSource(t);
+    Exit;
+  end;
   if Pos('://', t) = 0 then
   begin
     // bộ nhớ tạm không có link: dùng link đang gõ trong ô (nếu có)
@@ -3017,6 +3062,12 @@ procedure TMainForm.ShotDialog(Data: PtrInt);
 var
   i: Integer;
 begin
+  if Data = 8 then
+  begin
+    // TVA_SRC=<file .html> – VD tests/fb-sample.html
+    OpenPageSource(IfThen(FileExists(GetEnvironmentVariable('TVA_SRC')), ReadTextFile(GetEnvironmentVariable('TVA_SRC')), ''));
+    Exit;
+  end;
   if Data = 1 then
   begin
     // TVA_DLG=watch: chọn hết Lịch sử rồi bấm "Theo dõi kênh" (kiểm thử / ảnh chụp)
@@ -3865,7 +3916,19 @@ begin
 end;
 
 procedure TMainForm.FormDropFiles(Sender: TObject; const FileNames: array of string);
+var
+  ext: string;
 begin
+  // trang web đã lưu (.html) → tìm video trong mã nguồn; còn lại → bộ xử lý video
+  if Length(FileNames) > 0 then
+  begin
+    ext := LowerCase(ExtractFileExt(FileNames[0]));
+    if (ext = '.html') or (ext = '.htm') then
+    begin
+      OpenPageSource(ReadTextFile(FileNames[0]));
+      Exit;
+    end;
+  end;
   ProcAddFiles(FileNames);
   Pages.ActivePage := TsProc;
 end;

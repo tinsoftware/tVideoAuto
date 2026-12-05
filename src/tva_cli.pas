@@ -11,7 +11,7 @@ function RunCli: Integer;
 implementation
 
 uses
-  Classes, SysUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram;
+  Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc;
 
 type
   TCliLog = class
@@ -48,7 +48,7 @@ begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
     HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets') or HasOpt('--startup') or
-    HasOpt('--profiles');
+    HasOpt('--profiles') or HasOpt('--scan-html');
 end;
 
 procedure Help;
@@ -68,6 +68,8 @@ begin
   WriteLn('  tVideoAuto --install-tools [--force]       ' + _('tải yt-dlp, ffmpeg, deno'));
   WriteLn(_('  tVideoAuto --process <chuỗi xử lý | tên bộ xử lý> <file> [file…] [--out <thư mục>]'));
   WriteLn('  tVideoAuto --presets                       ' + _('liệt kê bộ xử lý video đã lưu'));
+  WriteLn(_('  tVideoAuto --scan-html <file.html> [--page-url <link trang>] [--best] [--download]'));
+  WriteLn('      ' + _('tìm video trong mã nguồn trang đã lưu (Facebook bình luận, story…); --best: tải qua mã video (cần cookie)'));
   WriteLn('  tVideoAuto --startup on|off|status         ' + _('khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)'));
   WriteLn(_('  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join'));
   WriteLn('');
@@ -163,6 +165,8 @@ var
   c: TChannel;
   i, a, u: Integer;
   url, err: string;
+  ss: TStringStream;
+  found: TFoundVideos;
   t: TToolInfo;
   files: TStringList;
   st: TProcSteps;
@@ -259,6 +263,36 @@ begin
       begin
         Store.Save;
         WriteLn(Format(_('Thêm %d kênh, cập nhật %d kênh.'), [a, u]));
+      end;
+    end
+    else if HasOpt('--scan-html') then
+    begin
+      // mã nguồn trang người dùng tự lưu → danh sách video (--download: đưa hết vào hàng đợi và tải)
+      if not FileExists(OptVal('--scan-html')) then
+      begin
+        WriteLn(_('Không thấy file: ') + OptVal('--scan-html'));
+        Exit(2);
+      end;
+      ss := TStringStream.Create('');
+      try
+        ss.LoadFromFile(OptVal('--scan-html'));
+        found := FindVideos(ss.DataString, OptVal('--page-url'));
+      finally
+        ss.Free;
+      end;
+      WriteLn(Format(_('Tìm thấy %d video.'), [Length(found)]));
+      for i := 0 to High(found) do
+        WriteLn(Format('%d. %s%s · %s · %s', [i + 1, IfThen(found[i].Story, '[story] ', ''),
+          IfThen(found[i].Title <> '', found[i].Title, IfThen(found[i].Id <> '', 'id ' + found[i].Id, '?')),
+          IfThen(found[i].DurSec > 0, HumanDuration(found[i].DurSec), '–'), FoundUrl(found[i], HasOpt('--best'))]));
+      if HasOpt('--download') and (Length(found) > 0) then
+      begin
+        if not ToolsReady then
+          InstallTools(False, @lg.Log);
+        for i := 0 to High(found) do
+          JobMgr.AddUrl(FoundUrl(found[i], HasOpt('--best')), jkVideo,
+            QualityFromKey(OptVal('--quality', QualityKeys[Store.Settings.DefQuality])), OptVal('--rule'), nil, OptVal('--profile'));
+        Result := WaitJobs;
       end;
     end
     else if HasOpt('--export') then

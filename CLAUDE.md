@@ -53,6 +53,8 @@
 | `tva_combo` | ô chọn xổ xuống tự vẽ `TTvaCombo` (thay `TComboBox` – giống nhau mọi hệ điều hành; `csDropDown` = ô gõ được) | có |
 | `tva_field` | ô nhập đồng bộ: `TEdit` / `TMemo` lớp chèn (khung bo tròn), `TTvaSpin` (ô số − +), `TTabBar` (hàng thẻ trang), `TCheckBox` tự vẽ, `WrapBox` (khung bảng + `TTableHead` tiêu đề cột) | có |
 | `tva_menu` | menu bật lên tự vẽ `TTvaPopup` (thay menu hệ điều hành: nền trắng, chữ cỡ giao diện, biểu tượng Lucide, ✓) | có |
+| `tva_pagesrc` | tìm video trong mã nguồn trang đã lưu / outerHTML (Facebook: bình luận, story, bài nhóm) – `FindVideos`, `FoundUrl`; CLI `--scan-html <file> [--best] [--download]`; mẫu tổng hợp `tests/fb-sample.html` (không commit HTML thật – chứa mã phiên) | không |
+| `tva_pagedlg` | hộp thoại *Tìm video trong mã nguồn trang* (nút `file-code` cạnh Dán link; Dán link tự nhận HTML; kéo thả .html) | có |
 | `tva_ui`, `tva_dialogs`, `tva_main` | giao diện | có |
 
 - Luồng nền **không gọi ngược** vào giao diện: giao diện hỏi `JobMgr.Version` mỗi 500 ms rồi vẽ lại. Thứ tự khoá: `Store` → `JobMgr`.

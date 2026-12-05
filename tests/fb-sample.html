@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<!-- Mẫu GIẢ mô phỏng cấu trúc JSON trang Facebook (không phải dữ liệu thật) – dùng cho tests/e2e.sh (--scan-html) -->
+<html><head><title>Facebook</title></head><body>
+<div><a href="https://www.facebook.com/61500000000001/videos/1000000000000001/">bài đăng</a></div>
+<script type="application/json" data-sjs>{"require":[["ScheduledServerJS","handle",null,[{"__bbox":{"result":{"data":{"node":{"__typename":"Video","id":"1000000000000001","videoId":"1000000000000001","browser_native_hd_url":"https:\/\/video.example-cdn.test\/v\/post_hd.mp4?oh=00_AAA&oe=6750A1B2","browser_native_sd_url":"https:\/\/video.example-cdn.test\/v\/post_sd.mp4?oh=00_BBB&oe=6750A1B2","playable_duration_in_ms":61234,"title":{"text":"Video bài đăng trong nhóm 🎬"}}}}}}]]]}</script>
+<script type="application/json" data-sjs>{"comment":{"__typename":"Comment","id":"Y29tbWVudDox","body":{"text":"xem nè"},"attachments":[{"media":{"__typename":"Video","id":"2000000000000002","videoId":"2000000000000002","playable_url":"https:\/\/video.example-cdn.test\/v\/comment.mp4?oh=00_CCC&oe=6750A1B2","playable_url_quality_hd":"https:\/\/video.example-cdn.test\/v\/comment_hd.mp4?oh=00_DDD&oe=6750A1B2","playable_duration_in_ms":12000}}]}}</script>
+<script type="application/json" data-sjs>{"comment":{"__typename":"Comment","attachments":[{"media":{"__typename":"Video","videoId":"3000000000000003"}}]}}</script>
+<script type="application/json" data-sjs>{"data":{"viewer":{"unified_stories":{"edges":[{"node":{"story_bucket_owner":{"name":"Bạn Mẫu"},"attachments":[{"media":{"__typename":"Video","id":"4000000000000004","browser_native_sd_url":"https:\/\/video.example-cdn.test\/v\/story.mp4?oh=00_EEE&oe=6750A1B2","playable_duration_in_ms":15000}}]}}]}}}}</script>
+</body></html>
