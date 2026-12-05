@@ -9,7 +9,7 @@ interface
 const
   AppName      = 'tVideoAuto';
   AppNameRest  = 'VideoAuto';              // phần sau chữ "t" (màu xanh #3d9bff)
-  AppVersion   = '0.1.0';
+  AppVersion   = '1.0.0';
   { kho GitHub chứa bản phát hành (Releases) để app tự cập nhật – phải CÔNG KHAI thì máy người dùng mới đọc được }
   UpdateRepo   = 'tinsoftware/tVideoAuto';
   { app cùng hệ sinh thái giới thiệu ở thanh trạng thái (đổi link tại đây khi có trang tải riêng) }

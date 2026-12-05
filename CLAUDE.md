@@ -100,6 +100,7 @@
 - `TVA_DATA=<thư mục>` tách dữ liệu thử khỏi dữ liệu thật (cũng tắt tự kiểm tra cập nhật); `TVA_LANG=vi|en`.
 - `Application.Scaled := False` (tva.lpr): kích thước đã nhân DPI qua `S()` – bật lại sẽ phóng 2 lần ở màn hình 125–150%.
   Chụp thử DPI cao: thêm `-dpi 120` vào `xvfb-run -s`.
-- Phát hành: tăng `AppVersion` (tva_brand.pas) rồi gắn thẻ `vX.Y.Z` trùng số đó.
+- Phát hành: Actions › Run workflow › tích *Phát hành bản mới* – số tự tăng `VERSION` + `.n` (1.0.0, 1.0.1…), CI tự ghi vào
+  `AppVersion` rồi tạo thẻ + Release. **Không** tự đổi `VERSION` (1.0) khi chủ dự án chưa yêu cầu.
 - Tên quy tắc / mẫu xử lý mặc định lưu bằng tiếng Việt (msgid) – hiển thị qua `_()`, ô chọn tra theo **vị trí**, không theo chữ.
-- CI `.github/workflows/build.yml`: Linux (e2e), Windows (exe + zip portable + Release khi gắn thẻ `v*`), macOS (.app chưa ký).
+- CI `.github/workflows/build.yml`: Linux (e2e), Windows (exe + zip portable + Release khi phát hành), macOS (.app chưa ký).

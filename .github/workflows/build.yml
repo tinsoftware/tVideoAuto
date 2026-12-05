@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Tạo GitHub Release với thẻ (VD v0.1.0) – để trống nếu chỉ build'
-        required: false
-        default: ''
+        description: 'Phát hành bản mới (số tự tăng: VERSION + .n → v1.0.0, v1.0.1…)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -25,6 +25,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # số phiên bản: file VERSION giữ phần chính (VD 1.0, chỉ đổi khi chủ dự án yêu cầu); số cuối tự tăng mỗi lần phát hành
+  # theo các thẻ v1.0.* đã có. Bản build thường giữ AppVersion trong src/tva_brand.pas.
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      ver: ${{ steps.v.outputs.ver }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: v
+        run: |
+          base=$(tr -d ' \r\n' < VERSION)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            ver="${GITHUB_REF_NAME#v}"; rel=true
+          elif [ "${{ inputs.release }}" = "true" ]; then
+            git fetch --tags -q
+            last=$(git tag -l "v$base.*" | sed "s/^v$base\.//" | grep -E '^[0-9]+$' | sort -n | tail -1 || true)
+            if [ -z "$last" ]; then n=0; else n=$((last + 1)); fi
+            ver="$base.$n"; rel=true
+          else
+            ver=$(sed -n "s/.*AppVersion *= *'\([^']*\)'.*/\1/p" src/tva_brand.pas); rel=false
+          fi
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"
+          echo "release=$rel" >> "$GITHUB_OUTPUT"
+          echo "### Phiên bản: $ver · phát hành: $rel" >> "$GITHUB_STEP_SUMMARY"
+
   linux-test:
     runs-on: ubuntu-24.04
     steps:
@@ -59,12 +87,16 @@ jobs:
           if-no-files-found: ignore
 
   windows:
+    needs: version
     runs-on: windows-latest
     defaults:
       run:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
+      - name: Ghi số phiên bản ${{ needs.version.outputs.ver }}
+        shell: bash
+        run: sed -i "s/AppVersion *= *'[^']*'/AppVersion   = '${{ needs.version.outputs.ver }}'/" src/tva_brand.pas && grep AppVersion src/tva_brand.pas | head -1
       - uses: gcarreno/setup-lazarus@v3
         with:
           lazarus-version: stable
@@ -144,15 +176,12 @@ jobs:
           Copy-Item assets/fonts/OFL-*.txt pkg/
           Compress-Archive -Path pkg/* -DestinationPath tVideoAuto-win64.zip -Force
       - name: GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
+        if: needs.version.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = '${{ inputs.release }}'
-          if (-not $tag) { $tag = '${{ github.ref_name }}' }
-          # thẻ phải khớp AppVersion trong src/tva_brand.pas – app so 2 số này để biết có bản mới (lệch → báo cập nhật mãi)
-          $ver = (Select-String -Path src/tva_brand.pas -Pattern "AppVersion\s*=\s*'([^']+)'").Matches[0].Groups[1].Value
-          if ($tag -ne "v$ver") { Write-Error "Thẻ $tag khác AppVersion v$ver – sửa src/tva_brand.pas trước khi phát hành"; exit 1 }
+          # số đã ghi vào exe ở bước "Ghi số phiên bản" – thẻ luôn khớp, app so 2 số này để biết có bản mới
+          $tag = 'v${{ needs.version.outputs.ver }}'
           $notes = "tVideoAuto $tag – bản Windows 64-bit portable. Giải nén, chạy tVideoAuto.exe; lần đầu app tự tải yt-dlp + ffmpeg."
           gh release create $tag tVideoAuto-win64.zip --title "tVideoAuto $tag" --notes $notes --latest --target $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { gh release upload $tag tVideoAuto-win64.zip --clobber }
@@ -168,6 +197,7 @@ jobs:
           if-no-files-found: ignore
 
   macos:
+    needs: version
     runs-on: macos-latest
     continue-on-error: true   # chưa kiểm chứng trên máy Mac thật – không chặn bản Windows
     timeout-minutes: 40
@@ -179,6 +209,8 @@ jobs:
         with:
           path: ~/lazarus
           key: lazarus-4.4-macos-${{ runner.arch }}
+      - name: Ghi số phiên bản ${{ needs.version.outputs.ver }}
+        run: sed -i '' "s/AppVersion *= *'[^']*'/AppVersion   = '${{ needs.version.outputs.ver }}'/" src/tva_brand.pas
       - name: Cài Free Pascal (Homebrew) + build lazbuild
         run: |
           brew install fpc
@@ -223,12 +255,11 @@ jobs:
           path: tVideoAuto-macos.zip
       # thêm bản macOS vào cùng Release (bản Windows tạo Release – chờ tối đa ~25 phút)
       - name: GitHub Release (macOS)
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
+        if: needs.version.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag='${{ inputs.release }}'
-          [ -n "$tag" ] || tag='${{ github.ref_name }}'
+          tag='v${{ needs.version.outputs.ver }}'
           for i in $(seq 1 50); do
             if gh release view "$tag" >/dev/null 2>&1; then
               gh release upload "$tag" tVideoAuto-macos.zip --clobber && exit 0

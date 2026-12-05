@@ -1,6 +1,6 @@
 # tVideoAuto – Giai đoạn 1: bản máy tính (Windows / macOS)
 
-> Trạng thái: **đã có bản chạy được** (0.1.0). Đã kiểm chứng trên Linux bằng máy chủ video / live HLS giả (`tests/e2e.sh`);
+> Trạng thái: **đã có bản chạy được** (1.0.x). Đã kiểm chứng trên Linux bằng máy chủ video / live HLS giả (`tests/e2e.sh`);
 > Windows / macOS build qua CI – cần chạy thử trên máy thật với TikTok / YouTube thật.
 
 ## 1. Mục tiêu
@@ -147,8 +147,10 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - `src/tva_update.pas`: `GET api.github.com/repos/<UpdateRepo>/releases/latest` → so `tag_name` với `AppVersion`, chọn file
   `*win64*.zip` / `*macos*.zip`, tải bằng curl, kiểm dung lượng + SHA-256 (trường `digest` của GitHub). Windows: đổi tên file đang
   chạy thành `*.old`, chép bản mới, mở lại (`--relaunch` chờ phiên cũ nhả khoá); macOS: thay gói `.app` (giải nén bằng `ditto`).
-  **Kho phát hành phải công khai** (hoặc đổi `UpdateRepo` sang một kho công khai chỉ chứa Releases). CI chặn phát hành khi thẻ
-  `vX.Y.Z` khác `AppVersion`.
+  Kho `tinsoftware/tVideoAuto` đã công khai (12/2026) nên máy người dùng hỏi được bản mới.
+- **Đánh số & phát hành:** file `VERSION` giữ phần chính (`1.0` – chỉ đổi khi chủ dự án yêu cầu). Phát hành = tab Actions ›
+  tVideoAuto › Run workflow › tích *Phát hành bản mới*: job `version` lấy số cuối lớn nhất trong các thẻ `v1.0.*` rồi + 1
+  (chưa có → `1.0.0`), ghi vào `AppVersion` trước khi build, tạo thẻ + Release (Windows zip, macOS zip). Không sửa `AppVersion` bằng tay.
 
 ## 5c. Gửi link qua Telegram (`src/tva_telegram.pas`)
 
