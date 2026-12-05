@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khoá lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -536,7 +536,7 @@ begin
   BtnZoom.Hint := _('Cỡ chữ & giao diện');
   BtnZoom.ShowHint := True;
   BtnAbout := MkBtn(HdrBar, _('Giới thiệu'), 'info', bkDark, @AboutClick);
-  LangMenu := TPopupMenu.Create(Self);
+  LangMenu := TTvaPopup.Create(Self);
   for i := 0 to 2 do
   begin
     mi := TMenuItem.Create(LangMenu);
@@ -550,7 +550,7 @@ begin
     mi.OnClick := @LangPick;
     LangMenu.Items.Add(mi);
   end;
-  ZoomMenu := TPopupMenu.Create(Self);
+  ZoomMenu := TTvaPopup.Create(Self);
   for i := 0 to High(UI_ZOOMS) do
   begin
     mi := TMenuItem.Create(ZoomMenu);
@@ -2695,7 +2695,7 @@ var
   i: Integer;
   mi: TMenuItem;
 begin
-  Result := TPopupMenu.Create(Self);
+  Result := TTvaPopup.Create(Self);
   for i := 0 to High(Items) do
   begin
     mi := TMenuItem.Create(Result);
@@ -2711,6 +2711,11 @@ procedure TMainForm.MenuIcons(M: TPopupMenu; const Names: array of string);
 var
   i: Integer;
 begin
+  if M is TTvaPopup then
+  begin
+    TTvaPopup(M).SetIcons(Names);
+    Exit;
+  end;
   if M.Images = nil then
     M.Images := MakeImageList(M, 16);
   for i := 0 to Min(High(Names), M.Items.Count - 1) do
