@@ -124,6 +124,8 @@ type
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
     procedure MouseLeave; override;
   public
+    { biểu tượng Lucide theo vị trí trang (cần màu M + B trong gen_assets.py) }
+    Icons: array of string;
     constructor Create(AOwner: TComponent; APages: TPageControl); reintroduce;
     { gọi định kỳ: vẽ lại khi trang / tiêu đề đổi bằng code }
     procedure Sync;
@@ -772,6 +774,8 @@ begin
   begin
     SplitCap(FPages.Pages[i].Caption, t, n);
     w := Canvas.TextWidth(t) + S(28);
+    if (i <= High(Icons)) and (Icons[i] <> '') then
+      Inc(w, S(24));
     if n <> '' then
       Inc(w, Canvas.TextWidth(n) + S(18));
     FRects[i] := Rect(x, 0, x + w, ClientHeight);
@@ -829,6 +833,14 @@ begin
     cv.Brush.Style := bsClear;
     cy := (ClientHeight - cv.TextHeight(t)) div 2;
     x := r.Left + S(14);
+    if (i <= High(Icons)) and (Icons[i] <> '') then
+    begin
+      if act then
+        DrawIcon(cv, Icons[i], 'B', x, (ClientHeight - S(18)) div 2, S(18))
+      else
+        DrawIcon(cv, Icons[i], 'M', x, (ClientHeight - S(18)) div 2, S(18));
+      Inc(x, S(24));
+    end;
     cv.TextOut(x, cy, t);
     Inc(x, cv.TextWidth(t) + S(6));
     if n <> '' then

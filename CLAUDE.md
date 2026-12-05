@@ -88,6 +88,10 @@
   trong – đặt nút cạnh ô theo `OuterRect`. Ô số dùng `TTvaSpin` (không dùng `TSpinEdit`). Cỡ chữ: `FS(pt)` đã cộng 1.
   `TCheckBox` là ô tự vẽ của `tva_field` (chỉ có `Checked` / `Caption` / `OnChange` / `OnClick`). Bảng / danh sách mới: gọi
   `WrapBox(ctl)` sau khi đặt Parent + Align (bọc khung; TListView ẩn tiêu đề gốc, dùng tiêu đề tự vẽ) – ẩn / hiện bảng thì ẩn cả `Parent`.
+- Hàng thẻ trang: biểu tượng theo vị trí trang ở `TabBar.Icons` (tên phải có trong màu `M` + `B` của `gen_assets.py`).
+- Hồ sơ kênh: Nhóm / Khung giờ / Thư mục / Tên file gợi ý giá trị đã từng nhập (`Settings.Remember` / `RecentOf`, khoá `recent`
+  trong settings.json + giá trị của các kênh khác). `TChannel.LastOk` / `LastOkTitle` (JSON `lastOk`) ghi khi tải / ghi xong.
+- Thẻ hàng đợi: nút "Theo dõi kênh này" chỉ hiện khi kênh chưa có trong Kênh theo dõi (`CanWatchJob` + `WatchKeys`, chụp trước khi khoá JobMgr).
 - Menu: dùng `MkMenu` / `TTvaPopup` (`tva_menu`), không tạo `TPopupMenu` thường (trừ menu khay – giữ menu gốc vì cửa sổ có thể ẩn);
   biểu tượng: `MenuIcons(menu, ['tên-lucide', '', …])` theo vị trí mục (dòng `-` để `''`). Không hỗ trợ menu con.
 - Nút trong hộp thoại: xếp trong `OnResize` (không neo `akRight` lúc tạo – Windows co giãn DPI làm nút ra ngoài khung).

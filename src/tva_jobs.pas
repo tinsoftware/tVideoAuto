@@ -1788,6 +1788,7 @@ var
   pst: TProcSteps;
   procOk: Boolean;
   h: THistItem;
+  ch: TChannel;
   dur: Double;
 begin
   if (Src = '') or not FileExists(Src) then
@@ -1992,6 +1993,23 @@ begin
       else if (i < nUp) and rule.Upload and JobMgr.Shutdown then
         h.Error := _('Chưa tải lên YouTube (đã thoát app).');
       HistAdd(h);
+    end;
+    // kênh theo dõi: ghi lại lần tải thành công gần nhất (hiện ở thẻ Kênh theo dõi)
+    if (outs.Count > 0) and (FJob.ChannelId <> '') then
+    begin
+      Store.Lock;
+      try
+        ch := Store.ChannelById(FJob.ChannelId);
+        if ch <> nil then
+        begin
+          ch.LastOk := Now;
+          ch.LastOkTitle := h.Title;
+        end;
+      finally
+        Store.Unlock;
+      end;
+      if ch <> nil then
+        Store.Save;
     end;
     SetMsg(FJob, '');
   finally

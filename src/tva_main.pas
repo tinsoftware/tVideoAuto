@@ -227,6 +227,7 @@ type
     procedure UpdateErrBar;
     function SelJobIds: TIntArr;
     procedure BuildCards(var Cnt: array of Integer);
+    procedure QueuePopup(Sender: TObject);
     procedure RowAction(Sender: TObject; AId: Integer; Act: TRowAction);
     procedure OpenJobFile(j: TJob);
     procedure QOpenFile(Sender: TObject);
@@ -690,6 +691,7 @@ begin
   Pages.OnChange := @PagesChange;
   Pages.ShowTabs := False;   // hàng thẻ tự vẽ (TTabBar) ở trên
   TabBar := TTabBar.Create(Self, Pages);
+  TabBar.Icons := ['list-video', 'history', 'radio', 'workflow', 'wand-sparkles', 'settings'];
   TabBar.Parent := Self;
   TabBar.Align := alTop;
   TabBar.Top := 10000;       // dưới các thanh trên cùng
@@ -706,7 +708,7 @@ begin
     ShowHint := True;
   end;
   MkBtn(bar, _('Dừng'), 'square', bkLight, @QStop);
-  MkBtn(bar, _('Thử lại'), 'refresh-cw', bkLight, @QRetry);
+  MkBtn(bar, _('Tải lại'), 'refresh-cw', bkLight, @QRetry);
   MkBtn(bar, _('Mở file'), 'play', bkLight, @QOpenFile);
   MkBtn(bar, _('Mở thư mục'), 'folder-open', bkLight, @QOpenDir);
   MkBtn(bar, _('Nhật ký'), 'file-text', bkLight, @QLog);
@@ -752,7 +754,7 @@ begin
   LblErr.WordWrap := True;
   LblErr.ShowAccelChar := False;
   LblErr.Font.Color := ClrDanger;
-  FErrBtns[0] := MkBtn(ErrBar, _('Thử lại'), 'refresh-cw', bkPrimary, @QRetry);
+  FErrBtns[0] := MkBtn(ErrBar, _('Tải lại'), 'refresh-cw', bkPrimary, @QRetry);
   FErrBtns[1] := MkBtn(ErrBar, _('Nhật ký'), 'file-text', bkLight, @QLog);
   FErrBtns[2] := MkBtn(ErrBar, _('Sao chép lỗi'), 'copy', bkLight, @QCopyErr);
   ErrBar.OnResize := @ErrResize;
@@ -781,6 +783,7 @@ begin
     @QDelete, @QClear]);
   MenuIcons(QueueMenu, ['play', 'folder-open', '', 'copy', 'external-link', '', 'zap', 'refresh-cw', 'square', 'radio', '',
     'pause', 'rotate-ccw', '', 'file-text', 'trash-2', 'list-x']);
+  QueueMenu.OnPopup := @QueuePopup;
   LvQueue.PopupMenu := QueueMenu;
   FJobList.PopupMenu := QueueMenu;
   LvQueue.OnMouseDown := @ListMouseDown;
@@ -799,7 +802,7 @@ begin
   MkBtn(bar, _('Nhập CSV'), 'file-up', bkLight, @CImport);
   MkBtn(bar, _('Xuất CSV'), 'file-down', bkLight, @CExport);
   LvChannels := MkList(TsChannels, [_('Kênh'), _('Nền tảng'), _('Nhóm'), _('Live'), _('Video mới'), _('Khung giờ'),
-    _('Quy tắc'), _('Trạng thái'), _('Kiểm tra lúc')], [200, 90, 120, 60, 80, 110, 150, 260, 90]);
+    _('Quy tắc'), _('Trạng thái'), _('Kiểm tra lúc'), _('Tải xong gần nhất')], [180, 90, 110, 55, 80, 100, 130, 220, 85, 140]);
   LvChannels.OnDblClick := @CEdit;
   LvChannels.OnCustomDrawSubItem := @ChanCustomDraw;
   ChanMenu := MkMenu([_('Sửa'), _('Kiểm tra ngay'), _('Bật / tắt'), '-', _('Mở trong trình duyệt'), _('Tải toàn bộ kênh'), '-',
@@ -1794,6 +1797,13 @@ begin
       else
         st := '';
       SetSub(7, st);
+      if c.LastOk <= 0 then
+        st := ''
+      else if Trunc(c.LastOk) = Trunc(Now) then
+        st := FormatDateTime('hh:nn', c.LastOk) + ' ' + _('hôm nay')
+      else
+        st := FormatDateTime('dd"/"mm hh:nn', c.LastOk);
+      SetSub(8, st);
     end;
   finally
     Store.Unlock;
@@ -2556,8 +2566,77 @@ begin
     raBrowser: QBrowser(nil);
     raCopy: QCopyLink(nil);
     raDelete: QDelete(nil);
+    raWatch: QWatch(nil);
   end;
   RefreshQueue;
+end;
+
+{ khoá nhận biết kênh đã theo dõi: id / link / nền tảng + @tên – chụp trước khi khoá JobMgr (thứ tự khoá Store → JobMgr) }
+function WatchKeys: TStringList;
+var
+  i: Integer;
+  c: TChannel;
+begin
+  Result := TStringList.Create;
+  Result.Sorted := True;
+  Result.Duplicates := dupIgnore;
+  Store.Lock;
+  try
+    for i := 0 to Store.Channels.Count - 1 do
+    begin
+      c := Store.Channel(i);
+      Result.Add('id:' + c.Id);
+      if c.Url <> '' then
+        Result.Add('url:' + LowerCase(c.Url));
+      if c.Handle <> '' then
+        Result.Add('h:' + IntToStr(Ord(c.Platform)) + ':' + LowerCase(c.Handle));
+    end;
+  finally
+    Store.Unlock;
+  end;
+end;
+
+{ video này có nên hiện "Theo dõi kênh này"? – không khi kênh đã có trong Kênh theo dõi }
+function CanWatchJob(j: TJob; K: TStringList): Boolean;
+var
+  u, hd: string;
+  p: TPlatform;
+begin
+  Result := False;
+  if (j.Kind = jkProcess) or (Pos('://', j.Url) = 0) then
+    Exit;
+  if (j.ChannelId <> '') and (K.IndexOf('id:' + j.ChannelId) >= 0) then
+    Exit;
+  u := j.ChannelUrl;
+  if u = '' then
+    u := j.Url;
+  if K.IndexOf('url:' + LowerCase(u)) >= 0 then
+    Exit;
+  p := DetectPlatform(u);
+  hd := ExtractHandle(p, u);
+  if (hd <> '') and (K.IndexOf('h:' + IntToStr(Ord(p)) + ':' + LowerCase(hd)) >= 0) then
+    Exit;
+  Result := True;
+end;
+
+{ menu hàng đợi: ẩn "Theo dõi kênh này" khi kênh đã được theo dõi }
+procedure TMainForm.QueuePopup(Sender: TObject);
+var
+  j: TJob;
+  k: TStringList;
+begin
+  k := WatchKeys;
+  try
+    j := SelJob;
+    JobMgr.Lock;
+    try
+      QueueMenu.Items[9].Visible := (j = nil) or CanWatchJob(j, k);
+    finally
+      JobMgr.Unlock;
+    end;
+  finally
+    k.Free;
+  end;
 end;
 
 { chụp các việc (lọc theo chip) thành thẻ – mới nhất ở trên }
@@ -2569,6 +2648,7 @@ var
   i, k: Integer;
   info, b: string;
   el: Int64;
+  wk: TStringList;
 
   procedure Add(const T: string);
   begin
@@ -2578,6 +2658,7 @@ var
 
 begin
   rows := nil;
+  wk := WatchKeys;
   JobMgr.Lock;
   try
     for i := JobMgr.Jobs.Count - 1 downto 0 do
@@ -2598,6 +2679,7 @@ begin
       r.StateText := j.StateText;
       r.Pct := IfThen(j.State = jsDone, 100.0, j.Pct);
       r.Thumb := ThumbIndex(j.ThumbFile);
+      r.CanWatch := CanWatchJob(j, wk);
       // nhãn: định dạng · dung lượng · tự động
       b := JobFormat(j);
       if j.Bytes > 0 then
@@ -2648,6 +2730,7 @@ begin
     end;
   finally
     JobMgr.Unlock;
+    wk.Free;
   end;
   FJobList.SetRows(rows);
 end;
@@ -2877,6 +2960,12 @@ begin
     JobMgr.Lock;
     j.State := St[i];
     j.ChannelName := '@kenhmau' + IntToStr(i mod 2 + 1);
+    if i mod 2 = 0 then
+    begin
+      // việc của kênh mẫu đang theo dõi (tests/demo) → không hiện nút "Theo dõi kênh này"
+      j.ChannelId := 'd1';
+      j.ChannelName := '@kenhmau.banhang';
+    end;
     j.Title := Format(_('Video mẫu %d'), [i + 1]);
     j.Bytes := Int64(i + 1) * 23456789;
     if St[i] = jsFailed then
@@ -4640,6 +4729,8 @@ begin
   end
   else if (SubItem = 7) and StartsText(_('Lỗi'), c.StatusText) then
     Sender.Canvas.Font.Color := ClrDanger
+  else if SubItem = 9 then
+    Sender.Canvas.Font.Color := ClrOk
   else
     Sender.Canvas.Font.Color := ClrText;
 end;

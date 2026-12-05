@@ -63,6 +63,8 @@ type
     FolderTpl: string;      // thư mục lưu riêng của kênh – trống = theo quy tắc; "." = thẳng vào thư mục chính
     FileTpl: string;        // tên file riêng của kênh – trống = theo quy tắc
     Profile: string;        // hồ sơ tải – trống = Chất lượng của kênh + tuỳ chọn tải chung
+    LastOk: TDateTime;      // lần tải / ghi thành công gần nhất (0 = chưa có)
+    LastOkTitle: string;
     // trạng thái lúc chạy (không lưu)
     LastLiveCheck, LastNewCheck: TDateTime;
     NextLiveCheck: TDateTime;
@@ -158,7 +160,11 @@ type
     QueueView: Integer;        // kiểu xem hàng đợi: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết
     Profile: string;           // hồ sơ tải đang chọn ở thanh tải nhanh ('' = tuỳ chỉnh)
     QueueCols: string;         // cột thêm đang hiện ở hàng đợi: fmt,dir,added,done (phân cách dấu phẩy)
+    Recent: string;            // giá trị đã từng nhập ở hồ sơ kênh: mỗi dòng "loại<TAB>giá trị", mới nhất trước
     constructor Create;
+    { nhớ giá trị đã nhập (group / hours / folder / file) – tối đa 12 mỗi loại }
+    procedure Remember(const Kind, V: string);
+    function RecentOf(const Kind: string): TStringArray;
     function ToJson: TJSONObject;
     procedure FromJson(O: TJSONObject);
   end;
@@ -607,6 +613,8 @@ begin
   Profile := Src.Profile;
   FolderTpl := Src.FolderTpl;
   FileTpl := Src.FileTpl;
+  LastOk := Src.LastOk;
+  LastOkTitle := Src.LastOkTitle;
 end;
 
 function TChannel.DisplayName: string;
@@ -839,6 +847,11 @@ begin
     Result.Add('folder', FolderTpl);
   if FileTpl <> '' then
     Result.Add('file', FileTpl);
+  if LastOk > 0 then
+  begin
+    Result.Add('lastOk', FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', LastOk));
+    Result.Add('lastOkTitle', LastOkTitle);
+  end;
 end;
 
 procedure TChannel.FromJson(O: TJSONObject);
@@ -867,6 +880,15 @@ begin
   Profile := JStr(O, 'profile', '');
   FolderTpl := JStr(O, 'folder', '');
   FileTpl := JStr(O, 'file', '');
+  s := JStr(O, 'lastOk', '');
+  LastOk := 0;
+  if s <> '' then
+    try
+      LastOk := ScanDateTime('yyyy-mm-dd"T"hh:nn:ss', s);
+    except
+      LastOk := 0;
+    end;
+  LastOkTitle := JStr(O, 'lastOkTitle', '');
 end;
 
 { TRule }
@@ -976,6 +998,60 @@ begin
   TgLive := True;
 end;
 
+procedure TSettings.Remember(const Kind, V: string);
+var
+  sl: TStringList;
+  i, n: Integer;
+  line: string;
+begin
+  if Trim(V) = '' then
+    Exit;
+  line := Kind + #9 + Trim(V);
+  sl := TStringList.Create;
+  try
+    sl.Text := Recent;
+    i := sl.IndexOf(line);
+    if i >= 0 then
+      sl.Delete(i);
+    sl.Insert(0, line);
+    // bỏ bớt mục cũ nhất của loại này khi quá 12
+    n := 0;
+    for i := 0 to sl.Count - 1 do
+      if StartsStr(Kind + #9, sl[i]) then
+        Inc(n);
+    i := sl.Count - 1;
+    while (n > 12) and (i >= 0) do
+    begin
+      if StartsStr(Kind + #9, sl[i]) then
+      begin
+        sl.Delete(i);
+        Dec(n);
+      end;
+      Dec(i);
+    end;
+    Recent := TrimRight(sl.Text);
+  finally
+    sl.Free;
+  end;
+end;
+
+function TSettings.RecentOf(const Kind: string): TStringArray;
+var
+  sl: TStringList;
+  i: Integer;
+begin
+  Result := nil;
+  sl := TStringList.Create;
+  try
+    sl.Text := Recent;
+    for i := 0 to sl.Count - 1 do
+      if StartsStr(Kind + #9, sl[i]) then
+        Result := Concat(Result, [Copy(sl[i], Length(Kind) + 2, MaxInt)]);
+  finally
+    sl.Free;
+  end;
+end;
+
 function TSettings.ToJson: TJSONObject;
 begin
   Result := TJSONObject.Create;
@@ -1025,6 +1101,8 @@ begin
   Result.Add('skipVersion', SkipVersion);
   Result.Add('queueMode', QueueView);
   Result.Add('queueCols', QueueCols);
+  if Recent <> '' then
+    Result.Add('recent', Recent);
   Result.Add('profile', Profile);
 end;
 
@@ -1092,6 +1170,7 @@ begin
   else
     QueueView := 0;
   QueueCols := JStr(O, 'queueCols', QueueCols);
+  Recent := JStr(O, 'recent', Recent);
   Profile := JStr(O, 'profile', Profile);
 end;
 

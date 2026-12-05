@@ -187,6 +187,8 @@ echo "File live: $F (${D}s)"
 [ "$D" -ge 26 ] || fail "file live quá ngắn (${D}s) – chưa nối được 2 phần"
 case "$F" in *"kenh-rieng/Nhóm A/Kênh Thử/Kênh Thử live 20"*) ;; *) fail "sai thư mục / tên file riêng của kênh: $F";; esac
 echo "✅ Ghi live + nối phần OK"
+grep -q '"lastOk"' "$TVA_DATA/channels.json" || fail "kênh chưa ghi lần tải thành công gần nhất (lastOk)"
+echo "✅ Lưu lần tải thành công gần nhất của kênh"
 
 echo "== 3. Nhận link qua bot Telegram (máy chủ Bot API giả) =="
 TGP=$((PORT + 7))

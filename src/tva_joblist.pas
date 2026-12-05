@@ -12,7 +12,7 @@ uses
   Classes, SysUtils, StrUtils, Math, Controls, Graphics, StdCtrls, Forms, ImgList, LCLType, LCLIntf, Types, tva_jobs;
 
 type
-  TRowAction = (raNone, raStop, raRetry, raOpen, raPrio, raDir, raLog, raBrowser, raCopy, raDelete);
+  TRowAction = (raNone, raStop, raRetry, raOpen, raPrio, raDir, raLog, raBrowser, raCopy, raDelete, raWatch);
   TRowActions = array of TRowAction;
 
   TJobRow = record
@@ -30,6 +30,7 @@ type
     Pct: Double;           // -1 = chưa biết
     Thumb: Integer;        // vị trí trong Thumbs (0 = chưa có ảnh)
     Live: Boolean;         // đang ghi live (màu đỏ)
+    CanWatch: Boolean;     // kênh của video chưa có trong Kênh theo dõi → hiện nút "Theo dõi kênh này"
   end;
   TJobRows = array of TJobRow;
   TRowActionEvent = procedure(Sender: TObject; AId: Integer; Act: TRowAction) of object;
@@ -278,6 +279,8 @@ begin
   else
     Result := [raLog, raBrowser, raCopy, raDelete];
   end;
+  if R.CanWatch then
+    Insert(raWatch, Result, Length(Result) - 3);
 end;
 
 function MiniIcon(A: TRowAction): string;
@@ -289,6 +292,7 @@ begin
     raBrowser: Result := 'external-link';
     raCopy: Result := 'copy';
     raDelete: Result := 'trash-2';
+    raWatch: Result := 'radio';
   else
     Result := '';
   end;
@@ -303,6 +307,7 @@ begin
     raBrowser: Result := _('Mở trong trình duyệt');
     raCopy: Result := _('Sao chép link');
     raDelete: Result := _('Xoá khỏi danh sách');
+    raWatch: Result := _('Theo dõi kênh này');
   else
     Result := '';
   end;
@@ -544,7 +549,7 @@ begin
   begin
     case act of
       raStop: begin cap := _('Dừng'); ic := 'square'; end;
-      raRetry: begin cap := _('Thử lại'); ic := 'refresh-cw'; end;
+      raRetry: begin cap := _('Tải lại'); ic := 'refresh-cw'; end;
     else
       begin cap := _('Mở file'); ic := 'play'; end;
     end;

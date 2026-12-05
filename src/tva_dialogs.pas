@@ -39,6 +39,8 @@ type
   end;
 
 function EditChannel(AOwner: TComponent; C: TChannel; IsNew: Boolean): Boolean;
+{ "14:30 hôm nay – Tiêu đề" / "03/12 09:15 – Tiêu đề"; '' khi chưa tải được lần nào }
+function LastOkText(C: TChannel): string;
 function EditRule(AOwner: TComponent; R: TRule; IsNew: Boolean): Boolean;
 { Tuỳ chọn tải: loại (video / MP3 / M4A / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, lưu tại, tự cập nhật – sửa Store.Settings }
 function EditDownloadOptions(AOwner: TComponent): Boolean;
@@ -270,8 +272,8 @@ end;
 type
   TChannelForm = class(TFieldForm)
   public
-    EUrl, EName, EGroup, EHours, ENote: TEdit;
-    CPlat, CQual, CRule, CFolder, CFile, CProf: TTvaCombo;
+    EUrl, EName, ENote: TEdit;
+    CPlat, CQual, CRule, CFolder, CFile, CProf, EGroup, EHours: TTvaCombo;
     XEnabled, XLive, XNew: TCheckBox;
     SLive, SNew: TTvaSpin;
     procedure UrlChange(Sender: TObject);
@@ -308,6 +310,75 @@ begin
     MessageDlg(AppName, _('Lịch / khung giờ chưa đúng. Ví dụ đúng: T2-T6 18:00-23:59; T7+CN · 01:00-06:00'), mtWarning, [mbOK], 0);
     EHours.SetFocus;
   end;
+end;
+
+function LastOkText(C: TChannel): string;
+begin
+  Result := '';
+  if C.LastOk <= 0 then
+    Exit;
+  if Trunc(C.LastOk) = Trunc(Now) then
+    Result := FormatDateTime('hh:nn', C.LastOk) + ' ' + _('hôm nay')
+  else
+    Result := FormatDateTime('dd"/"mm"/"yyyy hh:nn', C.LastOk);
+  if C.LastOkTitle <> '' then
+    Result := Result + ' – ' + C.LastOkTitle;
+end;
+
+{ giá trị đã từng nhập: trong các kênh khác + đã nhớ (Settings.Recent), không trùng, bỏ các mục có sẵn }
+function UsedValues(const Kind: string; const Skip: array of string): TStringArray;
+var
+  sl: TStringList;
+  i: Integer;
+  v: string;
+
+  procedure Put(const X: string);
+  var
+    k: Integer;
+  begin
+    if (Trim(X) = '') or (X = '.') or (sl.IndexOf(Trim(X)) >= 0) then
+      Exit;
+    for k := 0 to High(Skip) do
+      if SameText(Skip[k], Trim(X)) then
+        Exit;
+    sl.Add(Trim(X));
+  end;
+
+begin
+  sl := TStringList.Create;
+  try
+    sl.CaseSensitive := False;
+    Store.Lock;
+    try
+      for v in Store.Settings.RecentOf(Kind) do
+        Put(v);
+      for i := 0 to Store.Channels.Count - 1 do
+        case Kind of
+          'group': Put(Store.Channel(i).Group);
+          'hours': Put(Store.Channel(i).Hours);
+          'folder': Put(Store.Channel(i).FolderTpl);
+          'file': Put(Store.Channel(i).FileTpl);
+        end;
+    finally
+      Store.Unlock;
+    end;
+    Result := sl.ToStringArray;
+  finally
+    sl.Free;
+  end;
+end;
+
+procedure AddUsed(Cb: TTvaCombo; const Kind: string);
+var
+  skip: array of string;
+  v: string;
+  i: Integer;
+begin
+  SetLength(skip, Cb.Items.Count);
+  for i := 0 to Cb.Items.Count - 1 do
+    skip[i] := Cb.Items[i];
+  for v in UsedValues(Kind, skip) do
+    Cb.Items.Add(v);
 end;
 
 function EditChannel(AOwner: TComponent; C: TChannel; IsNew: Boolean): Boolean;
@@ -349,8 +420,16 @@ begin
     f.EUrl.OnChange := @f.UrlChange;
     f.CPlat := f.AddCombo(_('Nền tảng'), plats, Ord(C.Platform));
     f.EName := f.AddEdit(_('Tên hiển thị'), C.Name, _('Dùng đặt tên thư mục / file. Để trống = @tên kênh.'));
-    f.EGroup := f.AddEdit(_('Nhóm'), C.Group, _('VD: Bán hàng, Đối tác A – thư mục cấp 1 khi quy tắc có {group}.'));
+    f.EGroup := f.AddCombo(_('Nhóm'), UsedValues('group', []), -1,
+      _('VD: Bán hàng, Đối tác A – thư mục cấp 1 khi quy tắc có {group}.'));
+    f.EGroup.Style := csDropDown;
+    f.EGroup.Text := C.Group;
     f.XEnabled := f.AddCheck(_('Đang dùng (bỏ chọn để tạm dừng kênh này)'), C.Enabled);
+    if not IsNew then
+      if C.LastOk > 0 then
+        f.AddNote(_('Tải thành công gần nhất:') + ' ' + LastOkText(C), ClrOk)
+      else
+        f.AddNote(_('Chưa có lần tải thành công nào.'), ClrMuted);
     f.Section(_('Tự động'));
     f.XLive := f.AddCheck(_('Tự phát hiện & ghi livestream'), C.WatchLive,
       _('Kênh lên live là ghi ngay từ phút đầu – hữu ích với live không xem lại được.'));
@@ -359,8 +438,10 @@ begin
     f.XNew := f.AddCheck(_('Tự tải video mới đăng'), C.WatchNew,
       _('Lần kiểm tra đầu chỉ đánh dấu video đã có – không tải lại cả kênh. Muốn tải hết: nút "Tải toàn bộ kênh".'));
     f.SNew := f.AddSpin(_('Kiểm tra video mới mỗi (phút)'), C.NewEveryMin, 5, 1440);
-    f.EHours := f.AddEdit(_('Khung giờ theo dõi'), C.Hours,
+    f.EHours := f.AddCombo(_('Khung giờ theo dõi'), UsedValues('hours', []), -1,
       _('VD 19:00-23:59;05:00-08:00 · qua nửa đêm: 22:00-02:00 · theo thứ: T2-T6 19:00-23:00; T7+CN · để trống = cả ngày.'));
+    f.EHours.Style := csDropDown;
+    f.EHours.Text := C.Hours;
     f.Section(_('Tải & xử lý'));
     f.CProf := f.AddCombo(_('Hồ sơ tải'), profs, pi,
       _('Loại, chất lượng, định dạng, ảnh bìa, phụ đề theo hồ sơ. Thêm / sửa hồ sơ: ô Hồ sơ › Quản lý hồ sơ… (dưới ô dán link).'));
@@ -375,6 +456,7 @@ begin
       '{platform}/{group}/{channel}/{yyyy}-{mm}'], 0,
       _('Bên trong thư mục chính (Cài đặt › Lưu trữ). Dùng / để tạo nhiều cấp.'));
     f.CFolder.Style := csDropDown;
+    AddUsed(f.CFolder, 'folder');
     if C.FolderTpl = '.' then
       f.CFolder.ItemIndex := 1
     else if C.FolderTpl <> '' then
@@ -383,6 +465,7 @@ begin
       '{title}', '{channel} - {title}', '{yyyy}{mm}{dd}_{hh}{nn} {channel}', '{channel} {kind} {date} {time}'], 0,
       _('Tham số: {channel} {title} {id} {platform} {group} {kind} {date} {time} {yyyy} {mm} {dd} {hh} {nn} (giờ bắt đầu ghi / ngày đăng).'));
     f.CFile.Style := csDropDown;
+    AddUsed(f.CFile, 'file');
     if C.FileTpl <> '' then
       f.CFile.Text := C.FileTpl;
     f.ENote := f.AddEdit(_('Ghi chú'), C.Note);
@@ -419,6 +502,17 @@ begin
         C.FileTpl := ''
       else
         C.FileTpl := Trim(f.CFile.Text);
+      // nhớ các giá trị vừa nhập để lần sau chọn lại nhanh
+      Store.Lock;
+      try
+        Store.Settings.Remember('group', C.Group);
+        Store.Settings.Remember('hours', C.Hours);
+        if C.FolderTpl <> '.' then
+          Store.Settings.Remember('folder', C.FolderTpl);
+        Store.Settings.Remember('file', C.FileTpl);
+      finally
+        Store.Unlock;
+      end;
     end;
   finally
     f.Free;

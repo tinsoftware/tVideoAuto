@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1427] of string = (
+  EMB_EN: array[0..1435] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join',
@@ -174,6 +174,8 @@ const
     'No processing steps yet – pick a preset or add a step.',
     'Chưa có ffmpeg – vào Cài đặt › Công cụ để cài.',
     'ffmpeg is missing – go to Settings › Tools to install it.',
+    'Chưa có lần tải thành công nào.',
+    'No successful download yet.',
     'Chưa có mã bot',
     'No bot token',
     'Chưa có video mới',
@@ -968,6 +970,8 @@ const
     'Start now',
     'Tải ngay (không chờ lượt)',
     'Start now (skip the queue)',
+    'Tải thành công gần nhất:',
+    'Last successful download:',
     'Tải toàn bộ kênh',
     'Download entire channel',
     'Tải toàn bộ kênh / playlist (bỏ qua video đã tải)',
@@ -978,6 +982,8 @@ const
     'Download videos & auto-record livestreams',
     'Tải video HD đa nền tảng, tự phát hiện & ghi livestream, theo dõi kênh tự tải video mới, xử lý và tải lên YouTube theo quy tắc.',
     'Multi-platform HD video downloads, automatic livestream detection & recording, channel watching with auto-download of new videos, rule-based processing and YouTube upload.',
+    'Tải xong gần nhất',
+    'Last download',
     'Tải xuống',
     'Download',
     'Tải ảnh bìa (thumbnail)',
@@ -1162,6 +1168,8 @@ const
     'ffmpeg did not produce an output file.',
     'hoặc kéo thả file video vào cửa sổ',
     'or drag & drop video files onto the window',
+    'hôm nay',
+    'today',
     'khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)',
     'start with the computer (runs hidden in the tray, watches channels)',
     'kiểm tra kênh có đang live không',
