@@ -110,4 +110,4 @@
 - Phát hành: Actions › Run workflow › tích *Phát hành bản mới* – số tự tăng `VERSION` + `.n` (1.0.0, 1.0.1…), CI tự ghi vào
   `AppVersion` rồi tạo thẻ + Release. **Không** tự đổi `VERSION` (1.0) khi chủ dự án chưa yêu cầu.
 - Tên quy tắc / mẫu xử lý mặc định lưu bằng tiếng Việt (msgid) – hiển thị qua `_()`, ô chọn tra theo **vị trí**, không theo chữ.
-- CI `.github/workflows/build.yml`: Linux (e2e), Windows (exe + zip portable + Release khi phát hành), macOS (.app chưa ký).
+- CI `.github/workflows/build.yml`: Linux (e2e), Windows (exe + zip portable + Release khi phát hành). Chỉ phát hành bản Windows (đã bỏ job macOS; mã nguồn vẫn giữ phần macOS).

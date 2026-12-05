@@ -1,6 +1,6 @@
 # tVideoAuto – Tải video HD & tự ghi livestream
 
-Công cụ tải video chất lượng cao trên **Windows và macOS**, hỗ trợ TikTok, YouTube, Facebook, Instagram, Twitch, Kick,
+Công cụ tải video chất lượng cao trên **Windows**, hỗ trợ TikTok, YouTube, Facebook, Instagram, Twitch, Kick,
 Douyin, Bilibili… và hơn 1.000 trang khác (nhờ [yt-dlp](https://github.com/yt-dlp/yt-dlp)). Không chỉ tải video – tVideoAuto
 **theo dõi kênh**, **tự ghi livestream** ngay khi kênh lên sóng, tự xử lý và có thể **tự tải lên YouTube** của bạn.
 
@@ -14,7 +14,7 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
 - **Windows 10/11 (64-bit):** tải `tVideoAuto-win64.zip` ở trang
   [Releases](https://github.com/tinsoftware/tVideoAuto/releases/latest) → giải nén → chạy `tVideoAuto.exe`. Không cần cài.
   SmartScreen có thể hỏi vì file chưa ký số: *More info* → *Run anyway*.
-- **macOS 11+:** tải `tVideoAuto-macos.zip` → kéo `tVideoAuto.app` vào Applications → lần đầu **chuột phải › Open**.
+- **macOS:** hiện chưa phát hành bản dựng sẵn (có thể tự build từ mã nguồn: `lazbuild --ws=cocoa tva.lpi`).
 - Lần đầu mở, app tự tải **yt-dlp**, **ffmpeg** và **deno** (cần cho YouTube) vào thư mục dữ liệu. Cập nhật yt-dlp:
   *Cài đặt › Công cụ › Cập nhật* (nên làm khi một nền tảng đột nhiên tải lỗi).
 - Bản thử nghiệm theo từng lần đẩy mã: tab **Actions** → lần chạy có ✓ → **Artifacts**.

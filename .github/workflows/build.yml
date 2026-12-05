@@ -1,9 +1,8 @@
-# tVideoAuto (Lazarus / Free Pascal) – giai đoạn 1: bản máy tính Windows + macOS.
+# tVideoAuto (Lazarus / Free Pascal) – giai đoạn 1: bản máy tính Windows (chỉ phát hành bản Windows).
 #  - Tự chạy mỗi lần push / Pull Request, hoặc bấm "Run workflow" (tab Actions › tVideoAuto).
 #  - linux-test: build trên Linux + chạy thử trọn quy trình bằng máy chủ video giả (không cần mạng ngoài):
 #    tải video → đổi MP4 → đặt tên / thư mục theo quy tắc → chống tải trùng; ghi livestream HLS giả bị ngắt giữa chừng → nối 2 phần.
 #  - windows: build exe portable, tự cài yt-dlp + ffmpeg, thử tải thật, chụp ảnh giao diện, đóng gói zip.
-#  - macos: build bản .app (chưa ký – mở lần đầu: chuột phải › Open).
 name: tVideoAuto
 on:
   push:
@@ -198,74 +197,3 @@ jobs:
           path: shots/
           if-no-files-found: ignore
 
-  macos:
-    needs: version
-    runs-on: macos-latest
-    continue-on-error: true   # chưa kiểm chứng trên máy Mac thật – không chặn bản Windows
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      # cask "lazarus" của Homebrew đã bị gỡ (01/2026), bộ cài .pkg FPC không chạy trên macOS mới
-      # → FPC từ Homebrew + tự build lazbuild từ mã nguồn Lazarus (~3 phút, có cache)
-      - uses: actions/cache@v4
-        with:
-          path: ~/lazarus
-          key: lazarus-4.4-macos-${{ runner.arch }}
-      - name: Ghi số phiên bản ${{ needs.version.outputs.ver }}
-        run: sed -i '' "s/AppVersion *= *'[^']*'/AppVersion   = '${{ needs.version.outputs.ver }}'/" src/tva_brand.pas
-      - name: Cài Free Pascal (Homebrew) + build lazbuild
-        run: |
-          brew install fpc
-          # trình liên kết mới của Xcode 15+ không đọc được mã Objective-C của FPC 3.2.2 → dùng ld cổ điển
-          echo "-k-ld_classic" >> "$(brew --prefix)/etc/fpc.cfg"
-          if [ ! -x ~/lazarus/lazbuild ]; then
-            curl -sSL https://gitlab.com/freepascal.org/lazarus/lazarus/-/archive/lazarus_4_4/lazarus-lazarus_4_4.tar.gz | tar xz -C ~
-            mv ~/lazarus-lazarus_4_4 ~/lazarus
-            make -C ~/lazarus lazbuild LCL_PLATFORM=cocoa
-          fi
-          echo "$HOME/lazarus" >> $GITHUB_PATH
-      - name: Build (Cocoa)
-        run: |
-          lazbuild --ws=cocoa --lazarusdir=$HOME/lazarus tva.lpi
-          mkdir -p lib/cli && fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr
-          mv bin/tvacli bin/tVideoAuto-cli
-      - name: Đóng gói .app
-        run: |
-          APP=pkg/tVideoAuto.app/Contents
-          mkdir -p $APP/MacOS $APP/Resources
-          cp bin/tVideoAuto bin/tVideoAuto-cli $APP/MacOS/
-          cp assets/brand/tva.icns $APP/Resources/
-          cat > $APP/Info.plist <<'EOF'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>CFBundleName</key><string>tVideoAuto</string>
-            <key>CFBundleIdentifier</key><string>net.tinsoftware.tvideoauto</string>
-            <key>CFBundleExecutable</key><string>tVideoAuto</string>
-            <key>CFBundleIconFile</key><string>tva</string>
-            <key>CFBundlePackageType</key><string>APPL</string>
-            <key>CFBundleShortVersionString</key><string>__VER__</string>
-            <key>NSHighResolutionCapable</key><true/>
-          </dict></plist>
-          EOF
-          VER=$(sed -n "s/.*AppVersion *= *'\([^']*\)'.*/\1/p" src/tva_brand.pas)
-          sed -i '' "s/__VER__/$VER/" $APP/Info.plist
-          cd pkg && ditto -c -k --keepParent tVideoAuto.app ../tVideoAuto-macos.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tVideoAuto-macos
-          path: tVideoAuto-macos.zip
-      # thêm bản macOS vào cùng Release (bản Windows tạo Release – chờ tối đa ~25 phút)
-      - name: GitHub Release (macOS)
-        if: needs.version.outputs.release == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag='v${{ needs.version.outputs.ver }}'
-          for i in $(seq 1 50); do
-            if gh release view "$tag" >/dev/null 2>&1; then
-              gh release upload "$tag" tVideoAuto-macos.zip --clobber && exit 0
-            fi
-            sleep 30
-          done
-          echo "Chưa có Release $tag" >&2; exit 1

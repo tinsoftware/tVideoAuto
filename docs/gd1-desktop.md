@@ -162,7 +162,7 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   Kho `tinsoftware/tVideoAuto` đã công khai (12/2026) nên máy người dùng hỏi được bản mới.
 - **Đánh số & phát hành:** file `VERSION` giữ phần chính (`1.0` – chỉ đổi khi chủ dự án yêu cầu). Phát hành = tab Actions ›
   tVideoAuto › Run workflow › tích *Phát hành bản mới*: job `version` lấy số cuối lớn nhất trong các thẻ `v1.0.*` rồi + 1
-  (chưa có → `1.0.0`), ghi vào `AppVersion` trước khi build, tạo thẻ + Release (Windows zip, macOS zip). Không sửa `AppVersion` bằng tay.
+  (chưa có → `1.0.0`), ghi vào `AppVersion` trước khi build, tạo thẻ + Release (chỉ Windows zip). Không sửa `AppVersion` bằng tay.
 
 ## 5c. Gửi link qua Telegram (`src/tva_telegram.pas`)
 
