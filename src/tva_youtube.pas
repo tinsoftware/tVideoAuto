@@ -2,7 +2,7 @@
   - Đăng nhập OAuth 2.0 kiểu "Desktop app": mở trình duyệt, nhận mã qua địa chỉ vòng lặp http://127.0.0.1:<cổng>.
   - Client ID / Secret là của chính người dùng (Google Cloud › Credentials › OAuth client ID › Desktop app) –
     tinsoftware không giữ tài khoản hay token của ai.
-  - Refresh token lưu trong DataDir/youtube/<id>.json; Windows mã hoá bằng DPAPI (chỉ tài khoản Windows này mở được).
+  - Refresh token lưu trong DataDir/youtube/<id>.json; Windows mã hóa bằng DPAPI (chỉ tài khoản Windows này mở được).
   - Gọi HTTP bằng curl (có sẵn trong Windows 10+ / macOS) – không cần kèm thư viện OpenSSL.
   Không phụ thuộc LCL. }
 unit tva_youtube;
@@ -23,7 +23,7 @@ type
 
   TPctEvent = procedure(Pct: Double) of object;
 
-{ mã hoá bí mật lưu trên máy (Windows: DPAPI – chỉ tài khoản Windows này mở được; nơi khác: base64) }
+{ mã hóa bí mật lưu trên máy (Windows: DPAPI – chỉ tài khoản Windows này mở được; nơi khác: base64) }
 function Protect(const S: string): string;
 function Unprotect(const S: string): string;
 
@@ -506,7 +506,7 @@ begin
     lb.Srv.StartAccepting;
     if (lb.Code = '') or (lb.State <> state) then
     begin
-      Err := _('Đăng nhập bị huỷ hoặc quá thời gian.') + IfThen(lb.Err <> '', ' (' + lb.Err + ')', '');
+      Err := _('Đăng nhập bị hủy hoặc quá thời gian.') + IfThen(lb.Err <> '', ' (' + lb.Err + ')', '');
       Exit;
     end;
     d := PostForm(TOKEN_URL, 'client_id=' + UrlEnc(Store.Settings.GoogleClientId) + '&client_secret=' +

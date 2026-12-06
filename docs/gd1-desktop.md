@@ -8,7 +8,7 @@
 1. Tải nhanh video từ nhiều nền tảng, chất lượng tối đa theo nguồn, luôn ra file **MP4 mở được mọi nơi**.
 2. **Tự ghi livestream TikTok** (và nền tảng khác yt-dlp hỗ trợ) theo **bảng mapping kênh** – không bỏ lỡ buổi live nào.
 3. **Tự tải video mới** của kênh theo lịch.
-4. **Tự xử lý** theo **quy tắc riêng từng kênh**: đặt tên, phân thư mục, nối / cắt, **tải lên YouTube**.
+4. **Tự xử lý** theo **quy tắc riêng từng kênh**: đặt tên, phân thư mục, nối / chia phần, **tải lên YouTube**.
 5. Chạy nền lâu dài (khay hệ thống hoặc `--watch` trên máy chủ), tự phục hồi sau sự cố.
 
 ## 2. Vì sao chọn yt-dlp + ffmpeg (không tự viết bộ tải)
@@ -44,7 +44,7 @@ Mỗi dòng = một kênh. Lưu `channels.json`; nhập / xuất CSV (UTF-8 có 
 | `hours` | khung giờ theo dõi, nhiều khung cách `;`, qua đêm được (`22:00-02:00`) | cả ngày |
 | `note` | ghi chú | – |
 
-Nhập CSV: trùng nền tảng + handle → **cập nhật**, chưa có → **thêm**. Không bao giờ xoá kênh khi nhập.
+Nhập CSV: trùng nền tảng + handle → **cập nhật**, chưa có → **thêm**. Không bao giờ xóa kênh khi nhập.
 
 ## 4. Quy tắc xử lý (rules.json)
 
@@ -54,9 +54,9 @@ Nhập CSV: trùng nền tảng + handle → **cập nhật**, chưa có → **t
 | Đổi sang MP4 | remux `-c copy` + `+faststart` (live ghi dạng MPEG-TS để không hỏng file khi rớt mạng) |
 | Thời lượng live tối thiểu | bỏ bản ghi ngắn hơn (live thử, rớt ngay) |
 | Nối live bị ngắt (phút) | live ngắt → chờ N phút, kiểm tra mỗi 20 giây; lên lại → ghi phần tiếp, xong nối bằng concat demuxer |
-| Cắt thành phần (phút) | `-f segment` – live nhiều giờ dễ xem, dễ tải lên |
+| Chia thành từng phần (phút) | `-f segment` – live nhiều giờ dễ xem, dễ tải lên |
 | Xử lý thêm sau khi tải | chuỗi bộ xử lý video (`process`, VD `crop=9:16;scale=1080`) + `processKeep` giữ file gốc – xem mục 4b |
-| Tải lên YouTube | tài khoản, tiêu đề / mô tả / thẻ (dùng được biến), quyền riêng tư, playlist, xoá file sau khi tải lên |
+| Tải lên YouTube | tài khoản, tiêu đề / mô tả / thẻ (dùng được biến), quyền riêng tư, playlist, xóa file sau khi tải lên |
 
 Hai quy tắc mẫu: **Mặc định** (`{platform}/{channel}` · `{date} {time} - {title}`) và **Live → YouTube (riêng tư)**
 (`{group}/{channel}/{yyyy}-{mm}` · `{channel} {date} {time}`, nối 5 phút, tải lên riêng tư).
@@ -67,16 +67,16 @@ Hai quy tắc mẫu: **Mặc định** (`{platform}/{channel}` · `{date} {time}
   `trim crop scale rotate flip speed mute audio split join quality` (bảng đầy đủ trong README).
 - **Một lần nén:** mọi bước hình / tiếng gộp thành một filtergraph ffmpeg (`-vf trim,crop,scale,transpose,hflip,setpts` ·
   `-af atrim,atempo…`), libx264 `preset faster crf 20` (fast = veryfast/23, high = slow/18), `yuv420p`, AAC 192k.
-  Không có bước đổi hình → `-c copy`. Tiến độ đọc từ `-progress pipe:1`; bấm Dừng → dừng ffmpeg, xoá file dở.
+  Không có bước đổi hình → `-c copy`. Tiến độ đọc từ `-progress pipe:1`; bấm Dừng → dừng ffmpeg, xóa file dở.
 - **Crop theo tỉ lệ** lấy giữa khung, kích thước chẵn; sau crop tỉ lệ + scale → ra đúng kích thước (9:16 + 1080 = 1080×1920);
   xoay 90/270 đổi chiều tỉ lệ.
 - **Tốc độ:** `setpts` + chuỗi `atempo` (mỗi khâu 0.5–2) → giữ cao độ giọng.
 - **Chia phần:** `split=N` phút → `-f segment -c copy` (cắt ở keyframe); `split=Nx` → nén lại với `-force_key_frames`
   để N phần đều nhau.
-- **Nối:** cùng codec / kích thước / fps / tiếng → concat `-c copy`; khác → chuẩn hoá từng file theo file đầu
+- **Nối:** cùng codec / kích thước / fps / tiếng → concat `-c copy`; khác → chuẩn hóa từng file theo file đầu
   (scale + pad, 30 fps, AAC 48 kHz; file không tiếng thêm `anullsrc`) rồi nối.
 - **Tự động sau khi tải:** `ProcessFile` (sau đổi MP4) chạy chuỗi của quy tắc trong `.tva-work`; lỗi → giữ file gốc + ghi sự kiện;
-  `processKeep` → giữ file gốc (không tải lên), chỉ tải lên bản đã xử lý. Có chuỗi xử lý thì bỏ qua "Cắt thành phần" của quy tắc
+  `processKeep` → giữ file gốc (không tải lên), chỉ tải lên bản đã xử lý. Có chuỗi xử lý thì bỏ qua "Chia thành từng phần" của quy tắc
   (dùng `split` trong chuỗi). `join` không dùng trong quy tắc.
 - Việc xử lý là loại **Xử lý video** trong hàng đợi (giới hạn song song như video), ghi lịch sử loại `process`.
 
@@ -90,17 +90,17 @@ TMonitor (1 giây/lần)                         TJobMgr.Tick
                           hàng đợi: live riêng giới hạn (mặc định 10), video giới hạn song song (mặc định 3); live ưu tiên
                                                                                                              ▼
 TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFile: MP4 → cắt → chuyển vào thư mục theo mẫu
-           ── tải lên YouTube (nếu quy tắc bật) ── ghi archive.txt + history.jsonl ── xoá thư mục tạm
+           ── tải lên YouTube (nếu quy tắc bật) ── ghi archive.txt + history.jsonl ── xóa thư mục tạm
 ```
 
 - **Việc xong rời Hàng đợi, ở lại Lịch sử**: Cài đặt *Video tải xong tự chuyển sang thẻ Lịch sử* (`queueAutoArchive`, mặc định bật) –
   `TJobMgr.ArchiveDone(ARCHIVE_DELAY = 30 s)` trong `Tick` bỏ việc `jsDone` khỏi danh sách (đã có bản ghi `history.jsonl`);
   việc lỗi / dừng / bỏ qua vẫn ở Hàng đợi để thử lại. 30 giây để kịp thấy dấu xong và kịp báo Telegram.
   Thẻ Lịch sử chỉ vẽ lại khi `history.jsonl` đổi (so ngày giờ + dung lượng tệp).
-- **Hồ sơ tải** (`profiles.json`, `TProfile` / `TDlOpts` trong `tva_model`): 9 hồ sơ có sẵn (khoá `best tv1080 720 480 4k quality
+- **Hồ sơ tải** (`profiles.json`, `TProfile` / `TDlOpts` trong `tva_model`): 9 hồ sơ có sẵn (khóa `best tv1080 720 480 4k quality
   subs mp3 m4a`, tên lưu bằng msgid tiếng Việt). `TJobMgr.AddUrl` **chụp** `TDlOpts` vào việc (hồ sơ của kênh / `--profile` /
-  tuỳ chọn hiện tại) → `BuildVodArgs` đọc từ việc, không đọc `Store.Settings` lúc chạy. `Settings.profile` = hồ sơ đang chọn ở thanh
-  tải nhanh; tuỳ chọn khác hồ sơ → ô hiện *(Tuỳ chỉnh)*. Đổi tên hồ sơ → cập nhật kênh đang dùng. Cột CSV `profile`.
+  tùy chọn hiện tại) → `BuildVodArgs` đọc từ việc, không đọc `Store.Settings` lúc chạy. `Settings.profile` = hồ sơ đang chọn ở thanh
+  tải nhanh; tùy chọn khác hồ sơ → ô hiện *(Tùy chỉnh)*. Đổi tên hồ sơ → cập nhật kênh đang dùng. Cột CSV `profile`.
 - **Hàng đợi**: lọc theo trạng thái (`FQFilter`, đổi bộ lọc thì dựng lại danh sách), chọn nhiều (`SelJobIds`), *Tải ngay* =
   `TJobMgr.Prioritize` (cờ `Priority`: lượt 0 trong `Tick`, vượt `MaxParallel` / `MaxPerSite`, vẫn tôn trọng `PoliteBlockedNow`),
   dải lỗi `ErrBar` khi đúng một mục lỗi được chọn, cột thêm `Settings.queueCols` (`fmt,dir,added,done`, `TJob.Added`).
@@ -114,7 +114,7 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - **Lịch theo dõi chung** (`monitorWindow`): ngoài lịch, TMonitor không kiểm tra kênh nào (việc đang ghi vẫn chạy tiếp).
   Cú pháp khung giờ dùng chung cho kênh / lịch tải video mới: `[thứ] [giờ-giờ]` phân cách `;` – thứ `T2`…`T7`, `CN`
   hoặc `Mon`…`Sun`, khoảng `T2-T6`, nhiều nhóm `T7+CN`; chỉ ghi thứ = cả ngày; `22:00-02:00` qua nửa đêm tính cho ngày bắt đầu.
-- **Một phiên:** khoá `running.lock` trong thư mục dữ liệu (giao diện và `--watch` không chạy chồng).
+- **Một phiên:** khóa `running.lock` trong thư mục dữ liệu (giao diện và `--watch` không chạy chồng).
 - **Phục hồi:** app bị tắt ngang → lần sau chuyển file trong `.tva-work` sang `_Chưa xử lý`.
 - **Tránh bị chặn:** chu kỳ ngẫu nhiên ± 20 %, tối đa 4 kiểm tra song song, lỗi → giãn chu kỳ ×3 (tối đa 10 phút).
   Cookie trình duyệt (`--cookies-from-browser`) / file cookie / proxy trong *Cài đặt* cho nội dung cần đăng nhập.
@@ -126,7 +126,7 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - **Trình duyệt trong app (Windows, `tva_browser`):** nút 🌐 cạnh Dán link mở cửa sổ Microsoft Edge WebView2
   (WebView4Delphi, MIT, ghim trong `third_party/`; không cần `WebView2Loader.dll`). Đăng nhập Facebook… ngay trong app,
   hồ sơ riêng ở `data/webview2`. Tải xong mỗi trang → ghi cookie ra `browser-cookies.txt` (Netscape) → yt-dlp `--cookies`
-  khi *Đăng nhập nền tảng* = *Trình duyệt trong app* (tự chọn nếu chưa chọn gì) – tránh lỗi Chrome 127+ khoá cookie.
+  khi *Đăng nhập nền tảng* = *Trình duyệt trong app* (tự chọn nếu chưa chọn gì) – tránh lỗi Chrome 127+ khóa cookie.
   *Tìm video trên trang*: outerHTML + phản hồi GraphQL / JSON trang đã nhận (video bình luận nạp sau) → `tva_pagesrc`.
   Máy chưa có WebView2 Runtime → tự tải bộ cài Microsoft (Evergreen bootstrapper), cài lặng cho người dùng hiện tại, mở lại app.
   macOS / Linux: chưa có (dùng *Tìm video trong mã nguồn trang*).
@@ -143,7 +143,7 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   kiểm tra mỗi 10 giây → dừng an toàn (giống bấm Dừng: phần đã ghi vẫn được xử lý). Bản dòng lệnh thoát mã 1 thay vì treo.
 - **Ảnh bìa ở hàng đợi:** yt-dlp `--print before_dl:[tvapre]{thumbnail,channel_url,…}` (TikTok live: `coverUrl` của API) →
   `TThumbThread` tải bằng curl, ffmpeg thu về PNG 192×108 trong `<dữ liệu>/thumbs` (dọn mỗi lần mở app).
-- **Chống ghi trùng phiên live:** khoá = kênh + giờ:phút bắt đầu phiên (TikTok `startTime`). Việc khác đang ghi đúng khoá đó
+- **Chống ghi trùng phiên live:** khóa = kênh + giờ:phút bắt đầu phiên (TikTok `startTime`). Việc khác đang ghi đúng khóa đó
   → việc mới *Bỏ qua* ("Trùng: …"); phiên có giờ bắt đầu khác (kênh live lại) vẫn ghi bình thường.
 
 ## 5b. Lịch sự với nền tảng & tự cập nhật
@@ -158,7 +158,7 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - TikTok không công bố giới hạn "3 luồng"; con số 3 là mặc định *Số video tải cùng lúc* của tVideoAuto.
 - `src/tva_update.pas`: `GET api.github.com/repos/<UpdateRepo>/releases/latest` → so `tag_name` với `AppVersion`, chọn file
   `*win64*.zip` / `*macos*.zip`, tải bằng curl, kiểm dung lượng + SHA-256 (trường `digest` của GitHub). Windows: đổi tên file đang
-  chạy thành `*.old`, chép bản mới, mở lại (`--relaunch` chờ phiên cũ nhả khoá); macOS: thay gói `.app` (giải nén bằng `ditto`).
+  chạy thành `*.old`, chép bản mới, mở lại (`--relaunch` chờ phiên cũ nhả khóa); macOS: thay gói `.app` (giải nén bằng `ditto`).
   Kho `tinsoftware/tVideoAuto` đã công khai (12/2026) nên máy người dùng hỏi được bản mới.
 - **Đánh số & phát hành:** file `VERSION` giữ phần chính (`1.0` – chỉ đổi khi chủ dự án yêu cầu). Phát hành = tab Actions ›
   tVideoAuto › Run workflow › tích *Phát hành bản mới*: job `version` lấy số cuối lớn nhất trong các thẻ `v1.0.*` rồi + 1
@@ -189,13 +189,13 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 ## 6. Tải lên YouTube
 
 - YouTube Data API v3, **resumable upload** qua `curl` (có sẵn trên Windows 10+ / macOS) – token đưa qua file header
-  tạm (không lộ trên dòng lệnh), file tạm xoá ngay.
+  tạm (không lộ trên dòng lệnh), file tạm xóa ngay.
 - Đăng nhập: OAuth 2.0 *Desktop app* + **loopback** `http://127.0.0.1:<cổng ngẫu nhiên>` + PKCE + `state`.
   Phạm vi `youtube.upload` + `youtube` (cần để thêm vào playlist).
 - Người dùng **tự tạo OAuth Client** trong Google Cloud của mình (tinsoftware không giữ token / hạn mức của ai).
   Hướng dẫn người dùng: `docs/huong-dan-youtube.md` + hộp thoại *Hướng dẫn* (`ShowYtGuide`, nút mở từng trang Google,
-  nhập `client_secret_….json` – `ParseClientJson`). Một khoá → nhiều kênh (mỗi lần *Kết nối tài khoản* thêm 1 kênh, khoá theo ID kênh).
-  Refresh token: Windows mã hoá DPAPI (chỉ tài khoản Windows đó giải được); macOS / Linux: file quyền 600.
+  nhập `client_secret_….json` – `ParseClientJson`). Một khóa → nhiều kênh (mỗi lần *Kết nối tài khoản* thêm 1 kênh, khóa theo ID kênh).
+  Refresh token: Windows mã hóa DPAPI (chỉ tài khoản Windows đó giải được); macOS / Linux: file quyền 600.
   *Lộ trình:* macOS Keychain.
 - **Giới hạn Google:** project chưa audit → video luôn *riêng tư*; 10.000 đơn vị / ngày, mỗi lần tải lên 1.600 → ~6 video / ngày.
   Lỗi hạn mức → việc vẫn **Xong** (file giữ nguyên), ghi lỗi tải lên để người dùng tải lên lại.
@@ -203,9 +203,9 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 ## 7. Pháp lý & đạo đức
 
 - Hiển thị `RightsNote` ở hộp *Giới thiệu*, README, `--help`: chỉ tải / đăng lại nội dung mình sở hữu hoặc được phép.
-- Không vượt DRM, không tải nội dung trả phí, không xoá watermark. Quy tắc "Live → YouTube" mặc định **riêng tư**.
+- Không vượt DRM, không tải nội dung trả phí, không xóa watermark. Quy tắc "Live → YouTube" mặc định **riêng tư**.
 - Tự ghi live của người khác rồi đăng công khai có thể vi phạm bản quyền / điều khoản nền tảng → gợi ý dùng cho
-  **kênh của chính mình / đối tác có thoả thuận** (lưu trữ, cắt clip, phát lại).
+  **kênh của chính mình / đối tác có thỏa thuận** (lưu trữ, cắt clip, phát lại).
 
 ## 8. Lộ trình
 
@@ -217,4 +217,4 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 | Vừa | Facebook / Instagram live (thử nghiệm – thường cần cookie đăng nhập) |
 | Thấp | Ảnh bìa (thumbnail) tự chọn khi tải lên YouTube; tải lên TikTok / Facebook |
 | Thấp | Cắt clip highlight theo mốc thời gian; phụ đề tự động |
-| Thấp | Bộ xử lý: chèn logo / chữ, khử nhiễu tiếng, chuẩn hoá âm lượng (loudnorm), tăng tốc nén bằng GPU (NVENC / VideoToolbox) |
+| Thấp | Bộ xử lý: chèn logo / chữ, khử nhiễu tiếng, chuẩn hóa âm lượng (loudnorm), tăng tốc nén bằng GPU (NVENC / VideoToolbox) |

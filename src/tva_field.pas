@@ -1,7 +1,7 @@
 { tVideoAuto – ô nhập đồng bộ với ô chọn tự vẽ (tva_combo):
   - TEdit / TMemo "lớp chèn" (interposer): unit nào dùng tva_field SAU StdCtrls thì TEdit / TMemo tự có khung bo tròn
     (TFieldFrame – control anh em nằm dưới ô), ô thật không viền, thụt vào trong khung. Left/Top/Width/Height của ô
-    là phần chữ bên trong – cần toạ độ khung thì dùng OuterRect.
+    là phần chữ bên trong – cần tọa độ khung thì dùng OuterRect.
   - TTvaSpin: ô số – [giá trị | − | +], phím ↑↓, cuộn chuột khi đang chọn, giữ nút để tăng / giảm liên tục.
   - TTabBar: hàng thẻ trang tự vẽ (gạch chân xanh, số đếm "(n)" thành nhãn tròn) – đặt trên TPageControl ShowTabs = False. }
 unit tva_field;
@@ -186,7 +186,7 @@ type
     constructor Create(AOwner: TComponent; ALv: TListView); reintroduce;
   end;
 
-{ bọc C (đã đặt Parent + Align / toạ độ) trong khung bo tròn; TListView thì thêm tiêu đề cột tự vẽ. Trả về khung. }
+{ bọc C (đã đặt Parent + Align / tọa độ) trong khung bo tròn; TListView thì thêm tiêu đề cột tự vẽ. Trả về khung. }
 function WrapBox(C: TWinControl): TFieldBox;
 
 implementation
@@ -291,7 +291,7 @@ procedure TEdit.SetBounds(ALeft, ATop, AWidth, AHeight: Integer);
 begin
   if FInSet or (FHasOuter and (ALeft = Left) and (ATop = Top) and (AWidth = Width) and (AHeight = Height)) then
   begin
-    inherited SetBounds(ALeft, ATop, AWidth, AHeight);   // LCL tự gọi lại với chính toạ độ trong – giữ nguyên
+    inherited SetBounds(ALeft, ATop, AWidth, AHeight);   // LCL tự gọi lại với chính tọa độ trong – giữ nguyên
     Exit;
   end;
   FOuter := Bounds(ALeft, ATop, AWidth, AHeight);

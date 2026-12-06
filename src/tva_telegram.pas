@@ -3,9 +3,9 @@
   - App hỏi Telegram theo kiểu long polling (getUpdates) bằng curl: chỉ gọi ra ngoài, không mở cổng, không cần máy chủ.
   - Chỉ nhận lệnh từ tài khoản đã ghép: nhắn "/start <mã ghép>" (mã hiện trong Cài đặt) – chat khác bị từ chối.
   - Lệnh: gửi link → tải video · "mp3 <link>" → âm thanh · "/theodoi <link>" → theo dõi kênh · "/tatca <link>" → cả kênh /
-    playlist · "/trangthai" → việc đang chạy. Báo lại khi xong / lỗi; tuỳ chọn gửi kèm file ≤ 50 MB (giới hạn Bot API).
-  - Báo khi kênh theo dõi bắt đầu live, khi video của kênh theo dõi tải xong (tuỳ chọn).
-  - Mã bot lưu mã hoá (DPAPI trên Windows). Dùng proxy ở Cài đặt › Tải xuống (nơi Telegram bị chặn).
+    playlist · "/trangthai" → việc đang chạy. Báo lại khi xong / lỗi; tùy chọn gửi kèm file ≤ 50 MB (giới hạn Bot API).
+  - Báo khi kênh theo dõi bắt đầu live, khi video của kênh theo dõi tải xong (tùy chọn).
+  - Mã bot lưu mã hóa (DPAPI trên Windows). Dùng proxy ở Cài đặt › Tải xuống (nơi Telegram bị chặn).
   - Kiểm thử: TVA_TG_API=<địa chỉ máy chủ giả> thay cho https://api.telegram.org.
   Không phụ thuộc LCL (bản dòng lệnh --watch trên máy chủ cũng dùng). }
 unit tva_telegram;

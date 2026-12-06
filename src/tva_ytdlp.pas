@@ -23,7 +23,7 @@ type
 
   TRecentItem = record
     Id: string;
-    Extractor: string;   // khoá trong archive: "tiktok", "youtube"…
+    Extractor: string;   // khóa trong archive: "tiktok", "youtube"…
     Url: string;
     Title: string;
   end;
@@ -130,13 +130,13 @@ begin
     Result := _('Video bị chặn ở quốc gia của bạn.')
   else if Has(['video unavailable', 'is unavailable', 'has been removed', 'no longer available', 'been deleted',
     'does not exist']) then
-    Result := _('Video không còn (đã bị xoá, ẩn hoặc link sai).')
+    Result := _('Video không còn (đã bị xóa, ẩn hoặc link sai).')
   else if Has(['http error 429', 'too many requests', 'rate-limit', 'rate limit']) then
     Result := _('Nền tảng báo gọi quá dày (429) – app tự nghỉ, thử lại sau ít phút.')
   else if Has(['http error 403', 'forbidden']) then
     Result := _('Bị từ chối truy cập (403) – cập nhật yt-dlp (Cài đặt › Công cụ tải) hoặc dùng cookie rồi thử lại.')
   else if Has(['http error 404']) then
-    Result := _('Không tìm thấy (404) – link sai hoặc video đã bị xoá.')
+    Result := _('Không tìm thấy (404) – link sai hoặc video đã bị xóa.')
   else if Has(['unsupported url']) then
     Result := _('Link này chưa được hỗ trợ.')
   else if Has(['requested format is not available', 'no video formats']) then

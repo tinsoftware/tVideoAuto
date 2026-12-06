@@ -2,7 +2,7 @@
   - Live: đến chu kỳ (mặc định 60 giây ± 20%) và trong khung giờ của kênh → hỏi trang live; đang live mà chưa ghi → thêm việc ghi.
   - Video mới: đến chu kỳ (mặc định 30 phút) và trong khung giờ lập lịch chung → lấy 15 video mới nhất; video chưa có
     trong danh sách đã tải → thêm việc tải. Lần đầu (Baseline) chỉ đánh dấu video cũ, không tải lại cả kênh.
-  Kiểm tra chạy song song tối đa 4 kênh, không khoá dữ liệu trong lúc chờ mạng. Các lần hỏi cùng một nền tảng được giãn
+  Kiểm tra chạy song song tối đa 4 kênh, không khóa dữ liệu trong lúc chờ mạng. Các lần hỏi cùng một nền tảng được giãn
   cách (tva_polite); nền tảng báo gọi quá dày (429 / captcha) → tạm nghỉ cả nền tảng, lùi dần. Không phụ thuộc LCL. }
 unit tva_monitor;
 

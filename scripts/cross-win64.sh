@@ -38,7 +38,7 @@ fi
 
 if [ ! -d "$C/laz" ]; then
   cp -a "$LAZ0" "$C/laz"
-  # Lazarus của Debian kèm vài .ppu win64 dựng với RTL khác → xoá để build lại theo RTL ở trên
+  # Lazarus của Debian kèm vài .ppu win64 dựng với RTL khác → xóa để build lại theo RTL ở trên
   rm -rf "$C"/laz/packager/units/x86_64-win64/* "$C"/laz/components/*/lib/x86_64-win64/* "$C"/laz/lcl/units/x86_64-win64/*
 fi
 printf '#!/bin/bash\nexec /usr/bin/ppcx64 -n -Fu%s "$@"\n' "$U" > "$C/ppcwin64"

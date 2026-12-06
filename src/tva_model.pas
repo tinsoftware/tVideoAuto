@@ -17,7 +17,7 @@ type
 
   TQuality = (qBest, q4320, q2160, q1440, q1080, q720, q480, q360, qAudio);
 
-  { tuỳ chọn tải của MỘT việc (chụp lại lúc thêm việc – đổi thanh tải nhanh sau đó không ảnh hưởng việc đang chờ) }
+  { tùy chọn tải của MỘT việc (chụp lại lúc thêm việc – đổi thanh tải nhanh sau đó không ảnh hưởng việc đang chờ) }
   TDlOpts = record
     Quality: TQuality;      // qAudio = chỉ âm thanh
     AudioFormat: string;    // mp3 | m4a | wav
@@ -31,7 +31,7 @@ type
   TProfile = class
   public
     Name: string;           // hồ sơ có sẵn: tên tiếng Việt (msgid) – hiển thị qua _()
-    Key: string;            // khoá hồ sơ có sẵn ('' = người dùng tạo)
+    Key: string;            // khóa hồ sơ có sẵn ('' = người dùng tạo)
     Opts: TDlOpts;
     Hidden: Boolean;        // ẩn khỏi ô chọn nhanh
     procedure Assign(Src: TProfile);
@@ -62,7 +62,7 @@ type
     Note: string;
     FolderTpl: string;      // thư mục lưu riêng của kênh – trống = theo quy tắc; "." = thẳng vào thư mục chính
     FileTpl: string;        // tên file riêng của kênh – trống = theo quy tắc
-    Profile: string;        // hồ sơ tải – trống = Chất lượng của kênh + tuỳ chọn tải chung
+    Profile: string;        // hồ sơ tải – trống = Chất lượng của kênh + tùy chọn tải chung
     LastOk: TDateTime;      // lần tải / ghi thành công gần nhất (0 = chưa có)
     LastOkTitle: string;
     LiveHold: Boolean;         // người dùng dừng ghi live → tạm hoãn ghi live kênh này tới khi phiên live kết thúc / bấm Tiếp tục theo dõi
@@ -100,7 +100,7 @@ type
     UploadDesc: string;
     UploadTags: string;     // phân cách bằng dấu phẩy
     UploadPrivacy: string;  // private | unlisted | public
-    UploadPlaylist: string; // ID playlist YouTube (tuỳ chọn)
+    UploadPlaylist: string; // ID playlist YouTube (tùy chọn)
     DeleteAfterUpload: Boolean;
     ProcSpec: string;       // chuỗi xử lý video sau khi tải (tva_proc): VD crop=9:16;scale=1080 – trống = không
     ProcKeep: Boolean;      // giữ cả file gốc bên cạnh file đã xử lý
@@ -147,7 +147,7 @@ type
     ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
     LiveDelay: string;         // chờ ngẫu nhiên trước khi tự ghi live, giây "3-9" (tránh bị coi là bot) – trống / "0" = không chờ
     TgOn: Boolean;             // nhận link qua bot Telegram
-    TgToken: string;           // mã bot (đã mã hoá – tva_youtube.Protect)
+    TgToken: string;           // mã bot (đã mã hóa – tva_youtube.Protect)
     TgChats: string;           // chat ID được phép, cách nhau dấu phẩy
     TgPair: string;            // mã ghép 6 số (/start <mã>)
     TgLive: Boolean;           // báo khi kênh theo dõi bắt đầu live
@@ -159,7 +159,7 @@ type
     PresetsRev: Integer;       // phiên bản bộ mẫu xử lý đã bổ sung (để người dùng cũ nhận mẫu mới đúng 1 lần)
     MinFreeMB: Integer;        // ổ lưu còn trống dưới N MB → không bắt đầu việc mới, dừng an toàn việc đang chạy (0 = tắt, tối thiểu 200)
     QueueView: Integer;        // kiểu xem hàng đợi: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết
-    Profile: string;           // hồ sơ tải đang chọn ở thanh tải nhanh ('' = tuỳ chỉnh)
+    Profile: string;           // hồ sơ tải đang chọn ở thanh tải nhanh ('' = tùy chỉnh)
     QueueCols: string;         // cột thêm đang hiện ở hàng đợi: fmt,dir,added,done (phân cách dấu phẩy)
     Recent: string;            // giá trị đã từng nhập ở hồ sơ kênh: mỗi dòng "loại<TAB>giá trị", mới nhất trước
     constructor Create;
@@ -194,10 +194,10 @@ type
     procedure EnsureDefaultRules;
     procedure EnsureDefaultPresets;
     function Profile(I: Integer): TProfile;
-    function ProfileByName(const Name: string): TProfile;   // theo tên (gốc / đã dịch) hoặc khoá; nil nếu không có
+    function ProfileByName(const Name: string): TProfile;   // theo tên (gốc / đã dịch) hoặc khóa; nil nếu không có
     { thêm lại các hồ sơ có sẵn (giữ hồ sơ người dùng tạo, xếp sau) }
     procedure ResetProfiles;
-    { tuỳ chọn tải hiện tại của thanh tải nhanh (Settings) }
+    { tùy chọn tải hiện tại của thanh tải nhanh (Settings) }
     function CurrentOpts: TDlOpts;
     procedure ApplyOpts(const O: TDlOpts);
     { bảng mapping dạng CSV (UTF-8, dấu phẩy) – mở / sửa bằng Excel, Google Sheets }
@@ -211,7 +211,7 @@ const
   QualityKeys: array[TQuality] of string = ('best', '4320', '2160', '1440', '1080', '720', '480', '360', 'audio');
   QualityNames: array[TQuality] of string = ('Tốt nhất theo nguồn', '8K (4320p)', '4K (2160p)', '2K (1440p)', 'Full HD (1080p)',
     'HD (720p)', '480p', '360p', 'Chỉ âm thanh');
-  { tuỳ chọn tải (Cài đặt › Tải xuống, hộp Tuỳ chọn tải) }
+  { tùy chọn tải (Cài đặt › Tải xuống, hộp Tùy chọn tải) }
   AudioFormats: array[0..2] of string = ('mp3', 'm4a', 'wav');
   VideoFormats: array[0..2] of string = ('auto', 'mp4', 'mkv');
   SubLangKeys: array[0..4] of string = ('', 'vi', 'en', 'vi,en', 'all');
@@ -231,7 +231,7 @@ function NewId: string;
 // thay biến mẫu {channel} {date}… ; Vars dạng key=value
 function ExpandTpl(const Tpl: string; Vars: TStrings): string;
 function OptsEqual(const A, B: TDlOpts): Boolean;
-{ hồ sơ có sẵn: khoá → tên (msgid) + tuỳ chọn }
+{ hồ sơ có sẵn: khóa → tên (msgid) + tùy chọn }
 procedure DefaultProfiles(L: TObjectList);
 function CsvField(const S: string): string;
 { khung giờ "T2-T6 19:00-23:00; T7+CN" – trống = luôn đúng }
@@ -1324,13 +1324,19 @@ procedure TStore.EnsureDefaultPresets;
     Presets.Values[_('Xoay 180°')] := 'rotate=180';
     Presets.Values[_('Lật dọc')] := 'flip=v';
   end;
+var
+  k: Integer;
 begin
+  // mẫu đổi tên (thuật ngữ: chia phần ≠ cắt) – giữ chuỗi xử lý, chỉ đổi tên
+  k := Presets.IndexOfName('Cắt mỗi 10 phút');  {noi18n}
+  if (k >= 0) and (Presets.IndexOfName(_('Chia mỗi 10 phút')) < 0) then
+    Presets[k] := _('Chia mỗi 10 phút') + '=' + Presets.ValueFromIndex[k];
   if Presets.Count > 0 then
   begin
     AddRotate;
     Exit;
   end;
-  // bộ xử lý mẫu – người dùng sửa / xoá / thêm ở thẻ Xử lý video
+  // bộ xử lý mẫu – người dùng sửa / xóa / thêm ở thẻ Xử lý video
   Presets.Values[_('Chuyển thành MP3')] := 'audio=mp3';
   Presets.Values[_('Khung dọc 9:16 (TikTok, Shorts, Reels)')] := 'crop=9:16;scale=1080';
   Presets.Values[_('Khung vuông 1:1')] := 'crop=1:1;scale=1080';
@@ -1339,7 +1345,7 @@ begin
   Presets.Values[_('Chậm ×0.5')] := 'speed=0.5';
   Presets.Values[_('Lật ngang (soi gương)')] := 'flip=h';
   AddRotate;
-  Presets.Values[_('Cắt mỗi 10 phút')] := 'split=10';
+  Presets.Values[_('Chia mỗi 10 phút')] := 'split=10';
   Presets.Values[_('Nối các file')] := 'join';
 end;
 

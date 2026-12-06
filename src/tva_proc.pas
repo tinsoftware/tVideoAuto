@@ -48,7 +48,7 @@ function SpecOutExt(const Steps: TProcSteps; const SrcExt: string): string;
 { xử lý một file: kết quả DstNoExt + đuôi (.mp4 / .mp3…); có bước split → nhiều file "… - phần N" }
 function ProcessOne(const Src: string; const Steps: TProcSteps; const DstNoExt: string; Outs: TStrings;
   OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
-{ nối nhiều file thành Dst: cùng định dạng → nối thẳng (-c copy); khác → chuẩn hoá từng file theo file đầu rồi nối }
+{ nối nhiều file thành Dst: cùng định dạng → nối thẳng (-c copy); khác → chuẩn hóa từng file theo file đầu rồi nối }
 function JoinFiles(Inputs: TStrings; const Dst: string; OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
 { "1:02:03.5" / "75" / "1:15" → giây; sai → -1 }
 function ParseTime(const S: string): Double;
@@ -158,7 +158,7 @@ begin
   end;
 end;
 
-{ kiểm tra & chuẩn hoá giá trị một bước; '' = sai }
+{ kiểm tra & chuẩn hóa giá trị một bước; '' = sai }
 function CheckValue(K: TStepKind; const V: string): string;
 var
   v1: string;
@@ -338,7 +338,7 @@ begin
     skSpeed: Result := _('Tốc độ (tua nhanh / chậm)');
     skMute: Result := _('Tắt tiếng');
     skAudio: Result := _('Chuyển thành âm thanh');
-    skSplit: Result := _('Cắt thành nhiều phần (splitter)');
+    skSplit: Result := _('Chia thành nhiều phần (splitter)');
     skJoin: Result := _('Nối các file (joiner)');
     skQuality: Result := _('Chất lượng nén');
   end;
@@ -604,7 +604,7 @@ begin
     Result := Trim(o) <> '';
 end;
 
-{ chữ ký luồng để biết các file có nối thẳng được không: mã hoá, kích thước, tần số lấy mẫu… }
+{ chữ ký luồng để biết các file có nối thẳng được không: mã hóa, kích thước, tần số lấy mẫu… }
 function StreamSig(const FN: string; out W, H: Integer): string;
 var
   o, probe: string;
@@ -685,7 +685,7 @@ begin
             p := v.Split([':']);
             ra := StrToInt(p[0]);
             rb := StrToInt(p[1]);
-            // lấy vùng lớn nhất đúng tỉ lệ, ở giữa khung; số chẵn cho bộ mã hoá H.264
+            // lấy vùng lớn nhất đúng tỉ lệ, ở giữa khung; số chẵn cho bộ mã hóa H.264
             vf.Add(Esc(Format('crop=trunc(min(iw,ih*%s/%s)/2)*2:trunc(min(ih,iw*%s/%s)/2)*2', [p[0], p[1], p[1], p[0]])));
           end;
         skScale:
@@ -767,7 +767,7 @@ begin
       end
       else
         segSec := StrToInt(split) * 60;
-    // chia N phần đều nhau cần khung hình khoá đúng điểm cắt → nén lại (chia theo phút thì cắt thẳng, lệch vài giây)
+    // chia N phần đều nhau cần khung hình khóa đúng điểm cắt → nén lại (chia theo phút thì cắt thẳng, lệch vài giây)
     needEnc := needV or (audio <> '') or (Abs(speed - 1) > 0.001) or (tS > 0) or (tE > 0) or mute or
       ((split <> '') and (split[Length(split)] = 'x') and HasStream(Src, 'v'));
     if not needEnc then
@@ -805,11 +805,11 @@ begin
           // nối tay (TStringList.DelimitedText sẽ bọc biểu thức có dấu phẩy trong ngoặc kép → ffmpeg báo lỗi)
           args.AddStrings(['-vf', JoinList(vf), '-c:v', 'libx264', '-preset', preset, '-crf', crf, '-pix_fmt', 'yuv420p'])
         else if (tS > 0) or (tE > 0) or (segSec > 0) then
-          // cắt đoạn / chia phần: nén lại để cắt đúng giây (-c copy chỉ cắt được ở khung hình khoá)
+          // cắt đoạn / chia phần: nén lại để cắt đúng giây (-c copy chỉ cắt được ở khung hình khóa)
           args.AddStrings(['-c:v', 'libx264', '-preset', preset, '-crf', crf, '-pix_fmt', 'yuv420p'])
         else
           args.AddStrings(['-c:v', 'copy']);
-        // sẽ chia phần → đặt khung hình khoá đúng điểm cắt để các phần đều nhau
+        // sẽ chia phần → đặt khung hình khóa đúng điểm cắt để các phần đều nhau
         if (segSec > 0) and (needV or (tS > 0) or (tE > 0) or (segSec > 0)) then
           args.AddStrings(['-force_key_frames', 'expr:gte(t,n_forced*' + FNum(segSec) + ')']);
         if mute or not hasA then
@@ -847,7 +847,7 @@ begin
     if split <> '' then
     begin
       if Assigned(OnProg) then
-        OnProg(99.9, _('Cắt thành nhiều phần…'));
+        OnProg(99.9, _('Chia thành nhiều phần…'));
       dur := FFDuration(tmp);
       if split[Length(split)] = 'x' then
       begin
@@ -921,7 +921,7 @@ begin
     if Result then
       Exit;
   end;
-  // khác định dạng / kích thước → chuẩn hoá từng file theo file đầu tiên rồi nối
+  // khác định dạng / kích thước → chuẩn hóa từng file theo file đầu tiên rồi nối
   tmpList := TStringList.Create;
   args := TStringList.Create;
   try
@@ -960,7 +960,7 @@ begin
       end;
       args.Add(norm);
       d := FFDuration(Inputs[i]);
-      if not RunFF(args, d, Format(_('Chuẩn hoá file %d/%d…'), [i + 1, Inputs.Count]), OnProg, ShouldStop, Err) then
+      if not RunFF(args, d, Format(_('Chuẩn hóa file %d/%d…'), [i + 1, Inputs.Count]), OnProg, ShouldStop, Err) then
         Exit;
       tmpList.Add(norm);
     end;

@@ -152,7 +152,7 @@ jobs:
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 1
           }
-          # hộp thoại (kiểm tra nút LƯU / Huỷ hiện đúng chỗ trên Windows)
+          # hộp thoại (kiểm tra nút LƯU / Hủy hiện đúng chỗ trên Windows)
           $env:TVA_TAB = ''
           foreach ($d in 'channel', 'opts', 'queue') {
             $env:TVA_DLG = $d

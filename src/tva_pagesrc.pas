@@ -193,7 +193,7 @@ begin
   Result := -1;
 end;
 
-{ mã video gần vị trí P nhất (mọi kiểu khoá); khoá nằm SAU vị trí P bị tính xa gấp đôi – Facebook ghi id trước link }
+{ mã video gần vị trí P nhất (mọi kiểu khóa); khóa nằm SAU vị trí P bị tính xa gấp đôi – Facebook ghi id trước link }
 function TScanner.IdNear(P: Integer): string;
 var
   key, d: string;

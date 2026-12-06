@@ -41,7 +41,7 @@ iPhone (Phím tắt / web)                     Cloudflare (miễn phí)         
 - Dùng lại toàn bộ lõi hiện có (`tva_jobs`, quy tắc, chất lượng, MP3…): chỉ thêm `tva_remote.pas` (hỏi việc, báo tiến độ,
   tải lên R2) + ô bật trong *Cài đặt › Điều khiển từ xa*. IP gia đình → ít bị YouTube chặn hơn máy chủ.
 - Thêm được việc mà Cloudflare không làm được: **"Theo dõi kênh này"** từ menu Chia sẻ của iPhone, xem kênh đang live.
-- Hạn mức: hỏi việc 5 giây / lần = ~17.000 yêu cầu / ngày / máy (dưới 100.000). File trên R2 tự xoá sau 24 giờ
+- Hạn mức: hỏi việc 5 giây / lần = ~17.000 yêu cầu / ngày / máy (dưới 100.000). File trên R2 tự xóa sau 24 giờ
   (Object Lifecycle) → 10 GB đủ cho cá nhân / nhóm nhỏ. File > 5 GB: tải lên nhiều phần (multipart).
 - Nhược: máy tính phải bật. Phím tắt báo "máy đang tắt" nếu máy không hỏi việc quá 1 phút.
 
@@ -118,8 +118,8 @@ Worker ── sendMessage ──▶ Telegram: "✅ xong: <tên> · <link R2 24 g
 ## 5. Pháp lý & an toàn (bắt buộc trước khi mở cho người khác)
 
 - Ghi chú `RightsNote` trên web, trong Phím tắt (lần chạy đầu) và trong phản hồi `/v1/status`.
-- Không xử lý DRM / nội dung trả phí / cần đăng nhập; không xoá watermark; tôn trọng yêu cầu gỡ (tinsoftware89@gmail.com).
-- Không lưu URL kèm IP lâu dài; file trên R2 tự xoá sau 24 giờ; token chỉ lưu bản băm.
+- Không xử lý DRM / nội dung trả phí / cần đăng nhập; không xóa watermark; tôn trọng yêu cầu gỡ (tinsoftware89@gmail.com).
+- Không lưu URL kèm IP lâu dài; file trên R2 tự xóa sau 24 giờ; token chỉ lưu bản băm.
 - Lịch sự với nền tảng như bản máy tính (`tva_polite`): giãn cách, giới hạn mỗi nền tảng, nghỉ khi bị 429.
 
 ## 6. Các bước làm

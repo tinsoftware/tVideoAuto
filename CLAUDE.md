@@ -16,7 +16,7 @@
   `#3E8C66`; nhà phát triển "tinsoftware" (https://tinsoftware.net · tinsoftware89@gmail.com).
 - Tên miền ngắn `V.tinsoftware.net` → trang sản phẩm `https://tinsoftware.net/app/tvideoauto` (chuyển hướng ở Worker tvietcalendar); tFolderAudit: `https://tinsoftware.net/app/tfolderaudit` (`TfaUrl`, link ngắn `F.`).
 - **Pháp lý:** app chỉ là công cụ; luôn nhắc người dùng chỉ tải / đăng lại nội dung mình sở hữu hoặc được phép
-  (`RightsNote` trong `tva_brand.pas`). Không thêm tính năng vượt DRM, vượt đăng nhập trả phí, hay xoá watermark người khác.
+  (`RightsNote` trong `tva_brand.pas`). Không thêm tính năng vượt DRM, vượt đăng nhập trả phí, hay xóa watermark người khác.
   Không đưa dữ liệu thật của người dùng (tên kênh, cookie, token) vào repo / ảnh chụp – dùng kênh mẫu `tests/demo`.
 
 ## Sản phẩm
@@ -34,7 +34,7 @@
 | Unit | Vai trò | LCL? |
 |---|---|---|
 | `tva_brand` | tên, phiên bản, màu, logo SVG, ghi chú pháp lý | không |
-| `tva_sys` | `TLineProcess` (chạy & đọc từng dòng, dừng cả cây tiến trình), `DataDir`, `FindTool`, `SafeFileName`, khoá 1 phiên | không |
+| `tva_sys` | `TLineProcess` (chạy & đọc từng dòng, dừng cả cây tiến trình), `DataDir`, `FindTool`, `SafeFileName`, khóa 1 phiên | không |
 | `tva_model` | `TChannel` (bảng mapping), `TRule`, `TSettings`, `TStore` (JSON + CSV), `ExpandTpl` | không |
 | `tva_ytdlp` | dựng tham số yt-dlp, kiểm tra live, lấy video mới, `archive.txt`, cài / cập nhật công cụ | không |
 | `tva_ffmpeg` | đo thời lượng, đổi MP4, nối, cắt (đều `-c copy`) | không |
@@ -45,7 +45,7 @@
 | `tva_telegram` | bot Telegram (long polling bằng curl): ghép `/start <mã>`, nhận link / lệnh, báo xong / live, gửi file ≤ 50 MB | không |
 | `tva_startup` | khởi động cùng máy (Run / LaunchAgent / autostart), tham số `--tray` | không |
 | `tva_youtube` | OAuth Desktop (loopback 127.0.0.1 + PKCE), tải lên resumable qua curl, DPAPI | không |
-| `tva_jobs` | `TJobMgr` (hàng đợi, khoá, `Version`) + `TJobThread` (tải / ghi live / xử lý / tải lên) | không |
+| `tva_jobs` | `TJobMgr` (hàng đợi, khóa, `Version`) + `TJobThread` (tải / ghi live / xử lý / tải lên) | không |
 | `tva_monitor` | luồng theo dõi kênh (live + video mới), tối đa 4 kiểm tra song song | không |
 | `tva_history` | `history.jsonl` | không |
 | `tva_cli` | bản dòng lệnh | không |
@@ -58,8 +58,8 @@
 | `tva_pagedlg` | hộp thoại *Tìm video trong mã nguồn trang* (nút `file-code` cạnh Dán link; Dán link tự nhận HTML; kéo thả .html) | có |
 | `tva_ui`, `tva_dialogs`, `tva_main` | giao diện | có |
 
-- Luồng nền **không gọi ngược** vào giao diện: giao diện hỏi `JobMgr.Version` mỗi 500 ms rồi vẽ lại. Thứ tự khoá: `Store` → `JobMgr`.
-- Không giữ khoá trong lúc chờ mạng / tiến trình con.
+- Luồng nền **không gọi ngược** vào giao diện: giao diện hỏi `JobMgr.Version` mỗi 500 ms rồi vẽ lại. Thứ tự khóa: `Store` → `JobMgr`.
+- Không giữ khóa trong lúc chờ mạng / tiến trình con.
 
 ## Quy ước mã
 
@@ -71,7 +71,7 @@
 - **i18n:** chuỗi hiển thị viết tiếng Việt trong `_('…')`; sửa xong chạy `python3 scripts/i18n.py` rồi **dịch mục mới trong
   `lang/en.po`** theo `docs/thuat-ngu.md` (commit `.pot`, `.po`, `src/tva_lang_data.inc`). Chuỗi kỹ thuật không dịch: thêm
   `{noi18n}` cuối dòng. CI chạy `scripts/i18n.py --check`.
-- Tuỳ chọn tải của một việc nằm trong `TJob.Opts` (chụp lúc thêm) – tham số yt-dlp mới về định dạng: thêm vào `TDlOpts` +
+- Tùy chọn tải của một việc nằm trong `TJob.Opts` (chụp lúc thêm) – tham số yt-dlp mới về định dạng: thêm vào `TDlOpts` +
   `TProfile` (JSON) + hộp sửa hồ sơ, không đọc `Store.Settings` trong luồng tải.
 - Thêm trường vào kênh / quy tắc / cài đặt: sửa `Create`, `Assign`, `LoadJson`, `SaveJson` (+ cột CSV nếu là kênh), hộp thoại
   `tva_dialogs.pas`, cờ CLI nếu cần.
@@ -86,7 +86,7 @@
   `bin/tVideoAuto.exe` trên Linux, lần đầu ~5 phút; không chạy thử được – không có Windows). `third_party/` không sửa tay.
 - **Chạy thử trọn quy trình** (máy chủ video + live HLS giả, không cần mạng): `bash tests/e2e.sh` (~2 phút).
 - Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..5 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Lịch sử · 2 Kênh theo dõi · 3 Quy tắc · 4 Xử lý video · 5 Cài đặt).
-- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tuỳ chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueMode` trong settings.json: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết; `TVA_QMENU=0` bỏ menu) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `profiles` (Quản lý hồ sơ tải) · `combo` (mở danh sách ô Chất lượng).
+- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tùy chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueMode` trong settings.json: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết; `TVA_QMENU=0` bỏ menu) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `profiles` (Quản lý hồ sơ tải) · `combo` (mở danh sách ô Chất lượng).
 - Icon exe: Lazarus lấy `tva.ico` cạnh `tva.lpi` (sinh từ logo bởi `scripts/gen_assets.py`, cùng `assets/brand/tva.icns` cho .app).
 - Ô chọn: luôn dùng `TTvaCombo` (`tva_combo`), không dùng `TComboBox` của LCL; độ rộng vừa chữ: `IdealWidth`.
 - Ô nhập: unit giao diện dùng `tva_field` **sau** `StdCtrls` → `TEdit` / `TMemo` tự có khung; `Left/Top/Width/Height` là phần chữ bên
@@ -94,11 +94,11 @@
   `TCheckBox` là ô tự vẽ của `tva_field` (chỉ có `Checked` / `Caption` / `OnChange` / `OnClick`). Bảng / danh sách mới: gọi
   `WrapBox(ctl)` sau khi đặt Parent + Align (bọc khung; TListView ẩn tiêu đề gốc, dùng tiêu đề tự vẽ) – ẩn / hiện bảng thì ẩn cả `Parent`.
 - Hàng thẻ trang: biểu tượng theo vị trí trang ở `TabBar.Icons` (tên phải có trong màu `M` + `B` của `gen_assets.py`).
-- Hồ sơ kênh: Nhóm / Khung giờ / Thư mục / Tên file gợi ý giá trị đã từng nhập (`Settings.Remember` / `RecentOf`, khoá `recent`
+- Hồ sơ kênh: Nhóm / Khung giờ / Thư mục / Tên file gợi ý giá trị đã từng nhập (`Settings.Remember` / `RecentOf`, khóa `recent`
   trong settings.json + giá trị của các kênh khác). `TChannel.LastOk` / `LastOkTitle` (JSON `lastOk`) ghi khi tải / ghi xong.
 - Ghi live: `JobMgr.Stop` việc live của kênh → `TChannel.LiveHold` (monitor không tự ghi lại; hết live tự bỏ; `ResumeLiveWatch`);
   `JobMgr.Cut` → `CutReq` + `StartAfterCut` (việc mới `Continued`, nhả `LiveKey`). e2e giả lập bấm bằng `TVA_TEST_LIVE="cut@14,stop@28"` (`--watch`).
-- Thẻ hàng đợi: nút "Theo dõi kênh này" chỉ hiện khi kênh chưa có trong Kênh theo dõi (`CanWatchJob` + `WatchKeys`, chụp trước khi khoá JobMgr).
+- Thẻ hàng đợi: nút "Theo dõi kênh này" chỉ hiện khi kênh chưa có trong Kênh theo dõi (`CanWatchJob` + `WatchKeys`, chụp trước khi khóa JobMgr).
 - Menu: dùng `MkMenu` / `TTvaPopup` (`tva_menu`), không tạo `TPopupMenu` thường (trừ menu khay – giữ menu gốc vì cửa sổ có thể ẩn);
   biểu tượng: `MenuIcons(menu, ['tên-lucide', '', …])` theo vị trí mục (dòng `-` để `''`). Không hỗ trợ menu con.
 - Nút trong hộp thoại: xếp trong `OnResize` (không neo `akRight` lúc tạo – Windows co giãn DPI làm nút ra ngoài khung).

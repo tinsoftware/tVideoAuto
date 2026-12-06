@@ -4,10 +4,11 @@ Chuẩn dịch cho `lang/*.po`. Ưu tiên từ người dùng phổ thông quen 
 thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao diện dùng lời dễ hiểu.
 
 **Quy ước chung**
-- Dấu thanh kiểu cũ, thống nhất toàn app: *Tuỳ, Xoá, Huỷ, hoá* (không viết Tùy / Xóa / Hủy / hóa).
+- Dấu thanh **kiểu mới**, thống nhất toàn app và tài liệu: *Tùy, Xóa, Hủy, mã hóa, khỏe, Thụy* (oa / oe / uy cuối âm tiết đặt dấu
+  ở nguyên âm đầu; *quý, quỳ* giữ nguyên).
 - Viết **file**, **link**, **cookie** (không dùng "tệp", "liên kết" trong giao diện).
 - Đường dẫn trong giao diện ghi đúng tên mục đang có: *Cài đặt › Lưu trữ · Khởi động & lịch theo dõi · Tải xuống ·
-  Đăng nhập nền tảng · Công cụ tải · YouTube · Telegram · Giao diện · Cập nhật tVideoAuto*; hộp *Tuỳ chọn tải › Tải xuống ·
+  Đăng nhập nền tảng · Công cụ tải · YouTube · Telegram · Giao diện · Cập nhật tVideoAuto*; hộp *Tùy chọn tải › Tải xuống ·
   Lưu trữ & cập nhật*. Đổi tên một mục → tìm và sửa mọi chuỗi "Cài đặt › …" / "Settings › …".
 - English: "sign in" (không "log in / login"); "video ID"; số nhiều của live là **livestreams** (không viết "lives");
   "drive" cho ổ đĩa (không "disk").
@@ -19,10 +20,10 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Tải xuống / tải về | Download | nút chính: TẢI XUỐNG / DOWNLOAD |
 | Tải lên | Upload | YouTube |
 | Hàng đợi | Queue | |
-| Hồ sơ tải | Download profile | bộ tuỳ chọn tải có tên |
+| Hồ sơ tải | Download profile | bộ tùy chọn tải có tên |
 | Tải ngay | Start now | bỏ qua lượt chờ |
-| Kênh theo dõi | Watched channels | thẻ bảng mapping kênh; dòng lệnh cũng gọi "kênh theo dõi" |
-| Bảng mapping kênh | channel mapping table | tài liệu; giao diện dùng "Kênh theo dõi" |
+| Kênh theo dõi | Watched channels | thẻ danh sách kênh; giao diện, dòng lệnh và README đều gọi "Kênh theo dõi" |
+| Bảng mapping kênh | channel mapping table | chỉ dùng trong tài liệu kỹ thuật (gd1-desktop.md) |
 | Theo dõi kênh | Watch channels | bật / tắt toàn bộ |
 | Lịch sử | History | |
 | Quy tắc xử lý | Processing rule | |
@@ -58,9 +59,9 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Đang live | Live now | trạng thái kênh |
 | Đang ghi live | Recording live | trạng thái việc |
 | Chờ live nối lại | Waiting for live to resume | |
-| Nối live / nối lại nếu live ngắt | Join live / join if the live drops | kỹ thuật: concat |
-| Cắt thành từng phần | Split into parts | kỹ thuật: segment |
-| Cắt (khi đang ghi live) | Split | kết thúc file đang ghi, ghi tiếp ngay sang file mới |
+| Nối live / nối lại nếu live ngắt | Merge live / merge if the live drops | kỹ thuật: concat; không dùng "Join" (dễ hiểu là vào xem live) |
+| Chia thành từng phần / Chia phần | Split into parts | kỹ thuật: segment; không dùng "Cắt" cho nghĩa này |
+| Cắt (nút ✂ khi đang ghi live) | Split recording | như OBS; kết thúc file đang ghi, ghi tiếp ngay sang file mới |
 | Tạm hoãn ghi live / Tiếp tục theo dõi | Live recording on hold / Resume watching | sau khi người dùng Dừng ghi live của kênh đang theo dõi |
 | Thời lượng tối thiểu | Minimum duration | |
 
@@ -105,6 +106,6 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Tua nhanh / Chậm | Speed up / Slow down | |
 | Cắt đoạn | Trim | |
 | Tắt tiếng | Mute | |
-| Cắt thành nhiều phần | Split into parts (splitter) | |
-| Nối các file | Join files (joiner) | |
+| Chia thành nhiều phần | Split into parts (splitter) | |
+| Nối các file | Merge files (merger) | |
 | Chất lượng nén | Encoding quality | |

@@ -12,7 +12,7 @@ uses
   LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser;
 
 const
-  { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khoá lưu trong Settings.QueueCols, cột thứ 9.. }
+  { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khóa lưu trong Settings.QueueCols, cột thứ 9.. }
   QExtraCols: array[0..3] of string = ('fmt', 'dir', 'added', 'done');
   QFIRST_EXTRA = 9;
 
@@ -61,14 +61,14 @@ type
     QuickBar: TPanel;
     EUrl: TEdit;
     CQuality, CRule: TTvaCombo;
-    // thanh tuỳ chọn nhanh (dưới ô dán link) – như EaseUS / 4K Video Downloader
+    // thanh tùy chọn nhanh (dưới ô dán link) – như EaseUS / 4K Video Downloader
     OptBar: TPanel;
     CType, CFmtQ, CSubQ: TTvaCombo;
     XThumbQ: TCheckBox;
     BtnSaveTo: TTvaButton;
     LblType, LblQual, LblFmt, LblSub, LblProf: TLabel;
     CProf: TTvaCombo;                // hồ sơ tải (chọn → điền các ô bên cạnh)
-    FProfMap: array of Integer;      // dòng của CProf → vị trí trong Store.Profiles (-1 tuỳ chỉnh · -2 quản lý hồ sơ)
+    FProfMap: array of Integer;      // dòng của CProf → vị trí trong Store.Profiles (-1 tùy chỉnh · -2 quản lý hồ sơ)
     FSyncing: Boolean;
     BtnGo, BtnAll, BtnPaste, BtnOpts, BtnSrc, BtnWeb: TTvaButton;
     LblDlOpts: TLabel;
@@ -595,14 +595,14 @@ begin
   EUrl.SetBounds(S(56), S(16), S(560), S(32));
   EUrl.OnKeyDown := @UrlKeyDown;
   CQuality := TTvaCombo.Create(Self);
-  CQuality.Parent := QuickBar;   // chuyển xuống thanh tuỳ chọn nhanh bên dưới
+  CQuality.Parent := QuickBar;   // chuyển xuống thanh tùy chọn nhanh bên dưới
   CQuality.Style := csDropDownList;
   CQuality.SetBounds(S(626), S(18), S(170), S(28));
   CQuality.DropDownCount := 12;
   FillQualityCombo;
   BtnOpts := MkBtn(QuickBar, '', 'sliders-horizontal', bkLight, @OptsClick);
   BtnOpts.IconOnly := True;
-  BtnOpts.Hint := _('Tuỳ chọn tải: loại (video / MP3 / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, thư mục lưu');
+  BtnOpts.Hint := _('Tùy chọn tải: loại (video / MP3 / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, thư mục lưu');
   BtnOpts.ShowHint := True;
   CRule := TTvaCombo.Create(Self);
   CRule.Parent := QuickBar;
@@ -635,7 +635,7 @@ begin
   QuickBar.Top := Header.Top + Header.Height;
   QuickBar.Height := S(56);
 
-  // thanh tuỳ chọn nhanh: loại · chất lượng · định dạng · ảnh bìa · phụ đề · lưu tại
+  // thanh tùy chọn nhanh: loại · chất lượng · định dạng · ảnh bìa · phụ đề · lưu tại
   OptBar := TPanel.Create(Self);
   OptBar.Parent := Self;
   OptBar.Align := alTop;
@@ -646,7 +646,7 @@ begin
   LblProf := MkOptLabel(_('Hồ sơ'));
   CProf := MkOptCombo([]);
   CProf.OnChange := @ProfPick;
-  CProf.Hint := _('Hồ sơ tải: bộ tuỳ chọn có tên (TV / MP4 H.264, 720p nhẹ, MP3…). Chọn "Quản lý hồ sơ…" để thêm, sửa, ẩn, sắp xếp.');
+  CProf.Hint := _('Hồ sơ tải: bộ tùy chọn có tên (TV / MP4 H.264, 720p nhẹ, MP3…). Chọn "Quản lý hồ sơ…" để thêm, sửa, ẩn, sắp xếp.');
   CProf.ShowHint := True;
   LblType := MkOptLabel(_('Loại'));
   CType := MkOptCombo([_('Video'), _('Âm thanh MP3'), _('Âm thanh M4A'), _('Âm thanh WAV')]);
@@ -734,7 +734,7 @@ begin
   MkBtn(bar, _('Mở file'), 'play', bkLight, @QOpenFile);
   MkBtn(bar, _('Mở thư mục'), 'folder-open', bkLight, @QOpenDir);
   MkBtn(bar, _('Nhật ký'), 'file-text', bkLight, @QLog);
-  MkBtn(bar, _('Xoá mục đã xong'), 'list-x', bkLight, @QClear);
+  MkBtn(bar, _('Xóa mục đã xong'), 'list-x', bkLight, @QClear);
   BtnView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @ViewClick);
   ViewMenu := MkMenu([_('Thẻ (ảnh bìa + tiến độ)'), _('Bảng rút gọn'), _('Bảng chi tiết'), '-', _('Cột: Định dạng'), _('Cột: Lưu tại'),
     _('Cột: Thêm lúc'), _('Cột: Xong lúc')], [@ViewPick, @ViewPick, @ViewPick, nil, @ColToggle, @ColToggle, @ColToggle,
@@ -800,8 +800,8 @@ begin
     FQColW[i] := LvQueue.Columns[i].Width;
   QueueMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), '-',
     _('Tải ngay (không chờ lượt)'), _('Tải lại'), _('Dừng'), _('Cắt – ghi tiếp sang file mới'), _('Tiếp tục theo dõi live kênh này'),
-    _('Theo dõi kênh này'), '-', _('Dừng tất cả'), _('Chạy lại tất cả (đã dừng / lỗi)'), '-', _('Nhật ký'), _('Xoá khỏi danh sách'),
-    _('Xoá mục đã xong')],
+    _('Theo dõi kênh này'), '-', _('Dừng tất cả'), _('Chạy lại tất cả (đã dừng / lỗi)'), '-', _('Nhật ký'), _('Xóa khỏi danh sách'),
+    _('Xóa mục đã xong')],
     [@QOpenFile, @QOpenDir, nil, @QCopyLink, @QBrowser, nil, @QPrio, @QRetry, @QStop, @QCut, @QResume, @QWatch, nil, @QPauseAll, @QResumeAll, nil, @QLog,
     @QDelete, @QClear]);
   MenuIcons(QueueMenu, ['play', 'folder-open', '', 'copy', 'external-link', '', 'zap', 'refresh-cw', 'square', 'scissors', 'radio', 'radio', '',
@@ -818,7 +818,7 @@ begin
   bar := MkBar(TsChannels);
   MkBtn(bar, _('Thêm kênh'), 'plus', bkPrimary, @CAdd);
   MkBtn(bar, _('Sửa'), 'pencil', bkLight, @CEdit);
-  MkBtn(bar, _('Xoá'), 'trash-2', bkLight, @CDelete);
+  MkBtn(bar, _('Xóa'), 'trash-2', bkLight, @CDelete);
   MkBtn(bar, _('Bật / tắt'), 'power', bkLight, @CToggle);
   MkBtn(bar, _('Kiểm tra ngay'), 'scan-search', bkLight, @CCheck);
   MkBtn(bar, _('Tải toàn bộ kênh'), 'list-video', bkLight, @CDownloadAll);
@@ -829,7 +829,7 @@ begin
   LvChannels.OnDblClick := @CEdit;
   LvChannels.OnCustomDrawSubItem := @ChanCustomDraw;
   ChanMenu := MkMenu([_('Sửa'), _('Kiểm tra ngay'), _('Bật / tắt'), _('Tiếp tục theo dõi live'), '-', _('Mở trong trình duyệt'),
-    _('Tải toàn bộ kênh'), '-', _('Xoá')], [@CEdit, @CCheck, @CToggle, @CResume, nil, @CBrowser, @CDownloadAll, nil, @CDelete]);
+    _('Tải toàn bộ kênh'), '-', _('Xóa')], [@CEdit, @CCheck, @CToggle, @CResume, nil, @CBrowser, @CDownloadAll, nil, @CDelete]);
   MenuIcons(ChanMenu, ['pencil', 'scan-search', 'toggle-right', 'radio', '', 'external-link', 'cloud-download', '', 'trash-2']);
   ChanMenu.OnPopup := @ChanPopup;
   LvChannels.PopupMenu := ChanMenu;
@@ -849,7 +849,7 @@ begin
     ShowHint := True;
   end;
   MkBtn(bar, _('Làm mới'), 'refresh-cw', bkLight, @HRefresh);
-  MkBtn(bar, _('Xoá lịch sử'), 'trash-2', bkLight, @HClear);
+  MkBtn(bar, _('Xóa lịch sử'), 'trash-2', bkLight, @HClear);
   LvHistory := MkList(TsHistory, [_('Thời gian'), _('Loại'), _('Kênh'), _('Tiêu đề'), _('Dung lượng'), _('Thời lượng'),
     _('YouTube'), _('File')], [140, 70, 140, 300, 90, 80, 180, 400]);
   LvHistory.MultiSelect := True;
@@ -870,9 +870,9 @@ begin
   MkBtn(bar, _('Thêm quy tắc'), 'plus', bkPrimary, @RAdd);
   MkBtn(bar, _('Sửa'), 'pencil', bkLight, @REdit);
   MkBtn(bar, _('Nhân bản'), 'copy', bkLight, @RCopy);
-  MkBtn(bar, _('Xoá'), 'trash-2', bkLight, @RDelete);
-  LvRules := MkList(TsRules, [_('Tên'), _('Thư mục con'), _('Tên file'), _('MP4'), _('Nối live'), _('Cắt'),
-    _('Xử lý thêm'), _('YouTube')], [180, 220, 240, 50, 80, 70, 200, 200]);
+  MkBtn(bar, _('Xóa'), 'trash-2', bkLight, @RDelete);
+  LvRules := MkList(TsRules, [_('Tên'), _('Thư mục con'), _('Tên file'), _('MP4'), _('Nối live'), _('Chia phần'),
+    _('Xử lý thêm'), _('YouTube')], [180, 220, 240, 50, 95, 115, 200, 200]);
   LvRules.OnDblClick := @REdit;
 
   // ---- Xử lý video
@@ -889,7 +889,7 @@ begin
   // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..5
   if GetEnvironmentVariable('TVA_TAB') <> '' then
     Pages.ActivePageIndex := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_TAB'), 0), 0, Pages.PageCount - 1);
-  // TVA_DLG=opts: mở hộp Tuỳ chọn tải ngay khi hiện cửa sổ (chụp ảnh)
+  // TVA_DLG=opts: mở hộp Tùy chọn tải ngay khi hiện cửa sổ (chụp ảnh)
   if GetEnvironmentVariable('TVA_DLG') = 'opts' then
     Application.QueueAsyncCall(@ShotDialog, 0)
   else if GetEnvironmentVariable('TVA_DLG') = 'watch' then
@@ -1106,7 +1106,7 @@ begin
     _('Khi tự phát hiện live: chờ ngẫu nhiên trong khoảng này rồi mới ghi (giống người thật, ít bị chặn). VD 3-9 · 0 = ghi ngay.'));
 
   Sec(_('Tải xuống'));
-  Lb(_('Tuỳ chọn tải'));
+  Lb(_('Tùy chọn tải'));
   LblDlOpts := TLabel.Create(Self);
   LblDlOpts.Parent := SetBox;
   LblDlOpts.ShowAccelChar := False;
@@ -1132,7 +1132,7 @@ begin
   Sec(_('Đăng nhập nền tảng (cookies)'));
   CCookie := Co(_('Lấy cookies từ trình duyệt'), [_('Không dùng'), 'Chrome', 'Edge', 'Firefox', 'Brave', 'Safari'
     {$IFDEF WINDOWS}, _('Trình duyệt trong app'){$ENDIF}],
-    _('Cần cho video riêng tư / giới hạn tuổi, Instagram, một số live. Nên dùng trình duyệt ĐÃ ĐÓNG (Chrome đang mở có thể khoá file).'));
+    _('Cần cho video riêng tư / giới hạn tuổi, Instagram, một số live. Nên dùng trình duyệt ĐÃ ĐÓNG (Chrome đang mở có thể khóa file).'));
   ECookieFile := Ed(_('Hoặc file cookies.txt'), _('Định dạng Netscape (xuất bằng tiện ích trình duyệt). Ưu tiên hơn lựa chọn trên.'));
   b := Bt(_('Chọn…'), 'folder-open', bkLight, @SBrowseCookie, fx + fw + S(8));
   b.Top := ECookieFile.OuterRect.Top;
@@ -1147,7 +1147,7 @@ begin
   Bt(_('Cài / cài lại'), 'download', bkLight, @SInstall, fx);
   Bt(_('Cập nhật yt-dlp'), 'refresh-cw', bkLight, @SUpdate, fx + S(150));
   Inc(y, S(44));
-  Note(_('Tự cập nhật yt-dlp: chỉnh trong Tuỳ chọn tải (mục Lưu trữ & cập nhật).'));
+  Note(_('Tự cập nhật yt-dlp: chỉnh trong Tùy chọn tải (mục Lưu trữ & cập nhật).'));
   MemoLog := TMemo.Create(Self);
   MemoLog.Parent := SetBox;
   MemoLog.ReadOnly := True;
@@ -1157,7 +1157,7 @@ begin
   Inc(y, S(100));
 
   Sec(_('YouTube (tải lên tự động)'));
-  EClientId := Ed(_('Google OAuth Client ID'), _('Khoá Google của riêng bạn (loại Desktop app) – bấm "Hướng dẫn" để tạo từng bước và nhập file JSON.'));
+  EClientId := Ed(_('Google OAuth Client ID'), _('Khóa Google của riêng bạn (loại Desktop app) – bấm "Hướng dẫn" để tạo từng bước và nhập file JSON.'));
   EClientSecret := Ed(_('Client Secret'));
   EClientSecret.PasswordChar := '*';
   LblAccounts := TLabel.Create(Self);
@@ -1172,13 +1172,13 @@ begin
   Bt(_('Gỡ tài khoản'), 'x', bkLight, @SDisconnect, fx + S(180));
   Bt(_('Hướng dẫn'), 'info', bkLight, @SGuide, fx + S(330));
   Inc(y, S(44));
-  Note(_('Một khoá kết nối được nhiều kênh / tài khoản – bấm "Kết nối tài khoản" cho từng kênh. Hạn mức tải lên tính chung theo dự án Google;') + ' ' +
+  Note(_('Một khóa kết nối được nhiều kênh / tài khoản – bấm "Kết nối tài khoản" cho từng kênh. Hạn mức tải lên tính chung theo dự án Google;') + ' ' +
     _('dự án chưa được YouTube duyệt (audit) chỉ đăng được ở chế độ Riêng tư.'));
 
   Sec(_('Telegram – gửi link từ điện thoại'));
   XTg := Cb(_('Nhận link qua bot Telegram'),
     _('Gửi link cho bot → máy tính này tự tải. Máy chỉ gọi ra Telegram (không mở cổng). Dùng được cả với bản dòng lệnh --watch.'));
-  ETgToken := Ed(_('Mã bot (token)'), _('Tạo bot riêng: nhắn @BotFather › /newbot › chép mã vào đây. Mã được lưu mã hoá trên máy.'));
+  ETgToken := Ed(_('Mã bot (token)'), _('Tạo bot riêng: nhắn @BotFather › /newbot › chép mã vào đây. Mã được lưu mã hóa trên máy.'));
   ETgToken.PasswordChar := '*';
   LblTgPair := TLabel.Create(Self);
   LblTgPair.Parent := SetBox;
@@ -1188,7 +1188,7 @@ begin
   LblTgPair.Font.Color := HexToColor(HexMy);
   LblTgPair.SetBounds(fx, y, fw, S(40));
   Inc(y, S(44));
-  ETgChats := Ed(_('Tài khoản được phép (chat ID)'), _('Tự điền khi ghép. Xoá một số để thu hồi quyền. Cách nhau bằng dấu phẩy.'));
+  ETgChats := Ed(_('Tài khoản được phép (chat ID)'), _('Tự điền khi ghép. Xóa một số để thu hồi quyền. Cách nhau bằng dấu phẩy.'));
   XTgLive := Cb(_('Báo khi kênh theo dõi bắt đầu live'));
   XTgAuto := Cb(_('Báo khi tải xong video của kênh theo dõi'));
   XTgFile := Cb(_('Gửi kèm file về Telegram (tối đa 50 MB – giới hạn của Telegram)'));
@@ -1271,7 +1271,7 @@ begin
   bar := MkBar(TsProc);
   MkBtn(bar, _('Thêm file'), 'file-plus', bkPrimary, @PAddFiles);
   MkBtn(bar, _('Bỏ khỏi danh sách'), 'x', bkLight, @PRemove);
-  MkBtn(bar, _('Xoá danh sách'), 'list-x', bkLight, @PClearList);
+  MkBtn(bar, _('Xóa danh sách'), 'list-x', bkLight, @PClearList);
   lbl := TLabel.Create(Self);
   lbl.Parent := bar;
   lbl.ShowAccelChar := False;
@@ -1297,7 +1297,7 @@ begin
   CPreset.SetBounds(S(12), y, w - S(80), S(28));
   CPreset.OnChange := @PPresetChange;
   IconBtn('save', _('Lưu chuỗi hiện tại thành mẫu'), S(12) + w - S(74), y - S(2), @PSavePreset);
-  IconBtn('trash-2', _('Xoá mẫu đang chọn'), S(12) + w - S(36), y - S(2), @PDelPreset);
+  IconBtn('trash-2', _('Xóa mẫu đang chọn'), S(12) + w - S(36), y - S(2), @PDelPreset);
   Inc(y, S(40));
 
   Cap(_('Chuỗi xử lý (chạy lần lượt, gộp một lần nén)'), True);
@@ -1307,7 +1307,7 @@ begin
   WrapBox(LbSteps);
   IconBtn('arrow-up', _('Lên'), S(12) + w - S(36), y, @PStepUp);
   IconBtn('arrow-down', _('Xuống'), S(12) + w - S(36), y + S(36), @PStepDown);
-  IconBtn('trash-2', _('Xoá bước'), S(12) + w - S(36), y + S(72), @PStepDel);
+  IconBtn('trash-2', _('Xóa bước'), S(12) + w - S(36), y + S(72), @PStepDel);
   Inc(y, S(116));
 
   Cap(_('Thêm bước'), False);
@@ -1596,7 +1596,7 @@ begin
 end;
 
 { kênh đang tạm hoãn ghi live (người dùng đã dừng phiên) – chỉ khi đang bật Theo dõi và kênh bật theo dõi live.
-  Chụp trước khi khoá JobMgr (thứ tự khoá Store → JobMgr) }
+  Chụp trước khi khóa JobMgr (thứ tự khóa Store → JobMgr) }
 function HeldChannels: TStringList;
 var
   i: Integer;
@@ -1644,7 +1644,7 @@ var
   end;
 
 begin
-  // chỉ khoá vẽ cả danh sách khi thêm / bớt dòng; đổi chữ trong ô thì chỉ ô đó vẽ lại (không nháy cả bảng)
+  // chỉ khóa vẽ cả danh sách khi thêm / bớt dòng; đổi chữ trong ô thì chỉ ô đó vẽ lại (không nháy cả bảng)
   structural := False;
   if FJobList.Visible then
   begin
@@ -1657,7 +1657,7 @@ begin
   held := HeldChannels;
   JobMgr.Lock;
   try
-    // xoá dòng của việc đã bị dọn
+    // xóa dòng của việc đã bị dọn
     for k := LvQueue.Items.Count - 1 downto 0 do
     begin
       found := False;
@@ -2644,7 +2644,7 @@ begin
   RefreshQueue;
 end;
 
-{ khoá nhận biết kênh đã theo dõi: id / link / nền tảng + @tên – chụp trước khi khoá JobMgr (thứ tự khoá Store → JobMgr) }
+{ khóa nhận biết kênh đã theo dõi: id / link / nền tảng + @tên – chụp trước khi khóa JobMgr (thứ tự khóa Store → JobMgr) }
 function WatchKeys: TStringList;
 var
   i: Integer;
@@ -3272,7 +3272,7 @@ begin
     Result := TQuality(EnsureRange(CQuality.ItemIndex, 0, Ord(Pred(qAudio))));
 end;
 
-{ cài đặt → thanh tuỳ chọn nhanh }
+{ cài đặt → thanh tùy chọn nhanh }
 procedure TMainForm.SyncQuickOpts;
 var
   st: TSettings;
@@ -3301,7 +3301,7 @@ begin
     CQuality.Enabled := CType.ItemIndex = 0;
     CFmtQ.Enabled := CType.ItemIndex = 0;
     CSubQ.Enabled := CType.ItemIndex = 0;
-    // hồ sơ: hiện các hồ sơ không ẩn; tuỳ chọn hiện tại khác hồ sơ đã chọn → "(Tuỳ chỉnh)"
+    // hồ sơ: hiện các hồ sơ không ẩn; tùy chọn hiện tại khác hồ sơ đã chọn → "(Tùy chỉnh)"
     CProf.Items.BeginUpdate;
     try
       CProf.Items.Clear;
@@ -3312,7 +3312,7 @@ begin
         cur := Store.CurrentOpts;
         for i := 0 to Store.Profiles.Count - 1 do
         begin
-          // chưa chọn hồ sơ nào (bản cũ) → nhận hồ sơ đầu tiên trùng tuỳ chọn hiện tại
+          // chưa chọn hồ sơ nào (bản cũ) → nhận hồ sơ đầu tiên trùng tùy chọn hiện tại
           match := (sel < 0) and (SameText(Store.Profile(i).Name, st.Profile) or (st.Profile = '')) and
             OptsEqual(Store.Profile(i).Opts, cur);
           if Store.Profile(i).Hidden and not match then
@@ -3327,7 +3327,7 @@ begin
       end;
       if sel < 0 then
       begin
-        CProf.Items.Add(_('(Tuỳ chỉnh)'));
+        CProf.Items.Add(_('(Tùy chỉnh)'));
         FProfMap := Concat(FProfMap, [-1]);
         sel := CProf.Items.Count - 1;
       end;
@@ -3346,7 +3346,7 @@ begin
   OptResize(OptBar);
 end;
 
-{ thanh tuỳ chọn nhanh → cài đặt (lưu ngay, lần sau mở app vẫn giữ) }
+{ thanh tùy chọn nhanh → cài đặt (lưu ngay, lần sau mở app vẫn giữ) }
 procedure TMainForm.QuickOptChange(Sender: TObject);
 var
   st: TSettings;
@@ -3732,16 +3732,16 @@ begin
   c := SelChannel;
   if c = nil then
     Exit;
-  if MessageDlg(AppName, Format(_('Xoá kênh "%s" khỏi danh sách theo dõi? (Video đã tải vẫn giữ.)'), [c.DisplayName]),
+  if MessageDlg(AppName, Format(_('Xóa kênh "%s" khỏi danh sách theo dõi? (Video đã tải vẫn giữ.)'), [c.DisplayName]),
     mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
     Exit;
   Store.Lock;
   try
     if c.Checking then
     begin
-      // đang kiểm tra – tạm dừng, xoá ở lần sau để luồng kiểm tra không dùng đối tượng đã giải phóng
+      // đang kiểm tra – tạm dừng, xóa ở lần sau để luồng kiểm tra không dùng đối tượng đã giải phóng
       c.Enabled := False;
-      MessageDlg(AppName, _('Kênh đang được kiểm tra – đã tạm dừng, thử xoá lại sau vài giây.'), mtInformation, [mbOK], 0);
+      MessageDlg(AppName, _('Kênh đang được kiểm tra – đã tạm dừng, thử xóa lại sau vài giây.'), mtInformation, [mbOK], 0);
     end
     else
       Store.Channels.Remove(c);
@@ -3896,7 +3896,7 @@ end;
 
 procedure TMainForm.HClear(Sender: TObject);
 begin
-  if MessageDlg(AppName, _('Xoá toàn bộ lịch sử? (File video và danh sách chống tải trùng vẫn giữ.)'), mtConfirmation,
+  if MessageDlg(AppName, _('Xóa toàn bộ lịch sử? (File video và danh sách chống tải trùng vẫn giữ.)'), mtConfirmation,
     [mbYes, mbNo], 0) = mrYes then
   begin
     HistClear;
@@ -4248,11 +4248,11 @@ var
 begin
   if CPreset.ItemIndex <= 0 then
     Exit;
-  if MessageDlg(AppName, Format(_('Xoá mẫu "%s"?'), [CPreset.Text]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+  if MessageDlg(AppName, Format(_('Xóa mẫu "%s"?'), [CPreset.Text]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
     Exit;
   Store.Lock;
   try
-    i := CPreset.ItemIndex - 1;   // ô chọn hiển thị tên đã dịch → xoá theo vị trí
+    i := CPreset.ItemIndex - 1;   // ô chọn hiển thị tên đã dịch → xóa theo vị trí
     if (i >= 0) and (i < Store.Presets.Count) then
       Store.Presets.Delete(i);
   finally
@@ -4455,7 +4455,7 @@ begin
     Exit;
   end;
   r := TRule(LvRules.Selected.Data);
-  if MessageDlg(AppName, Format(_('Xoá quy tắc "%s"? Kênh đang dùng sẽ chuyển sang quy tắc đầu tiên.'), [r.Name]),
+  if MessageDlg(AppName, Format(_('Xóa quy tắc "%s"? Kênh đang dùng sẽ chuyển sang quy tắc đầu tiên.'), [r.Name]),
     mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
     Exit;
   Store.Lock;
@@ -4546,7 +4546,7 @@ begin
   end;
   ForceDirectories(s.OutputDir);
   Store.Save;
-  SyncQuickOpts;     // H.264 đổi → ô Hồ sơ có thể thành "(Tuỳ chỉnh)"
+  SyncQuickOpts;     // H.264 đổi → ô Hồ sơ có thể thành "(Tùy chỉnh)"
   RestartTelegram;
   RefreshStatus;
   if (s.Lang <> oldLang) or (s.Zoom <> oldZoom) then
@@ -4587,7 +4587,7 @@ procedure TMainForm.SInstall(Sender: TObject);
 begin
   if FBg = nil then
   begin
-    // cài lại: xoá bản cũ trong thư mục tools để tải bản mới
+    // cài lại: xóa bản cũ trong thư mục tools để tải bản mới
     DeleteFile(ToolsDir + ExeName({$IFDEF DARWIN}'yt-dlp_macos'{$ELSE}'yt-dlp'{$ENDIF}));
     DeleteFile(ToolsDir + ExeName('ffmpeg'));
     DeleteFile(ToolsDir + ExeName('ffprobe'));
@@ -4645,7 +4645,7 @@ begin
   Store.Settings.GoogleClientId := id;
   Store.Settings.GoogleClientSecret := sec;
   Store.Save;
-  MessageDlg(AppName, _('Đã nhập khoá Google. Bấm "Kết nối tài khoản" cho từng kênh YouTube muốn thêm.'), mtInformation, [mbOK], 0);
+  MessageDlg(AppName, _('Đã nhập khóa Google. Bấm "Kết nối tài khoản" cho từng kênh YouTube muốn thêm.'), mtInformation, [mbOK], 0);
 end;
 
 procedure TMainForm.MonitorClick(Sender: TObject);

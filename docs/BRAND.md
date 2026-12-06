@@ -41,7 +41,7 @@ Màu logo **chỉ** dành cho logo & nhận diện – màu chữ / nút giao di
 - VD lời dẫn video: "Truy cập K.tinsoftware.net để vào nhanh tKaraokeList".
 
 ## Lời giới thiệu chung
-- tVietCalendar: miễn phí; quảng cáo **ở mức hạn chế để có kinh phí duy trì**; dữ liệu cá nhân mã hoá, đồng bộ vào Google Drive của chính người dùng.
+- tVietCalendar: miễn phí; quảng cáo **ở mức hạn chế để có kinh phí duy trì**; dữ liệu cá nhân mã hóa, đồng bộ vào Google Drive của chính người dùng.
 - Số liệu nêu ra phải đúng dữ liệu thật (VD 3.898 nhà thờ, ~98.000 mã karaoke, 2.224 câu danh ngôn) – lấy từ dữ liệu, không ước đoán.
 - Nhãn sản phẩm: "Mới · Miễn phí" (không ghi "Tên miền riêng").
 

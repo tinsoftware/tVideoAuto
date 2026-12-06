@@ -1,6 +1,6 @@
 { tVideoAuto – hàng đợi công việc: tải video / playlist / cả kênh, ghi livestream, xử lý sau tải
   (đổi vỏ MP4, nối phần live khi rớt mạng, cắt đoạn, đặt tên & thư mục theo quy tắc, tải lên YouTube).
-  Mỗi công việc chạy trong một luồng riêng; giao diện / CLI đọc trạng thái qua JobMgr (có khoá), không gọi ngược. }
+  Mỗi công việc chạy trong một luồng riêng; giao diện / CLI đọc trạng thái qua JobMgr (có khóa), không gọi ngược. }
 unit tva_jobs;
 
 {$mode objfpc}{$H+}
@@ -29,7 +29,7 @@ type
     FTik: Boolean;             // live TikTok: ghi thẳng luồng FLV lấy từ API (tva_tiktok)
     FTikMeta, FTikUrl: string;
     FDiskCheck: QWord;
-    FRule: TRule;              // bản sao quy tắc lúc bắt đầu (người dùng sửa / xoá quy tắc không ảnh hưởng)
+    FRule: TRule;              // bản sao quy tắc lúc bắt đầu (người dùng sửa / xóa quy tắc không ảnh hưởng)
     procedure OnLine(const S: string);
     procedure RunVod;
     procedure RunLive;
@@ -64,8 +64,8 @@ type
     Group: string;
     Title: string;
     Quality: TQuality;
-    Opts: TDlOpts;            // tuỳ chọn tải chụp lúc thêm việc (hồ sơ / thanh tải nhanh)
-    ProfileName: string;      // hồ sơ đã dùng ('' = tuỳ chỉnh)
+    Opts: TDlOpts;            // tùy chọn tải chụp lúc thêm việc (hồ sơ / thanh tải nhanh)
+    ProfileName: string;      // hồ sơ đã dùng ('' = tùy chỉnh)
     RuleName: string;
     LiveKey: string;          // live: kênh + giờ:phút bắt đầu phiên – chống ghi trùng
     ChannelUrl: string;       // trang kênh (để "Theo dõi kênh này")
@@ -123,13 +123,13 @@ type
     function PopEvents: TStringArray;
     function Job(I: Integer): TJob;
     function ById(AId: Integer): TJob;
-    { Opts = tuỳ chọn tải hiện tại (Store.CurrentOpts) với chất lượng Q; kênh có hồ sơ / AProfile có tên → theo hồ sơ đó }
+    { Opts = tùy chọn tải hiện tại (Store.CurrentOpts) với chất lượng Q; kênh có hồ sơ / AProfile có tên → theo hồ sơ đó }
     function AddUrl(const AUrl: string; AKind: TJobKind; Q: TQuality; const ARule: string; C: TChannel = nil;
       const AProfile: string = ''): TJob;
     { xử lý video có sẵn trên máy: chuỗi có bước "join" → 1 việc nối tất cả; không → mỗi file một việc. Trả về số việc }
     function AddProcess(AFiles: TStrings; const ASpec, AOutDir: string): Integer;
     function HasActiveLive(const ChannelId: string; const Url: string = ''): Boolean;
-    { giữ phiên live cho việc J: False nếu việc khác đang ghi đúng phiên này (cùng khoá) }
+    { giữ phiên live cho việc J: False nếu việc khác đang ghi đúng phiên này (cùng khóa) }
     function ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
     { CountStopped: việc người dùng đã dừng cũng tính là "đã có" (theo dõi kênh không tự thêm lại) }
     function HasUrl(const AUrl: string; CountStopped: Boolean = False): Boolean;
@@ -142,7 +142,7 @@ type
     { "Tải ngay": việc đang chờ / đã dừng / lỗi → bắt đầu ngay, vượt giới hạn tải cùng lúc. False nếu việc đang chạy / đã xong }
     function Prioritize(AId: Integer): Boolean;
     procedure ClearFinished;
-    { xoá một việc khỏi danh sách (chỉ việc đã kết thúc) – False nếu việc còn chạy }
+    { xóa một việc khỏi danh sách (chỉ việc đã kết thúc) – False nếu việc còn chạy }
     function Remove(AId: Integer): Boolean;
     { bỏ khỏi danh sách các việc đã xong (jsDone) quá DelaySec giây – đã có trong Lịch sử. Trả về số việc }
     function ArchiveDone(DelaySec: Integer): Integer;
@@ -439,7 +439,7 @@ begin
     end
     else if (C = nil) and (Store.Settings.Profile <> '') then
     begin
-      // thêm tay từ thanh tải nhanh: tuỳ chọn khớp hồ sơ đang chọn → ghi tên hồ sơ (hiện ở cột Định dạng)
+      // thêm tay từ thanh tải nhanh: tùy chọn khớp hồ sơ đang chọn → ghi tên hồ sơ (hiện ở cột Định dạng)
       pr := Store.ProfileByName(Store.Settings.Profile);
       if (pr <> nil) and OptsEqual(pr.Opts, Result.Opts) then
         Result.ProfileName := pr.Name;
@@ -744,7 +744,7 @@ begin
   finally
     Unlock;
   end;
-  // khoá Store sau khi đã nhả JobMgr (thứ tự khoá Store → JobMgr)
+  // khóa Store sau khi đã nhả JobMgr (thứ tự khóa Store → JobMgr)
   if ch <> '' then
   begin
     Store.Lock;
@@ -1564,7 +1564,7 @@ var
 begin
   work := WorkDirFor(FJob);
   rule := FRule;
-  // khoá phiên live: cùng kênh + cùng giờ:phút bắt đầu = cùng một phiên → không ghi 2 lần;
+  // khóa phiên live: cùng kênh + cùng giờ:phút bắt đầu = cùng một phiên → không ghi 2 lần;
   // phiên khác (giờ bắt đầu khác) vẫn ghi bình thường
   key := LowerCase(PlatformKeys[FJob.Platform] + ':' + FJob.Url);
   when := '';
@@ -1743,7 +1743,7 @@ var
   c: TChannel;
   nj: TJob;
 begin
-  // nhả khoá phiên live để việc mới giữ được (việc này còn xử lý / tải lên một lúc)
+  // nhả khóa phiên live để việc mới giữ được (việc này còn xử lý / tải lên một lúc)
   JobMgr.Lock;
   FJob.LiveKey := '';
   JobMgr.Unlock;
@@ -1988,7 +1988,7 @@ begin
       // đã có kết quả của bộ xử lý trong outs
     else if (rule.SplitMin > 0) and (dur > rule.SplitMin * 60 + 60) then
     begin
-      SetMsg(FJob, Format(_('Cắt thành từng phần %d phút…'), [rule.SplitMin]));
+      SetMsg(FJob, Format(_('Chia thành từng phần %d phút…'), [rule.SplitMin]));
       if FFSplit(f, rule.SplitMin, ChangeFileExt(f, '') + '_p', Copy(ext, 2, 9), outs, err) then
         DeleteFile(f)
       else
@@ -2010,7 +2010,7 @@ begin
         dst := UniqueName(dir + base + sfx + ext);
       if not RenameFile(outs[i], dst) then
       begin
-        // khác ổ đĩa → chép rồi xoá
+        // khác ổ đĩa → chép rồi xóa
         if CopyFileTo(outs[i], dst) then
           DeleteFile(outs[i])
         else

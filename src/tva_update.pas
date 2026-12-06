@@ -3,7 +3,7 @@
   2. So số phiên bản (thẻ v1.2.3) với AppVersion; chọn file đúng hệ điều hành: *win64*.zip / *macos*.zip.
   3. Tải bằng curl vào thư mục cạnh app, kiểm tra dung lượng + SHA-256 (trường "digest" GitHub ghi sẵn cho mỗi file).
   4. Áp dụng – Windows: đổi tên exe đang chạy thành *.old (Windows cho phép), chép file mới vào, mở lại app;
-     lần mở sau tự xoá *.old. macOS: thay cả gói .app (giải nén bằng ditto để giữ quyền chạy).
+     lần mở sau tự xóa *.old. macOS: thay cả gói .app (giải nén bằng ditto để giữ quyền chạy).
      Linux / thư mục không ghi được: mở trang phát hành để tải tay.
   Không phụ thuộc LCL. }
 unit tva_update;
@@ -38,7 +38,7 @@ function DownloadUpdate(const U: TUpdateInfo; out ZipFile, Err: string): Boolean
 function CanSelfUpdate: Boolean;
 { thay file app bằng bản mới – gọi khi đã dừng các việc đang chạy; xong thì mở lại app }
 function ApplyUpdate(const ZipFile: string; out Err: string): Boolean;
-{ gọi khi khởi động: xoá file *.old / thư mục tạm của lần cập nhật trước }
+{ gọi khi khởi động: xóa file *.old / thư mục tạm của lần cập nhật trước }
 procedure CleanupUpdate;
 function UpdateStageDir: string;
 function Sha256File(const FN: string): string;
@@ -464,7 +464,7 @@ begin
         if FileExists(dst) then
         begin
           DeleteFile(dst + '.old');
-          // file đang chạy không xoá / ghi đè được nhưng đổi tên được
+          // file đang chạy không xóa / ghi đè được nhưng đổi tên được
           if not RenameFile(dst, dst + '.old') then
           begin
             Err := sr.Name;

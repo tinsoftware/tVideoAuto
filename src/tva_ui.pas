@@ -132,7 +132,7 @@ begin
     'rsmbyes': Result := _('&Có');
     'rsmbno': Result := _('&Không');
     'rsmbok': Result := _('&OK');
-    'rsmbcancel': Result := _('Huỷ');
+    'rsmbcancel': Result := _('Hủy');
     'rsmbabort': Result := _('Dừng');
     'rsmbretry': Result := _('Thử lại');
     'rsmbignore': Result := _('&Bỏ qua');

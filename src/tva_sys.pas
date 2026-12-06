@@ -64,7 +64,7 @@ function FileSizeOf(const FN: string): Int64;
 procedure OpenInShell(const PathOrUrl: string);
 { chỉ cho một phiên tVideoAuto dùng một thư mục dữ liệu (giao diện hoặc --watch) – False nếu đã có phiên khác }
 function AcquireInstanceLock: Boolean;
-{ nhả khoá 1 phiên (trước khi mở lại app) }
+{ nhả khóa 1 phiên (trước khi mở lại app) }
 procedure ReleaseInstanceLock;
 { chạy lại chính app (đổi ngôn ngữ / cỡ chữ / sau khi cập nhật) – phiên mới chờ phiên này thoát }
 procedure RelaunchSelf;

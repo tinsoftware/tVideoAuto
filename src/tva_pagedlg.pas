@@ -144,7 +144,7 @@ begin
   FBtnGo := Btn(Self, FBar, _('Tải video đã chọn'), 'download', bkPrimary, @GoClick);
   FBtnGo.Upper := True;
   FBtnGo.FitWidth;
-  FBtnCancel := Btn(Self, FBar, _('Huỷ'), '', bkLight, @CancelClick);
+  FBtnCancel := Btn(Self, FBar, _('Hủy'), '', bkLight, @CancelClick);
   // danh sách
   FList := TListView.Create(Self);
   FList.Parent := Self;

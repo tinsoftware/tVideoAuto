@@ -42,7 +42,7 @@ type
   TJobList = class(TCustomControl)
   private
     FRows: TJobRows;
-    FTops: array of Integer;     // toạ độ y (nội dung) của từng thẻ
+    FTops: array of Integer;     // tọa độ y (nội dung) của từng thẻ
     FTotal: Integer;             // chiều cao nội dung
     FScroll: TScrollBar;
     FTop: Integer;               // đang cuộn tới
@@ -313,7 +313,7 @@ begin
     raLog: Result := _('Nhật ký');
     raBrowser: Result := _('Mở trong trình duyệt');
     raCopy: Result := _('Sao chép link');
-    raDelete: Result := _('Xoá khỏi danh sách');
+    raDelete: Result := _('Xóa khỏi danh sách');
     raWatch: Result := _('Theo dõi kênh này');
     raCut: Result := _('Cắt: kết thúc file đang ghi và ghi tiếp ngay sang file mới');
   else
@@ -321,7 +321,7 @@ begin
   end;
 end;
 
-{ xếp từ phải sang, nút Xoá cách xa hơn một chút }
+{ xếp từ phải sang, nút Xóa cách xa hơn một chút }
 function TJobList.MiniRect(I, K: Integer): TRect;
 var
   a: TRowActions;

@@ -1,5 +1,5 @@
 { tVideoAuto – khởi động cùng máy (chỉ cho người dùng hiện tại, không cần quyền quản trị).
-  Windows: khoá HKCU\Software\Microsoft\Windows\CurrentVersion\Run · macOS: ~/Library/LaunchAgents/*.plist ·
+  Windows: khóa HKCU\Software\Microsoft\Windows\CurrentVersion\Run · macOS: ~/Library/LaunchAgents/*.plist ·
   Linux: ~/.config/autostart/*.desktop. App được mở với tham số --tray: chạy ẩn ở khay hệ thống, theo dõi kênh theo lịch.
   Không phụ thuộc LCL (bản dòng lệnh dùng được: --startup on|off). }
 unit tva_startup;

@@ -42,12 +42,12 @@ function EditChannel(AOwner: TComponent; C: TChannel; IsNew: Boolean): Boolean;
 { "14:30 hôm nay – Tiêu đề" / "03/12 09:15 – Tiêu đề"; '' khi chưa tải được lần nào }
 function LastOkText(C: TChannel): string;
 function EditRule(AOwner: TComponent; R: TRule; IsNew: Boolean): Boolean;
-{ Tuỳ chọn tải: loại (video / MP3 / M4A / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, lưu tại, tự cập nhật – sửa Store.Settings }
+{ Tùy chọn tải: loại (video / MP3 / M4A / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, lưu tại, tự cập nhật – sửa Store.Settings }
 function EditDownloadOptions(AOwner: TComponent): Boolean;
 function DownloadOptionsSummary: string;
 { "Full HD (1080p) · MP4 · H.264 · ảnh bìa · phụ đề Tiếng Việt" }
 function OptsSummary(const O: TDlOpts): string;
-{ Hồ sơ tải: ẩn / hiện, sắp xếp, thêm / sửa / nhân bản / xoá, đặt lại mặc định – sửa Store.Profiles (đã lưu) }
+{ Hồ sơ tải: ẩn / hiện, sắp xếp, thêm / sửa / nhân bản / xóa, đặt lại mặc định – sửa Store.Profiles (đã lưu) }
 function ManageProfiles(AOwner: TComponent): Boolean;
 procedure ShowAbout(AOwner: TComponent);
 { Hướng dẫn tự tạo Google OAuth Client (từng bước, nút mở đúng trang) + nhập tệp client_secret.json.
@@ -95,7 +95,7 @@ begin
   b := TTvaButton.Create(Self);
   b.Parent := bar;
   b.Kind := bkLight;
-  b.Caption := _('Huỷ');
+  b.Caption := _('Hủy');
   b.SetBounds(S(130), S(10), S(110), S(36));
   b.OnClick := @CancelClick;
   FBtnCancel := b;
@@ -390,7 +390,7 @@ var
   i, ri, pi: Integer;
 begin
   SetLength(profs, Store.Profiles.Count + 1);
-  profs[0] := _('(không – theo ô Chất lượng bên dưới + tuỳ chọn tải chung)');
+  profs[0] := _('(không – theo ô Chất lượng bên dưới + tùy chọn tải chung)');
   pi := 0;
   for i := 0 to Store.Profiles.Count - 1 do
   begin
@@ -449,7 +449,7 @@ begin
       _('Tối đa theo nguồn – không nâng được chất lượng cao hơn bản gốc.'));
     f.CProf.OnChange := @f.ProfChange;
     f.ProfChange(nil);
-    f.CRule := f.AddCombo(_('Quy tắc xử lý'), rules, ri, _('Thư mục, tên file, nối / cắt live, tải lên YouTube – sửa ở thẻ Quy tắc.'));
+    f.CRule := f.AddCombo(_('Quy tắc xử lý'), rules, ri, _('Thư mục, tên file, nối / chia phần live, tải lên YouTube – sửa ở thẻ Quy tắc.'));
     // thư mục / tên file riêng của kênh (ghi đè quy tắc) – chọn mẫu hoặc gõ tự do
     f.CFolder := f.AddCombo(_('Thư mục lưu'), [_('(theo quy tắc)'), _('(thư mục chính – không tạo thư mục con)'),
       '{platform}/{channel}', '{group}/{channel}', '{channel}/{yyyy}-{mm}', '{platform}/{group}/{channel}',
@@ -777,8 +777,8 @@ begin
       _('Live thử, rớt mạng vài giây… 0 = giữ tất cả.'));
     sGap := f.AddSpin(_('Nối lại nếu live ngắt dưới (phút)'), R.MergeGapMin, 0, 120,
       _('Live bị ngắt rồi lên lại trong khoảng này → ghi tiếp và nối thành một file. 0 = không chờ.'));
-    sSplit := f.AddSpin(_('Cắt thành từng phần (phút)'), R.SplitMin, 0, 720,
-      _('Live dài nhiều giờ → các phần dễ xem, dễ tải lên. 0 = không cắt.'));
+    sSplit := f.AddSpin(_('Chia thành từng phần (phút)'), R.SplitMin, 0, 720,
+      _('Live dài nhiều giờ → các phần dễ xem, dễ tải lên. 0 = không chia.'));
     f.Section(_('Xử lý thêm sau khi tải'));
     f.Specs := TStringList.Create;
     SetLength(pnames, 1);
@@ -817,9 +817,9 @@ begin
     mDesc := f.AddMemo(_('Mô tả'), R.UploadDesc, 4);
     eTags := f.AddEdit(_('Thẻ (tags)'), R.UploadTags, _('Phân cách bằng dấu phẩy.'));
     cPriv := f.AddCombo(_('Chế độ hiển thị'), [_('Riêng tư'), _('Không công khai'), _('Công khai')], pi,
-      _('Dự án Google Cloud chưa được YouTube duyệt (audit) thì video luôn bị khoá ở Riêng tư.'));
-    ePl := f.AddEdit(_('Playlist ID'), R.UploadPlaylist, _('Tuỳ chọn – VD PLxxxx… (lấy từ link playlist).'));
-    xDel := f.AddCheck(_('Xoá file trên máy sau khi tải lên thành công'), R.DeleteAfterUpload);
+      _('Dự án Google Cloud chưa được YouTube duyệt (audit) thì video luôn bị khóa ở Riêng tư.'));
+    ePl := f.AddEdit(_('Playlist ID'), R.UploadPlaylist, _('Tùy chọn – VD PLxxxx… (lấy từ link playlist).'));
+    xDel := f.AddCheck(_('Xóa file trên máy sau khi tải lên thành công'), R.DeleteAfterUpload);
     f.AddNote(_(RightsNote), ClrWarn);
     f.Finish;
     Result := f.ShowModal = mrOk;
@@ -854,7 +854,7 @@ begin
   end;
 end;
 
-{ ---------- tuỳ chọn tải ---------- }
+{ ---------- tùy chọn tải ---------- }
 
 type
   TDlOptForm = class(TFieldForm)
@@ -955,7 +955,7 @@ begin
     ui := 1
   else
     ui := 0;
-  f := TDlOptForm.CreateDlg(AOwner, _('Tuỳ chọn tải'), 640);
+  f := TDlOptForm.CreateDlg(AOwner, _('Tùy chọn tải'), 640);
   try
     f.Section(_('Tải xuống'));
     f.CType := f.AddCombo(_('Loại'), [_('Video'), _('Âm thanh MP3'), _('Âm thanh M4A'), _('Âm thanh WAV')], ti,
@@ -1197,7 +1197,7 @@ begin
   FBtnCancel := TTvaButton.Create(Self);
   FBtnCancel.Parent := FBar;
   FBtnCancel.Kind := bkLight;
-  FBtnCancel.Caption := _('Huỷ');
+  FBtnCancel.Caption := _('Hủy');
   FBtnCancel.SetBounds(S(130), S(10), S(110), S(36));
   FBtnCancel.OnClick := @CancelClick;
   FBar.OnResize := @BarResize;
@@ -1208,7 +1208,7 @@ begin
   l.ShowAccelChar := False;
   l.BorderSpacing.Around := S(12);
   l.Font.Color := ClrMuted;
-  l.Caption := _('Hồ sơ = bộ tuỳ chọn tải có tên. Chọn ở thanh tải nhanh hoặc gán cho từng kênh theo dõi. Bỏ dấu chọn để ẩn khỏi ô chọn nhanh.');
+  l.Caption := _('Hồ sơ = bộ tùy chọn tải có tên. Chọn ở thanh tải nhanh hoặc gán cho từng kênh theo dõi. Bỏ dấu chọn để ẩn khỏi ô chọn nhanh.');
   FInfo := TLabel.Create(Self);
   FInfo.Parent := Self;
   FInfo.Align := alBottom;
@@ -1224,7 +1224,7 @@ begin
   SideBtn(_('Thêm'), 'plus', S(0), @AddClick).Kind := bkPrimary;
   SideBtn(_('Sửa'), 'pencil', S(42), @EditClick);
   SideBtn(_('Nhân bản'), 'copy', S(84), @DupClick);
-  SideBtn(_('Xoá'), 'trash-2', S(126), @DelClick);
+  SideBtn(_('Xóa'), 'trash-2', S(126), @DelClick);
   SideBtn(_('Lên'), 'arrow-up', S(180), @UpClick);
   SideBtn(_('Xuống'), 'arrow-down', S(222), @DownClick);
   SideBtn(_('Đặt lại mặc định'), 'refresh-cw', S(276), @ResetClick);
@@ -1307,7 +1307,7 @@ var
   p: TProfile;
 begin
   p := TProfile.Create;
-  p.Opts := Store.CurrentOpts;     // bắt đầu từ tuỳ chọn đang dùng ở thanh tải nhanh
+  p.Opts := Store.CurrentOpts;     // bắt đầu từ tùy chọn đang dùng ở thanh tải nhanh
   p.Name := '';
   if EditProfile(Self, p, True) then
   begin
@@ -1358,7 +1358,7 @@ begin
   i := Cur;
   if (i < 0) or (FList.Count <= 1) then
     Exit;
-  if MessageDlg(AppName, Format(_('Xoá hồ sơ "%s"? Kênh đang dùng hồ sơ này sẽ quay về tuỳ chọn tải chung.'),
+  if MessageDlg(AppName, Format(_('Xóa hồ sơ "%s"? Kênh đang dùng hồ sơ này sẽ quay về tùy chọn tải chung.'),
     [FLb.Items[i]]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
     Exit;
   FList.Delete(i);
@@ -1395,7 +1395,7 @@ var
   def: TObjectList;
   i: Integer;
 begin
-  if MessageDlg(AppName, _('Khôi phục các hồ sơ có sẵn (hiện lại, đúng thứ tự, đúng tuỳ chọn gốc)? Hồ sơ bạn tự tạo vẫn giữ.'),
+  if MessageDlg(AppName, _('Khôi phục các hồ sơ có sẵn (hiện lại, đúng thứ tự, đúng tùy chọn gốc)? Hồ sơ bạn tự tạo vẫn giữ.'),
     mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
     Exit;
   // bỏ hồ sơ có sẵn hiện tại (giữ hồ sơ tự tạo), chèn lại bộ gốc lên đầu
@@ -1670,7 +1670,7 @@ begin
   hd.Parent := Self;
   hd.Align := alTop;
   hd.Height := S(60);
-  hd.SubTitle := _('Kết nối YouTube – mỗi người dùng tự tạo khoá Google riêng (miễn phí, làm 1 lần)');
+  hd.SubTitle := _('Kết nối YouTube – mỗi người dùng tự tạo khóa Google riêng (miễn phí, làm 1 lần)');
   bar := TPanel.Create(Self);
   bar.Parent := Self;
   bar.Align := alBottom;
@@ -1706,8 +1706,8 @@ begin
   FBox.Color := clWhite;
   FBox.HorzScrollBar.Visible := False;
   FY := S(14);
-  Lbl(_('tVideoAuto tải video lên kênh YouTube của chính bạn qua YouTube Data API. Google yêu cầu mỗi ứng dụng có một khoá OAuth;') + ' ' +
-    _('bạn tự tạo khoá trong tài khoản Google của mình – hạn mức tải lên là của riêng bạn, tinsoftware không nhận tài khoản hay mật khẩu nào.'),
+  Lbl(_('tVideoAuto tải video lên kênh YouTube của chính bạn qua YouTube Data API. Google yêu cầu mỗi ứng dụng có một khóa OAuth;') + ' ' +
+    _('bạn tự tạo khóa trong tài khoản Google của mình – hạn mức tải lên là của riêng bạn, tinsoftware không nhận tài khoản hay mật khẩu nào.'),
     S(20), FW - S(44), S(58), False, ClrText);
   Inc(FY, S(66));
   Step(1, _('Tạo dự án Google Cloud'),
@@ -1719,15 +1719,15 @@ begin
   Step(4, _('Đối tượng sử dụng (Audience)'),
     _('Nên bấm Publish app (In production) – đăng nhập không hết hạn. Nếu giữ Testing: thêm vào Test users email mọi tài khoản Google có kênh,') + ' ' +
     _('và phải kết nối lại sau 7 ngày.'), GC_AUDIENCE);
-  Step(5, _('Tạo khoá (OAuth client) loại Desktop app'),
+  Step(5, _('Tạo khóa (OAuth client) loại Desktop app'),
     _('Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm "Nhập file JSON" ở dưới') + ' ' +
     _('(hoặc chép Client ID + Client secret vào Cài đặt).'), GC_CLIENTS);
   Step(6, _('Kết nối kênh YouTube'),
-    _('Cài đặt › YouTube › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo "chưa xác minh" vì khoá là của chính bạn:') + ' ' +
+    _('Cài đặt › YouTube › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo "chưa xác minh" vì khóa là của chính bạn:') + ' ' +
     _('bấm Nâng cao › Đi tới tVideoAuto › chọn hết quyền › Tiếp tục.'), '');
   Step(7, _('Thêm nhiều kênh, nhiều tài khoản'),
     _('Bấm Kết nối tài khoản lần nữa cho mỗi kênh: tài khoản Google khác, hoặc kênh thương hiệu khác trong cùng tài khoản (chọn ở màn hình chọn kênh).') + ' ' +
-    _('Không cần tạo khoá mới.'), '');
+    _('Không cần tạo khóa mới.'), '');
   Step(8, _('Chọn kênh đích cho từng video'),
     _('Mỗi kênh YouTube một quy tắc (thẻ Quy tắc › Tải lên YouTube › chọn tài khoản). Video thêm tay: chọn quy tắc cạnh ô dán link;') + ' ' +
     _('kênh theo dõi: gán quy tắc cho kênh.'), '');
@@ -1788,14 +1788,14 @@ begin
     end;
     if not ParseClientJson(sl.Text, id, sec) then
     begin
-      MessageDlg(AppName, _('File này không có Client ID / Client secret. Hãy tải đúng file JSON của khoá loại Desktop app (bước 5).'),
+      MessageDlg(AppName, _('File này không có Client ID / Client secret. Hãy tải đúng file JSON của khóa loại Desktop app (bước 5).'),
         mtWarning, [mbOK], 0);
       Exit;
     end;
     FId := id;
     FSecret := sec;
     FLblFile.Font.Color := HexToColor(HexMy);
-    FLblFile.Caption := _('Đã nhập khoá. Bấm Đóng rồi "Kết nối tài khoản".');
+    FLblFile.Caption := _('Đã nhập khóa. Bấm Đóng rồi "Kết nối tài khoản".');
   finally
     sl.Free;
     od.Free;

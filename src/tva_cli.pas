@@ -57,7 +57,7 @@ begin
   WriteLn('');
   WriteLn(_('Cách dùng:'));
   WriteLn(_('  tVideoAuto --download <URL> [--quality best|4320|2160|1440|1080|720|480|360|audio] [--rule <tên>] [--out <thư mục>]'));
-  WriteLn(_('  tVideoAuto --download <URL> --profile <tên hồ sơ | khoá>   ') + _('tải theo hồ sơ (xem --profiles)'));
+  WriteLn(_('  tVideoAuto --download <URL> --profile <tên hồ sơ | khóa>   ') + _('tải theo hồ sơ (xem --profiles)'));
   WriteLn('  tVideoAuto --profiles                      ' + _('liệt kê hồ sơ tải'));
   WriteLn(_('  tVideoAuto --all <URL kênh / playlist>     ') + _('tải toàn bộ (bỏ qua video đã tải)'));
   WriteLn(_('  tVideoAuto --check-live <URL | @kênh>      ') + _('kiểm tra kênh có đang live không'));
@@ -159,7 +159,7 @@ begin
 end;
 
 { kiểm thử (tests/e2e.sh): TVA_TEST_LIVE="cut@14,stop@28" – giả lập người dùng bấm Cắt / Dừng việc live đang ghi
-  sau N giây kể từ lúc bắt đầu --watch. Mục đã làm được xoá khỏi danh sách. }
+  sau N giây kể từ lúc bắt đầu --watch. Mục đã làm được xóa khỏi danh sách. }
 procedure TestLiveActs(var Acts: TStringArray; T0: TDateTime);
 var
   k, i, id: Integer;
@@ -394,7 +394,7 @@ begin
     end
     else if HasOpt('--process') then
     begin
-      // --process <chuỗi | tên bộ xử lý> <file…>: lấy các tham số sau đó tới khi gặp tuỳ chọn --…
+      // --process <chuỗi | tên bộ xử lý> <file…>: lấy các tham số sau đó tới khi gặp tùy chọn --…
       files := TStringList.Create;
       try
         url := '';

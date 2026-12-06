@@ -4,12 +4,12 @@
 > English summary at the end.
 
 tVideoAuto tải video lên **kênh YouTube của chính bạn** qua YouTube Data API v3. Google bắt buộc mỗi ứng dụng gọi API phải có
-một **khoá OAuth** (Client ID + Client secret). Mỗi người dùng **tự tạo khoá trong tài khoản Google của mình** – miễn phí,
+một **khóa OAuth** (Client ID + Client secret). Mỗi người dùng **tự tạo khóa trong tài khoản Google của mình** – miễn phí,
 làm **một lần**, sau đó kết nối được **nhiều kênh, nhiều tài khoản**.
 
-Vì sao không dùng chung một khoá của tinsoftware? Hạn mức tải lên của YouTube tính **theo khoá (dự án Google Cloud)**: dùng chung thì
-mọi người dùng tranh nhau một hạn mức nhỏ. Khoá riêng → hạn mức riêng, và tinsoftware không bao giờ nhận tài khoản, mật khẩu hay
-mã truy cập của bạn (mã lưu trên máy bạn; Windows mã hoá bằng DPAPI).
+Vì sao không dùng chung một khóa của tinsoftware? Hạn mức tải lên của YouTube tính **theo khóa (dự án Google Cloud)**: dùng chung thì
+mọi người dùng tranh nhau một hạn mức nhỏ. Khóa riêng → hạn mức riêng, và tinsoftware không bao giờ nhận tài khoản, mật khẩu hay
+mã truy cập của bạn (mã lưu trên máy bạn; Windows mã hóa bằng DPAPI).
 
 ## Các bước (khoảng 10 phút)
 
@@ -19,31 +19,31 @@ mã truy cập của bạn (mã lưu trên máy bạn; Windows mã hoá bằng D
 | 2 | **Bật YouTube Data API v3** – chọn đúng dự án vừa tạo ở thanh trên cùng › *Enable*. | https://console.cloud.google.com/apis/library/youtube.googleapis.com |
 | 3 | **Khai báo ứng dụng** (Google Auth Platform) – *Get started*: App name `tVideoAuto`, email hỗ trợ = email của bạn › Audience **External** › email liên hệ › đồng ý › *Create*. | https://console.cloud.google.com/auth/overview |
 | 4 | **Audience** – nên bấm **Publish app** (*In production*) để đăng nhập không hết hạn. Nếu giữ *Testing*: thêm vào *Test users* email **mọi tài khoản Google có kênh** sẽ kết nối, và phải kết nối lại sau 7 ngày. | https://console.cloud.google.com/auth/audience |
-| 5 | **Tạo khoá** – *Clients › Create client* › Application type **Desktop app** › *Create* › **Download JSON** (tệp `client_secret_….json`). | https://console.cloud.google.com/auth/clients |
-| 6 | **Nạp khoá vào app** – Cài đặt › YouTube › *Hướng dẫn* › **Nhập tệp JSON** (hoặc chép Client ID + Client secret vào 2 ô). | – |
-| 7 | **Kết nối kênh** – *Kết nối tài khoản* › trình duyệt mở › chọn tài khoản / kênh. Google báo *"Google chưa xác minh ứng dụng này"* vì khoá là của chính bạn: bấm **Nâng cao › Đi tới tVideoAuto** › tích hết quyền › *Tiếp tục*. | – |
+| 5 | **Tạo khóa** – *Clients › Create client* › Application type **Desktop app** › *Create* › **Download JSON** (tệp `client_secret_….json`). | https://console.cloud.google.com/auth/clients |
+| 6 | **Nạp khóa vào app** – Cài đặt › YouTube › *Hướng dẫn* › **Nhập tệp JSON** (hoặc chép Client ID + Client secret vào 2 ô). | – |
+| 7 | **Kết nối kênh** – *Kết nối tài khoản* › trình duyệt mở › chọn tài khoản / kênh. Google báo *"Google chưa xác minh ứng dụng này"* vì khóa là của chính bạn: bấm **Nâng cao › Đi tới tVideoAuto** › tích hết quyền › *Tiếp tục*. | – |
 
 Giao diện Google Cloud thỉnh thoảng đổi tên mục; nếu không thấy đúng chữ, tìm *Google Auth Platform* (trước đây là *OAuth consent screen*
 và *Credentials*).
 
 ## Nhiều kênh, nhiều tài khoản
 
-- **Một khoá dùng cho mọi kênh** – không cần tạo khoá mới.
+- **Một khóa dùng cho mọi kênh** – không cần tạo khóa mới.
 - Mỗi kênh: bấm **Kết nối tài khoản** thêm một lần.
-  - Kênh ở tài khoản Google khác: đăng nhập tài khoản đó (nếu khoá còn ở *Testing*, tài khoản đó phải có trong *Test users*).
+  - Kênh ở tài khoản Google khác: đăng nhập tài khoản đó (nếu khóa còn ở *Testing*, tài khoản đó phải có trong *Test users*).
   - Nhiều kênh trong cùng một tài khoản (kênh thương hiệu / Brand Account): Google hiện màn hình **chọn kênh** – mỗi lần kết nối chọn một kênh.
 - Danh sách kênh đã kết nối hiện ngay dưới nút; *Gỡ tài khoản* để bỏ một kênh.
 
 ## Video nào lên kênh nào
 
 - Tạo **mỗi kênh YouTube đích một quy tắc**: thẻ *Quy tắc* › bật *Tải lên YouTube* › chọn tài khoản (kênh), mẫu tiêu đề, chế độ hiển thị,
-  playlist (tuỳ chọn).
+  playlist (tùy chọn).
 - **Video thêm tay**: chọn quy tắc ở ô cạnh ô dán link rồi *Tải xuống* – xong là tự tải lên kênh của quy tắc đó.
 - **Kênh theo dõi**: gán quy tắc cho từng kênh – video mới / bản ghi live của kênh đó tự lên đúng kênh YouTube.
 
 ## Lưu ý của YouTube
 
-- **Hạn mức** tính theo dự án (khoá), dùng chung cho mọi kênh đã kết nối bằng khoá đó. Xem số còn lại ở
+- **Hạn mức** tính theo dự án (khóa), dùng chung cho mọi kênh đã kết nối bằng khóa đó. Xem số còn lại ở
   [Quotas](https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas). Google đã đổi cách tính vài lần – con số chính xác
   xem trên trang Quotas của dự án bạn.
 - **Dự án chưa qua kiểm duyệt (audit) của YouTube**: video tải lên qua API bị đặt **Riêng tư**. Muốn đăng Công khai hoặc xin thêm hạn mức:
@@ -55,9 +55,9 @@ và *Credentials*).
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| *Tệp này không có Client ID / Client secret* | Tải lại JSON của khoá loại **Desktop app** (không phải Web application / API key). |
-| *access_denied* / *Ứng dụng đang thử nghiệm* | Khoá còn *Testing* mà tài khoản chưa có trong *Test users* → thêm vào, hoặc *Publish app*. |
-| Kết nối được nhưng sau 7 ngày báo hết hạn | Khoá còn *Testing* → *Publish app* rồi kết nối lại. |
+| *Tệp này không có Client ID / Client secret* | Tải lại JSON của khóa loại **Desktop app** (không phải Web application / API key). |
+| *access_denied* / *Ứng dụng đang thử nghiệm* | Khóa còn *Testing* mà tài khoản chưa có trong *Test users* → thêm vào, hoặc *Publish app*. |
+| Kết nối được nhưng sau 7 ngày báo hết hạn | Khóa còn *Testing* → *Publish app* rồi kết nối lại. |
 | *quotaExceeded* | Hết hạn mức ngày của dự án → chờ Google làm mới (nửa đêm giờ Thái Bình Dương) hoặc gửi đơn audit xin thêm. |
 | Video lên kênh nhưng luôn ở Riêng tư | Dự án chưa audit (xem trên). |
 

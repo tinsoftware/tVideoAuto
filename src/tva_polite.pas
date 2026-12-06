@@ -1,8 +1,8 @@
 { tVideoAuto – "lịch sự" với máy chủ nền tảng (rate limiting phía app).
   Mục đích: không dồn nhiều yêu cầu cùng lúc tới cùng một nền tảng, và khi nền tảng báo gọi quá dày
-  (HTTP 429, captcha, "verify") thì NGHỈ hẳn một lúc rồi mới hỏi lại (lùi luỹ thừa: 1 → 2 → 4 … tối đa 30 phút).
+  (HTTP 429, captcha, "verify") thì NGHỈ hẳn một lúc rồi mới hỏi lại (lùi lũy thừa: 1 → 2 → 4 … tối đa 30 phút).
   Đây là giãn cách tôn trọng giới hạn của nền tảng – KHÔNG giả danh / đổi dấu vết để né phát hiện.
-  Khoá theo tên nền tảng ('tiktok', 'youtube' … = PlatformKeys). Dùng chung cho mọi luồng. Không phụ thuộc LCL. }
+  Khóa theo tên nền tảng ('tiktok', 'youtube' … = PlatformKeys). Dùng chung cho mọi luồng. Không phụ thuộc LCL. }
 unit tva_polite;
 
 {$mode objfpc}{$H+}
@@ -14,9 +14,9 @@ uses
 
 { chờ tới lượt: giữa 2 lần hỏi cùng nền tảng cách nhau ≥ RequestGap giây (+ ngẫu nhiên tới 1 giây) }
 procedure PoliteWait(const Key: string);
-{ nền tảng báo gọi quá dày → tạm nghỉ (lùi luỹ thừa) }
+{ nền tảng báo gọi quá dày → tạm nghỉ (lùi lũy thừa) }
 procedure PoliteBackoff(const Key: string);
-{ gọi thành công → xoá bộ đếm lỗi }
+{ gọi thành công → xóa bộ đếm lỗi }
 procedure PoliteOk(const Key: string);
 { đang trong thời gian nghỉ? (BlockEnd = lúc hết nghỉ) }
 function PoliteBlocked(const Key: string; out BlockEnd: TDateTime): Boolean;
