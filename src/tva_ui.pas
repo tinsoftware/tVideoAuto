@@ -741,6 +741,7 @@ var
   r, b: TRect;
   col: TColor;
   pct: string;
+  th, cy: Integer;
 begin
   r := ClientRect;
   Canvas.Brush.Color := Color;
@@ -764,7 +765,10 @@ begin
   Canvas.Font.Style := [fsBold];
   Canvas.Font.Size := FS(9);
   pct := FormatFloat('0', FPct) + '%';
-  b := Types.Rect(0, r.Bottom - S(12), r.Right - Canvas.TextWidth('100%') - S(8), r.Bottom - S(4));
+  // thanh và số % cùng một đường giữa; chữ to (cỡ chữ 110 %+, DPI cao) vẫn nằm trọn trong ô, không lọt xuống dưới
+  th := Canvas.TextHeight(pct);
+  cy := r.Bottom - Max(S(8), th div 2 + 1);
+  b := Types.Rect(0, cy - S(4), r.Right - Canvas.TextWidth('100%') - S(8), cy + S(4));
   Canvas.Pen.Color := ClrLine;
   Canvas.Brush.Color := ClrLine;
   Canvas.RoundRect(b.Left, b.Top, b.Right, b.Bottom, S(8), S(8));
@@ -773,7 +777,7 @@ begin
   Canvas.RoundRect(b.Left, b.Top, b.Left + Round((b.Right - b.Left) * EnsureRange(FPct, 0, 100) / 100), b.Bottom, S(8), S(8));
   Canvas.Brush.Style := bsClear;
   Canvas.Font.Color := col;
-  Canvas.TextOut(r.Right - Canvas.TextWidth(pct), b.Top - S(5), pct);
+  Canvas.TextOut(r.Right - Canvas.TextWidth(pct), cy - th div 2, pct);
   Canvas.Brush.Style := bsSolid;
 end;
 
