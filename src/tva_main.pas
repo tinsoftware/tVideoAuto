@@ -602,7 +602,7 @@ begin
   FillQualityCombo;
   BtnOpts := MkBtn(QuickBar, '', 'sliders-horizontal', bkLight, @OptsClick);
   BtnOpts.IconOnly := True;
-  BtnOpts.Hint := _('Tuỳ chọn tải: loại (video / MP3 / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, nơi lưu');
+  BtnOpts.Hint := _('Tuỳ chọn tải: loại (video / MP3 / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, thư mục lưu');
   BtnOpts.ShowHint := True;
   CRule := TTvaCombo.Create(Self);
   CRule.Parent := QuickBar;
@@ -666,7 +666,7 @@ begin
   for i := 0 to High(SubLangNames) do
     CSubQ.Items.Add(_(SubLangNames[i]));
   BtnSaveTo := MkBtn(OptBar, '', 'folder-open', bkLight, @SaveToClick);
-  BtnSaveTo.Hint := _('Nơi lưu – bấm để đổi');
+  BtnSaveTo.Hint := _('Thư mục lưu – bấm để đổi');
   BtnSaveTo.ShowHint := True;
   BtnOpts.Parent := OptBar;
   OptBar.OnResize := @OptResize;
@@ -1147,7 +1147,7 @@ begin
   Bt(_('Cài / cài lại'), 'download', bkLight, @SInstall, fx);
   Bt(_('Cập nhật yt-dlp'), 'refresh-cw', bkLight, @SUpdate, fx + S(150));
   Inc(y, S(44));
-  Note(_('Tự cập nhật yt-dlp: chỉnh trong Tuỳ chọn tải (mục Tải xuống).'));
+  Note(_('Tự cập nhật yt-dlp: chỉnh trong Tuỳ chọn tải (mục Lưu trữ & cập nhật).'));
   MemoLog := TMemo.Create(Self);
   MemoLog.Parent := SetBox;
   MemoLog.ReadOnly := True;
@@ -1157,7 +1157,7 @@ begin
   Inc(y, S(100));
 
   Sec(_('YouTube (tải lên tự động)'));
-  EClientId := Ed(_('Google OAuth Client ID'), _('Khoá Google của riêng bạn (loại Desktop app) – bấm "Hướng dẫn" để tạo từng bước và nhập tệp JSON.'));
+  EClientId := Ed(_('Google OAuth Client ID'), _('Khoá Google của riêng bạn (loại Desktop app) – bấm "Hướng dẫn" để tạo từng bước và nhập file JSON.'));
   EClientSecret := Ed(_('Client Secret'));
   EClientSecret.PasswordChar := '*';
   LblAccounts := TLabel.Create(Self);

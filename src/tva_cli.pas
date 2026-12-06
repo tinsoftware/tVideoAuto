@@ -62,12 +62,12 @@ begin
   WriteLn(_('  tVideoAuto --all <URL kênh / playlist>     ') + _('tải toàn bộ (bỏ qua video đã tải)'));
   WriteLn(_('  tVideoAuto --check-live <URL | @kênh>      ') + _('kiểm tra kênh có đang live không'));
   WriteLn('  tVideoAuto --watch                         ' + _('theo dõi kênh & tự ghi live, chạy tới khi Ctrl+C'));
-  WriteLn('  tVideoAuto --channels                      ' + _('liệt kê bảng kênh'));
+  WriteLn('  tVideoAuto --channels                      ' + _('liệt kê kênh theo dõi'));
   WriteLn(_('  tVideoAuto --add-channel <URL | @kênh> [--name <tên>] [--group <nhóm>] [--new] [--no-live]'));
-  WriteLn('  tVideoAuto --import <file.csv> | --export <file.csv>   ' + _('nhập / xuất bảng mapping kênh'));
+  WriteLn('  tVideoAuto --import <file.csv> | --export <file.csv>   ' + _('nhập / xuất danh sách kênh theo dõi (CSV)'));
   WriteLn('  tVideoAuto --install-tools [--force]       ' + _('tải yt-dlp, ffmpeg, deno'));
-  WriteLn(_('  tVideoAuto --process <chuỗi xử lý | tên bộ xử lý> <file> [file…] [--out <thư mục>]'));
-  WriteLn('  tVideoAuto --presets                       ' + _('liệt kê bộ xử lý video đã lưu'));
+  WriteLn(_('  tVideoAuto --process <chuỗi xử lý | tên mẫu xử lý> <file> [file…] [--out <thư mục>]'));
+  WriteLn('  tVideoAuto --presets                       ' + _('liệt kê mẫu xử lý video đã lưu'));
   WriteLn(_('  tVideoAuto --scan-html <file.html> [--page-url <link trang>] [--best] [--download]'));
   WriteLn('      ' + _('tìm video trong mã nguồn trang đã lưu (Facebook bình luận, story…); --best: tải qua mã video (cần cookie)'));
   WriteLn('  tVideoAuto --startup on|off|status         ' + _('khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)'));

@@ -1682,14 +1682,14 @@ begin
   b.Kind := bkPrimary;
   b.Upper := True;
   b.Icon := 'file-up';
-  b.Caption := _('Nhập tệp JSON');
+  b.Caption := _('Nhập file JSON');
   b.SetBounds(S(16), S(10), S(190), S(36));
   b.OnClick := @ImportClick;
   FLblFile := TLabel.Create(Self);
   FLblFile.Parent := bar;
   FLblFile.ShowAccelChar := False;
   FLblFile.Font.Color := ClrMuted;
-  FLblFile.Caption := _('Bước 5: chọn tệp client_secret_….json vừa tải về');
+  FLblFile.Caption := _('Bước 5: chọn file client_secret_….json vừa tải về');
   FLblFile.SetBounds(S(220), S(19), S(400), S(20));
   b := TTvaButton.Create(Self);
   b.Parent := bar;
@@ -1720,10 +1720,10 @@ begin
     _('Nên bấm Publish app (In production) – đăng nhập không hết hạn. Nếu giữ Testing: thêm vào Test users email mọi tài khoản Google có kênh,') + ' ' +
     _('và phải kết nối lại sau 7 ngày.'), GC_AUDIENCE);
   Step(5, _('Tạo khoá (OAuth client) loại Desktop app'),
-    _('Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm "Nhập tệp JSON" ở dưới') + ' ' +
+    _('Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm "Nhập file JSON" ở dưới') + ' ' +
     _('(hoặc chép Client ID + Client secret vào Cài đặt).'), GC_CLIENTS);
   Step(6, _('Kết nối kênh YouTube'),
-    _('Cài đặt › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo "chưa xác minh" vì khoá là của chính bạn:') + ' ' +
+    _('Cài đặt › YouTube › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo "chưa xác minh" vì khoá là của chính bạn:') + ' ' +
     _('bấm Nâng cao › Đi tới tVideoAuto › chọn hết quyền › Tiếp tục.'), '');
   Step(7, _('Thêm nhiều kênh, nhiều tài khoản'),
     _('Bấm Kết nối tài khoản lần nữa cho mỗi kênh: tài khoản Google khác, hoặc kênh thương hiệu khác trong cùng tài khoản (chọn ở màn hình chọn kênh).') + ' ' +
@@ -1735,7 +1735,7 @@ begin
   Lbl(_('Lưu ý của YouTube'), S(20), FW - S(44), S(20), True, ClrInk);
   Inc(FY, S(24));
   Lbl(_('• Hạn mức tải lên tính theo dự án (dùng chung cho mọi kênh đã kết nối) – xem trang Quotas của YouTube Data API v3.') + LineEnding +
-    _('• Dự án chưa qua kiểm duyệt của YouTube (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit.'),
+    _('• Dự án chưa được YouTube duyệt (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit.'),
     S(20), FW - S(44) - S(190), S(60), False, ClrWarn);
   b := TTvaButton.Create(Self);
   b.Parent := FBox;
@@ -1777,8 +1777,8 @@ begin
   od := TOpenDialog.Create(Self);
   sl := TStringList.Create;
   try
-    od.Title := _('Chọn tệp client_secret_….json');
-    od.Filter := _('Tệp JSON') + ' (*.json)|*.json';
+    od.Title := _('Chọn file client_secret_….json');
+    od.Filter := _('File JSON') + ' (*.json)|*.json';
     if not od.Execute then
       Exit;
     try
@@ -1788,7 +1788,7 @@ begin
     end;
     if not ParseClientJson(sl.Text, id, sec) then
     begin
-      MessageDlg(AppName, _('Tệp này không có Client ID / Client secret. Hãy tải đúng tệp JSON của khoá loại Desktop app (bước 5).'),
+      MessageDlg(AppName, _('File này không có Client ID / Client secret. Hãy tải đúng file JSON của khoá loại Desktop app (bước 5).'),
         mtWarning, [mbOK], 0);
       Exit;
     end;

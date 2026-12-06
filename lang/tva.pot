@@ -171,7 +171,7 @@ msgid "theo dõi kênh & tự ghi live, chạy tới khi Ctrl+C"
 msgstr ""
 
 #: src/tva_cli.pas:65
-msgid "liệt kê bảng kênh"
+msgid "liệt kê kênh theo dõi"
 msgstr ""
 
 #: src/tva_cli.pas:66
@@ -179,7 +179,7 @@ msgid "  tVideoAuto --add-channel <URL | @kênh> [--name <tên>] [--group <nhóm
 msgstr ""
 
 #: src/tva_cli.pas:67
-msgid "nhập / xuất bảng mapping kênh"
+msgid "nhập / xuất danh sách kênh theo dõi (CSV)"
 msgstr ""
 
 #: src/tva_cli.pas:68
@@ -187,11 +187,11 @@ msgid "tải yt-dlp, ffmpeg, deno"
 msgstr ""
 
 #: src/tva_cli.pas:69
-msgid "  tVideoAuto --process <chuỗi xử lý | tên bộ xử lý> <file> [file…] [--out <thư mục>]"
+msgid "  tVideoAuto --process <chuỗi xử lý | tên mẫu xử lý> <file> [file…] [--out <thư mục>]"
 msgstr ""
 
 #: src/tva_cli.pas:70
-msgid "liệt kê bộ xử lý video đã lưu"
+msgid "liệt kê mẫu xử lý video đã lưu"
 msgstr ""
 
 #: src/tva_cli.pas:71
@@ -943,11 +943,11 @@ msgid "Kết nối YouTube – mỗi người dùng tự tạo khoá Google riê
 msgstr ""
 
 #: src/tva_dialogs.pas:1685
-msgid "Nhập tệp JSON"
+msgid "Nhập file JSON"
 msgstr ""
 
 #: src/tva_dialogs.pas:1692
-msgid "Bước 5: chọn tệp client_secret_….json vừa tải về"
+msgid "Bước 5: chọn file client_secret_….json vừa tải về"
 msgstr ""
 
 #: src/tva_dialogs.pas:1709
@@ -999,7 +999,7 @@ msgid "Tạo khoá (OAuth client) loại Desktop app"
 msgstr ""
 
 #: src/tva_dialogs.pas:1723
-msgid "Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm \"Nhập tệp JSON\" ở dưới"
+msgid "Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm \"Nhập file JSON\" ở dưới"
 msgstr ""
 
 #: src/tva_dialogs.pas:1724
@@ -1011,7 +1011,7 @@ msgid "Kết nối kênh YouTube"
 msgstr ""
 
 #: src/tva_dialogs.pas:1726
-msgid "Cài đặt › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo \"chưa xác minh\" vì khoá là của chính bạn:"
+msgid "Cài đặt › YouTube › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo \"chưa xác minh\" vì khoá là của chính bạn:"
 msgstr ""
 
 #: src/tva_dialogs.pas:1727
@@ -1051,7 +1051,7 @@ msgid "• Hạn mức tải lên tính theo dự án (dùng chung cho mọi kê
 msgstr ""
 
 #: src/tva_dialogs.pas:1738
-msgid "• Dự án chưa qua kiểm duyệt của YouTube (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit."
+msgid "• Dự án chưa được YouTube duyệt (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit."
 msgstr ""
 
 #: src/tva_dialogs.pas:1744
@@ -1063,15 +1063,15 @@ msgid "Đơn audit"
 msgstr ""
 
 #: src/tva_dialogs.pas:1780
-msgid "Chọn tệp client_secret_….json"
+msgid "Chọn file client_secret_….json"
 msgstr ""
 
 #: src/tva_dialogs.pas:1781
-msgid "Tệp JSON"
+msgid "File JSON"
 msgstr ""
 
 #: src/tva_dialogs.pas:1791
-msgid "Tệp này không có Client ID / Client secret. Hãy tải đúng tệp JSON của khoá loại Desktop app (bước 5)."
+msgid "File này không có Client ID / Client secret. Hãy tải đúng file JSON của khoá loại Desktop app (bước 5)."
 msgstr ""
 
 #: src/tva_dialogs.pas:1798
@@ -1179,7 +1179,7 @@ msgid "Nối %d file: %s…"
 msgstr ""
 
 #: src/tva_jobs.pas:642
-msgid "Ổ lưu chỉ còn trống %s (mức giữ trống: %s) – tạm không bắt đầu việc mới. Dọn bớt ổ, đổi nơi lưu hoặc hạ mức ở Cài đặt › Lưu trữ."
+msgid "Ổ lưu chỉ còn trống %s (mức giữ trống: %s) – tạm không bắt đầu việc mới. Dọn bớt ổ, đổi thư mục lưu hoặc hạ mức ở Cài đặt › Lưu trữ."
 msgstr ""
 
 #: src/tva_jobs.pas:756
@@ -1219,7 +1219,7 @@ msgid "Link là phiên live %s – chuyển sang ghi live."
 msgstr ""
 
 #: src/tva_jobs.pas:1354 src/tva_ytdlp.pas:441
-msgid "Chưa có yt-dlp – vào Cài đặt › Công cụ để cài."
+msgid "Chưa có yt-dlp – vào Cài đặt › Công cụ tải để cài."
 msgstr ""
 
 #: src/tva_jobs.pas:1441
@@ -1323,7 +1323,7 @@ msgid "Chưa tải lên YouTube (đã thoát app)."
 msgstr ""
 
 #: src/tva_jobs.pas:2139 src/tva_proc.pas:509
-msgid "Chưa có ffmpeg – vào Cài đặt › Công cụ để cài."
+msgid "Chưa có ffmpeg – vào Cài đặt › Công cụ tải để cài."
 msgstr ""
 
 #: src/tva_jobs.pas:2150 src/tva_proc.pas:651
@@ -1387,7 +1387,7 @@ msgid "Dán link video, kênh hoặc playlist (YouTube, TikTok, Facebook, Instag
 msgstr ""
 
 #: src/tva_main.pas:605
-msgid "Tuỳ chọn tải: loại (video / MP3 / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, nơi lưu"
+msgid "Tuỳ chọn tải: loại (video / MP3 / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, thư mục lưu"
 msgstr ""
 
 #: src/tva_main.pas:611
@@ -1431,7 +1431,7 @@ msgid "Lưu file .jpg cùng tên cạnh video"
 msgstr ""
 
 #: src/tva_main.pas:669
-msgid "Nơi lưu – bấm để đổi"
+msgid "Thư mục lưu – bấm để đổi"
 msgstr ""
 
 #: src/tva_main.pas:684
@@ -1859,7 +1859,7 @@ msgid "Cập nhật yt-dlp"
 msgstr ""
 
 #: src/tva_main.pas:1150
-msgid "Tự cập nhật yt-dlp: chỉnh trong Tuỳ chọn tải (mục Tải xuống)."
+msgid "Tự cập nhật yt-dlp: chỉnh trong Tuỳ chọn tải (mục Lưu trữ & cập nhật)."
 msgstr ""
 
 #: src/tva_main.pas:1159
@@ -1871,7 +1871,7 @@ msgid "Google OAuth Client ID"
 msgstr ""
 
 #: src/tva_main.pas:1160
-msgid "Khoá Google của riêng bạn (loại Desktop app) – bấm \"Hướng dẫn\" để tạo từng bước và nhập tệp JSON."
+msgid "Khoá Google của riêng bạn (loại Desktop app) – bấm \"Hướng dẫn\" để tạo từng bước và nhập file JSON."
 msgstr ""
 
 #: src/tva_main.pas:1161

@@ -75,7 +75,7 @@ msgstr "Add the current page link to the queue (uses this browser's cookies)"
 
 #: src/tva_browser.pas:353
 msgid "Đăng nhập ngay trong cửa sổ này – app dùng cookie ở đây để tải video cần đăng nhập. Cookie chỉ lưu trên máy bạn."
-msgstr "Log in right in this window – the app uses its cookies to download videos that need a login. Cookies stay on your computer."
+msgstr "Sign in right in this window – the app uses its cookies to download videos that require sign-in. Cookies stay on your computer."
 
 #: src/tva_browser.pas:463 src/tva_browser.pas:592
 msgid "Không khởi động được WebView2: "
@@ -167,30 +167,30 @@ msgstr "check whether a channel is live"
 
 #: src/tva_cli.pas:64
 msgid "theo dõi kênh & tự ghi live, chạy tới khi Ctrl+C"
-msgstr "watch channels & auto-record lives, runs until Ctrl+C"
+msgstr "watch channels & auto-record livestreams, runs until Ctrl+C"
 
 #: src/tva_cli.pas:65
-msgid "liệt kê bảng kênh"
-msgstr "list the channel table"
+msgid "liệt kê kênh theo dõi"
+msgstr "list watched channels"
 
 #: src/tva_cli.pas:66
 msgid "  tVideoAuto --add-channel <URL | @kênh> [--name <tên>] [--group <nhóm>] [--new] [--no-live]"
 msgstr "  tVideoAuto --add-channel <URL | @channel> [--name <name>] [--group <group>] [--new] [--no-live]"
 
 #: src/tva_cli.pas:67
-msgid "nhập / xuất bảng mapping kênh"
-msgstr "import / export the channel mapping table"
+msgid "nhập / xuất danh sách kênh theo dõi (CSV)"
+msgstr "import / export watched channels (CSV)"
 
 #: src/tva_cli.pas:68
 msgid "tải yt-dlp, ffmpeg, deno"
 msgstr "download yt-dlp, ffmpeg, deno"
 
 #: src/tva_cli.pas:69
-msgid "  tVideoAuto --process <chuỗi xử lý | tên bộ xử lý> <file> [file…] [--out <thư mục>]"
+msgid "  tVideoAuto --process <chuỗi xử lý | tên mẫu xử lý> <file> [file…] [--out <thư mục>]"
 msgstr "  tVideoAuto --process <processing chain | preset name> <file> [file…] [--out <folder>]"
 
 #: src/tva_cli.pas:70
-msgid "liệt kê bộ xử lý video đã lưu"
+msgid "liệt kê mẫu xử lý video đã lưu"
 msgstr "list saved video processing presets"
 
 #: src/tva_cli.pas:71
@@ -199,7 +199,7 @@ msgstr "  tVideoAuto --scan-html <file.html> [--page-url <page link>] [--best] [
 
 #: src/tva_cli.pas:72
 msgid "tìm video trong mã nguồn trang đã lưu (Facebook bình luận, story…); --best: tải qua mã video (cần cookie)"
-msgstr "find videos in a saved page source (Facebook comments, stories…); --best: download via video id (needs cookies)"
+msgstr "find videos in a saved page source (Facebook comments, stories…); --best: download via video ID (needs cookies)"
 
 #: src/tva_cli.pas:73
 msgid "khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)"
@@ -363,7 +363,7 @@ msgstr "Auto-detect & record livestreams"
 
 #: src/tva_dialogs.pas:435
 msgid "Kênh lên live là ghi ngay từ phút đầu – hữu ích với live không xem lại được."
-msgstr "Records from the first minute the channel goes live – useful for lives with no replay."
+msgstr "Records from the first minute the channel goes live – useful for livestreams with no replay."
 
 #: src/tva_dialogs.pas:436
 msgid "Kiểm tra live mỗi (giây)"
@@ -399,7 +399,7 @@ msgstr "Download & processing"
 
 #: src/tva_dialogs.pas:446 src/tva_dialogs.pas:1077 src/tva_dialogs.pas:1160
 msgid "Hồ sơ tải"
-msgstr "Download profiles"
+msgstr "Download profile"
 
 #: src/tva_dialogs.pas:447
 msgid "Loại, chất lượng, định dạng, ảnh bìa, phụ đề theo hồ sơ. Thêm / sửa hồ sơ: ô Hồ sơ › Quản lý hồ sơ… (dưới ô dán link)."
@@ -419,7 +419,7 @@ msgstr "Processing rule"
 
 #: src/tva_dialogs.pas:452
 msgid "Thư mục, tên file, nối / cắt live, tải lên YouTube – sửa ở thẻ Quy tắc."
-msgstr "Folders, file names, joining / splitting lives, YouTube upload – edit in the Rules tab."
+msgstr "Folders, file names, joining / splitting livestreams, YouTube upload – edit in the Rules tab."
 
 #: src/tva_dialogs.pas:454
 msgid "Thư mục lưu"
@@ -575,7 +575,7 @@ msgstr "Discard recordings shorter than (seconds)"
 
 #: src/tva_dialogs.pas:777
 msgid "Live thử, rớt mạng vài giây… 0 = giữ tất cả."
-msgstr "Test lives, a few seconds of dropped connection… 0 = keep everything."
+msgstr "Test livestreams, a few seconds of dropped connection… 0 = keep everything."
 
 #: src/tva_dialogs.pas:778
 msgid "Nối lại nếu live ngắt dưới (phút)"
@@ -591,7 +591,7 @@ msgstr "Split into parts of (minutes)"
 
 #: src/tva_dialogs.pas:781
 msgid "Live dài nhiều giờ → các phần dễ xem, dễ tải lên. 0 = không cắt."
-msgstr "Lives lasting hours → parts that are easier to watch and upload. 0 = no split."
+msgstr "Livestreams lasting hours → parts that are easier to watch and upload. 0 = no split."
 
 #: src/tva_dialogs.pas:782
 msgid "Xử lý thêm sau khi tải"
@@ -942,11 +942,11 @@ msgid "Kết nối YouTube – mỗi người dùng tự tạo khoá Google riê
 msgstr "Connect YouTube – every user creates their own Google key (free, one-time)"
 
 #: src/tva_dialogs.pas:1685
-msgid "Nhập tệp JSON"
+msgid "Nhập file JSON"
 msgstr "Import JSON file"
 
 #: src/tva_dialogs.pas:1692
-msgid "Bước 5: chọn tệp client_secret_….json vừa tải về"
+msgid "Bước 5: chọn file client_secret_….json vừa tải về"
 msgstr "Step 5: pick the client_secret_….json file you downloaded"
 
 #: src/tva_dialogs.pas:1709
@@ -998,7 +998,7 @@ msgid "Tạo khoá (OAuth client) loại Desktop app"
 msgstr "Create the key (OAuth client), type Desktop app"
 
 #: src/tva_dialogs.pas:1723
-msgid "Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm \"Nhập tệp JSON\" ở dưới"
+msgid "Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm \"Nhập file JSON\" ở dưới"
 msgstr "Clients › Create client › Application type: Desktop app › Create › click Download JSON. Then click \"Import JSON file\" below"
 
 #: src/tva_dialogs.pas:1724
@@ -1010,8 +1010,8 @@ msgid "Kết nối kênh YouTube"
 msgstr "Connect a YouTube channel"
 
 #: src/tva_dialogs.pas:1726
-msgid "Cài đặt › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo \"chưa xác minh\" vì khoá là của chính bạn:"
-msgstr "Settings › Connect account › the browser opens › pick the account / channel. Google says \"unverified\" because the key is your own:"
+msgid "Cài đặt › YouTube › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo \"chưa xác minh\" vì khoá là của chính bạn:"
+msgstr "Settings › YouTube › Connect account › the browser opens › pick the account / channel. Google says \"unverified\" because the key is your own:"
 
 #: src/tva_dialogs.pas:1727
 msgid "bấm Nâng cao › Đi tới tVideoAuto › chọn hết quyền › Tiếp tục."
@@ -1050,7 +1050,7 @@ msgid "• Hạn mức tải lên tính theo dự án (dùng chung cho mọi kê
 msgstr "• The upload quota is per project (shared by every connected channel) – see the Quotas page of YouTube Data API v3."
 
 #: src/tva_dialogs.pas:1738
-msgid "• Dự án chưa qua kiểm duyệt của YouTube (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit."
+msgid "• Dự án chưa được YouTube duyệt (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit."
 msgstr "• Projects without a YouTube audit: uploads are set to Private. To publish publicly / raise the quota: submit the audit form."
 
 #: src/tva_dialogs.pas:1744
@@ -1062,15 +1062,15 @@ msgid "Đơn audit"
 msgstr "Audit form"
 
 #: src/tva_dialogs.pas:1780
-msgid "Chọn tệp client_secret_….json"
+msgid "Chọn file client_secret_….json"
 msgstr "Choose the client_secret_….json file"
 
 #: src/tva_dialogs.pas:1781
-msgid "Tệp JSON"
+msgid "File JSON"
 msgstr "JSON file"
 
 #: src/tva_dialogs.pas:1791
-msgid "Tệp này không có Client ID / Client secret. Hãy tải đúng tệp JSON của khoá loại Desktop app (bước 5)."
+msgid "File này không có Client ID / Client secret. Hãy tải đúng file JSON của khoá loại Desktop app (bước 5)."
 msgstr "This file has no Client ID / Client secret. Download the JSON of a Desktop app key (step 5)."
 
 #: src/tva_dialogs.pas:1798
@@ -1178,7 +1178,7 @@ msgid "Nối %d file: %s…"
 msgstr "Join %d files: %s…"
 
 #: src/tva_jobs.pas:642
-msgid "Ổ lưu chỉ còn trống %s (mức giữ trống: %s) – tạm không bắt đầu việc mới. Dọn bớt ổ, đổi nơi lưu hoặc hạ mức ở Cài đặt › Lưu trữ."
+msgid "Ổ lưu chỉ còn trống %s (mức giữ trống: %s) – tạm không bắt đầu việc mới. Dọn bớt ổ, đổi thư mục lưu hoặc hạ mức ở Cài đặt › Lưu trữ."
 msgstr "Only %s free on the save drive (keep-free level: %s) – not starting new jobs. Free up space, change the save folder or lower the level in Settings › Storage."
 
 #: src/tva_jobs.pas:756
@@ -1218,8 +1218,8 @@ msgid "Link là phiên live %s – chuyển sang ghi live."
 msgstr "The link is a live session of %s – switched to live recording."
 
 #: src/tva_jobs.pas:1354 src/tva_ytdlp.pas:441
-msgid "Chưa có yt-dlp – vào Cài đặt › Công cụ để cài."
-msgstr "yt-dlp is missing – go to Settings › Tools to install it."
+msgid "Chưa có yt-dlp – vào Cài đặt › Công cụ tải để cài."
+msgstr "yt-dlp is missing – install it in Settings › Download tools."
 
 #: src/tva_jobs.pas:1441
 msgid "yt-dlp lỗi, mã "
@@ -1322,8 +1322,8 @@ msgid "Chưa tải lên YouTube (đã thoát app)."
 msgstr "Not uploaded to YouTube (app was closed)."
 
 #: src/tva_jobs.pas:2139 src/tva_proc.pas:509
-msgid "Chưa có ffmpeg – vào Cài đặt › Công cụ để cài."
-msgstr "ffmpeg is missing – go to Settings › Tools to install it."
+msgid "Chưa có ffmpeg – vào Cài đặt › Công cụ tải để cài."
+msgstr "ffmpeg is missing – install it in Settings › Download tools."
 
 #: src/tva_jobs.pas:2150 src/tva_proc.pas:651
 msgid "Không tìm thấy file: "
@@ -1386,8 +1386,8 @@ msgid "Dán link video, kênh hoặc playlist (YouTube, TikTok, Facebook, Instag
 msgstr "Paste a video, channel or playlist link (YouTube, TikTok, Facebook, Instagram…) – one link per line"
 
 #: src/tva_main.pas:605
-msgid "Tuỳ chọn tải: loại (video / MP3 / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, nơi lưu"
-msgstr "Download options: type (video / MP3 / WAV), quality, format, thumbnail, subtitles, save location"
+msgid "Tuỳ chọn tải: loại (video / MP3 / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, thư mục lưu"
+msgstr "Download options: type (video / MP3 / WAV), quality, format, thumbnail, subtitles, save folder"
 
 #: src/tva_main.pas:611
 msgid "Quy tắc xử lý (thư mục, tên file, tải lên YouTube)"
@@ -1403,7 +1403,7 @@ msgstr "Find videos in page source (videos in Facebook comments, stories…)"
 
 #: src/tva_main.pas:630
 msgid "Trình duyệt trong app – đăng nhập Facebook… rồi tải video cần đăng nhập, tìm video trên trang"
-msgstr "In-app browser – log in to Facebook… then download videos that need a login, find videos on a page"
+msgstr "In-app browser – sign in to Facebook… then download videos that require sign-in, find videos on a page"
 
 #: src/tva_main.pas:646
 msgid "Hồ sơ"
@@ -1430,8 +1430,8 @@ msgid "Lưu file .jpg cùng tên cạnh video"
 msgstr "Save a .jpg with the same name next to the video"
 
 #: src/tva_main.pas:669
-msgid "Nơi lưu – bấm để đổi"
-msgstr "Save location – click to change"
+msgid "Thư mục lưu – bấm để đổi"
+msgstr "Save folder – click to change"
 
 #: src/tva_main.pas:684
 msgid "Bật / tắt theo dõi kênh (kiểm tra live & video mới)"
@@ -1439,7 +1439,7 @@ msgstr "Turn channel watching on / off (live & new video checks)"
 
 #: src/tva_main.pas:699 src/tva_main.pas:2015
 msgid "Ổ đầy? Xem thư mục nào chiếm chỗ"
-msgstr "Disk full? See which folders take up space"
+msgstr "Drive full? See which folders take up space"
 
 #: src/tva_main.pas:700
 msgid "tFolderAudit – xem dung lượng & phân quyền thư mục (tinsoftware, miễn phí, portable). Bấm để xem."
@@ -1619,7 +1619,7 @@ msgstr "Watch channels"
 
 #: src/tva_main.pas:848
 msgid "Đưa kênh của các video đang chọn vào Kênh theo dõi: tự tải video mới, tự ghi live"
-msgstr "Add the channels of the selected videos to Watched channels: auto-download new videos, auto-record lives"
+msgstr "Add the channels of the selected videos to Watched channels: auto-download new videos, auto-record livestreams"
 
 #: src/tva_main.pas:851
 msgid "Làm mới"
@@ -1687,7 +1687,7 @@ msgstr "Storage"
 
 #: src/tva_main.pas:1088
 msgid "Thư mục lưu video"
-msgstr "Video folder"
+msgstr "Save folder"
 
 #: src/tva_main.pas:1089 src/tva_main.pas:1137
 msgid "Chọn…"
@@ -1727,7 +1727,7 @@ msgstr "Channel watch schedule"
 
 #: src/tva_main.pas:1101
 msgid "Chỉ kiểm tra live & video mới trong lịch này, VD T2-T6 18:00-23:59; T7+CN (cả ngày) · Mon-Fri 19:00-23:00. Trống = luôn theo dõi. Từng kênh còn có khung giờ riêng."
-msgstr "Only check for lives & new videos within this schedule, e.g. Mon-Fri 18:00-23:59; Sat+Sun (all day). Empty = always watch. Each channel can also have its own watch hours."
+msgstr "Only check for livestreams & new videos within this schedule, e.g. Mon-Fri 18:00-23:59; Sat+Sun (all day). Empty = always watch. Each channel can also have its own watch hours."
 
 #: src/tva_main.pas:1102
 msgid "Đóng cửa sổ = thu xuống khay hệ thống (vẫn theo dõi & ghi live)"
@@ -1775,7 +1775,7 @@ msgstr "Livestreams recorded at once"
 
 #: src/tva_main.pas:1122
 msgid "Live luôn được ưu tiên, không phải chờ video thường."
-msgstr "Lives always take priority and never wait for regular videos."
+msgstr "Livestreams always take priority and never wait for regular videos."
 
 #: src/tva_main.pas:1123
 msgid "Tối đa tải cùng lúc trên một nền tảng"
@@ -1815,7 +1815,7 @@ msgstr "Schedule new-video downloads"
 
 #: src/tva_main.pas:1130
 msgid "Chỉ tải video mới trong khung giờ, VD 01:00-06:00 (đêm, mạng rảnh). Live luôn ghi ngay. Trống = mọi lúc."
-msgstr "Only download new videos within these hours, e.g. 01:00-06:00 (night, idle network). Lives are always recorded immediately. Empty = any time."
+msgstr "Only download new videos within these hours, e.g. 01:00-06:00 (night, idle network). Livestreams are always recorded immediately. Empty = any time."
 
 #: src/tva_main.pas:1132
 msgid "Đăng nhập nền tảng (cookies)"
@@ -1835,7 +1835,7 @@ msgstr "In-app browser"
 
 #: src/tva_main.pas:1135
 msgid "Cần cho video riêng tư / giới hạn tuổi, Instagram, một số live. Nên dùng trình duyệt ĐÃ ĐÓNG (Chrome đang mở có thể khoá file)."
-msgstr "Needed for private / age-restricted videos, Instagram, some lives. Prefer a CLOSED browser (an open Chrome may lock the file)."
+msgstr "Needed for private / age-restricted videos, Instagram, some livestreams. Prefer a CLOSED browser (an open Chrome may lock the file)."
 
 #: src/tva_main.pas:1136
 msgid "Hoặc file cookies.txt"
@@ -1858,8 +1858,8 @@ msgid "Cập nhật yt-dlp"
 msgstr "Update yt-dlp"
 
 #: src/tva_main.pas:1150
-msgid "Tự cập nhật yt-dlp: chỉnh trong Tuỳ chọn tải (mục Tải xuống)."
-msgstr "yt-dlp auto-update: set it in Download options (Download section)."
+msgid "Tự cập nhật yt-dlp: chỉnh trong Tuỳ chọn tải (mục Lưu trữ & cập nhật)."
+msgstr "yt-dlp auto-update: set it in Download options (Storage & updates section)."
 
 #: src/tva_main.pas:1159
 msgid "YouTube (tải lên tự động)"
@@ -1870,7 +1870,7 @@ msgid "Google OAuth Client ID"
 msgstr "Google OAuth Client ID"
 
 #: src/tva_main.pas:1160
-msgid "Khoá Google của riêng bạn (loại Desktop app) – bấm \"Hướng dẫn\" để tạo từng bước và nhập tệp JSON."
+msgid "Khoá Google của riêng bạn (loại Desktop app) – bấm \"Hướng dẫn\" để tạo từng bước và nhập file JSON."
 msgstr "Your own Google key (Desktop app type) – click \"Guide\" to create it step by step and import the JSON file."
 
 #: src/tva_main.pas:1161
@@ -1939,7 +1939,7 @@ msgstr "Send the file back to Telegram (up to 50 MB – Telegram's limit)"
 
 #: src/tva_main.pas:1201
 msgid "Nơi Telegram bị chặn: điền Proxy ở mục Tải xuống."
-msgstr "Where Telegram is blocked: set a Proxy in the Downloads section."
+msgstr "Where Telegram is blocked: set a Proxy in the Download section."
 
 #: src/tva_main.pas:1203
 msgid "Giao diện"
@@ -2063,7 +2063,7 @@ msgstr "All"
 
 #: src/tva_main.pas:1768
 msgid "Đang chạy"
-msgstr "Active"
+msgstr "Running"
 
 #: src/tva_main.pas:1769
 msgid "Chờ"
@@ -2107,7 +2107,7 @@ msgstr "Outside the watch schedule (%s) – paused"
 
 #: src/tva_main.pas:1981
 msgid "đang ghi %d live"
-msgstr "recording %d lives"
+msgstr "recording %d livestreams"
 
 #: src/tva_main.pas:1983
 msgid "đang tải %d"
@@ -2123,7 +2123,7 @@ msgstr "Save drive almost full (keeping at least %s free) – not starting new j
 
 #: src/tva_main.pas:2013
 msgid "Ổ sắp đầy – tìm thư mục chiếm chỗ"
-msgstr "Disk almost full – find what takes up space"
+msgstr "Drive almost full – find what takes up space"
 
 #: src/tva_main.pas:2017
 msgid "Ổ lưu: trống %s / %s"
@@ -2167,7 +2167,7 @@ msgstr "Status: "
 
 #: src/tva_main.pas:2262
 msgid "tVideoAuto vẫn chạy nền ở khay hệ thống – theo dõi kênh & ghi live. Chuột phải biểu tượng để thoát."
-msgstr "tVideoAuto keeps running in the system tray – watching channels & recording lives. Right-click the icon to quit."
+msgstr "tVideoAuto keeps running in the system tray – watching channels & recording livestreams. Right-click the icon to quit."
 
 #: src/tva_main.pas:2267
 msgid "Đang ghi %d livestream. Thoát sẽ dừng ghi (phần đã ghi vẫn được lưu). Thoát?"
@@ -2199,7 +2199,7 @@ msgstr "Details: "
 
 #: src/tva_main.pas:2757
 msgid "tự động (theo dõi kênh)"
-msgstr "automatic (channel monitoring)"
+msgstr "automatic (channel watching)"
 
 #: src/tva_main.pas:2779
 msgid "%d/%d video"
@@ -2291,7 +2291,7 @@ msgstr "already in Watched channels"
 
 #: src/tva_main.pas:4085
 msgid "Đã thêm %d kênh vào Kênh theo dõi (tự tải video mới, tự ghi live)."
-msgstr "Added %d channels to Watched channels (auto-download new videos, auto-record lives)."
+msgstr "Added %d channels to Watched channels (auto-download new videos, auto-record livestreams)."
 
 #: src/tva_main.pas:4086
 msgid "Bỏ qua:"
@@ -2599,7 +2599,7 @@ msgstr "For videos the app can't download from a link: videos in Facebook commen
 
 #: src/tva_pagedlg.pas:121
 msgid "1. Mở trang bằng trình duyệt đã đăng nhập, bấm mở hết bình luận cần lấy."
-msgstr "1. Open the page in a logged-in browser and expand all the comments you need."
+msgstr "1. Open the page in a signed-in browser and expand all the comments you need."
 
 #: src/tva_pagedlg.pas:122
 msgid "2. Bấm Ctrl+S › lưu \"Trang web, hoàn chỉnh\" rồi kéo file .html vào đây – hoặc F12 › chuột phải thẻ <html> › Copy › Copy outerHTML rồi bấm Dán."
@@ -2623,7 +2623,7 @@ msgstr "No page source yet."
 
 #: src/tva_pagedlg.pas:141
 msgid "Chất lượng cao nhất: tải qua mã video bằng yt-dlp (cần cookie Facebook – Cài đặt › Đăng nhập nền tảng)"
-msgstr "Best quality: download via video id with yt-dlp (needs Facebook cookies – Settings › Platform login)"
+msgstr "Best quality: download via video ID with yt-dlp (needs Facebook cookies – Settings › Platform sign-in)"
 
 #: src/tva_pagedlg.pas:143
 msgid "Chọn / bỏ chọn hết"
@@ -2655,11 +2655,11 @@ msgstr "File link"
 
 #: src/tva_pagedlg.pas:230
 msgid "Mã video "
-msgstr "Video id "
+msgstr "Video ID "
 
 #: src/tva_pagedlg.pas:235
 msgid "yt-dlp (mã video)"
-msgstr "yt-dlp (video id)"
+msgstr "yt-dlp (video ID)"
 
 #: src/tva_pagedlg.pas:237
 msgid "Link file HD"
@@ -2687,7 +2687,7 @@ msgstr "Don't see the video you want? Expand more comments / play the video in t
 
 #: src/tva_pagedlg.pas:360
 msgid "Tải qua mã video dùng cookie của Trình duyệt trong app."
-msgstr "Downloading by video id uses the in-app browser's cookies."
+msgstr "Downloading by video ID uses the in-app browser's cookies."
 
 #: src/tva_proc.pas:278
 msgid "Bước xử lý không hợp lệ: \"%s\""
@@ -2859,7 +2859,7 @@ msgstr "• mp3 <link> – audio only"
 
 #: src/tva_telegram.pas:250
 msgid "• /theodoi <link> – theo dõi kênh (tự tải video mới, tự ghi live)"
-msgstr "• /watch <link> – watch the channel (auto-download new videos, auto-record lives)"
+msgstr "• /watch <link> – watch the channel (auto-download new videos, auto-record livestreams)"
 
 #: src/tva_telegram.pas:251
 msgid "• /tatca <link> – tải cả kênh / playlist"
@@ -2891,7 +2891,7 @@ msgstr "Now watching: %s (auto-download new videos%s)."
 
 #: src/tva_telegram.pas:335
 msgid ", tự ghi live"
-msgstr ", auto-record lives"
+msgstr ", auto-record livestreams"
 
 #: src/tva_telegram.pas:379
 msgid "Telegram: đã cho phép %s (chat %s)"
@@ -3172,6 +3172,9 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "  tVideoAuto --download <URL> [--quality best|2160|1440|1080|720|480|audio] [--rule <tên>] [--out <thư mục>]"
 #~ msgstr "  tVideoAuto --download <URL> [--quality best|2160|1440|1080|720|480|audio] [--rule <name>] [--out <folder>]"
 
+#~ msgid "  tVideoAuto --process <chuỗi xử lý | tên bộ xử lý> <file> [file…] [--out <thư mục>]"
+#~ msgstr "  tVideoAuto --process <processing chain | preset name> <file> [file…] [--out <folder>]"
+
 #~ msgid "1. Vào console.cloud.google.com, tạo dự án (VD \"tVideoAuto của tôi\")."
 #~ msgstr "1. Go to console.cloud.google.com and create a project (e.g. \"My tVideoAuto\")."
 
@@ -3196,8 +3199,17 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "Biến: {platform} {group} {channel} {yyyy} {mm} {dd} {kind} – dấu / tạo thư mục con. VD {group}/{channel}/{yyyy}-{mm}"
 #~ msgstr "Variables: {platform} {group} {channel} {yyyy} {mm} {dd} {kind} – / creates subfolders. E.g. {group}/{channel}/{yyyy}-{mm}"
 
+#~ msgid "Bước 5: chọn tệp client_secret_….json vừa tải về"
+#~ msgstr "Step 5: pick the client_secret_….json file you downloaded"
+
 #~ msgid "Chi tiết"
 #~ msgstr "Details"
+
+#~ msgid "Chưa có ffmpeg – vào Cài đặt › Công cụ để cài."
+#~ msgstr "ffmpeg is missing – go to Settings › Tools to install it."
+
+#~ msgid "Chưa có yt-dlp – vào Cài đặt › Công cụ để cài."
+#~ msgstr "yt-dlp is missing – go to Settings › Tools to install it."
 
 #~ msgid "Chạy nền"
 #~ msgstr "Background"
@@ -3207,6 +3219,15 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 
 #~ msgid "Chỉ đổi vỏ, không nén lại nên không giảm chất lượng. MP4 mở được mọi nơi; MKV giữ được mọi loại hình / tiếng / phụ đề (4K/8K AV1, VP9). Không có AVI: định dạng cũ, phải nén lại và không chứa được hình chất lượng cao."
 #~ msgstr "Only the container changes – no re-encoding, no quality loss. MP4 plays everywhere; MKV holds any video / audio / subtitle type (4K/8K AV1, VP9). No AVI: an old format that needs re-encoding and can't hold high-quality video."
+
+#~ msgid "Chọn tệp client_secret_….json"
+#~ msgstr "Choose the client_secret_….json file"
+
+#~ msgid "Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm \"Nhập tệp JSON\" ở dưới"
+#~ msgstr "Clients › Create client › Application type: Desktop app › Create › click Download JSON. Then click \"Import JSON file\" below"
+
+#~ msgid "Cài đặt › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo \"chưa xác minh\" vì khoá là của chính bạn:"
+#~ msgstr "Settings › Connect account › the browser opens › pick the account / channel. Google says \"unverified\" because the key is your own:"
 
 #~ msgid "Dán link từ bộ nhớ tạm"
 #~ msgstr "Paste link from clipboard"
@@ -3220,8 +3241,17 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "Hạn mức mặc định của YouTube API ~6 video/ngày cho mỗi dự án. Dự án chưa được duyệt (audit) chỉ đăng được ở chế độ Riêng tư."
 #~ msgstr "The default YouTube API quota allows ~6 uploads/day per project. Projects not yet audited can only publish as Private."
 
+#~ msgid "Khoá Google của riêng bạn (loại Desktop app) – bấm \"Hướng dẫn\" để tạo từng bước và nhập tệp JSON."
+#~ msgstr "Your own Google key (Desktop app type) – click \"Guide\" to create it step by step and import the JSON file."
+
 #~ msgid "Kết nối YouTube"
 #~ msgstr "Connect YouTube"
+
+#~ msgid "Nhập tệp JSON"
+#~ msgstr "Import JSON file"
+
+#~ msgid "Nơi lưu – bấm để đổi"
+#~ msgstr "Save location – click to change"
 
 #~ msgid "Nền tảng đổi cách phát video thường xuyên – yt-dlp mới nhất giúp tải ổn định."
 #~ msgstr "Platforms change how they deliver video often – the latest yt-dlp keeps downloads working."
@@ -3232,14 +3262,35 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "Token chỉ lưu trên máy này (Windows: mã hoá DPAPI). tinsoftware không nhận được tài khoản của bạn."
 #~ msgstr "The token is stored only on this computer (Windows: DPAPI-encrypted). tinsoftware never receives your account."
 
+#~ msgid "Tuỳ chọn tải: loại (video / MP3 / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, nơi lưu"
+#~ msgstr "Download options: type (video / MP3 / WAV), quality, format, thumbnail, subtitles, save location"
+
+#~ msgid "Tệp JSON"
+#~ msgstr "JSON file"
+
+#~ msgid "Tệp này không có Client ID / Client secret. Hãy tải đúng tệp JSON của khoá loại Desktop app (bước 5)."
+#~ msgstr "This file has no Client ID / Client secret. Download the JSON of a Desktop app key (step 5)."
+
 #~ msgid "Tự cập nhật yt-dlp mỗi ngày"
 #~ msgstr "Update yt-dlp daily"
+
+#~ msgid "Tự cập nhật yt-dlp: chỉnh trong Tuỳ chọn tải (mục Tải xuống)."
+#~ msgstr "yt-dlp auto-update: set it in Download options (Download section)."
 
 #~ msgid "VD 19:00-23:59;05:00-08:00 · qua nửa đêm: 22:00-02:00 · để trống = cả ngày."
 #~ msgstr "E.g. 19:00-23:59;05:00-08:00 · past midnight: 22:00-02:00 · empty = all day."
 
 #~ msgid "Xoay %s°"
 #~ msgstr "Rotate %s°"
+
+#~ msgid "liệt kê bảng kênh"
+#~ msgstr "list the channel table"
+
+#~ msgid "liệt kê bộ xử lý video đã lưu"
+#~ msgstr "list saved video processing presets"
+
+#~ msgid "nhập / xuất bảng mapping kênh"
+#~ msgstr "import / export the channel mapping table"
 
 #~ msgid "Đổi ngôn ngữ / cỡ chữ: mở lại app để áp dụng."
 #~ msgstr "Change language / size: restart the app to apply."
@@ -3250,9 +3301,15 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "Ổ lưu chỉ còn trống %s (dưới %d GB) – đã dừng để không hỏng file."
 #~ msgstr "Only %s free on the save drive (below %d GB) – stopped so the file is not corrupted."
 
+#~ msgid "Ổ lưu chỉ còn trống %s (mức giữ trống: %s) – tạm không bắt đầu việc mới. Dọn bớt ổ, đổi nơi lưu hoặc hạ mức ở Cài đặt › Lưu trữ."
+#~ msgstr "Only %s free on the save drive (keep-free level: %s) – not starting new jobs. Free up space, change the save folder or lower the level in Settings › Storage."
+
 #~ msgid "Ổ lưu còn trống ít hơn → không bắt đầu việc mới và dừng an toàn việc đang tải / ghi (ghi tới hết ổ làm hỏng file). 0 = tắt."
 #~ msgstr "Less free space on the save drive → no new jobs start and running downloads / recordings stop safely (filling the drive corrupts files). 0 = off."
 
 #~ msgid "Ổ lưu sắp đầy (giữ trống tối thiểu %d GB) – không bắt đầu việc mới"
 #~ msgstr "Save drive almost full (keeping at least %d GB free) – not starting new jobs"
+
+#~ msgid "• Dự án chưa qua kiểm duyệt của YouTube (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit."
+#~ msgstr "• Projects without a YouTube audit: uploads are set to Private. To publish publicly / raise the quota: submit the audit form."
 

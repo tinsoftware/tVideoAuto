@@ -4,7 +4,7 @@
   Ở đây hỏi thẳng API web của TikTok (cùng API trình duyệt dùng):
     1. /api-live/user/room/?uniqueId=<user>  → trạng thái (2 = đang live), roomId, tiêu đề, giờ bắt đầu, link luồng FLV
     2. dự phòng webcast /room/info/?room_id=… → flv_pull_url / hls_pull_url
-  Gọi bằng curl (có sẵn trong Windows 10+ / macOS); dùng file cookie (Cài đặt › Mạng) và proxy nếu có.
+  Gọi bằng curl (có sẵn trong Windows 10+ / macOS); dùng file cookie (Cài đặt › Đăng nhập nền tảng) và proxy nếu có.
   Không vượt đăng nhập / DRM: chỉ đọc luồng công khai mà trình duyệt chưa đăng nhập cũng xem được.
   Không phụ thuộc LCL. }
 unit tva_tiktok;

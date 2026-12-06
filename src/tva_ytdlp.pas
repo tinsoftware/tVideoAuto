@@ -438,7 +438,7 @@ begin
   if FindTool('yt-dlp') = '' then
   begin
     Result.State := lsError;
-    Result.Message := _('Chưa có yt-dlp – vào Cài đặt › Công cụ để cài.');
+    Result.Message := _('Chưa có yt-dlp – vào Cài đặt › Công cụ tải để cài.');
     Exit;
   end;
   A := TStringList.Create;

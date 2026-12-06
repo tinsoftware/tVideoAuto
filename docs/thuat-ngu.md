@@ -3,6 +3,15 @@
 Chuẩn dịch cho `lang/*.po`. Ưu tiên từ người dùng phổ thông quen trên YouTube Studio / TikTok / các app tải video;
 thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao diện dùng lời dễ hiểu.
 
+**Quy ước chung**
+- Dấu thanh kiểu cũ, thống nhất toàn app: *Tuỳ, Xoá, Huỷ, hoá* (không viết Tùy / Xóa / Hủy / hóa).
+- Viết **file**, **link**, **cookie** (không dùng "tệp", "liên kết" trong giao diện).
+- Đường dẫn trong giao diện ghi đúng tên mục đang có: *Cài đặt › Lưu trữ · Khởi động & lịch theo dõi · Tải xuống ·
+  Đăng nhập nền tảng · Công cụ tải · YouTube · Telegram · Giao diện · Cập nhật tVideoAuto*; hộp *Tuỳ chọn tải › Tải xuống ·
+  Lưu trữ & cập nhật*. Đổi tên một mục → tìm và sửa mọi chuỗi "Cài đặt › …" / "Settings › …".
+- English: "sign in" (không "log in / login"); "video ID"; số nhiều của live là **livestreams** (không viết "lives");
+  "drive" cho ổ đĩa (không "disk").
+
 ## Chung
 
 | Tiếng Việt (nguồn) | English | Ghi chú |
@@ -12,7 +21,7 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Hàng đợi | Queue | |
 | Hồ sơ tải | Download profile | bộ tuỳ chọn tải có tên |
 | Tải ngay | Start now | bỏ qua lượt chờ |
-| Kênh theo dõi | Watched channels | thẻ bảng mapping kênh |
+| Kênh theo dõi | Watched channels | thẻ bảng mapping kênh; dòng lệnh cũng gọi "kênh theo dõi" |
 | Bảng mapping kênh | channel mapping table | tài liệu; giao diện dùng "Kênh theo dõi" |
 | Theo dõi kênh | Watch channels | bật / tắt toàn bộ |
 | Lịch sử | History | |
@@ -28,7 +37,18 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Khởi động cùng máy tính | Start with the computer | Windows: "Run at startup" |
 | Lịch theo dõi kênh | Channel watch schedule | `T2-T6` ↔ `Mon-Fri`, `T7+CN` ↔ `Sat+Sun` |
 | Chạy nền / khay hệ thống | run in background / system tray | macOS: menu bar |
-| Lưu tại / thư mục lưu | Save to / output folder | |
+| Thư mục lưu | Save folder | không dùng "nơi lưu"; cột bảng: Lưu tại ↔ Saved to |
+| Ổ lưu / Giữ trống tối thiểu | Save drive / Keep at least free | |
+| Việc (trong hàng đợi) / mục | Job / item | |
+| Tải lại | Download again | khác *Tải lại trang* = Reload page |
+| Nhật ký | Log | |
+| Kiểu xem: Thẻ / Bảng rút gọn / Bảng chi tiết | View: Cards / Compact table / Detailed table | |
+| Đang chạy (bộ lọc) | Running | |
+| Đăng nhập | Sign in | Đăng nhập nền tảng (cookies) ↔ Platform sign-in (cookies) |
+| Trình duyệt trong app | In-app browser | Windows, WebView2 |
+| Tìm video trong mã nguồn trang | Find videos in page source | |
+| Mã video | Video ID | |
+| Công cụ tải (yt-dlp, ffmpeg) | Download tools | mục Cài đặt |
 
 ## Livestream
 
@@ -63,11 +83,12 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 |---|---|---|
 | Đổi sang MP4 (không nén lại) | Convert to MP4 (no re-encoding) | kỹ thuật: remux |
 | Riêng tư / Không công khai / Công khai | Private / Unlisted / Public | đúng tên YouTube Studio |
-| Quyền riêng tư | Privacy | YouTube Studio: Visibility |
+| Chế độ hiển thị (YouTube) | Visibility | đúng YouTube Studio; *Quyền riêng tư* chỉ dùng cho mục giới thiệu dữ liệu ↔ Privacy |
 | Kết nối tài khoản | Connect account | |
 | Danh sách phát | Playlist | giao diện có thể giữ "playlist" |
 | Thẻ | Tags | |
-| Công cụ (yt-dlp, ffmpeg) | Tools | |
+| Kết nối Telegram: Mã bot / Mã ghép | Bot token / Pairing code | |
+| Duyệt (audit) của YouTube / Hạn mức | YouTube audit / Quota | "Dự án chưa được YouTube duyệt (audit)" |
 
 ## Bộ xử lý video
 
@@ -75,7 +96,7 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 |---|---|---|
 | Xử lý video (thẻ) | Video tools | |
 | Chuỗi xử lý | Processing chain | |
-| Mẫu (xử lý) | Preset | |
+| Mẫu (xử lý) | Preset | không dùng "bộ xử lý" |
 | Xử lý thêm sau khi tải | Extra processing after download | trong quy tắc |
 | Chuyển thành âm thanh | Convert to audio | |
 | Cắt khung hình | Crop frame | |

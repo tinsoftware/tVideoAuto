@@ -639,7 +639,7 @@ begin
   if DiskLow and not FDiskWarned and (CountState([jsQueued]) > 0) then
   begin
     FDiskWarned := True;
-    Event(Format(_('Ổ lưu chỉ còn trống %s (mức giữ trống: %s) – tạm không bắt đầu việc mới. Dọn bớt ổ, đổi nơi lưu hoặc hạ mức ở Cài đặt › Lưu trữ.'),
+    Event(Format(_('Ổ lưu chỉ còn trống %s (mức giữ trống: %s) – tạm không bắt đầu việc mới. Dọn bớt ổ, đổi thư mục lưu hoặc hạ mức ở Cài đặt › Lưu trữ.'),
       [HumanBytes(fb), HumanBytes(Int64(Store.Settings.MinFreeMB) * 1024 * 1024)]));
   end;
   if not DiskLow then
@@ -1351,7 +1351,7 @@ begin
     end;
     if FindTool('yt-dlp') = '' then
     begin
-      SetState(FJob, jsFailed, _('Chưa có yt-dlp – vào Cài đặt › Công cụ để cài.'));
+      SetState(FJob, jsFailed, _('Chưa có yt-dlp – vào Cài đặt › Công cụ tải để cài.'));
       Exit;
     end;
     // link rút gọn của nút Chia sẻ TikTok (vt.tiktok.com/…) → mở ra link thật; là link live thì chuyển sang ghi live
@@ -2136,7 +2136,7 @@ var
 begin
   if FindTool('ffmpeg') = '' then
   begin
-    SetState(FJob, jsFailed, _('Chưa có ffmpeg – vào Cài đặt › Công cụ để cài.'));
+    SetState(FJob, jsFailed, _('Chưa có ffmpeg – vào Cài đặt › Công cụ tải để cài.'));
     Exit;
   end;
   if not ParseSpec(FJob.Spec, steps, err) then

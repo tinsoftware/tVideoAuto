@@ -5,7 +5,7 @@
   - Lệnh: gửi link → tải video · "mp3 <link>" → âm thanh · "/theodoi <link>" → theo dõi kênh · "/tatca <link>" → cả kênh /
     playlist · "/trangthai" → việc đang chạy. Báo lại khi xong / lỗi; tuỳ chọn gửi kèm file ≤ 50 MB (giới hạn Bot API).
   - Báo khi kênh theo dõi bắt đầu live, khi video của kênh theo dõi tải xong (tuỳ chọn).
-  - Mã bot lưu mã hoá (DPAPI trên Windows). Dùng proxy ở Cài đặt › Mạng (nơi Telegram bị chặn).
+  - Mã bot lưu mã hoá (DPAPI trên Windows). Dùng proxy ở Cài đặt › Tải xuống (nơi Telegram bị chặn).
   - Kiểm thử: TVA_TG_API=<địa chỉ máy chủ giả> thay cho https://api.telegram.org.
   Không phụ thuộc LCL (bản dòng lệnh --watch trên máy chủ cũng dùng). }
 unit tva_telegram;

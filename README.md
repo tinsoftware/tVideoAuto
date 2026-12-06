@@ -16,7 +16,7 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
   SmartScreen có thể hỏi vì file chưa ký số: *More info* → *Run anyway*.
 - **macOS:** hiện chưa phát hành bản dựng sẵn (có thể tự build từ mã nguồn: `lazbuild --ws=cocoa tva.lpi`).
 - Lần đầu mở, app tự tải **yt-dlp**, **ffmpeg** và **deno** (cần cho YouTube) vào thư mục dữ liệu. Cập nhật yt-dlp:
-  *Cài đặt › Công cụ › Cập nhật* (nên làm khi một nền tảng đột nhiên tải lỗi).
+  *Cài đặt › Công cụ tải › Cập nhật yt-dlp* (nên làm khi một nền tảng đột nhiên tải lỗi).
 - Bản thử nghiệm theo từng lần đẩy mã: tab **Actions** → lần chạy có ✓ → **Artifacts**.
 
 ## Tính năng (giai đoạn 1 – bản máy tính)

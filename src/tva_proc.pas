@@ -506,7 +506,7 @@ begin
   ff := FindTool('ffmpeg');
   if ff = '' then
   begin
-    Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ để cài.');
+    Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ tải để cài.');
     Exit(False);
   end;
   r := TFFRun.Create;
