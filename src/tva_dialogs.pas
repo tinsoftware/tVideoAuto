@@ -39,6 +39,9 @@ type
   end;
 
 function EditChannel(AOwner: TComponent; C: TChannel; IsNew: Boolean): Boolean;
+{ Nhân bản cấu hình kênh Src: hộp Thêm kênh điền sẵn cấu hình (trừ link / tên), ô link nhận nhiều dòng – mỗi link một kênh.
+  True → C giữ cấu hình chung, Links = các link mới (đã bỏ link trùng kênh có sẵn / trùng nhau), Skipped = link bỏ qua kèm lý do }
+function DuplicateChannel(AOwner: TComponent; C: TChannel; Links, Skipped: TStrings): Boolean;
 { "14:30 hôm nay – Tiêu đề" / "03/12 09:15 – Tiêu đề"; '' khi chưa tải được lần nào }
 function LastOkText(C: TChannel): string;
 function EditRule(AOwner: TComponent; R: TRule; IsNew: Boolean): Boolean;
@@ -273,6 +276,9 @@ type
   TChannelForm = class(TFieldForm)
   public
     EUrl, EName, ENote: TEdit;
+    MUrls: TMemo;              // chế độ nhân bản: nhiều link, mỗi dòng một link
+    ExceptId: string;          // đang sửa kênh này – không tính là trùng với chính nó
+    Links, Skipped: TStrings;  // chế độ nhân bản: kết quả kiểm tra trùng
     CPlat, CQual, CRule, CFolder, CFile, CProf, EGroup, EHours: TTvaCombo;
     XEnabled, XLive, XNew: TCheckBox;
     SLive, SNew: TTvaSpin;
@@ -296,15 +302,95 @@ begin
   CQual.Enabled := CProf.ItemIndex <= 0;
 end;
 
-function TChannelForm.Validate: Boolean;
+{ tách link: mỗi dòng / khoảng trắng một link }
+procedure SplitLinks(const Txt: string; L: TStrings);
+var
+  t: string;
+  i, st: Integer;
 begin
-  Result := Trim(EUrl.Text) <> '';
-  if not Result then
+  L.Clear;
+  t := Txt + ' ';
+  st := 1;
+  for i := 1 to Length(t) do
+    if t[i] in [' ', #9, #10, #13, ','] then
+    begin
+      if i > st then
+        L.Add(Copy(t, st, i - st));
+      st := i + 1;
+    end;
+end;
+
+function TChannelForm.Validate: Boolean;
+var
+  all, keys: TStringList;
+  i: Integer;
+  p: TPlatform;
+  d: TChannel;
+  hk, uk: string;
+begin
+  if MUrls <> nil then
   begin
-    MessageDlg(AppName, _('Nhập link kênh hoặc @tên kênh.'), mtWarning, [mbOK], 0);
-    EUrl.SetFocus;
+    // nhân bản: bỏ link trùng kênh có sẵn hoặc trùng nhau trong danh sách
+    all := TStringList.Create;
+    keys := TStringList.Create;
+    try
+      SplitLinks(MUrls.Text, all);
+      Links.Clear;
+      Skipped.Clear;
+      for i := 0 to all.Count - 1 do
+      begin
+        p := DetectPlatform(all[i]);
+        if p = plUnknown then
+          p := TPlatform(Max(0, CPlat.ItemIndex));
+        d := Store.FindDuplicate(p, all[i]);
+        ChannelKeysOf(p, all[i], '', hk, uk);
+        if d <> nil then
+          Skipped.Add(all[i] + ' – ' + Format(_('đã có: %s'), [d.DisplayName]))
+        else if ((hk <> '') and (keys.IndexOf(hk) >= 0)) or ((uk <> '') and (keys.IndexOf(uk) >= 0)) then
+          Skipped.Add(all[i] + ' – ' + _('trùng link ở trên'))
+        else
+        begin
+          Links.Add(all[i]);
+          if hk <> '' then
+            keys.Add(hk);
+          if uk <> '' then
+            keys.Add(uk);
+        end;
+      end;
+      Result := Links.Count > 0;
+      if not Result then
+      begin
+        if Skipped.Count = 0 then
+          MessageDlg(AppName, _('Nhập link kênh hoặc @tên kênh.'), mtWarning, [mbOK], 0)
+        else
+          MessageDlg(AppName, _('Các kênh này đều đã có trong Kênh theo dõi:') + LineEnding + Skipped.Text, mtWarning, [mbOK], 0);
+        MUrls.SetFocus;
+        Exit;
+      end;
+    finally
+      all.Free;
+      keys.Free;
+    end;
   end
-  else if not WindowValid(EHours.Text) then
+  else
+  begin
+    Result := Trim(EUrl.Text) <> '';
+    if not Result then
+    begin
+      MessageDlg(AppName, _('Nhập link kênh hoặc @tên kênh.'), mtWarning, [mbOK], 0);
+      EUrl.SetFocus;
+      Exit;
+    end;
+    d := Store.FindDuplicate(TPlatform(Max(0, CPlat.ItemIndex)), Trim(EUrl.Text), ExceptId);
+    if d <> nil then
+    begin
+      MessageDlg(AppName, Format(_('Kênh này đã có trong Kênh theo dõi: %s'), [d.DisplayName]) + LineEnding +
+        _('Mỗi kênh chỉ có một dòng – bật cả ghi live và tải video mới trong cùng dòng đó.'), mtWarning, [mbOK], 0);
+      EUrl.SetFocus;
+      Exit(False);
+    end;
+  end;
+  if not WindowValid(EHours.Text) then
   begin
     Result := False;
     MessageDlg(AppName, _('Lịch / khung giờ chưa đúng. Ví dụ đúng: T2-T6 18:00-23:59; T7+CN · 01:00-06:00'), mtWarning, [mbOK], 0);
@@ -381,7 +467,7 @@ begin
     Cb.Items.Add(v);
 end;
 
-function EditChannel(AOwner: TComponent; C: TChannel; IsNew: Boolean): Boolean;
+function EditChannelEx(AOwner: TComponent; C: TChannel; IsNew: Boolean; Links, Skipped: TStrings): Boolean;
 var
   f: TChannelForm;
   plats, quals, rules, profs: array of string;
@@ -412,20 +498,36 @@ begin
     if SameText(Store.Rule(i).Name, C.Rule) then
       ri := i;
   end;
-  f := TChannelForm.CreateDlg(AOwner, IfThen(IsNew, _('Thêm kênh theo dõi'), _('Sửa kênh')), 640);
+  if Links <> nil then
+    f := TChannelForm.CreateDlg(AOwner, _('Nhân bản kênh – cùng cấu hình'), 640)
+  else
+    f := TChannelForm.CreateDlg(AOwner, IfThen(IsNew, _('Thêm kênh theo dõi'), _('Sửa kênh')), 640);
   try
+    f.ExceptId := IfThen(IsNew, '', C.Id);
+    f.Links := Links;
+    f.Skipped := Skipped;
     f.Section(_('Kênh'));
-    f.EUrl := f.AddEdit(_('Link / @tên kênh'), IfThen(C.Url <> '', C.Url, C.Handle),
-      _('VD: https://www.tiktok.com/@tenkenh · @tenkenh (TikTok) · https://www.youtube.com/@kenh · https://www.twitch.tv/kenh'));
-    f.EUrl.OnChange := @f.UrlChange;
-    f.CPlat := f.AddCombo(_('Nền tảng'), plats, Ord(C.Platform));
-    f.EName := f.AddEdit(_('Tên hiển thị'), C.Name, _('Dùng đặt tên thư mục / file. Để trống = @tên kênh.'));
+    if Links <> nil then
+    begin
+      f.MUrls := f.AddMemo(_('Link / @tên kênh'), '', 4,
+        _('Mỗi dòng một link – mỗi link thành một kênh với cấu hình bên dưới. Kênh đã có trong Kênh theo dõi sẽ được bỏ qua.'));
+      f.CPlat := f.AddCombo(_('Nền tảng'), plats, Ord(C.Platform), _('Dùng cho dòng chỉ ghi @tên kênh (không có link).'));
+      f.EName := f.AddEdit(_('Tên hiển thị'), '', _('Để trống = @tên kênh. Nhiều link thì mỗi kênh lấy @tên kênh của mình.'));
+    end
+    else
+    begin
+      f.EUrl := f.AddEdit(_('Link / @tên kênh'), IfThen(C.Url <> '', C.Url, C.Handle),
+        _('VD: https://www.tiktok.com/@tenkenh · @tenkenh (TikTok) · https://www.youtube.com/@kenh · https://www.twitch.tv/kenh'));
+      f.EUrl.OnChange := @f.UrlChange;
+      f.CPlat := f.AddCombo(_('Nền tảng'), plats, Ord(C.Platform));
+      f.EName := f.AddEdit(_('Tên hiển thị'), C.Name, _('Dùng đặt tên thư mục / file. Để trống = @tên kênh.'));
+    end;
     f.EGroup := f.AddCombo(_('Nhóm'), UsedValues('group', []), -1,
       _('VD: Bán hàng, Đối tác A – thư mục cấp 1 khi quy tắc có {group}.'));
     f.EGroup.Style := csDropDown;
     f.EGroup.Text := C.Group;
     f.XEnabled := f.AddCheck(_('Đang dùng (bỏ chọn để tạm dừng kênh này)'), C.Enabled);
-    if not IsNew then
+    if not IsNew and (Links = nil) then
       if C.LastOk > 0 then
         f.AddNote(_('Tải thành công gần nhất:') + ' ' + LastOkText(C), ClrOk)
       else
@@ -473,10 +575,15 @@ begin
     Result := f.ShowModal = mrOk;
     if Result then
     begin
-      C.Url := Trim(f.EUrl.Text);
       C.Platform := TPlatform(Max(0, f.CPlat.ItemIndex));
-      C.Handle := ExtractHandle(C.Platform, C.Url);
+      if Links = nil then
+      begin
+        C.Url := Trim(f.EUrl.Text);
+        C.Handle := ExtractHandle(C.Platform, C.Url);
+      end;
       C.Name := Trim(f.EName.Text);
+      if (Links <> nil) and (Links.Count > 1) then
+        C.Name := '';
       C.Group := Trim(f.EGroup.Text);
       C.Enabled := f.XEnabled.Checked;
       C.WatchLive := f.XLive.Checked;
@@ -517,6 +624,16 @@ begin
   finally
     f.Free;
   end;
+end;
+
+function EditChannel(AOwner: TComponent; C: TChannel; IsNew: Boolean): Boolean;
+begin
+  Result := EditChannelEx(AOwner, C, IsNew, nil, nil);
+end;
+
+function DuplicateChannel(AOwner: TComponent; C: TChannel; Links, Skipped: TStrings): Boolean;
+begin
+  Result := EditChannelEx(AOwner, C, True, Links, Skipped);
 end;
 
 const

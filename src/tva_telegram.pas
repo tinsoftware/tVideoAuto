@@ -299,7 +299,6 @@ var
   p: TPlatform;
   hd, u: string;
   c: TChannel;
-  k: Integer;
 begin
   u := Url;
   p := DetectPlatform(u);
@@ -317,10 +316,8 @@ begin
   end;
   Store.Lock;
   try
-    for k := 0 to Store.Channels.Count - 1 do
-      if SameText(Store.Channel(k).Url, u) or ((hd <> '') and (Store.Channel(k).Platform = p) and
-        SameText(Store.Channel(k).Handle, hd)) then
-        Exit(Format(_('Kênh đã có trong danh sách theo dõi: %s'), [Store.Channel(k).DisplayName]));
+    if Store.FindDuplicate(p, u) <> nil then
+      Exit(Format(_('Kênh đã có trong danh sách theo dõi: %s'), [Store.FindDuplicate(p, u).DisplayName]));
     c := TChannel.Create;
     c.Url := u;
     c.Platform := p;

@@ -188,6 +188,8 @@ type
     procedure Load;
     procedure Save;
     function Channel(I: Integer): TChannel;
+    { kênh trùng với link / @tên kênh này (bỏ qua kênh có Id = ExceptId); nil nếu chưa có }
+    function FindDuplicate(P: TPlatform; const UrlOrHandle: string; const ExceptId: string = ''): TChannel;
     function ChannelById(const Id: string): TChannel;
     function RuleByName(const Name: string): TRule;   // không có → quy tắc đầu tiên
     function Rule(I: Integer): TRule;
@@ -227,6 +229,9 @@ function PlatformFromKey(const K: string): TPlatform;
 function QualityFromKey(const K: string): TQuality;
 { tách @handle / ID kênh từ link }
 function ExtractHandle(P: TPlatform; const Url: string): string;
+{ khóa nhận diện kênh trùng: HKey theo nền tảng + @tên kênh (không phân biệt hoa thường), UKey theo link đã chuẩn hóa
+  (bỏ http(s)://, www., m., dấu / cuối, phần ?… – trừ tham số id=); khóa nào không có thì '' }
+procedure ChannelKeysOf(P: TPlatform; const Url, Handle: string; out HKey, UKey: string);
 function NewId: string;
 // thay biến mẫu {channel} {date}… ; Vars dạng key=value
 function ExpandTpl(const Tpl: string; Vars: TStrings): string;
@@ -358,12 +363,62 @@ begin
     plTwitch: Result := AfterMarker(u, 'twitch.tv/');
     plKick: Result := AfterMarker(u, 'kick.com/');
     plInstagram: Result := AfterMarker(u, 'instagram.com/');
-    plFacebook: Result := AfterMarker(u, 'facebook.com/');
+    plFacebook:
+      begin
+        Result := AfterMarker(u, 'facebook.com/');
+        if SameText(Result, 'profile.php') then      // trang cá nhân không có tên riêng: facebook.com/profile.php?id=123
+          Result := AfterMarker(u, 'id=');
+      end;
     plDouyin: Result := AfterMarker(u, 'live.douyin.com/');
     plBilibili: Result := AfterMarker(u, 'live.bilibili.com/');
   end;
   if (Result = '') and (Pos('://', u) = 0) and (Pos('/', u) = 0) then
     Result := u;
+end;
+
+procedure ChannelKeysOf(P: TPlatform; const Url, Handle: string; out HKey, UKey: string);
+var
+  h, u, q: string;
+  k: Integer;
+begin
+  HKey := '';
+  UKey := '';
+  h := Trim(Handle);
+  if h = '' then
+    h := ExtractHandle(P, Trim(Url));
+  if (h <> '') and (h[1] = '@') then
+    Delete(h, 1, 1);
+  h := LowerCase(h);
+  // đoạn đường dẫn chung của Facebook không phải tên trang / người
+  if (h <> '') and not ((P = plFacebook) and ((h = 'profile.php') or (h = 'groups') or (h = 'watch') or (h = 'pages') or
+    (h = 'people') or (h = 'share') or (h = 'reel') or (h = 'videos') or (h = 'live'))) then
+    HKey := PlatformKeys[P] + ':' + h;
+  u := LowerCase(Trim(Url));
+  if Pos('://', u) = 0 then
+    Exit;
+  Delete(u, 1, Pos('://', u) + 2);
+  if Copy(u, 1, 4) = 'www.' then
+    Delete(u, 1, 4)
+  else if Copy(u, 1, 2) = 'm.' then
+    Delete(u, 1, 2)
+  else if Copy(u, 1, 7) = 'mobile.' then
+    Delete(u, 1, 7);
+  k := Pos('#', u);
+  if k > 0 then
+    u := Copy(u, 1, k - 1);
+  q := '';
+  k := Pos('?', u);
+  if k > 0 then
+  begin
+    q := Copy(u, k, MaxInt);
+    u := Copy(u, 1, k - 1);
+    if (Pos('?id=', q) = 0) and (Pos('&id=', q) = 0) then
+      q := '';
+  end;
+  while (u <> '') and (u[Length(u)] = '/') do
+    Delete(u, Length(u), 1);
+  if u <> '' then
+    UKey := u + q;
 end;
 
 function ExpandTpl(const Tpl: string; Vars: TStrings): string;
@@ -1212,6 +1267,32 @@ begin
   LeaveCriticalSection(FLock);
 end;
 
+function TStore.FindDuplicate(P: TPlatform; const UrlOrHandle: string; const ExceptId: string): TChannel;
+var
+  i: Integer;
+  hk, uk, ch, cu: string;
+  c: TChannel;
+begin
+  Result := nil;
+  if Trim(UrlOrHandle) = '' then
+    Exit;
+  ChannelKeysOf(P, UrlOrHandle, '', hk, uk);
+  Lock;
+  try
+    for i := 0 to Channels.Count - 1 do
+    begin
+      c := Channel(i);
+      if (ExceptId <> '') and (c.Id = ExceptId) then
+        Continue;
+      ChannelKeysOf(c.Platform, c.Url, c.Handle, ch, cu);
+      if ((hk <> '') and (hk = ch)) or ((uk <> '') and (uk = cu)) then
+        Exit(c);
+    end;
+  finally
+    Unlock;
+  end;
+end;
+
 function TStore.Channel(I: Integer): TChannel;
 begin
   Result := TChannel(Channels[I]);
@@ -1542,7 +1623,7 @@ end;
 function TStore.ImportCsv(const FN: string; out Added, Updated: Integer): string;
 var
   sl, f, head: TStringList;
-  i, k: Integer;
+  i: Integer;
   c, ex: TChannel;
   plat: TPlatform;
   chan: string;
@@ -1589,14 +1670,7 @@ begin
         plat := PlatformFromKey(Col('platform'));
         if plat = plUnknown then
           plat := DetectPlatform(chan);
-        ex := nil;
-        for k := 0 to Channels.Count - 1 do
-          if (Channel(k).Platform = plat) and (SameText(Channel(k).Handle, ExtractHandle(plat, chan)) or
-             SameText(Channel(k).Url, chan)) then
-          begin
-            ex := Channel(k);
-            Break;
-          end;
+        ex := FindDuplicate(plat, chan);
         if ex = nil then
         begin
           c := TChannel.Create;

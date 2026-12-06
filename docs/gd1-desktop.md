@@ -44,7 +44,17 @@ Mỗi dòng = một kênh. Lưu `channels.json`; nhập / xuất CSV (UTF-8 có 
 | `hours` | khung giờ theo dõi, nhiều khung cách `;`, qua đêm được (`22:00-02:00`) | cả ngày |
 | `note` | ghi chú | – |
 
-Nhập CSV: trùng nền tảng + handle → **cập nhật**, chưa có → **thêm**. Không bao giờ xóa kênh khi nhập.
+Nhập CSV: trùng kênh → **cập nhật**, chưa có → **thêm**. Không bao giờ xóa kênh khi nhập.
+
+**Chống trùng kênh** (`TStore.FindDuplicate` / `ChannelKeysOf` trong `tva_model.pas`) – dùng ở mọi chỗ thêm / sửa kênh: Thêm, Sửa,
+Nhân bản, nhập CSV, bot Telegram, "Theo dõi kênh này" (Hàng đợi / Lịch sử), `--add-channel`. Hai kênh là một nếu:
+cùng nền tảng + cùng @tên (không phân biệt hoa thường), **hoặc** cùng link sau khi chuẩn hoá (bỏ `https://`, `www.` / `m.` / `mobile.`,
+`/` cuối, `#…`, `?…` – giữ `?…` nếu có `id=`, VD Facebook `profile.php?id=`). Facebook `profile.php`, `groups`, `watch`… không coi là @tên.
+Mỗi kênh chỉ một dòng – bật cả ghi live và tải video mới trong cùng dòng đó.
+
+**Nhân bản** (nút trên thanh công cụ + menu chuột phải, `CDuplicate` → `DuplicateChannel`): mở form Thêm kênh điền sẵn mọi cấu hình
+của kênh đang chọn trừ Link và Tên hiển thị; không chép trạng thái riêng (lần tải thành công gần nhất, tạm hoãn ghi live, mốc video cũ).
+Ô link nhiều dòng – mỗi link một kênh cùng cấu hình; kênh đã có / trùng link ở trên thì bỏ qua và báo "Đã thêm N kênh · Bỏ qua M".
 
 ## 4. Quy tắc xử lý (rules.json)
 

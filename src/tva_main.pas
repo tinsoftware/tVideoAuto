@@ -249,6 +249,7 @@ type
     procedure CCheck(Sender: TObject);
     procedure CResume(Sender: TObject);
     procedure ChanPopup(Sender: TObject);
+    procedure CDuplicate(Sender: TObject);
     procedure CDownloadAll(Sender: TObject);
     procedure CImport(Sender: TObject);
     procedure CExport(Sender: TObject);
@@ -818,6 +819,8 @@ begin
   bar := MkBar(TsChannels);
   MkBtn(bar, _('Thêm kênh'), 'plus', bkPrimary, @CAdd);
   MkBtn(bar, _('Sửa'), 'pencil', bkLight, @CEdit);
+  MkBtn(bar, _('Nhân bản'), 'copy', bkLight, @CDuplicate).Hint :=
+    _('Thêm kênh khác với cùng cấu hình kênh đang chọn – dán được nhiều link một lần');
   MkBtn(bar, _('Xóa'), 'trash-2', bkLight, @CDelete);
   MkBtn(bar, _('Bật / tắt'), 'power', bkLight, @CToggle);
   MkBtn(bar, _('Kiểm tra ngay'), 'scan-search', bkLight, @CCheck);
@@ -828,9 +831,10 @@ begin
     _('Quy tắc'), _('Trạng thái'), _('Kiểm tra lúc'), _('Tải xong gần nhất')], [180, 90, 110, 55, 80, 100, 130, 220, 85, 140]);
   LvChannels.OnDblClick := @CEdit;
   LvChannels.OnCustomDrawSubItem := @ChanCustomDraw;
-  ChanMenu := MkMenu([_('Sửa'), _('Kiểm tra ngay'), _('Bật / tắt'), _('Tiếp tục theo dõi live'), '-', _('Mở trong trình duyệt'),
-    _('Tải toàn bộ kênh'), '-', _('Xóa')], [@CEdit, @CCheck, @CToggle, @CResume, nil, @CBrowser, @CDownloadAll, nil, @CDelete]);
-  MenuIcons(ChanMenu, ['pencil', 'scan-search', 'toggle-right', 'radio', '', 'external-link', 'cloud-download', '', 'trash-2']);
+  ChanMenu := MkMenu([_('Sửa'), _('Kiểm tra ngay'), _('Bật / tắt'), _('Tiếp tục theo dõi live'), _('Nhân bản – cùng cấu hình'), '-',
+    _('Mở trong trình duyệt'), _('Tải toàn bộ kênh'), '-', _('Xóa')],
+    [@CEdit, @CCheck, @CToggle, @CResume, @CDuplicate, nil, @CBrowser, @CDownloadAll, nil, @CDelete]);
+  MenuIcons(ChanMenu, ['pencil', 'scan-search', 'toggle-right', 'radio', 'copy', '', 'external-link', 'cloud-download', '', 'trash-2']);
   ChanMenu.OnPopup := @ChanPopup;
   LvChannels.PopupMenu := ChanMenu;
   LvChannels.OnMouseDown := @ListMouseDown;
@@ -2649,6 +2653,7 @@ function WatchKeys: TStringList;
 var
   i: Integer;
   c: TChannel;
+  hk, uk: string;
 begin
   Result := TStringList.Create;
   Result.Sorted := True;
@@ -2659,10 +2664,11 @@ begin
     begin
       c := Store.Channel(i);
       Result.Add('id:' + c.Id);
-      if c.Url <> '' then
-        Result.Add('url:' + LowerCase(c.Url));
-      if c.Handle <> '' then
-        Result.Add('h:' + IntToStr(Ord(c.Platform)) + ':' + LowerCase(c.Handle));
+      ChannelKeysOf(c.Platform, c.Url, c.Handle, hk, uk);
+      if uk <> '' then
+        Result.Add('u:' + uk);
+      if hk <> '' then
+        Result.Add('h:' + hk);
     end;
   finally
     Store.Unlock;
@@ -2672,8 +2678,7 @@ end;
 { video này có nên hiện "Theo dõi kênh này"? – không khi kênh đã có trong Kênh theo dõi }
 function CanWatchJob(j: TJob; K: TStringList): Boolean;
 var
-  u, hd: string;
-  p: TPlatform;
+  u, hk, uk: string;
 begin
   Result := False;
   if (j.Kind = jkProcess) or (Pos('://', j.Url) = 0) then
@@ -2683,11 +2688,8 @@ begin
   u := j.ChannelUrl;
   if u = '' then
     u := j.Url;
-  if K.IndexOf('url:' + LowerCase(u)) >= 0 then
-    Exit;
-  p := DetectPlatform(u);
-  hd := ExtractHandle(p, u);
-  if (hd <> '') and (K.IndexOf('h:' + IntToStr(Ord(p)) + ':' + LowerCase(hd)) >= 0) then
+  ChannelKeysOf(DetectPlatform(u), u, '', hk, uk);
+  if ((uk <> '') and (K.IndexOf('u:' + uk) >= 0)) or ((hk <> '') and (K.IndexOf('h:' + hk) >= 0)) then
     Exit;
   Result := True;
 end;
@@ -3690,6 +3692,80 @@ begin
     c.Free;
 end;
 
+{ Nhân bản: kênh mới cùng cấu hình kênh đang chọn (trừ link / tên / trạng thái riêng); nhiều link → nhiều kênh, bỏ kênh đã có }
+procedure TMainForm.CDuplicate(Sender: TObject);
+var
+  src, tpl, c: TChannel;
+  links, skipped: TStringList;
+  i: Integer;
+  p: TPlatform;
+  added: TStringList;
+  msg: string;
+begin
+  src := SelChannel;
+  if src = nil then
+    Exit;
+  tpl := TChannel.Create;
+  links := TStringList.Create;
+  skipped := TStringList.Create;
+  added := TStringList.Create;
+  try
+    Store.Lock;
+    try
+      tpl.Assign(src);
+    finally
+      Store.Unlock;
+    end;
+    // chỉ chép cấu hình – không chép kênh / trạng thái riêng của kênh cũ
+    tpl.Url := '';
+    tpl.Handle := '';
+    tpl.Name := '';
+    tpl.LastOk := 0;
+    tpl.LastOkTitle := '';
+    tpl.LiveHold := False;
+    tpl.Baseline := False;
+    if not DuplicateChannel(Self, tpl, links, skipped) then
+      Exit;
+    Store.Lock;
+    try
+      for i := 0 to links.Count - 1 do
+      begin
+        p := DetectPlatform(links[i]);
+        if p = plUnknown then
+          p := tpl.Platform;
+        if Store.FindDuplicate(p, links[i]) <> nil then   // vừa có ai thêm trong lúc mở hộp thoại
+          Continue;
+        c := TChannel.Create;
+        c.Assign(tpl);
+        c.Url := links[i];
+        c.Platform := p;
+        c.Handle := ExtractHandle(p, links[i]);
+        Store.Channels.Add(c);
+        added.Add(c.Id);
+      end;
+    finally
+      Store.Unlock;
+    end;
+    Store.Save;
+    RefreshChannels;
+    if ChanMonitor <> nil then
+      for i := 0 to added.Count - 1 do
+        ChanMonitor.CheckNow(added[i]);
+    if (skipped.Count > 0) or (added.Count > 1) then
+    begin
+      msg := Format(_('Đã thêm %d kênh.'), [added.Count]);
+      if skipped.Count > 0 then
+        msg := msg + LineEnding + Format(_('Bỏ qua %d:'), [skipped.Count]) + LineEnding + skipped.Text;
+      MessageDlg(AppName, msg, mtInformation, [mbOK], 0);
+    end;
+  finally
+    tpl.Free;
+    links.Free;
+    skipped.Free;
+    added.Free;
+  end;
+end;
+
 procedure TMainForm.CEdit(Sender: TObject);
 begin
   if SelChannel <> nil then
@@ -3703,6 +3779,7 @@ begin
   tmp := TChannel.Create;
   try
     tmp.Assign(c);
+    tmp.Id := c.Id;   // kiểm tra trùng bỏ qua chính kênh đang sửa
     if EditChannel(Self, tmp, False) then
     begin
       Store.Lock;
@@ -4028,16 +4105,7 @@ begin
     begin
       p := DetectPlatform(urls[i]);
       hd := ExtractHandle(p, urls[i]);
-      exist := nil;
-      Store.Lock;
-      try
-        for k := 0 to Store.Channels.Count - 1 do
-          if SameText(Store.Channel(k).Url, urls[i]) or ((hd <> '') and (Store.Channel(k).Platform = p) and
-            SameText(Store.Channel(k).Handle, hd)) then
-            exist := Store.Channel(k);
-      finally
-        Store.Unlock;
-      end;
+      exist := Store.FindDuplicate(p, urls[i]);
       if exist <> nil then
       begin
         if urls.Count = 1 then

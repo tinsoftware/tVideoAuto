@@ -63,6 +63,7 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Chia thành từng phần / Chia phần | Split into parts | kỹ thuật: segment; không dùng "Cắt" cho nghĩa này |
 | Cắt (nút ✂ khi đang ghi live) | Split recording | như OBS; kết thúc file đang ghi, ghi tiếp ngay sang file mới |
 | Tạm hoãn ghi live / Tiếp tục theo dõi | Live recording on hold / Resume watching | sau khi người dùng Dừng ghi live của kênh đang theo dõi |
+| Nhân bản (kênh – cùng cấu hình) | Duplicate (same settings) | thêm kênh khác với cấu hình kênh đang chọn; không cho trùng kênh đã có |
 | Thời lượng tối thiểu | Minimum duration | |
 
 ## Trạng thái việc

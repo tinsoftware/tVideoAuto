@@ -298,6 +298,11 @@ begin
     else if HasOpt('--add-channel') then
     begin
       url := OptVal('--add-channel');
+      if Store.FindDuplicate(DetectPlatform(url), url) <> nil then
+      begin
+        WriteLn(Format(_('Kênh này đã có trong Kênh theo dõi: %s'), [Store.FindDuplicate(DetectPlatform(url), url).DisplayName]));
+        Exit(1);
+      end;
       c := TChannel.Create;
       c.Url := url;
       c.Platform := DetectPlatform(url);

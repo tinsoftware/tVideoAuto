@@ -272,3 +272,15 @@ grep -q '"method": "sendVideo", "chat_id": "555", "text": "✅' "$W/tg-sent.json
 python3 -c "import json,sys; assert json.load(open(sys.argv[1]))['telegramChats']=='555'" "$TVA_DATA/settings.json" \
   || fail "Telegram: không lưu chat được phép"
 echo "✅ Telegram OK"
+
+echo "== 4. Chống trùng kênh (cùng nền tảng + @tên, hoặc cùng link chuẩn hoá) =="
+export TVA_DATA=$W/dup; mkdir -p "$TVA_DATA"
+"$CLI" --add-channel https://www.tiktok.com/@kenhthu >/dev/null || fail "không thêm được kênh đầu"
+for v in https://tiktok.com/@KenhThu/ @kenhthu "https://m.tiktok.com/@kenhthu?lang=vi"; do
+  if "$CLI" --add-channel "$v" >/dev/null 2>&1; then fail "thêm trùng kênh: $v"; fi
+done
+"$CLI" --add-channel https://www.youtube.com/@kenhthu >/dev/null || fail "YouTube cùng @tên bị coi là trùng"
+"$CLI" --add-channel "https://www.facebook.com/profile.php?id=111" >/dev/null || fail "không thêm được Facebook id=111"
+"$CLI" --add-channel "https://www.facebook.com/profile.php?id=222" >/dev/null || fail "Facebook id khác bị coi là trùng"
+if "$CLI" --add-channel https://www.facebook.com/111 >/dev/null 2>&1; then fail "thêm trùng Facebook id=111"; fi
+echo "✅ Chống trùng kênh OK"
