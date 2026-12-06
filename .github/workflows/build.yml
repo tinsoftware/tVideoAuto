@@ -206,10 +206,19 @@ jobs:
             exit 0
           }
           $env:GH_TOKEN = $env:RELEASES_TOKEN
-          Write-Manifest 'tinsoftware/tVideoAuto-releases'
-          gh release create $tag $zip tVideoAuto-update.json --repo tinsoftware/tVideoAuto-releases --title "tVideoAuto $tag" --notes $notes --latest
-          if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tVideoAuto-update.json --repo tinsoftware/tVideoAuto-releases --clobber }
-          if ($LASTEXITCODE -ne 0) { throw 'Không đăng được lên tinsoftware/tVideoAuto-releases' }
+          $rel = 'tinsoftware/tVideoAuto-releases'
+          # kho mới tạo còn trống (chưa có commit) thì không tạo Release được → tự thêm README làm commit đầu
+          gh api "repos/$rel/commits?per_page=1" --silent 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            $readme = "# tVideoAuto – bản phát hành`n`nKho này chỉ chứa bản cài tVideoAuto (Windows) để app tự cập nhật.`nTrang sản phẩm: https://tinsoftware.net/app/tvideoauto`n"
+            $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($readme))
+            gh api -X PUT "repos/$rel/contents/README.md" -f message='README' -f content=$b64 --silent
+            if ($LASTEXITCODE -ne 0) { throw "Không tạo được README trong $rel (kiểm tra quyền Contents: Read and write của RELEASES_TOKEN)" }
+          }
+          Write-Manifest $rel
+          gh release create $tag $zip tVideoAuto-update.json --repo $rel --title "tVideoAuto $tag" --notes $notes --latest
+          if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tVideoAuto-update.json --repo $rel --clobber }
+          if ($LASTEXITCODE -ne 0) { throw "Không đăng được lên $rel" }
       - uses: actions/upload-artifact@v4
         with:
           name: tVideoAuto-win64
