@@ -2169,7 +2169,7 @@ begin
   r := StatusBar.ClientWidth;
   if Promo.Visible then
   begin
-    Promo.Width := Promo.PreferredWidth(S(260));
+    Promo.Width := Promo.PreferredWidth(S(380));
     Promo.SetBounds(r - Promo.Width, 0, Promo.Width, StatusBar.ClientHeight);
     r := Promo.Left - S(4);
   end;

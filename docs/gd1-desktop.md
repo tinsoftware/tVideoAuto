@@ -202,9 +202,9 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - Hàng đợi / Kênh: `DoubleBuffered`, chỉ `BeginUpdate` khi số dòng đổi, chỉ ghi ô có giá trị đổi, không đặt lại vùng chọn;
   mỗi nhịp 500 ms chỉ vẽ lại danh sách của thẻ đang mở (`PagesChange` cập nhật khi chuyển thẻ).
 - Góc phải thanh trạng thái (sau nút thư mục): `TTvaPromo` (tva_ui) giới thiệu **tFolderAudit** (`TfaUrl` trong tva_brand) – cùng kiểu
-  2 dòng với `TPromoSlot` của tFolderAudit (quy ước TS-SKILL): logo 28 · tên (t đỏ, còn lại xanh) / "Dung lượng & phân quyền thư mục"
-  chữ mờ; rê chuột nền đậm + gạch chân; gợi ý ghi tên, câu giới thiệu, link. Ổ lưu còn < 10 % hoặc < 2 × `minFreeMB` (ít nhất 2 GB)
-  → dòng 2 thành "Ổ sắp đầy – tìm thư mục chiếm chỗ" chữ cam. Chuột phải ô → *Ẩn ô giới thiệu app*; chuột phải thanh trạng thái →
+  1 dòng với `TPromoSlot` của tFolderAudit (quy ước TS-SKILL): vạch ngăn · logo 16 · tên (t đỏ, còn lại xanh) · " · Dung lượng & phân quyền
+  thư mục" chữ mờ · biểu tượng `external-link`; rê chuột nền đậm + gạch chân; gợi ý ghi tên, câu giới thiệu, link. Ổ lưu còn < 10 % hoặc < 2 × `minFreeMB` (ít nhất 2 GB)
+  → câu giới thiệu thành "Ổ sắp đầy – tìm thư mục chiếm chỗ" chữ cam. Chuột phải ô → *Ẩn ô giới thiệu app*; chuột phải thanh trạng thái →
   *Hiện ô giới thiệu app tinsoftware* (`showPromo` trong settings.json). Ẩn trên macOS (tFolderAudit chỉ có bản Windows).
 - Kênh đã tắt (Bật / tắt – `TChannel.Enabled = false`): cả dòng nền xám, chữ mờ nghiêng, tên có ⏸, cột Trạng thái "⏸ ĐÃ TẮT – không
   theo dõi" chữ cam đậm; menu chuột phải đổi chữ theo kênh: *Tắt theo dõi kênh (tạm dừng)* / *Bật theo dõi kênh*.
