@@ -192,8 +192,8 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
 - **Gửi link nào app cũng tự nhận loại** (cả ô dán link, dòng lệnh – `ResolveJobUrl` trong `tva_jobs`, bot – `TTgBot.Handle`):
   link rút gọn của nút Chia sẻ TikTok (`vt.`/`vm.tiktok.com`, `tiktok.com/t/`) được mở ra link thật (`ExpandShortUrl`, chỉ đọc
   chuyển hướng); `…/@tên/live` → ghi live; trang kênh `tiktok.com/@tên` → đang live thì ghi live, không live thì báo + gợi ý
-  `/theodoi` (không tải cả kênh). Bot trả lời "🔴 Đã nhận live" cho phiên live.
-- Lệnh: link → video (chất lượng mặc định) · `mp3`/`/mp3`/`audio` · `/theodoi`/`/watch` · `/tatca`/`/all` · `/trangthai`/`/status` · `/help`.
+  `/live` (không tải cả kênh). Bot trả lời "🔴 Đã nhận live" cho phiên live.
+- Lệnh: link → video (chất lượng mặc định) · `mp3`/`/mp3`/`audio` · `/live` (theo dõi – tự ghi live) · `/video` (tự tải video mới) · `/vdlive` (cả hai; lệnh cũ `/theodoi`/`/watch` = `/vdlive`) · `/tatca`/`/all` · `/trangthai`/`/status` · `/help`.
 - Lưu ý: Telegram bị chặn ở một số nơi (gồm Việt Nam) → cần proxy / VPN; Bot API không gửi được file > 50 MB (chỉ báo đường dẫn).
 - Kiểm thử: `tests/e2e.sh` phần 3 chạy `--watch` với máy chủ Bot API giả (`tests/fake_telegram.py`, `TVA_TG_API`).
 

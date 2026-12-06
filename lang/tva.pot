@@ -2923,114 +2923,130 @@ msgid "• mp3 <link> – chỉ lấy âm thanh"
 msgstr ""
 
 #: src/tva_telegram.pas:250
-msgid "• /theodoi <link> – theo dõi kênh (tự tải video mới, tự ghi live)"
+msgid "• /live <link> – theo dõi kênh (tự ghi live)"
 msgstr ""
 
 #: src/tva_telegram.pas:251
-msgid "• /tatca <link> – tải cả kênh / playlist"
+msgid "• /video <link> – theo dõi kênh (tự tải video mới)"
 msgstr ""
 
 #: src/tva_telegram.pas:252
+msgid "• /vdlive <link> – theo dõi kênh (tự tải video mới, tự ghi live)"
+msgstr ""
+
+#: src/tva_telegram.pas:253
+msgid "• /tatca <link> – tải cả kênh / playlist"
+msgstr ""
+
+#: src/tva_telegram.pas:254
 msgid "• /trangthai – việc đang tải"
 msgstr ""
 
-#: src/tva_telegram.pas:281
+#: src/tva_telegram.pas:283
 msgid "Không có việc nào đang chạy."
 msgstr ""
 
-#: src/tva_telegram.pas:283
+#: src/tva_telegram.pas:285
 msgid "%d việc đang chạy:"
 msgstr ""
 
-#: src/tva_telegram.pas:313
+#: src/tva_telegram.pas:316
 msgid "Không tìm được kênh của link này: %s"
 msgstr ""
 
-#: src/tva_telegram.pas:320
+#: src/tva_telegram.pas:323
 msgid "Kênh đã có trong danh sách theo dõi: %s"
 msgstr ""
 
-#: src/tva_telegram.pas:331
-msgid "Đã theo dõi kênh: %s (tự tải video mới%s)."
+#: src/tva_telegram.pas:325
+msgid "Chưa hỗ trợ tự ghi live cho %s – dùng /video để tự tải video mới."
 msgstr ""
 
-#: src/tva_telegram.pas:332
-msgid ", tự ghi live"
+#: src/tva_telegram.pas:337
+msgid "Đã theo dõi kênh: %s (tự tải video mới, tự ghi live)."
 msgstr ""
 
-#: src/tva_telegram.pas:376
+#: src/tva_telegram.pas:339
+msgid "Đã theo dõi kênh: %s (tự ghi live)."
+msgstr ""
+
+#: src/tva_telegram.pas:341
+msgid "Đã theo dõi kênh: %s (tự tải video mới)."
+msgstr ""
+
+#: src/tva_telegram.pas:385
 msgid "Telegram: đã cho phép %s (chat %s)"
 msgstr ""
 
-#: src/tva_telegram.pas:378
+#: src/tva_telegram.pas:387
 msgid "Đã kết nối với tVideoAuto."
 msgstr ""
 
-#: src/tva_telegram.pas:387
+#: src/tva_telegram.pas:396
 msgid "Chưa được phép dùng bot này. Nhắn \"/start <mã ghép>\" – mã ở tVideoAuto › Cài đặt › Telegram."
 msgstr ""
 
-#: src/tva_telegram.pas:436
-msgid "⚪ @%s hiện không live. Gửi \"/theodoi %s\" để tự ghi mỗi khi kênh lên sóng."
+#: src/tva_telegram.pas:446
+msgid "⚪ @%s hiện không live. Gửi \"/live %s\" để tự ghi mỗi khi kênh lên sóng."
 msgstr ""
 
-#: src/tva_telegram.pas:438
+#: src/tva_telegram.pas:448
 msgid "⚠️ Không kiểm tra được @%s: %s"
 msgstr ""
 
-#: src/tva_telegram.pas:443
+#: src/tva_telegram.pas:453
 msgid "Đã có trong hàng đợi: %s"
 msgstr ""
 
-#: src/tva_telegram.pas:449
+#: src/tva_telegram.pas:459
 msgid "🔴 Đã nhận live #%d: %s – ghi tới khi hết live (rớt mạng tự nối lại)."
 msgstr ""
 
-#: src/tva_telegram.pas:451
+#: src/tva_telegram.pas:461
 msgid "📥 Đã nhận #%d: %s"
 msgstr ""
 
-#: src/tva_telegram.pas:496
+#: src/tva_telegram.pas:506
 msgid "✅ #%d xong: %s"
 msgstr ""
 
-#: src/tva_telegram.pas:502
+#: src/tva_telegram.pas:512
 msgid " (+%d file)"
 msgstr ""
 
-#: src/tva_telegram.pas:507
+#: src/tva_telegram.pas:517
 msgid "⏭ #%d đã tải trước đó: %s"
 msgstr ""
 
-#: src/tva_telegram.pas:508
+#: src/tva_telegram.pas:518
 msgid "⏹ #%d đã dừng: %s"
 msgstr ""
 
-#: src/tva_telegram.pas:510
+#: src/tva_telegram.pas:520
 msgid "❌ #%d lỗi: %s"
 msgstr ""
 
-#: src/tva_telegram.pas:551
+#: src/tva_telegram.pas:561
 msgid "🔴 %s đang live – tVideoAuto đang ghi."
 msgstr ""
 
-#: src/tva_telegram.pas:582 src/tva_telegram.pas:617
+#: src/tva_telegram.pas:592 src/tva_telegram.pas:627
 msgid "Lỗi kết nối Telegram: "
 msgstr ""
 
-#: src/tva_telegram.pas:596 src/tva_telegram.pas:622
+#: src/tva_telegram.pas:606 src/tva_telegram.pas:632
 msgid "Đã kết nối @%s"
 msgstr ""
 
-#: src/tva_telegram.pas:612
+#: src/tva_telegram.pas:622
 msgid "Bot này đang chạy ở máy khác – mỗi bot chỉ dùng cho một máy. Tạo bot khác cho máy này."
 msgstr ""
 
-#: src/tva_telegram.pas:682
+#: src/tva_telegram.pas:692
 msgid "Chưa có mã bot"
 msgstr ""
 
-#: src/tva_telegram.pas:686
+#: src/tva_telegram.pas:696
 msgid "Đang kết nối…"
 msgstr ""
 

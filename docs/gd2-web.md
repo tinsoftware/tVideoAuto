@@ -94,7 +94,7 @@ chung bắt buộc phải có **máy chủ trung gian** – chính là Worker c�
 ```
 Telegram ──webhook──▶ Worker /v1/telegram (kiểm header X-Telegram-Bot-Api-Secret-Token)
                          │ chat_id → user (bảng tg_links) – chưa ghép thì chỉ trả lời hướng dẫn
-                         ├─ link / "mp3 <link>" / "/theodoi <link>" → ghi việc vào D1 (như POST /v1/jobs, /v1/channels)
+                         ├─ link / "mp3 <link>" / "/live · /video · /vdlive <link>" → ghi việc vào D1 (như POST /v1/jobs, /v1/channels)
                          └─ "/trangthai" → đọc D1 trả lời ngay
 Máy nhà ──GET /v1/agent/next──▶ nhận việc như mọi việc khác → báo tiến độ POST /v1/agent/jobs/{id}
 Worker ── sendMessage ──▶ Telegram: "✅ xong: <tên> · <link R2 24 giờ>" / "❌ lỗi: …" / "🔴 <kênh> đang live"
@@ -103,7 +103,7 @@ Worker ── sendMessage ──▶ Telegram: "✅ xong: <tên> · <link R2 24 g
 - **Ghép tài khoản:** *Cài đặt › Điều khiển từ xa* hiện mã ghép 6 số (hết hạn 10 phút) + nút mở `t.me/tVideoAutoBot?start=<mã>`
   → Worker lưu `chat_id ↔ user`. Một tài khoản tVideoAuto ghép được nhiều chat (cả nhà dùng chung một máy nhà);
   `/huyghep` để gỡ. Tin từ chat chưa ghép: chỉ trả lời hướng dẫn, không tạo việc.
-- **Cùng lệnh với bot riêng GĐ1** (`link`, `mp3 <link>`, `/theodoi`, `/tatca`, `/trangthai`) → người dùng chuyển qua lại không
+- **Cùng lệnh với bot riêng GĐ1** (`link`, `mp3 <link>`, `/live`, `/video`, `/vdlive`, `/tatca`, `/trangthai`) → người dùng chuyển qua lại không
   phải học lại. App có lựa chọn *Telegram: Bot riêng (mã bot của bạn) | Bot chung tVideoAuto* – không bật cả hai cùng lúc.
 - **Gửi file:** gửi **link R2** (24 giờ) thay vì gửi file – Bot API chỉ cho bot gửi tối đa 50 MB; video nhỏ (≤ 20 MB) có thể
   gửi thẳng bằng `sendVideo` với URL R2 (Telegram tự tải).

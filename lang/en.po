@@ -2922,114 +2922,130 @@ msgid "• mp3 <link> – chỉ lấy âm thanh"
 msgstr "• mp3 <link> – audio only"
 
 #: src/tva_telegram.pas:250
-msgid "• /theodoi <link> – theo dõi kênh (tự tải video mới, tự ghi live)"
-msgstr "• /watch <link> – watch the channel (auto-download new videos, auto-record livestreams)"
+msgid "• /live <link> – theo dõi kênh (tự ghi live)"
+msgstr "• /live <link> – watch a channel (auto-record live)"
 
 #: src/tva_telegram.pas:251
+msgid "• /video <link> – theo dõi kênh (tự tải video mới)"
+msgstr "• /video <link> – watch a channel (auto-download new videos)"
+
+#: src/tva_telegram.pas:252
+msgid "• /vdlive <link> – theo dõi kênh (tự tải video mới, tự ghi live)"
+msgstr "• /vdlive <link> – watch a channel (auto-download new videos, auto-record live)"
+
+#: src/tva_telegram.pas:253
 msgid "• /tatca <link> – tải cả kênh / playlist"
 msgstr "• /all <link> – download a whole channel / playlist"
 
-#: src/tva_telegram.pas:252
+#: src/tva_telegram.pas:254
 msgid "• /trangthai – việc đang tải"
 msgstr "• /status – current downloads"
 
-#: src/tva_telegram.pas:281
+#: src/tva_telegram.pas:283
 msgid "Không có việc nào đang chạy."
 msgstr "Nothing is running."
 
-#: src/tva_telegram.pas:283
+#: src/tva_telegram.pas:285
 msgid "%d việc đang chạy:"
 msgstr "%d jobs in progress:"
 
-#: src/tva_telegram.pas:313
+#: src/tva_telegram.pas:316
 msgid "Không tìm được kênh của link này: %s"
 msgstr "Could not find the channel for this link: %s"
 
-#: src/tva_telegram.pas:320
+#: src/tva_telegram.pas:323
 msgid "Kênh đã có trong danh sách theo dõi: %s"
 msgstr "Channel is already watched: %s"
 
-#: src/tva_telegram.pas:331
-msgid "Đã theo dõi kênh: %s (tự tải video mới%s)."
-msgstr "Now watching: %s (auto-download new videos%s)."
+#: src/tva_telegram.pas:325
+msgid "Chưa hỗ trợ tự ghi live cho %s – dùng /video để tự tải video mới."
+msgstr "Auto-recording live isn't supported for %s yet – use /video to auto-download new videos."
 
-#: src/tva_telegram.pas:332
-msgid ", tự ghi live"
-msgstr ", auto-record livestreams"
+#: src/tva_telegram.pas:337
+msgid "Đã theo dõi kênh: %s (tự tải video mới, tự ghi live)."
+msgstr "Now watching: %s (auto-download new videos, auto-record live)."
 
-#: src/tva_telegram.pas:376
+#: src/tva_telegram.pas:339
+msgid "Đã theo dõi kênh: %s (tự ghi live)."
+msgstr "Now watching: %s (auto-record live)."
+
+#: src/tva_telegram.pas:341
+msgid "Đã theo dõi kênh: %s (tự tải video mới)."
+msgstr "Now watching: %s (auto-download new videos)."
+
+#: src/tva_telegram.pas:385
 msgid "Telegram: đã cho phép %s (chat %s)"
 msgstr "Telegram: allowed %s (chat %s)"
 
-#: src/tva_telegram.pas:378
+#: src/tva_telegram.pas:387
 msgid "Đã kết nối với tVideoAuto."
 msgstr "Connected to tVideoAuto."
 
-#: src/tva_telegram.pas:387
+#: src/tva_telegram.pas:396
 msgid "Chưa được phép dùng bot này. Nhắn \"/start <mã ghép>\" – mã ở tVideoAuto › Cài đặt › Telegram."
 msgstr "You are not allowed to use this bot yet. Send \"/start <pairing code>\" – the code is in tVideoAuto › Settings › Telegram."
 
-#: src/tva_telegram.pas:436
-msgid "⚪ @%s hiện không live. Gửi \"/theodoi %s\" để tự ghi mỗi khi kênh lên sóng."
-msgstr "⚪ @%s is not live right now. Send \"/watch %s\" to record automatically whenever the channel goes live."
+#: src/tva_telegram.pas:446
+msgid "⚪ @%s hiện không live. Gửi \"/live %s\" để tự ghi mỗi khi kênh lên sóng."
+msgstr "⚪ @%s isn't live right now. Send \"/live %s\" to record automatically whenever the channel goes live."
 
-#: src/tva_telegram.pas:438
+#: src/tva_telegram.pas:448
 msgid "⚠️ Không kiểm tra được @%s: %s"
 msgstr "⚠️ Could not check @%s: %s"
 
-#: src/tva_telegram.pas:443
+#: src/tva_telegram.pas:453
 msgid "Đã có trong hàng đợi: %s"
 msgstr "Already in the queue: %s"
 
-#: src/tva_telegram.pas:449
+#: src/tva_telegram.pas:459
 msgid "🔴 Đã nhận live #%d: %s – ghi tới khi hết live (rớt mạng tự nối lại)."
 msgstr "🔴 Live received #%d: %s – recording until the live ends (drops are merged back automatically)."
 
-#: src/tva_telegram.pas:451
+#: src/tva_telegram.pas:461
 msgid "📥 Đã nhận #%d: %s"
 msgstr "📥 Received #%d: %s"
 
-#: src/tva_telegram.pas:496
+#: src/tva_telegram.pas:506
 msgid "✅ #%d xong: %s"
 msgstr "✅ #%d done: %s"
 
-#: src/tva_telegram.pas:502
+#: src/tva_telegram.pas:512
 msgid " (+%d file)"
 msgstr " (+%d files)"
 
-#: src/tva_telegram.pas:507
+#: src/tva_telegram.pas:517
 msgid "⏭ #%d đã tải trước đó: %s"
 msgstr "⏭ #%d already downloaded: %s"
 
-#: src/tva_telegram.pas:508
+#: src/tva_telegram.pas:518
 msgid "⏹ #%d đã dừng: %s"
 msgstr "⏹ #%d stopped: %s"
 
-#: src/tva_telegram.pas:510
+#: src/tva_telegram.pas:520
 msgid "❌ #%d lỗi: %s"
 msgstr "❌ #%d failed: %s"
 
-#: src/tva_telegram.pas:551
+#: src/tva_telegram.pas:561
 msgid "🔴 %s đang live – tVideoAuto đang ghi."
 msgstr "🔴 %s is live – tVideoAuto is recording."
 
-#: src/tva_telegram.pas:582 src/tva_telegram.pas:617
+#: src/tva_telegram.pas:592 src/tva_telegram.pas:627
 msgid "Lỗi kết nối Telegram: "
 msgstr "Telegram connection error: "
 
-#: src/tva_telegram.pas:596 src/tva_telegram.pas:622
+#: src/tva_telegram.pas:606 src/tva_telegram.pas:632
 msgid "Đã kết nối @%s"
 msgstr "Connected @%s"
 
-#: src/tva_telegram.pas:612
+#: src/tva_telegram.pas:622
 msgid "Bot này đang chạy ở máy khác – mỗi bot chỉ dùng cho một máy. Tạo bot khác cho máy này."
 msgstr "This bot is running on another computer – each bot works on one computer only. Create another bot for this one."
 
-#: src/tva_telegram.pas:682
+#: src/tva_telegram.pas:692
 msgid "Chưa có mã bot"
 msgstr "No bot token"
 
-#: src/tva_telegram.pas:686
+#: src/tva_telegram.pas:696
 msgid "Đang kết nối…"
 msgstr "Connecting…"
 
@@ -3251,6 +3267,9 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "  tVideoAuto --process <chuỗi xử lý | tên bộ xử lý> <file> [file…] [--out <thư mục>]"
 #~ msgstr "  tVideoAuto --process <processing chain | preset name> <file> [file…] [--out <folder>]"
 
+#~ msgid ", tự ghi live"
+#~ msgstr ", auto-record livestreams"
+
 #~ msgid "1. Vào console.cloud.google.com, tạo dự án (VD \"tVideoAuto của tôi\")."
 #~ msgstr "1. Go to console.cloud.google.com and create a project (e.g. \"My tVideoAuto\")."
 
@@ -3404,6 +3423,9 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "tFolderAudit – xem dung lượng & phân quyền thư mục (tinsoftware, miễn phí, portable). Bấm để xem."
 #~ msgstr "tFolderAudit – folder size & permission reports (tinsoftware, free, portable). Click to learn more."
 
+#~ msgid "Đã theo dõi kênh: %s (tự tải video mới%s)."
+#~ msgstr "Now watching: %s (auto-download new videos%s)."
+
 #~ msgid "Đổi ngôn ngữ / cỡ chữ: mở lại app để áp dụng."
 #~ msgstr "Change language / size: restart the app to apply."
 
@@ -3425,6 +3447,12 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "Ổ đầy? Xem thư mục nào chiếm chỗ"
 #~ msgstr "Drive full? See which folders take up space"
 
+#~ msgid "• /theodoi <link> – theo dõi kênh (tự tải video mới, tự ghi live)"
+#~ msgstr "• /watch <link> – watch the channel (auto-download new videos, auto-record livestreams)"
+
 #~ msgid "• Dự án chưa qua kiểm duyệt của YouTube (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit."
 #~ msgstr "• Projects without a YouTube audit: uploads are set to Private. To publish publicly / raise the quota: submit the audit form."
+
+#~ msgid "⚪ @%s hiện không live. Gửi \"/theodoi %s\" để tự ghi mỗi khi kênh lên sóng."
+#~ msgstr "⚪ @%s is not live right now. Send \"/watch %s\" to record automatically whenever the channel goes live."
 

@@ -2,7 +2,7 @@
   - Người dùng tự tạo bot riêng (@BotFather › /newbot) rồi dán mã bot (token) vào Cài đặt › Telegram.
   - App hỏi Telegram theo kiểu long polling (getUpdates) bằng curl: chỉ gọi ra ngoài, không mở cổng, không cần máy chủ.
   - Chỉ nhận lệnh từ tài khoản đã ghép: nhắn "/start <mã ghép>" (mã hiện trong Cài đặt) – chat khác bị từ chối.
-  - Lệnh: gửi link → tải video · "mp3 <link>" → âm thanh · "/theodoi <link>" → theo dõi kênh · "/tatca <link>" → cả kênh /
+  - Lệnh: gửi link → tải video · "mp3 <link>" → âm thanh · "/live <link>" · "/video <link>" · "/vdlive <link>" → theo dõi kênh (ghi live · tải video mới · cả hai) · "/tatca <link>" → cả kênh /
     playlist · "/trangthai" → việc đang chạy. Báo lại khi xong / lỗi; tùy chọn gửi kèm file ≤ 50 MB (giới hạn Bot API).
   - Báo khi kênh theo dõi bắt đầu live, khi video của kênh theo dõi tải xong (tùy chọn).
   - Mã bot lưu mã hóa (DPAPI trên Windows). Dùng proxy ở Cài đặt › Tải xuống (nơi Telegram bị chặn).
@@ -247,7 +247,9 @@ function HelpText: string;
 begin
   Result := _('Gửi link video để tải về máy tính đang chạy tVideoAuto.') + LineEnding +
     _('• mp3 <link> – chỉ lấy âm thanh') + LineEnding +
-    _('• /theodoi <link> – theo dõi kênh (tự tải video mới, tự ghi live)') + LineEnding +
+    _('• /live <link> – theo dõi kênh (tự ghi live)') + LineEnding +
+    _('• /video <link> – theo dõi kênh (tự tải video mới)') + LineEnding +
+    _('• /vdlive <link> – theo dõi kênh (tự tải video mới, tự ghi live)') + LineEnding +
     _('• /tatca <link> – tải cả kênh / playlist') + LineEnding +
     _('• /trangthai – việc đang tải') + LineEnding + LineEnding + _(RightsNote);
 end;
@@ -294,7 +296,8 @@ begin
 end;
 
 { thêm kênh theo dõi từ link kênh / link video; trả về câu trả lời }
-function WatchUrl(const Url: string): string;
+{ theo dõi kênh qua bot: ALive = tự ghi live, ANew = tự tải video mới (/live · /video · /vdlive) }
+function WatchUrl(const Url: string; ALive, ANew: Boolean): string;
 var
   p: TPlatform;
   hd, u: string;
@@ -318,18 +321,24 @@ begin
   try
     if Store.FindDuplicate(p, u) <> nil then
       Exit(Format(_('Kênh đã có trong danh sách theo dõi: %s'), [Store.FindDuplicate(p, u).DisplayName]));
+    if ALive and not ANew and not (p in LivePlatforms) then
+      Exit(Format(_('Chưa hỗ trợ tự ghi live cho %s – dùng /video để tự tải video mới.'), [_(PlatformNames[p])]));
     c := TChannel.Create;
     c.Url := u;
     c.Platform := p;
     c.Handle := hd;
-    c.WatchNew := True;
-    c.WatchLive := p in LivePlatforms;
+    c.WatchNew := ANew;
+    c.WatchLive := ALive and (p in LivePlatforms);
     c.Quality := Store.Settings.DefQuality;
     if Store.Rules.Count > 0 then
       c.Rule := Store.Rule(0).Name;
     Store.Channels.Add(c);
-    Result := Format(_('Đã theo dõi kênh: %s (tự tải video mới%s).'),
-      [c.DisplayName, IfThen(c.WatchLive, _(', tự ghi live'), '')]);
+    if c.WatchNew and c.WatchLive then
+      Result := Format(_('Đã theo dõi kênh: %s (tự tải video mới, tự ghi live).'), [c.DisplayName])
+    else if c.WatchLive then
+      Result := Format(_('Đã theo dõi kênh: %s (tự ghi live).'), [c.DisplayName])
+    else
+      Result := Format(_('Đã theo dõi kênh: %s (tự tải video mới).'), [c.DisplayName]);
   finally
     Store.Unlock;
   end;
@@ -414,17 +423,18 @@ begin
     q := qAudio
   else if (cmd = '/all') or (cmd = '/tatca') then
     kind := jkPlaylist
-  else if (cmd = '/watch') or (cmd = '/theodoi') then
+  else if (cmd = '/live') or (cmd = '/video') or (cmd = '/vdlive') or (cmd = '/watch') or (cmd = '/theodoi') then
   begin
+    // /theodoi, /watch: lệnh cũ = /vdlive
     for u in urls do
-      Send(Chat, WatchUrl(u));
+      Send(Chat, WatchUrl(u, cmd <> '/video', cmd <> '/live'));
     Exit;
   end;
   reply := '';
   for u0 in urls do
   begin
     u := u0;
-    // link trang kênh TikTok: đang live → ghi live; không live → không tải cả kênh, gợi ý /theodoi
+    // link trang kênh TikTok: đang live → ghi live; không live → không tải cả kênh, gợi ý /live
     if (kind = jkVideo) and (q <> qAudio) and IsTikTokProfileUrl(u) then
     begin
       tt := TikTokLiveInfo(TikTokUserOf(u), q);
@@ -433,7 +443,7 @@ begin
       else
       begin
         if tt.Ok then
-          reply := reply + Format(_('⚪ @%s hiện không live. Gửi "/theodoi %s" để tự ghi mỗi khi kênh lên sóng.'), [TikTokUserOf(u), u]) + LineEnding
+          reply := reply + Format(_('⚪ @%s hiện không live. Gửi "/live %s" để tự ghi mỗi khi kênh lên sóng.'), [TikTokUserOf(u), u]) + LineEnding
         else
           reply := reply + Format(_('⚠️ Không kiểm tra được @%s: %s'), [TikTokUserOf(u), tt.Err]) + LineEnding;
         Continue;

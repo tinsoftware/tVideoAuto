@@ -238,7 +238,9 @@ cat > "$W/tg-updates.json" <<J
 [{"update_id":1,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/start 246810"}},
  {"update_id":2,"message":{"chat":{"id":777},"from":{"first_name":"La"},"text":"http://127.0.0.1:$PORT/a3.mp4"}},
  {"update_id":3,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"http://127.0.0.1:$PORT/tg.mp4"}},
- {"update_id":4,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/trangthai"}}]
+ {"update_id":4,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/trangthai"}},
+ {"update_id":5,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/live https://www.tiktok.com/@kenhtg.live"}},
+ {"update_id":6,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/video https://www.youtube.com/@kenhtg.video"}}]
 J
 : > "$W/tg-sent.jsonl"
 python3 "$ROOT/tests/fake_telegram.py" "$TGP" "$W/tg-updates.json" "$W/tg-sent.jsonl" &
@@ -271,6 +273,14 @@ grep -q '"method": "sendVideo", "chat_id": "555", "text": "✅' "$W/tg-sent.json
 [ -n "$(find "$TOUT" -name '*.mp4' -not -path '*/.tva-work/*')" ] || fail "Telegram: không tải file"
 python3 -c "import json,sys; assert json.load(open(sys.argv[1]))['telegramChats']=='555'" "$TVA_DATA/settings.json" \
   || fail "Telegram: không lưu chat được phép"
+# /live → chỉ ghi live, /video → chỉ tải video mới
+python3 - "$TVA_DATA/channels.json" <<'PY' || fail "Telegram: /live /video không đặt đúng kiểu theo dõi"
+import json, sys
+c = {x.get('handle', ''): x for x in json.load(open(sys.argv[1], encoding='utf-8'))}
+a, b = c['@kenhtg.live'], c['@kenhtg.video']
+assert a['live'] and not a['new'], a
+assert b['new'] and not b['live'], b
+PY
 echo "✅ Telegram OK"
 
 echo "== 4. Chống trùng kênh (cùng nền tảng + @tên, hoặc cùng link chuẩn hoá) =="
