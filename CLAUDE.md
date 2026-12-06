@@ -107,6 +107,8 @@
 - `TVA_DATA=<thư mục>` tách dữ liệu thử khỏi dữ liệu thật (cũng tắt tự kiểm tra cập nhật); `TVA_LANG=vi|en`.
 - `Application.Scaled := False` (tva.lpr): kích thước đã nhân DPI qua `S()` – bật lại sẽ phóng 2 lần ở màn hình 125–150%.
   Chụp thử DPI cao: thêm `-dpi 120` vào `xvfb-run -s`.
+- Tự cập nhật: 3 nguồn theo thứ tự `UpdateRepo` (kho phát hành công khai) → `UpdateRepo2` (kho mã nguồn) → `UpdateJsonUrl`
+  (tinsoftware.net) – dừng ở nguồn đầu tiên trả lời được; chi tiết `docs/gd1-desktop.md`. Kho mã nguồn có thể để private.
 - Phát hành: Actions › Run workflow › tích *Phát hành bản mới* – số tự tăng `VERSION` + `.n` (1.0.0, 1.0.1…), CI tự ghi vào
   `AppVersion` rồi tạo thẻ + Release. **Không** tự đổi `VERSION` (1.0) khi chủ dự án chưa yêu cầu.
 - Tên quy tắc / mẫu xử lý mặc định lưu bằng tiếng Việt (msgid) – hiển thị qua `_()`, ô chọn tra theo **vị trí**, không theo chữ.

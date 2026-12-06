@@ -180,12 +180,36 @@ jobs:
         if: needs.version.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
           # số đã ghi vào exe ở bước "Ghi số phiên bản" – thẻ luôn khớp, app so 2 số này để biết có bản mới
-          $tag = 'v${{ needs.version.outputs.ver }}'
+          $ver = '${{ needs.version.outputs.ver }}'
+          $tag = "v$ver"
+          $zip = 'tVideoAuto-win64.zip'
           $notes = "tVideoAuto $tag – bản Windows 64-bit portable. Giải nén, chạy tVideoAuto.exe; lần đầu app tự tải yt-dlp + ffmpeg."
-          gh release create $tag tVideoAuto-win64.zip --title "tVideoAuto $tag" --notes $notes --latest --target $env:GITHUB_SHA
-          if ($LASTEXITCODE -ne 0) { gh release upload $tag tVideoAuto-win64.zip --clobber }
+          $sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item $zip).Length
+          # tệp cập nhật dạng tinsoftware.net (nguồn 3 của app – trang tinsoftware.net/tVideoAuto-update.json đọc lại tệp này)
+          function Write-Manifest($repo) {
+            @{ app = 'tVideoAuto'; version = $ver; page = "https://github.com/$repo/releases/tag/$tag"; notes = $notes;
+               assets = @(@{ name = $zip; url = "https://github.com/$repo/releases/download/$tag/$zip"; size = $size; sha256 = $sha }) } |
+              ConvertTo-Json -Depth 5 | Out-File -Encoding utf8NoBOM tVideoAuto-update.json
+          }
+          # 1. kho mã nguồn (nguồn 2 – dùng được khi kho còn công khai)
+          Write-Manifest '${{ github.repository }}'
+          gh release create $tag $zip tVideoAuto-update.json --title "tVideoAuto $tag" --notes $notes --latest --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tVideoAuto-update.json --clobber }
+          # 2. kho chỉ chứa bản phát hành, luôn công khai (nguồn 1) – cần secret RELEASES_TOKEN (fine-grained, Contents: write
+          #    chỉ cho kho tinsoftware/tVideoAuto-releases)
+          if (-not $env:RELEASES_TOKEN) {
+            Write-Warning 'Chưa có secret RELEASES_TOKEN – bỏ qua kho tinsoftware/tVideoAuto-releases'
+            exit 0
+          }
+          $env:GH_TOKEN = $env:RELEASES_TOKEN
+          Write-Manifest 'tinsoftware/tVideoAuto-releases'
+          gh release create $tag $zip tVideoAuto-update.json --repo tinsoftware/tVideoAuto-releases --title "tVideoAuto $tag" --notes $notes --latest
+          if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tVideoAuto-update.json --repo tinsoftware/tVideoAuto-releases --clobber }
+          if ($LASTEXITCODE -ne 0) { throw 'Không đăng được lên tinsoftware/tVideoAuto-releases' }
       - uses: actions/upload-artifact@v4
         with:
           name: tVideoAuto-win64

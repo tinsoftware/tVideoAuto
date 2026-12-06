@@ -156,7 +156,14 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   ghi trạng thái "tạm nghỉ tới hh:mm". Tải cả kênh thêm `--sleep-requests 1 --sleep-interval N --max-sleep-interval 3N`.
   **Không** đổi User-Agent / dấu vết / proxy xoay vòng để né phát hiện – chỉ giảm tần suất.
 - TikTok không công bố giới hạn "3 luồng"; con số 3 là mặc định *Số video tải cùng lúc* của tVideoAuto.
-- `src/tva_update.pas`: `GET api.github.com/repos/<UpdateRepo>/releases/latest` → so `tag_name` với `AppVersion`, chọn file
+- **Nguồn cập nhật** (hỏi lần lượt – nguồn đầu tiên trả lời được thì dùng luôn, không hỏi tiếp):
+  1. `tinsoftware/tVideoAuto-releases` – kho **công khai** chỉ chứa bản phát hành (CI đăng bằng secret `RELEASES_TOKEN`);
+  2. `tinsoftware/tVideoAuto` – kho mã nguồn (private thì GitHub trả 404 → bỏ qua);
+  3. `https://www.tinsoftware.net/tVideoAuto-update.json` – Worker tinsoftware.net đọc tệp `tVideoAuto-update.json` của bản mới nhất
+     (kho 1 rồi kho 2); đổi nơi lưu (VD R2) chỉ sửa Worker, app không cần cập nhật. Dạng: `{version, page, notes,
+     assets:[{name, url, size, sha256}]}` – CI sinh kèm mỗi bản phát hành.
+  Thử: `tVideoAuto-cli --check-update` (`TVA_UPDATE_SRC=1|2|3` chỉ hỏi một nguồn, `TVA_UPDATE_JSON=<url>` thay nguồn 3).
+- `src/tva_update.pas`: GitHub Releases `…/releases/latest` (hoặc JSON nguồn 3) → so `tag_name` / `version` với `AppVersion`, chọn file
   `*win64*.zip` / `*macos*.zip`, tải bằng curl, kiểm dung lượng + SHA-256 (trường `digest` của GitHub). Windows: đổi tên file đang
   chạy thành `*.old`, chép bản mới, mở lại (`--relaunch` chờ phiên cũ nhả khóa); macOS: thay gói `.app` (giải nén bằng `ditto`).
   Kho `tinsoftware/tVideoAuto` đã công khai (12/2026) nên máy người dùng hỏi được bản mới.

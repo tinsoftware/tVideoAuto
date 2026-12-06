@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1579] of string = (
+  EMB_EN: array[0..1581] of string = (
     '  (portable – cạnh file exe)',
     '  (portable – next to the exe)',
     '  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join',
@@ -1280,6 +1280,8 @@ const
     'could not download the WebView2 installer',
     'khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)',
     'start with the computer (runs hidden in the tray, watches channels)',
+    'kiểm tra bản mới (không tải)',
+    'check for updates (no download)',
     'kiểm tra kênh có đang live không',
     'check whether a channel is live',
     'kênh theo dõi: gán quy tắc cho kênh.',

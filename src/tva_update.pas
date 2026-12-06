@@ -1,5 +1,7 @@
 { tVideoAuto – tự cập nhật từ GitHub Releases.
-  1. Hỏi https://api.github.com/repos/<UpdateRepo>/releases/latest (bản "latest", bỏ qua bản nháp / thử nghiệm).
+  1. Hỏi lần lượt (nguồn đầu tiên trả lời được thì dùng luôn): GitHub Releases của UpdateRepo (kho chỉ chứa bản phát hành,
+     công khai) → UpdateRepo2 (kho mã nguồn – private thì bỏ qua) → UpdateJsonUrl (tVideoAuto-update.json trên tinsoftware.net).
+     Bản "latest" của GitHub bỏ qua bản nháp / thử nghiệm.
   2. So số phiên bản (thẻ v1.2.3) với AppVersion; chọn file đúng hệ điều hành: *win64*.zip / *macos*.zip.
   3. Tải bằng curl vào thư mục cạnh app, kiểm tra dung lượng + SHA-256 (trường "digest" GitHub ghi sẵn cho mỗi file).
   4. Áp dụng – Windows: đổi tên exe đang chạy thành *.old (Windows cho phép), chép file mới vào, mở lại app;
@@ -26,6 +28,7 @@ type
     AssetUrl: string;
     AssetSize: Int64;
     Sha256: string;         // chữ thường hex, '' nếu GitHub không ghi
+    Source: string;         // nguồn đã trả lời (URL)
     Err: string;
   end;
 
@@ -238,22 +241,47 @@ begin
   end;
 end;
 
-function CheckForUpdate: TUpdateInfo;
+{ chọn file zip đúng hệ điều hành trong danh sách tệp (GitHub "assets" hoặc JSON tinsoftware.net "assets") }
+procedure PickAsset(Arr: TJSONArray; var R: TUpdateInfo);
 var
-  body, nm, dg: string;
-  d: TJSONData;
-  arr: TJSONArray;
-  o: TJSONObject;
   i: Integer;
+  o: TJSONObject;
+  nm, dg: string;
+begin
+  if (AssetKey = '') or (Arr = nil) then
+    Exit;
+  for i := 0 to Arr.Count - 1 do
+    if Arr.Items[i] is TJSONObject then
+    begin
+      o := TJSONObject(Arr.Items[i]);
+      nm := o.Get('name', '');
+      if (Pos(AssetKey, LowerCase(nm)) > 0) and AnsiEndsText('.zip', nm) then
+      begin
+        R.AssetName := nm;
+        R.AssetUrl := o.Get('browser_download_url', o.Get('url', ''));
+        R.AssetSize := o.Get('size', Int64(0));
+        dg := '';
+        if o.Find('digest') is TJSONString then
+          dg := o.Get('digest', '')
+        else if o.Find('sha256') is TJSONString then
+          dg := 'sha256:' + o.Get('sha256', '');
+        if AnsiStartsText('sha256:', dg) then
+          R.Sha256 := LowerCase(Copy(dg, 8, MaxInt));
+        Break;
+      end;
+    end;
+end;
+
+{ hỏi một nguồn: URL trả về JSON dạng GitHub Release (tag_name, html_url, body, assets)
+  hoặc dạng tinsoftware.net (version, page, notes, assets[name,url,size,sha256]) }
+function AskSource(const Url: string): TUpdateInfo;
+var
+  body: string;
+  d: TJSONData;
+  o: TJSONObject;
 begin
   Result := Default(TUpdateInfo);
-  if CurlExe = '' then
-  begin
-    Result.Err := 'curl?';
-    Exit;
-  end;
-  if RunCapture(CurlExe, CurlArgs(['-m', '30', 'https://api.github.com/repos/' + UpdateRepo + '/releases/latest']),
-    body, 40000) <> 0 then
+  if RunCapture(CurlExe, CurlArgs(['-m', '30', Url]), body, 40000) <> 0 then
   begin
     Result.Err := Trim(RightStr(body, 200));
     Exit;
@@ -265,49 +293,89 @@ begin
     Exit;
   end;
   try
-    if not (d is TJSONObject) or (TJSONObject(d).Find('tag_name') = nil) then
+    if not (d is TJSONObject) then
     begin
-      // 404 = chưa có bản phát hành nào (hoặc kho chưa công khai)
-      if (d is TJSONObject) and (TJSONObject(d).Get('message', '') = 'Not Found') then
-        Result.Err := _('chưa có bản phát hành công khai trên GitHub')
-      else if d is TJSONObject then
-        Result.Err := 'GitHub: ' + TJSONObject(d).Get('message', '?')
-      else
-        Result.Err := 'GitHub?';
+      Result.Err := '?';
       Exit;
     end;
     o := TJSONObject(d);
-    Result.Ok := True;
-    Result.Version := o.Get('tag_name', '');
+    if o.Find('tag_name') <> nil then
+    begin
+      Result.Version := o.Get('tag_name', '');
+      Result.PageUrl := o.Get('html_url', '');
+      Result.Notes := LeftStr(o.Get('body', ''), 1500);
+    end
+    else if o.Find('version') <> nil then
+    begin
+      Result.Version := o.Get('version', '');
+      Result.PageUrl := o.Get('page', '');
+      Result.Notes := LeftStr(o.Get('notes', ''), 1500);
+    end
+    else
+    begin
+      // 404 = chưa có bản phát hành nào (hoặc kho đang private)
+      if o.Get('message', '') = 'Not Found' then
+        Result.Err := _('chưa có bản phát hành công khai trên GitHub')
+      else
+        Result.Err := o.Get('message', o.Get('error', '?'));
+      Exit;
+    end;
     if (Result.Version <> '') and (Result.Version[1] in ['v', 'V']) then
       Delete(Result.Version, 1, 1);
-    Result.PageUrl := o.Get('html_url', '');
-    Result.Notes := LeftStr(o.Get('body', ''), 1500);
-    Result.Newer := CompareVersion(Result.Version, AppVersion) > 0;
-    if (AssetKey <> '') and (o.Find('assets') is TJSONArray) then
+    if Result.Version = '' then
     begin
-      arr := TJSONArray(o.Find('assets'));
-      for i := 0 to arr.Count - 1 do
-        if arr.Items[i] is TJSONObject then
-        begin
-          nm := TJSONObject(arr.Items[i]).Get('name', '');
-          if (Pos(AssetKey, LowerCase(nm)) > 0) and AnsiEndsText('.zip', nm) then
-          begin
-            Result.AssetName := nm;
-            Result.AssetUrl := TJSONObject(arr.Items[i]).Get('browser_download_url', '');
-            Result.AssetSize := TJSONObject(arr.Items[i]).Get('size', Int64(0));
-            dg := '';
-            if TJSONObject(arr.Items[i]).Find('digest') is TJSONString then
-              dg := TJSONObject(arr.Items[i]).Get('digest', '');
-            if AnsiStartsText('sha256:', dg) then
-              Result.Sha256 := LowerCase(Copy(dg, 8, MaxInt));
-            Break;
-          end;
-        end;
+      Result.Err := '?';
+      Exit;
     end;
+    Result.Ok := True;
+    Result.Newer := CompareVersion(Result.Version, AppVersion) > 0;
+    if o.Find('assets') is TJSONArray then
+      PickAsset(TJSONArray(o.Find('assets')), Result);
   finally
     d.Free;
   end;
+end;
+
+function CheckForUpdate: TUpdateInfo;
+var
+  srcs: array[0..2] of string;
+  i: Integer;
+  errs: string;
+begin
+  Result := Default(TUpdateInfo);
+  if CurlExe = '' then
+  begin
+    Result.Err := 'curl?';
+    Exit;
+  end;
+  // thứ tự ưu tiên – nguồn đầu tiên trả lời được thì dùng luôn, không hỏi tiếp
+  srcs[0] := 'https://api.github.com/repos/' + UpdateRepo + '/releases/latest';
+  srcs[1] := 'https://api.github.com/repos/' + UpdateRepo2 + '/releases/latest';
+  srcs[2] := GetEnvironmentVariable('TVA_UPDATE_JSON');   {noi18n}
+  if srcs[2] = '' then
+    srcs[2] := UpdateJsonUrl;
+  if GetEnvironmentVariable('TVA_UPDATE_SRC') <> '' then   // thử nghiệm: chỉ hỏi một nguồn (1..3)  {noi18n}
+  begin
+    i := StrToIntDef(GetEnvironmentVariable('TVA_UPDATE_SRC'), 1) - 1;   {noi18n}
+    if (i >= 0) and (i <= 2) then
+    begin
+      Result := AskSource(srcs[i]);
+      Result.Source := srcs[i];
+      Exit;
+    end;
+  end;
+  errs := '';
+  for i := 0 to High(srcs) do
+  begin
+    Result := AskSource(srcs[i]);
+    Result.Source := srcs[i];
+    if Result.Ok then
+      Exit;
+    if errs <> '' then
+      errs := errs + ' · ';
+    errs := errs + Result.Err;
+  end;
+  Result.Err := errs;
 end;
 
 { ---------- vị trí cài đặt ---------- }

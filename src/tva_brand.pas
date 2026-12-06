@@ -10,8 +10,11 @@ const
   AppName      = 'tVideoAuto';
   AppNameRest  = 'VideoAuto';              // phần sau chữ "t" (màu xanh #3d9bff)
   AppVersion   = '1.0.0';
-  { kho GitHub chứa bản phát hành (Releases) để app tự cập nhật – phải CÔNG KHAI thì máy người dùng mới đọc được }
-  UpdateRepo   = 'tinsoftware/tVideoAuto';
+  { nguồn cập nhật, hỏi lần lượt – nguồn đầu tiên trả lời được thì dùng luôn, không hỏi nguồn sau (tva_update):
+    1. kho chỉ chứa bản phát hành (công khai) · 2. kho mã nguồn (có thể private → bỏ qua) · 3. tệp JSON trên tinsoftware.net }
+  UpdateRepo   = 'tinsoftware/tVideoAuto-releases';
+  UpdateRepo2  = 'tinsoftware/tVideoAuto';
+  UpdateJsonUrl = 'https://www.tinsoftware.net/tVideoAuto-update.json';
   { app cùng hệ sinh thái giới thiệu ở thanh trạng thái (đổi link tại đây khi có trang tải riêng) }
   TfaUrl       = 'https://tinsoftware.net/app/tfolderaudit';
   ReleasesUrl  = 'https://github.com/' + UpdateRepo + '/releases/latest';

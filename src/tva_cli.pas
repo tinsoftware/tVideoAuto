@@ -11,7 +11,7 @@ function RunCli: Integer;
 implementation
 
 uses
-  Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc;
+  Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update;
 
 type
   TCliLog = class
@@ -48,7 +48,7 @@ begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
     HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets') or HasOpt('--startup') or
-    HasOpt('--profiles') or HasOpt('--scan-html');
+    HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update');
 end;
 
 procedure Help;
@@ -66,6 +66,7 @@ begin
   WriteLn(_('  tVideoAuto --add-channel <URL | @kênh> [--name <tên>] [--group <nhóm>] [--new] [--no-live]'));
   WriteLn('  tVideoAuto --import <file.csv> | --export <file.csv>   ' + _('nhập / xuất danh sách kênh theo dõi (CSV)'));
   WriteLn('  tVideoAuto --install-tools [--force]       ' + _('tải yt-dlp, ffmpeg, deno'));
+  WriteLn('  tVideoAuto --check-update                 ' + _('kiểm tra bản mới (không tải)'));
   WriteLn(_('  tVideoAuto --process <chuỗi xử lý | tên mẫu xử lý> <file> [file…] [--out <thư mục>]'));
   WriteLn('  tVideoAuto --presets                       ' + _('liệt kê mẫu xử lý video đã lưu'));
   WriteLn(_('  tVideoAuto --scan-html <file.html> [--page-url <link trang>] [--best] [--download]'));
@@ -207,6 +208,7 @@ var
   ss: TStringStream;
   found: TFoundVideos;
   t: TToolInfo;
+  upd: TUpdateInfo;
   files: TStringList;
   st: TProcSteps;
   t0: TDateTime;
@@ -233,6 +235,22 @@ begin
       WriteLn('yt-dlp: ' + t.YtDlpVer + '  (' + t.YtDlp + ')');
       WriteLn('ffmpeg: ' + t.FFmpegVer + '  (' + t.FFmpeg + ')');
       WriteLn('deno:   ' + t.Deno);
+    end
+    else if HasOpt('--check-update') then
+    begin
+      upd := CheckForUpdate;
+      if not upd.Ok then
+      begin
+        WriteLn(_('Lỗi: ') + upd.Err);
+        Result := 1;
+      end
+      else
+      begin
+        WriteLn('source:  ' + upd.Source);                 {noi18n}
+        WriteLn('latest:  ' + upd.Version + IfThen(upd.Newer, '  (> ' + AppVersion + ')', ''));   {noi18n}
+        WriteLn('asset:   ' + upd.AssetName + '  ' + upd.AssetUrl);   {noi18n}
+        WriteLn('sha256:  ' + upd.Sha256 + '  size: ' + IntToStr(upd.AssetSize));   {noi18n}
+      end;
     end
     else if HasOpt('--install-tools') then
     begin

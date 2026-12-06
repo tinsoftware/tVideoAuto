@@ -10,19 +10,19 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Source-Language: vi\n"
 
-#: src/tva_brand.pas:18
+#: src/tva_brand.pas:21
 msgid "Tải video & tự ghi livestream"
 msgstr ""
 
-#: src/tva_brand.pas:19
+#: src/tva_brand.pas:22
 msgid "tVideoAuto – Tải video HD và tự động lưu trữ nội dung đa nền tảng"
 msgstr ""
 
-#: src/tva_brand.pas:23
+#: src/tva_brand.pas:26
 msgid "tVideoAuto chạy hoàn toàn trên máy này. Danh sách kênh, lịch sử và tài khoản YouTube chỉ lưu trên máy, không gửi về tinsoftware."
 msgstr ""
 
-#: src/tva_brand.pas:24
+#: src/tva_brand.pas:27
 msgid "Chỉ tải, ghi và đăng lại nội dung bạn sở hữu hoặc được chủ sở hữu cho phép. Bạn chịu trách nhiệm tuân thủ điều khoản của từng nền tảng và luật bản quyền."
 msgstr ""
 
@@ -187,94 +187,98 @@ msgid "tải yt-dlp, ffmpeg, deno"
 msgstr ""
 
 #: src/tva_cli.pas:69
-msgid "  tVideoAuto --process <chuỗi xử lý | tên mẫu xử lý> <file> [file…] [--out <thư mục>]"
+msgid "kiểm tra bản mới (không tải)"
 msgstr ""
 
 #: src/tva_cli.pas:70
-msgid "liệt kê mẫu xử lý video đã lưu"
+msgid "  tVideoAuto --process <chuỗi xử lý | tên mẫu xử lý> <file> [file…] [--out <thư mục>]"
 msgstr ""
 
 #: src/tva_cli.pas:71
-msgid "  tVideoAuto --scan-html <file.html> [--page-url <link trang>] [--best] [--download]"
+msgid "liệt kê mẫu xử lý video đã lưu"
 msgstr ""
 
 #: src/tva_cli.pas:72
-msgid "tìm video trong mã nguồn trang đã lưu (Facebook bình luận, story…); --best: tải qua mã video (cần cookie)"
+msgid "  tVideoAuto --scan-html <file.html> [--page-url <link trang>] [--best] [--download]"
 msgstr ""
 
 #: src/tva_cli.pas:73
-msgid "khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)"
+msgid "tìm video trong mã nguồn trang đã lưu (Facebook bình luận, story…); --best: tải qua mã video (cần cookie)"
 msgstr ""
 
 #: src/tva_cli.pas:74
+msgid "khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)"
+msgstr ""
+
+#: src/tva_cli.pas:75
 msgid "  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join"
 msgstr ""
 
-#: src/tva_cli.pas:76
+#: src/tva_cli.pas:77
 msgid "Dữ liệu: "
 msgstr ""
 
-#: src/tva_cli.pas:258
-msgid "ĐANG LIVE: "
-msgstr ""
-
-#: src/tva_cli.pas:259
-msgid "Không live."
-msgstr ""
-
-#: src/tva_cli.pas:262 src/tva_monitor.pas:149 src/tva_monitor.pas:198
+#: src/tva_cli.pas:244 src/tva_cli.pas:280 src/tva_monitor.pas:149 src/tva_monitor.pas:198
 msgid "Lỗi: "
 msgstr ""
 
-#: src/tva_cli.pas:278
+#: src/tva_cli.pas:276
+msgid "ĐANG LIVE: "
+msgstr ""
+
+#: src/tva_cli.pas:277
+msgid "Không live."
+msgstr ""
+
+#: src/tva_cli.pas:296
 msgid "%d kênh."
 msgstr ""
 
-#: src/tva_cli.pas:293
+#: src/tva_cli.pas:311
 msgid "Đã thêm: "
 msgstr ""
 
-#: src/tva_cli.pas:306 src/tva_main.pas:3846
+#: src/tva_cli.pas:324 src/tva_main.pas:3846
 msgid "Thêm %d kênh, cập nhật %d kênh."
 msgstr ""
 
-#: src/tva_cli.pas:314
+#: src/tva_cli.pas:332
 msgid "Không thấy file: "
 msgstr ""
 
-#: src/tva_cli.pas:324
+#: src/tva_cli.pas:342
 msgid "Tìm thấy %d video."
 msgstr ""
 
-#: src/tva_cli.pas:342
+#: src/tva_cli.pas:360
 msgid "Đã xuất: "
 msgstr ""
 
-#: src/tva_cli.pas:348
+#: src/tva_cli.pas:366
 msgid "Không có hồ sơ: "
 msgstr ""
 
-#: src/tva_cli.pas:378
+#: src/tva_cli.pas:396
 msgid "Khởi động cùng máy: BẬT"
 msgstr ""
 
-#: src/tva_cli.pas:380
+#: src/tva_cli.pas:398
 msgid "Khởi động cùng máy: TẮT"
 msgstr ""
 
-#: src/tva_cli.pas:382
+#: src/tva_cli.pas:400
 msgid "Lịch theo dõi kênh: "
 msgstr ""
 
-#: src/tva_cli.pas:423
+#: src/tva_cli.pas:441
 msgid "Chưa chọn file cần xử lý."
 msgstr ""
 
-#: src/tva_cli.pas:440
+#: src/tva_cli.pas:458
 msgid "Theo dõi %d kênh – nhấn Ctrl+C để dừng. Lưu vào: %s"
 msgstr ""
 
-#: src/tva_cli.pas:444
+#: src/tva_cli.pas:462
 msgid "tVideoAuto đang chạy với cùng thư mục dữ liệu – không chạy thêm phiên theo dõi."
 msgstr ""
 
@@ -3022,7 +3026,7 @@ msgstr ""
 msgid "Xác nhận"
 msgstr ""
 
-#: src/tva_update.pas:272
+#: src/tva_update.pas:318
 msgid "chưa có bản phát hành công khai trên GitHub"
 msgstr ""
 

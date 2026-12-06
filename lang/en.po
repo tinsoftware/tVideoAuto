@@ -9,19 +9,19 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Source-Language: vi\n"
 
-#: src/tva_brand.pas:18
+#: src/tva_brand.pas:21
 msgid "Tải video & tự ghi livestream"
 msgstr "Download videos & auto-record livestreams"
 
-#: src/tva_brand.pas:19
+#: src/tva_brand.pas:22
 msgid "tVideoAuto – Tải video HD và tự động lưu trữ nội dung đa nền tảng"
 msgstr "tVideoAuto – Download HD videos and automatically archive content from many platforms"
 
-#: src/tva_brand.pas:23
+#: src/tva_brand.pas:26
 msgid "tVideoAuto chạy hoàn toàn trên máy này. Danh sách kênh, lịch sử và tài khoản YouTube chỉ lưu trên máy, không gửi về tinsoftware."
 msgstr "tVideoAuto runs entirely on this computer. Your channel list, history and YouTube accounts stay on this computer and are never sent to tinsoftware."
 
-#: src/tva_brand.pas:24
+#: src/tva_brand.pas:27
 msgid "Chỉ tải, ghi và đăng lại nội dung bạn sở hữu hoặc được chủ sở hữu cho phép. Bạn chịu trách nhiệm tuân thủ điều khoản của từng nền tảng và luật bản quyền."
 msgstr "Only download, record and re-publish content you own or are authorized by the owner to use. You are responsible for following each platform's terms and copyright law."
 
@@ -186,94 +186,98 @@ msgid "tải yt-dlp, ffmpeg, deno"
 msgstr "download yt-dlp, ffmpeg, deno"
 
 #: src/tva_cli.pas:69
+msgid "kiểm tra bản mới (không tải)"
+msgstr "check for updates (no download)"
+
+#: src/tva_cli.pas:70
 msgid "  tVideoAuto --process <chuỗi xử lý | tên mẫu xử lý> <file> [file…] [--out <thư mục>]"
 msgstr "  tVideoAuto --process <processing chain | preset name> <file> [file…] [--out <folder>]"
 
-#: src/tva_cli.pas:70
+#: src/tva_cli.pas:71
 msgid "liệt kê mẫu xử lý video đã lưu"
 msgstr "list saved video processing presets"
 
-#: src/tva_cli.pas:71
+#: src/tva_cli.pas:72
 msgid "  tVideoAuto --scan-html <file.html> [--page-url <link trang>] [--best] [--download]"
 msgstr "  tVideoAuto --scan-html <file.html> [--page-url <page link>] [--best] [--download]"
 
-#: src/tva_cli.pas:72
+#: src/tva_cli.pas:73
 msgid "tìm video trong mã nguồn trang đã lưu (Facebook bình luận, story…); --best: tải qua mã video (cần cookie)"
 msgstr "find videos in a saved page source (Facebook comments, stories…); --best: download via video ID (needs cookies)"
 
-#: src/tva_cli.pas:73
+#: src/tva_cli.pas:74
 msgid "khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)"
 msgstr "start with the computer (runs hidden in the tray, watches channels)"
 
-#: src/tva_cli.pas:74
+#: src/tva_cli.pas:75
 msgid "  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join"
 msgstr "  Processing chain: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join"
 
-#: src/tva_cli.pas:76
+#: src/tva_cli.pas:77
 msgid "Dữ liệu: "
 msgstr "Data: "
 
-#: src/tva_cli.pas:258
-msgid "ĐANG LIVE: "
-msgstr "LIVE: "
-
-#: src/tva_cli.pas:259
-msgid "Không live."
-msgstr "Not live."
-
-#: src/tva_cli.pas:262 src/tva_monitor.pas:149 src/tva_monitor.pas:198
+#: src/tva_cli.pas:244 src/tva_cli.pas:280 src/tva_monitor.pas:149 src/tva_monitor.pas:198
 msgid "Lỗi: "
 msgstr "Error: "
 
-#: src/tva_cli.pas:278
+#: src/tva_cli.pas:276
+msgid "ĐANG LIVE: "
+msgstr "LIVE: "
+
+#: src/tva_cli.pas:277
+msgid "Không live."
+msgstr "Not live."
+
+#: src/tva_cli.pas:296
 msgid "%d kênh."
 msgstr "%d channels."
 
-#: src/tva_cli.pas:293
+#: src/tva_cli.pas:311
 msgid "Đã thêm: "
 msgstr "Added: "
 
-#: src/tva_cli.pas:306 src/tva_main.pas:3846
+#: src/tva_cli.pas:324 src/tva_main.pas:3846
 msgid "Thêm %d kênh, cập nhật %d kênh."
 msgstr "Added %d channels, updated %d channels."
 
-#: src/tva_cli.pas:314
+#: src/tva_cli.pas:332
 msgid "Không thấy file: "
 msgstr "File not found: "
 
-#: src/tva_cli.pas:324
+#: src/tva_cli.pas:342
 msgid "Tìm thấy %d video."
 msgstr "Found %d video(s)."
 
-#: src/tva_cli.pas:342
+#: src/tva_cli.pas:360
 msgid "Đã xuất: "
 msgstr "Exported: "
 
-#: src/tva_cli.pas:348
+#: src/tva_cli.pas:366
 msgid "Không có hồ sơ: "
 msgstr "No such profile: "
 
-#: src/tva_cli.pas:378
+#: src/tva_cli.pas:396
 msgid "Khởi động cùng máy: BẬT"
 msgstr "Start with computer: ON"
 
-#: src/tva_cli.pas:380
+#: src/tva_cli.pas:398
 msgid "Khởi động cùng máy: TẮT"
 msgstr "Start with computer: OFF"
 
-#: src/tva_cli.pas:382
+#: src/tva_cli.pas:400
 msgid "Lịch theo dõi kênh: "
 msgstr "Channel watch schedule: "
 
-#: src/tva_cli.pas:423
+#: src/tva_cli.pas:441
 msgid "Chưa chọn file cần xử lý."
 msgstr "No files selected for processing."
 
-#: src/tva_cli.pas:440
+#: src/tva_cli.pas:458
 msgid "Theo dõi %d kênh – nhấn Ctrl+C để dừng. Lưu vào: %s"
 msgstr "Watching %d channels – press Ctrl+C to stop. Saving to: %s"
 
-#: src/tva_cli.pas:444
+#: src/tva_cli.pas:462
 msgid "tVideoAuto đang chạy với cùng thư mục dữ liệu – không chạy thêm phiên theo dõi."
 msgstr "tVideoAuto is already running with the same data folder – not starting another watch session."
 
@@ -3021,7 +3025,7 @@ msgstr "Information"
 msgid "Xác nhận"
 msgstr "Confirm"
 
-#: src/tva_update.pas:272
+#: src/tva_update.pas:318
 msgid "chưa có bản phát hành công khai trên GitHub"
 msgstr "no public release on GitHub yet"
 
