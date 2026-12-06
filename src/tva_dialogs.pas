@@ -499,7 +499,7 @@ begin
       ri := i;
   end;
   if Links <> nil then
-    f := TChannelForm.CreateDlg(AOwner, _('Nhân bản kênh – cùng cấu hình'), 640)
+    f := TChannelForm.CreateDlg(AOwner, _('Nhân bản kênh'), 640)
   else
     f := TChannelForm.CreateDlg(AOwner, IfThen(IsNew, _('Thêm kênh theo dõi'), _('Sửa kênh')), 640);
   try

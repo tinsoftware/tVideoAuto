@@ -155,6 +155,7 @@ type
     TgFile: Boolean;           // gửi kèm file (≤ 50 MB) cho người gửi link
     UpdateCheck: Boolean;      // tự kiểm tra bản mới (GitHub Releases) khi mở app, tối đa 1 lần / ngày
     LastUpdateCheck: TDateTime;  // lần kiểm tra gần nhất
+    ShowPromo: Boolean;        // ô giới thiệu app tinsoftware ở góc phải thanh trạng thái
     SkipVersion: string;       // bản người dùng chọn "bỏ qua"
     PresetsRev: Integer;       // phiên bản bộ mẫu xử lý đã bổ sung (để người dùng cũ nhận mẫu mới đúng 1 lần)
     MinFreeMB: Integer;        // ổ lưu còn trống dưới N MB → không bắt đầu việc mới, dừng an toàn việc đang chạy (0 = tắt, tối thiểu 200)
@@ -1055,6 +1056,7 @@ begin
   LiveDelay := '3-9';
   MinFreeMB := 2048;
   UpdateCheck := True;
+  ShowPromo := True;
   TgLive := True;
 end;
 
@@ -1150,6 +1152,7 @@ begin
   Result.Add('minFreeMB', MinFreeMB);
   Result.Add('presetsRev', PresetsRev);
   Result.Add('updateCheck', UpdateCheck);
+  Result.Add('showPromo', ShowPromo);
   Result.Add('telegramOn', TgOn);
   Result.Add('telegramToken', TgToken);
   Result.Add('telegramChats', TgChats);
@@ -1214,6 +1217,7 @@ begin
     MinFreeMB := MIN_FREE_MB;
   PresetsRev := JInt(O, 'presetsRev', 0);
   UpdateCheck := JBool(O, 'updateCheck', True);
+  ShowPromo := JBool(O, 'showPromo', True);
   TgOn := JBool(O, 'telegramOn', False);
   TgToken := JStr(O, 'telegramToken', '');
   TgChats := JStr(O, 'telegramChats', '');

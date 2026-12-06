@@ -7,7 +7,7 @@ unit tva_ui;
 interface
 
 uses
-  Classes, SysUtils, Controls, Graphics, ExtCtrls, ImgList, Forms, LCLType, LCLIntf, Types, LazUTF8;
+  Classes, SysUtils, Controls, Graphics, ExtCtrls, ImgList, Forms, Menus, LCLType, LCLIntf, Types, LazUTF8;
 
 type
   TBtnKind = (bkPrimary, bkLight, bkDark, bkGhost, bkWarn, bkOk);
@@ -56,13 +56,18 @@ type
     property SubTitle: string read FSub write FSub;
   end;
 
-  { TTvaPromo – ô giới thiệu app cùng hệ sinh thái tinsoftware (logo + tên thương hiệu + 1 dòng mô tả), bấm để mở trang }
+  { TTvaPromo – ô giới thiệu app khác của tinsoftware ở góc phải thanh trạng thái (quy ước chung app PC – TS-SKILL,
+    kiểu 2 dòng như TPromoSlot của tFolderAudit): logo 28 · dòng 1 tên app (t đỏ, còn lại xanh) / dòng 2 câu giới thiệu mờ.
+    Rê chuột: nền đậm hơn + gạch chân câu giới thiệu. Chuột phải → Ẩn ô giới thiệu app (OnHideRequest). }
 
   TTvaPromo = class(TCustomControl)
   private
-    FLogoRes, FNameRest, FLine: string;
+    FLogoRes, FName, FTag, FLine, FUrl: string;
     FHot, FWarn: Boolean;
     FLogo: TPortableNetworkGraphic;
+    FOnHide: TNotifyEvent;
+    procedure HideClick(Sender: TObject);
+    procedure UpdateHint;
   protected
     procedure Paint; override;
     procedure MouseEnter; override;
@@ -70,9 +75,14 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
-    { tên app dạng "t" + NameRest (chữ t màu nhận diện), logo từ tài nguyên LogoRes }
-    procedure Setup(const ALogoRes, ANameRest, ALine: string);
+    { tên thật (VD tFolderAudit), câu giới thiệu, link trang giới thiệu; logo từ tài nguyên LogoRes }
+    procedure Setup(const ALogoRes, AName, ATag, AUrl: string);
+    { ổ lưu sắp đầy → dòng 2 đổi sang câu cảnh báo (chữ cam) }
     procedure SetWarn(AValue: Boolean; const ALine: string);
+    { bề rộng vừa nội dung (tối đa MaxW – câu giới thiệu được cắt) }
+    function PreferredWidth(MaxW: Integer): Integer;
+    property Url: string read FUrl;
+    property OnHideRequest: TNotifyEvent read FOnHide write FOnHide;
   end;
 
   { TTvaUsageBar – thanh dung lượng ổ đĩa }
@@ -119,7 +129,7 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  Math, tva_brand, tva_assets, tva_i18n;
+  Math, StrUtils, tva_brand, tva_assets, tva_i18n;
 
 function LclStr(Name, Value: AnsiString; Hash: LongInt; Arg: Pointer): AnsiString;
 var
@@ -618,10 +628,17 @@ end;
 { TTvaPromo }
 
 constructor TTvaPromo.Create(AOwner: TComponent);
+var
+  mi: TMenuItem;
 begin
   inherited Create(AOwner);
   Cursor := crHandPoint;
   ShowHint := True;
+  PopupMenu := TPopupMenu.Create(Self);
+  mi := TMenuItem.Create(PopupMenu);
+  mi.Caption := _('Ẩn ô giới thiệu app');
+  mi.OnClick := @HideClick;
+  PopupMenu.Items.Add(mi);
 end;
 
 destructor TTvaPromo.Destroy;
@@ -630,13 +647,27 @@ begin
   inherited Destroy;
 end;
 
-procedure TTvaPromo.Setup(const ALogoRes, ANameRest, ALine: string);
+procedure TTvaPromo.HideClick(Sender: TObject);
+begin
+  if Assigned(FOnHide) then
+    FOnHide(Self);
+end;
+
+procedure TTvaPromo.UpdateHint;
+begin
+  Hint := Format(_('%s – %s'), [FName, FTag]) + LineEnding +
+    _('Ứng dụng khác của tinsoftware – bấm để mở trang giới thiệu') + LineEnding + FUrl;
+end;
+
+procedure TTvaPromo.Setup(const ALogoRes, AName, ATag, AUrl: string);
 var
   rs: TStream;
 begin
   FLogoRes := ALogoRes;
-  FNameRest := ANameRest;
-  FLine := ALine;
+  FName := AName;
+  FTag := ATag;
+  FLine := ATag;
+  FUrl := AUrl;
   FreeAndNil(FLogo);
   rs := ResStream(ALogoRes);
   if rs <> nil then
@@ -646,16 +677,39 @@ begin
   finally
     rs.Free;
   end;
+  UpdateHint;
   Invalidate;
 end;
 
 procedure TTvaPromo.SetWarn(AValue: Boolean; const ALine: string);
 begin
-  if (FWarn = AValue) and (FLine = ALine) then
+  if (FWarn = AValue) and (FLine = IfThen(AValue, ALine, FTag)) then
     Exit;
   FWarn := AValue;
-  FLine := ALine;
+  FLine := IfThen(AValue, ALine, FTag);
   Invalidate;
+end;
+
+function TTvaPromo.PreferredWidth(MaxW: Integer): Integer;
+var
+  bmp: Graphics.TBitmap;
+  w1, w2: Integer;
+begin
+  bmp := Graphics.TBitmap.Create;   // đo trên bitmap riêng: chạy được cả khi ô chưa hiện
+  try
+    bmp.SetSize(4, 4);
+    bmp.Canvas.Font.Name := UIFontHead;
+    bmp.Canvas.Font.Style := [fsBold];
+    bmp.Canvas.Font.Size := FS(10);
+    w1 := bmp.Canvas.TextWidth(FName);
+    bmp.Canvas.Font.Name := UIFontBody;
+    bmp.Canvas.Font.Style := [fsUnderline];
+    bmp.Canvas.Font.Size := FS(8);
+    w2 := bmp.Canvas.TextWidth(FLine);
+  finally
+    bmp.Free;
+  end;
+  Result := Min(MaxW, S(12) + S(28) + S(10) + Max(w1, w2) + S(14));
 end;
 
 procedure TTvaPromo.MouseEnter;
@@ -674,39 +728,64 @@ end;
 
 procedure TTvaPromo.Paint;
 var
-  x, lg, w: Integer;
-  r: TRect;
+  x, lg, rx, h1, h2, ty: Integer;
+  nm, tg: string;
+  u: UnicodeString;
 begin
-  Canvas.Brush.Color := Color;
+  Canvas.Brush.Style := bsSolid;
+  Canvas.Brush.Color := IfThen(FHot, HexToColor('#CBD5E1'), HexToColor('#E2E8F0'));
   Canvas.FillRect(ClientRect);
-  r := Types.Rect(0, S(3), Width, Height - S(3));
-  if FWarn or FHot then
-  begin
-    // ổ sắp đầy → nổi bật (nền vàng nhạt, viền cam); di chuột → nền trắng
-    Canvas.Brush.Color := IfThen(FWarn, HexToColor('#FEF3C7'), clWhite);
-    Canvas.Pen.Color := IfThen(FWarn, ClrWarn, ClrLine);
-    Canvas.RoundRect(r, S(8), S(8));
-  end;
-  lg := S(24);
-  x := S(6);
+  Canvas.Brush.Style := bsClear;
+  x := S(12);
+  lg := S(28);
   if FLogo <> nil then
     Canvas.StretchDraw(Types.Rect(x, (Height - lg) div 2, x + lg, (Height - lg) div 2 + lg), FLogo);
-  x := x + lg + S(7);
-  w := Width - x - S(4);
-  Canvas.Brush.Style := bsClear;
-  // tên: chữ "t" đỏ (nền sáng) + phần còn lại xanh – theo nhận diện tinsoftware
+  x := x + lg + S(10);
+  rx := Width - S(10);
+  // đo 2 dòng để canh giữa theo chiều dọc
   Canvas.Font.Name := UIFontHead;
   Canvas.Font.Style := [fsBold];
-  Canvas.Font.Size := FS(8);
-  Canvas.Font.Color := HexToColor(HexTLight);
-  Canvas.TextOut(x, S(4), 't');
-  Canvas.Font.Color := ClrBlue;
-  Canvas.TextOut(x + Canvas.TextWidth('t'), S(4), FNameRest);
+  Canvas.Font.Size := FS(10);
+  h1 := Canvas.TextHeight('Ag');
   Canvas.Font.Name := UIFontBody;
   Canvas.Font.Style := [];
-  Canvas.Font.Size := FS(7);
+  Canvas.Font.Size := FS(8);
+  h2 := Canvas.TextHeight('Ag');
+  ty := (Height - h1 - h2 - S(1)) div 2;
+  // dòng 1: tên app – chữ "t" đỏ (nền sáng) + phần còn lại xanh
+  nm := FName;
+  Canvas.Font.Name := UIFontHead;
+  Canvas.Font.Style := [fsBold];
+  Canvas.Font.Size := FS(10);
+  if Copy(nm, 1, 1) = 't' then
+  begin
+    Canvas.Font.Color := HexToColor(HexTLight);
+    Canvas.TextOut(x, ty, 't');
+    Canvas.Font.Color := HexToColor(HexBlue);
+    Canvas.TextOut(x + Canvas.TextWidth('t'), ty, Copy(nm, 2, MaxInt));
+  end
+  else
+  begin
+    Canvas.Font.Color := HexToColor(HexBlue);
+    Canvas.TextOut(x, ty, nm);
+  end;
+  // dòng 2: câu giới thiệu (cắt cho vừa); ổ sắp đầy → câu cảnh báo chữ cam
+  Canvas.Font.Name := UIFontBody;
+  Canvas.Font.Style := [];
+  if FHot then
+    Canvas.Font.Style := [fsUnderline];
+  Canvas.Font.Size := FS(8);
   Canvas.Font.Color := IfThen(FWarn, ClrWarn, ClrMuted);
-  Canvas.TextRect(Types.Rect(x, S(20), x + w, Height), x, S(20), FLine);
+  tg := FLine;
+  if x + Canvas.TextWidth(tg) > rx then
+  begin
+    u := UTF8Decode(tg);
+    while (Length(u) > 4) and (x + Canvas.TextWidth(UTF8Encode(u) + '…') > rx) do
+      SetLength(u, Length(u) - 1);
+    tg := IfThen(Length(u) > 4, UTF8Encode(u) + '…', '');
+  end;
+  if tg <> '' then
+    Canvas.TextOut(x, ty + h1 + S(1), tg);
   Canvas.Brush.Style := bsSolid;
 end;
 

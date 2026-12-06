@@ -152,6 +152,8 @@ type
     procedure RefreshChannels;
     procedure PagesChange(Sender: TObject);
     procedure PromoClick(Sender: TObject);
+    procedure PromoHide(Sender: TObject);
+    procedure PromoShowClick(Sender: TObject);
     procedure RefreshHistory;
     procedure RefreshHistoryIfChanged;
     procedure RefreshRules;
@@ -693,14 +695,19 @@ begin
   Usage.Parent := StatusBar;
   Usage.Color := StatusBar.Color;
   Usage.SetBounds(StatusBar.Width - S(330), S(2), S(250), S(36));
-  // tFolderAudit chỉ chạy trên Windows → không giới thiệu trên macOS
+  // ô giới thiệu app khác của tinsoftware ở góc phải (quy ước TS-SKILL, kiểu 2 dòng) – chuột phải để ẩn;
+  // chuột phải thanh trạng thái để hiện lại. tFolderAudit chỉ chạy trên Windows → không giới thiệu trên macOS
   Promo := TTvaPromo.Create(Self);
   Promo.Parent := StatusBar;
-  Promo.Color := StatusBar.Color;
-  Promo.Setup('TFA_LOGO_64', 'FolderAudit', _('Ổ đầy? Xem thư mục nào chiếm chỗ'));
-  Promo.Hint := _('tFolderAudit – xem dung lượng & phân quyền thư mục (tinsoftware, miễn phí, portable). Bấm để xem.');
+  Promo.Setup('TFA_LOGO_64', 'tFolderAudit', _('Dung lượng & phân quyền thư mục'), TfaUrl);
   Promo.OnClick := @PromoClick;
-  Promo.Visible := OSName <> 'macos';
+  Promo.OnHideRequest := @PromoHide;
+  Promo.Visible := (OSName <> 'macos') and Store.Settings.ShowPromo;
+  if OSName <> 'macos' then
+  begin
+    StatusBar.PopupMenu := TPopupMenu.Create(Self);
+    StatusBar.PopupMenu.Items.Add(NewItem(_('Hiện ô giới thiệu app tinsoftware'), 0, False, True, @PromoShowClick, 0, ''));
+  end;
   BtnOut := MkBtn(StatusBar, '', 'folder-open', bkLight, @OpenOutClick);
   BtnOut.IconOnly := True;
   BtnOut.Hint := _('Mở thư mục lưu video');
@@ -822,7 +829,8 @@ begin
   MkBtn(bar, _('Nhân bản'), 'copy', bkLight, @CDuplicate).Hint :=
     _('Thêm kênh khác với cùng cấu hình kênh đang chọn – dán được nhiều link một lần');
   MkBtn(bar, _('Xóa'), 'trash-2', bkLight, @CDelete);
-  MkBtn(bar, _('Bật / tắt'), 'power', bkLight, @CToggle);
+  MkBtn(bar, _('Bật / tắt'), 'power', bkLight, @CToggle).Hint :=
+    _('Tắt = tạm dừng theo dõi kênh đang chọn (giữ nguyên cấu hình); dòng kênh đã tắt nền xám, ghi ⏸ ĐÃ TẮT');
   MkBtn(bar, _('Kiểm tra ngay'), 'scan-search', bkLight, @CCheck);
   MkBtn(bar, _('Tải toàn bộ kênh'), 'list-video', bkLight, @CDownloadAll);
   MkBtn(bar, _('Nhập CSV'), 'file-up', bkLight, @CImport);
@@ -831,7 +839,7 @@ begin
     _('Quy tắc'), _('Trạng thái'), _('Kiểm tra lúc'), _('Tải xong gần nhất')], [180, 90, 110, 55, 80, 100, 130, 220, 85, 140]);
   LvChannels.OnDblClick := @CEdit;
   LvChannels.OnCustomDrawSubItem := @ChanCustomDraw;
-  ChanMenu := MkMenu([_('Sửa'), _('Kiểm tra ngay'), _('Bật / tắt'), _('Tiếp tục theo dõi live'), _('Nhân bản – cùng cấu hình'), '-',
+  ChanMenu := MkMenu([_('Sửa'), _('Kiểm tra ngay'), _('Bật / tắt'), _('Tiếp tục theo dõi live'), _('Nhân bản'), '-',
     _('Mở trong trình duyệt'), _('Tải toàn bộ kênh'), '-', _('Xóa')],
     [@CEdit, @CCheck, @CToggle, @CResume, @CDuplicate, nil, @CBrowser, @CDownloadAll, nil, @CDelete]);
   MenuIcons(ChanMenu, ['pencil', 'scan-search', 'toggle-right', 'radio', 'copy', '', 'external-link', 'cloud-download', '', 'trash-2']);
@@ -1840,7 +1848,7 @@ begin
         it := LvChannels.Items.Add;
       if it.Data <> Pointer(c) then
         it.Data := c;
-      st := IfThen(c.IsLive, '● ', '') + c.DisplayName;
+      st := IfThen(c.IsLive, '● ', '') + IfThen(not c.Enabled, '⏸ ', '') + c.DisplayName;
       if it.Caption <> st then
         it.Caption := st;
       SetSub(0, _(PlatformNames[c.Platform]));
@@ -1850,7 +1858,7 @@ begin
       SetSub(4, IfThen(c.Hours = '', _('cả ngày'), c.Hours));
       SetSub(5, _(Store.RuleByName(c.Rule).Name));
       if not c.Enabled then
-        st := _('Tạm dừng')
+        st := '⏸ ' + _('ĐÃ TẮT – không theo dõi')
       else if c.Checking then
         st := _('Đang kiểm tra…')
       else if c.IsLive and (c.LiveTitle <> '') then
@@ -2016,7 +2024,9 @@ begin
   if (total > 0) and ((freeB * 10 < total) or (freeB < Int64(Max(1024, Store.Settings.MinFreeMB)) * 2 * 1024 * 1024)) then
     Promo.SetWarn(True, _('Ổ sắp đầy – tìm thư mục chiếm chỗ'))
   else
-    Promo.SetWarn(False, _('Ổ đầy? Xem thư mục nào chiếm chỗ'));
+    Promo.SetWarn(False, '');
+  if Promo.Visible then
+    StatusResize(nil);
   if total > 0 then
     Usage.SetData(100 - freeB * 100 / total, Format(_('Ổ lưu: trống %s / %s'), [HumanBytes(freeB), HumanBytes(total)]), 90)
   else if freeB > 0 then
@@ -2132,22 +2142,40 @@ end;
 
 procedure TMainForm.PromoClick(Sender: TObject);
 begin
-  OpenInShell(TfaUrl);
+  OpenInShell(Promo.Url);
 end;
 
+procedure TMainForm.PromoHide(Sender: TObject);
+begin
+  Promo.Visible := False;
+  Store.Settings.ShowPromo := False;
+  Store.Save;
+  StatusResize(nil);
+end;
+
+procedure TMainForm.PromoShowClick(Sender: TObject);
+begin
+  Promo.Visible := True;
+  Store.Settings.ShowPromo := True;
+  Store.Save;
+  StatusResize(nil);
+end;
+
+{ thanh trạng thái: Theo dõi · trạng thái … dung lượng ổ · nút thư mục | ô giới thiệu app (góc phải) }
 procedure TMainForm.StatusResize(Sender: TObject);
 var
-  x: Integer;
+  r: Integer;
 begin
-  BtnOut.SetBounds(StatusBar.ClientWidth - S(42), S(4), S(32), S(32));
-  Usage.SetBounds(BtnOut.Left - S(270), S(2), S(260), S(36));
-  x := Usage.Left;
+  r := StatusBar.ClientWidth;
   if Promo.Visible then
   begin
-    Promo.SetBounds(Usage.Left - S(236), 0, S(228), StatusBar.ClientHeight);
-    x := Promo.Left;
+    Promo.Width := Promo.PreferredWidth(S(260));
+    Promo.SetBounds(r - Promo.Width, 0, Promo.Width, StatusBar.ClientHeight);
+    r := Promo.Left - S(4);
   end;
-  LblStatus.SetBounds(S(170), S(12), Max(S(100), x - S(180)), S(20));
+  BtnOut.SetBounds(r - S(42), S(4), S(32), S(32));
+  Usage.SetBounds(BtnOut.Left - S(270), S(2), S(260), S(36));
+  LblStatus.SetBounds(S(170), S(12), Max(S(100), Usage.Left - S(180)), S(20));
 end;
 
 procedure TMainForm.TimerTick(Sender: TObject);
@@ -3880,6 +3908,10 @@ var
 begin
   c := SelChannel;
   ChanMenu.Items[3].Visible := (c <> nil) and c.LiveHold;
+  if (c <> nil) and not c.Enabled then
+    ChanMenu.Items[2].Caption := _('Bật theo dõi kênh')
+  else
+    ChanMenu.Items[2].Caption := _('Tắt theo dõi kênh (tạm dừng)');
 end;
 
 procedure TMainForm.CDownloadAll(Sender: TObject);
@@ -5028,8 +5060,24 @@ begin
   if c = nil then
     Exit;
   Sender.Canvas.Font.Style := [];
+  // kênh đã tắt: cả dòng nền xám, chữ mờ nghiêng; cột Trạng thái chữ cam đậm – nhìn là biết không được theo dõi
   if not c.Enabled then
-    Sender.Canvas.Font.Color := ClrMuted
+    Sender.Canvas.Brush.Color := HexToColor('#E2E8F0')
+  else
+    Sender.Canvas.Brush.Color := LvChannels.Color;
+  if not c.Enabled then
+  begin
+    if SubItem = 7 then
+    begin
+      Sender.Canvas.Font.Color := ClrWarn;
+      Sender.Canvas.Font.Style := [fsBold];
+    end
+    else
+    begin
+      Sender.Canvas.Font.Color := ClrMuted;
+      Sender.Canvas.Font.Style := [fsItalic];
+    end;
+  end
   else if c.IsLive and (SubItem in [0, 7]) then
   begin
     Sender.Canvas.Font.Color := HexToColor(HexLive);
