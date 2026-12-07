@@ -89,7 +89,7 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
   tải bản đúng hệ điều hành, kiểm SHA-256, thay file rồi mở lại (Windows portable / macOS .app; Linux → mở trang tải).
 - **Gửi link từ điện thoại qua Telegram**: tạo bot riêng (@BotFather), dán mã bot vào *Cài đặt › Telegram*, nhắn
   `/start <mã ghép>` cho bot. Sau đó gửi link → máy tính tự tải và báo lại (kèm file nếu ≤ 50 MB); `mp3 <link>`,
-  `/live <link>` (theo dõi kênh – tự ghi live), `/video <link>` (tự tải video mới), `/vdlive <link>` (cả hai), `/tatca <link>`, `/trangthai`; báo khi kênh theo dõi lên live. Máy chỉ gọi ra Telegram
+  `/tlive <link>` (theo dõi kênh – tự ghi live), `/tvid <link>` (tự tải video mới), `/tvdls <link>` (cả hai), `/tdlp <link>` (tải cả kênh / playlist), `/tjob` (xem video đang tải), `/thelp`; báo khi kênh theo dõi lên live. Máy chỉ gọi ra Telegram
   (không mở cổng), chạy được cả với `--watch` trên máy chủ; chat lạ bị từ chối; mã bot lưu mã hóa.
 - **Video tải xong tự chuyển sang thẻ Lịch sử** sau 30 giây (Hàng đợi chỉ còn việc đang chạy / chờ / lỗi); tắt được trong Cài đặt.
 - **Cứ gửi / dán link, app tự nhận loại**: link Chia sẻ từ app TikTok trên điện thoại (`vt.tiktok.com/…`) được mở ra link thật;

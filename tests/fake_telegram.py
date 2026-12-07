@@ -43,7 +43,7 @@ class H(BaseHTTPRequestHandler):
         f = re.search(rb'name="(video|audio|document)"; filename="([^"]*)"', body)
         with open(SENT, 'a', encoding='utf-8') as fp:
             fp.write(json.dumps({'method': method, 'chat_id': field(body, 'chat_id'),
-                                 'text': field(body, 'text') or field(body, 'caption'),
+                                 'text': field(body, 'text') or field(body, 'caption') or field(body, 'commands'),
                                  'file': f.group(2).decode() if f else ''}, ensure_ascii=False) + '\n')
         return self.reply({'message_id': 1})
 

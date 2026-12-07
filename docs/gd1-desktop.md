@@ -200,7 +200,10 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   chuyển hướng); `…/@tên/live` → ghi live; trang kênh `tiktok.com/@tên` → đang live thì ghi live, không live thì báo + gợi ý
   `/live` (không tải cả kênh). Bot trả lời "🔴 Đã nhận live" cho phiên live.
 - Bot tự cài menu lệnh (`setMyCommands` khi kết nối lần đầu) – không cần vào @BotFather.
-- Lệnh: link → video (chất lượng mặc định) · `mp3`/`/mp3`/`audio` · `/live` (theo dõi – tự ghi live) · `/video` (tự tải video mới) · `/vdlive` (cả hai; lệnh cũ `/theodoi`/`/watch` = `/vdlive`) · `/tatca`/`/all` · `/trangthai`/`/status` · `/help`.
+- Lệnh chuẩn (menu "/" do app tự cài bằng `setMyCommands` mỗi lần kết nối – không cần @BotFather; tiền tố `t` để không trùng
+  lệnh bot khác trong nhóm): `/tlive` (theo dõi – tự ghi live) · `/tvid` (tự tải video mới) · `/tvdls` (cả hai) · `/tdlp`
+  (tải cả kênh / playlist) · `/tjob` (xem video đang tải) · `/thelp`. Gửi link trơn → video; `mp3 <link>` → âm thanh.
+  Lệnh cũ vẫn nhận (không hiện trong menu): `/live` `/video` `/vdlive` `/theodoi` `/watch` `/tatca` `/all` `/trangthai` `/status` `/help`.
 - Lưu ý: Telegram bị chặn ở một số nơi (gồm Việt Nam) → cần proxy / VPN; Bot API không gửi được file > 50 MB (chỉ báo đường dẫn).
 - Kiểm thử: `tests/e2e.sh` phần 3 chạy `--watch` với máy chủ Bot API giả (`tests/fake_telegram.py`, `TVA_TG_API`).
 

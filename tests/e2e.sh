@@ -250,9 +250,9 @@ cat > "$W/tg-updates.json" <<J
 [{"update_id":1,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/start 246810"}},
  {"update_id":2,"message":{"chat":{"id":777},"from":{"first_name":"La"},"text":"http://127.0.0.1:$PORT/a3.mp4"}},
  {"update_id":3,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"http://127.0.0.1:$PORT/tg.mp4"}},
- {"update_id":4,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/trangthai"}},
- {"update_id":5,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/live https://www.tiktok.com/@kenhtg.live"}},
- {"update_id":6,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/video https://www.youtube.com/@kenhtg.video"}}]
+ {"update_id":4,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/tjob"}},
+ {"update_id":5,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/tlive https://www.tiktok.com/@kenhtg.live"}},
+ {"update_id":6,"message":{"chat":{"id":555},"from":{"username":"chu_may"},"text":"/tvid https://www.youtube.com/@kenhtg.video"}}]
 J
 : > "$W/tg-sent.jsonl"
 python3 "$ROOT/tests/fake_telegram.py" "$TGP" "$W/tg-updates.json" "$W/tg-sent.jsonl" &
@@ -279,6 +279,9 @@ kill $WP 2>/dev/null || true
 cat "$W/tg-sent.jsonl"
 grep -q '"chat_id": "555", "text": "Đã kết nối' "$W/tg-sent.jsonl" || fail "Telegram: không trả lời ghép /start"
 grep -q '"method": "setMyCommands"' "$W/tg-sent.jsonl" || fail "Telegram: không tự cài menu lệnh"
+for c in tlive tvid tvdls tdlp tjob thelp; do
+  grep '"method": "setMyCommands"' "$W/tg-sent.jsonl" | grep -q "$c" || fail "Telegram: menu lệnh thiếu /$c"
+done
 grep -q '"chat_id": "777", "text": "Chưa được phép' "$W/tg-sent.jsonl" || fail "Telegram: không từ chối chat lạ"
 grep -q '"chat_id": "777".*Đã nhận' "$W/tg-sent.jsonl" && fail "Telegram: nhận link từ chat lạ"
 grep -q '"chat_id": "555", "text": "📥 Đã nhận' "$W/tg-sent.jsonl" || fail "Telegram: không báo đã nhận link"
@@ -286,8 +289,8 @@ grep -q '"method": "sendVideo", "chat_id": "555", "text": "✅' "$W/tg-sent.json
 [ -n "$(find "$TOUT" -name '*.mp4' -not -path '*/.tva-work/*')" ] || fail "Telegram: không tải file"
 python3 -c "import json,sys; assert json.load(open(sys.argv[1]))['telegramChats']=='555'" "$TVA_DATA/settings.json" \
   || fail "Telegram: không lưu chat được phép"
-# /live → chỉ ghi live, /video → chỉ tải video mới
-python3 - "$TVA_DATA/channels.json" <<'PY' || fail "Telegram: /live /video không đặt đúng kiểu theo dõi"
+# /tlive → chỉ ghi live, /tvid → chỉ tải video mới
+python3 - "$TVA_DATA/channels.json" <<'PY' || fail "Telegram: /tlive /tvid không đặt đúng kiểu theo dõi"
 import json, sys
 c = {x.get('handle', ''): x for x in json.load(open(sys.argv[1], encoding='utf-8'))}
 a, b = c['@kenhtg.live'], c['@kenhtg.video']
