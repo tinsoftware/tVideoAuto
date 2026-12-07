@@ -51,6 +51,39 @@ begin
     HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update');
 end;
 
+{ --process … --dry-run: in kết quả dự kiến của chuỗi xử lý }
+procedure PrintPlan(const FN: string; const St: TProcSteps);
+var
+  mi: TMediaInfo;
+  pl: TProcPlan;
+  i: Integer;
+begin
+  WriteLn('== ' + ExtractFileName(FN));
+  mi := ProbeMedia(FN);
+  if not mi.Ok then
+  begin
+    WriteLn('  ' + mi.Err);
+    Exit;
+  end;
+  WriteLn(Format('  %s: %d×%d · %s fps · %s · %s', [_('Gốc'), mi.W, mi.H, FormatFloat('0.##', mi.Fps), TimeCode(mi.Dur),
+    mi.VCodec + IfThen(mi.HasA, ' + ' + mi.ACodec, '')]));
+  pl := PlanProcess(mi, St, ExtractFileExt(FN));
+  if not pl.Ok then
+  begin
+    WriteLn('  ' + pl.Err);
+    Exit;
+  end;
+  for i := 0 to High(pl.Notes) do
+    WriteLn('  • ' + pl.Notes[i]);
+  if pl.HasCrop then
+    WriteLn(Format('  crop %dx%d+%d+%d', [pl.CropW, pl.CropH, pl.CropX, pl.CropY])); {noi18n}
+  WriteLn(Format('  %s: %s · %s · %s', [_('Kết quả'), UpperCase(Copy(pl.Ext, 2, 9)),
+    IfThen(pl.OutW > 0, Format('%d×%d', [pl.OutW, pl.OutH]), _('chỉ tiếng')), TimeCode(pl.OutDur)]));
+  for i := 0 to High(pl.Parts) do
+    WriteLn(Format('  %s %d: %s – %s (%s %s – %s)', [_('Phần'), i + 1, TimeCode(pl.Parts[i].OutFrom),
+      TimeCode(pl.Parts[i].OutTo), _('gốc'), TimeCode(pl.Parts[i].SrcFrom), TimeCode(pl.Parts[i].SrcTo)]));
+end;
+
 procedure Help;
 begin
   WriteLn(_(AppTaglineFull) + ' ' + AppVersion);
@@ -68,6 +101,7 @@ begin
   WriteLn('  tVideoAuto --install-tools [--force]       ' + _('tải yt-dlp, ffmpeg, deno'));
   WriteLn('  tVideoAuto --check-update                 ' + _('kiểm tra bản mới (không tải)'));
   WriteLn(_('  tVideoAuto --process <chuỗi xử lý | tên mẫu xử lý> <file> [file…] [--out <thư mục>]'));
+  WriteLn(_('      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý'));
   WriteLn('  tVideoAuto --presets                       ' + _('liệt kê mẫu xử lý video đã lưu'));
   WriteLn(_('  tVideoAuto --scan-html <file.html> [--page-url <link trang>] [--best] [--download]'));
   WriteLn('      ' + _('tìm video trong mã nguồn trang đã lưu (Facebook bình luận, story…); --best: tải qua mã video (cần cookie)'));
@@ -447,6 +481,12 @@ begin
           Exit(1);
         end;
         WriteLn(SpecSummary(url));
+        if HasOpt('--dry-run') then
+        begin
+          for a := 0 to files.Count - 1 do
+            PrintPlan(files[a], st);
+          Exit(0);
+        end;
         if OptVal('--out') <> '' then
           JobMgr.AddProcess(files, url, ExpandFileName(OptVal('--out')))
         else

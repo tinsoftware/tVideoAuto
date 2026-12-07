@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khóa lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -137,6 +137,7 @@ type
     MemoLog: TMemo;
     // xử lý video
     LvProc: TListView;
+    ProcPreview: TProcPreview;
     LbSteps: TListBox;
     CPreset, CStepKind, CStepVal: TTvaCombo;
     ESpec, EProcOut: TEdit;
@@ -217,6 +218,9 @@ type
     procedure CheckClipboard;
     procedure ClipDownload(const Url: string);
     procedure ClipLayout(Sender: TObject);
+    procedure UpdateProcPreview;
+    procedure ProcTestSetup(const V: string);
+    procedure ProcSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
     procedure ShowLeftovers;
     procedure SyncQuickOpts;
     procedure QuickOptChange(Sender: TObject);
@@ -927,6 +931,9 @@ begin
   BuildSettings;
 
   Pages.ActivePage := TsQueue;
+  // chụp ảnh / kiểm thử thẻ Xử lý video: TVA_PROC="<chuỗi xử lý>|<file>[|giây đang xem]"
+  if GetEnvironmentVariable('TVA_PROC') <> '' then
+    ProcTestSetup(GetEnvironmentVariable('TVA_PROC'));
   // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..5
   if GetEnvironmentVariable('TVA_TAB') <> '' then
     Pages.ActivePageIndex := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_TAB'), 0), 0, Pages.PageCount - 1);
@@ -1291,6 +1298,7 @@ procedure TMainForm.BuildProc;
 var
   bar: TPanel;
   side: TScrollBox;
+  lft: TPanel;
   lbl: TLabel;
   b: TTvaButton;
   k: TStepKind;
@@ -1422,8 +1430,28 @@ begin
   lbl.Caption := ' ';
   lbl.SetBounds(S(12), y + S(44), S(10), S(10));
 
-  LvProc := MkList(TsProc, [_('Tên file'), _('Thư mục'), _('Dung lượng')], [280, 320, 90]);
+  // bên trái cột cài đặt: danh sách file + xem trước kết quả của file đang chọn (kéo vạch ngăn để đổi cỡ)
+  lft := TPanel.Create(Self);
+  lft.Parent := TsProc;
+  lft.Align := alClient;
+  lft.BevelOuter := bvNone;
+  lft.Color := TsProc.Color;
+  ProcPreview := TProcPreview.Create(Self);
+  ProcPreview.Parent := lft;
+  ProcPreview.Align := alBottom;
+  ProcPreview.Height := S(300);
+  with TSplitter.Create(Self) do
+  begin
+    Parent := lft;
+    Align := alBottom;
+    Height := S(6);
+    Color := ClrSoft;
+    Top := ProcPreview.Top - S(6);
+    MinSize := S(90);
+  end;
+  LvProc := MkList(lft, [_('Tên file'), _('Thư mục'), _('Dung lượng')], [280, 320, 90]);
   LvProc.MultiSelect := True;
+  LvProc.OnSelectItem := @ProcSelect;
   FillPresets;
   ProcSetSteps(nil);
 end;
@@ -1458,6 +1486,8 @@ begin
     LbSteps.Items.EndUpdate;
   end;
   ESpec.Text := StepsToSpec(FSteps);
+  if ProcPreview <> nil then
+    ProcPreview.SetSteps(FSteps);
   LblSpec.Font.Color := ClrMuted;
   if Length(FSteps) = 0 then
     LblSpec.Caption := _('Chưa có bước nào – chọn mẫu có sẵn hoặc thêm bước.')
@@ -1522,6 +1552,7 @@ begin
     it.SubItems.Add(ExtractFilePath(f));
     it.SubItems.Add(HumanBytes(FileSizeOf(f)));
   end;
+  UpdateProcPreview;
 end;
 
 procedure TMainForm.LoadSettingsUI;
@@ -4378,11 +4409,13 @@ begin
   for i := LvProc.Items.Count - 1 downto 0 do
     if LvProc.Items[i].Selected then
       LvProc.Items.Delete(i);
+  UpdateProcPreview;
 end;
 
 procedure TMainForm.PClearList(Sender: TObject);
 begin
   LvProc.Items.Clear;
+  UpdateProcPreview;
 end;
 
 procedure TMainForm.PRun(Sender: TObject);
@@ -5080,6 +5113,43 @@ begin
     ClipNotes.BottomGap := StatusBar.Height;
     ClipNotes.Layout;
   end;
+end;
+
+procedure TMainForm.ProcTestSetup(const V: string);
+var
+  p: TStringArray;
+  st: TProcSteps;
+  e: string;
+begin
+  p := V.Split(['|']);
+  if Length(p) < 2 then
+    Exit;
+  ProcAddFiles([p[1]]);
+  if ParseSpec(p[0], st, e) then
+    ProcSetSteps(st);
+  if Length(p) >= 3 then
+    ProcPreview.TestTime := StrToFloatDef(p[2], 0, DefaultFormatSettings);
+end;
+
+{ xem trước: file đang chọn, không chọn thì file đầu danh sách }
+procedure TMainForm.UpdateProcPreview;
+var
+  it: TListItem;
+begin
+  if ProcPreview = nil then
+    Exit;
+  it := LvProc.Selected;
+  if (it = nil) and (LvProc.Items.Count > 0) then
+    it := LvProc.Items[0];
+  if it = nil then
+    ProcPreview.SetFile('')
+  else
+    ProcPreview.SetFile(it.SubItems[0] + it.Caption);
+end;
+
+procedure TMainForm.ProcSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+begin
+  UpdateProcPreview;
 end;
 
 procedure TMainForm.ShowLeftovers;

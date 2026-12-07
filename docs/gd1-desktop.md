@@ -89,6 +89,12 @@ Hai quy tắc mẫu: **Mặc định** (`{platform}/{channel}` · `{date} {time}
   `processKeep` → giữ file gốc (không tải lên), chỉ tải lên bản đã xử lý. Có chuỗi xử lý thì bỏ qua "Chia thành từng phần" của quy tắc
   (dùng `split` trong chuỗi). `join` không dùng trong quy tắc.
 - Việc xử lý là loại **Xử lý video** trong hàng đợi (giới hạn song song như video), ghi lịch sử loại `process`.
+- **Xem trước kết quả** (`src/tva_procview.pas`, khung dưới danh sách file của thẻ *Xử lý video*; kéo thanh chia để đổi cao):
+  `ProbeMedia` (ffprobe) → `PlanProcess` tính trước mọi thứ mà không xử lý: vùng cắt khung (px, toạ độ trên khung gốc),
+  kích thước kết quả, đoạn giữ lại (mốc thời gian + số khung `#n`), thời lượng sau đổi tốc độ, nén lại hay `-c copy`, từng phần.
+  Hai ô ảnh **GỐC** (khung xanh = vùng giữ lại, phần bị cắt gạch chéo đỏ) / **KẾT QUẢ** (khung hình lấy qua đúng bộ lọc
+  `AddVideoFilter` dùng khi xử lý thật – `GrabFrame`); dòng thời gian: đoạn bị bỏ gạch xám, đoạn giữ / phần P1…Pn màu xanh,
+  đầu phát đỏ kéo được; nút *Khung đầu / ← / → / Khung cuối*, phím ←/→ = 1 khung. Dòng lệnh: `--process "<chuỗi>" <file> --dry-run`.
 
 ## 5. Luồng xử lý
 

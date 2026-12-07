@@ -69,6 +69,13 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Xóa tất cả kênh | Delete all channels | |
 | Nhân bản (kênh) | Duplicate | thêm kênh khác với cấu hình kênh đang chọn; không cho trùng kênh đã có |
 | Thời lượng tối thiểu | Minimum duration | |
+| Xem trước kết quả | Result preview | thẻ Xử lý video; dòng lệnh `--dry-run` |
+| Gốc / Kết quả (ô ảnh xem trước) | Source / Result | |
+| Khung đầu / Khung cuối (của đoạn giữ lại) | First frame / Last frame | số khung ghi `#n` (đếm từ 0) |
+| Đoạn giữ lại · đoạn bị cắt bỏ | Kept segment · removed part | |
+| Cắt khung hình (crop) · Cắt đoạn (trim) | Crop · Trim | không lẫn với *Chia phần* (split) |
+| Khung hình khóa | Keyframe | `-c copy` chỉ cắt được ở đây |
+| Nén lại | Re-encode | ngược lại: giữ nguyên luồng (`-c copy`) |
 
 ## Trạng thái việc
 

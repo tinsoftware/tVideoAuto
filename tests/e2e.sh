@@ -133,6 +133,18 @@ python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if 1.7<d<2.4 else 1)" "
 M=$(find "$PW/res" -name '*.mp3' | head -1)
 [ -n "$M" ] || { ls "$PW/res"; fail "không nối + chuyển MP3 được"; }
 python3 -c "import sys; d=float(sys.argv[1]); sys.exit(0 if 6.5<d<7.6 else 1)" "$(dur "$M")" || fail "nối sai thời lượng: $(dur "$M")"
+# xem trước (--dry-run): khớp với kết quả xử lý thật, không tạo file
+"$CLI" --process "trim=1-3;crop=9:16;scale=720;split=2x" "$PW/a.mp4" --out "$PW/dry" --dry-run > "$PW/plan.txt"
+cat "$PW/plan.txt"
+grep -q "crop 202x360+219+0" "$PW/plan.txt" || fail "xem trước: sai vùng cắt khung"
+grep -q "khung #25" "$PW/plan.txt" && grep -q "khung #75" "$PW/plan.txt" || fail "xem trước: sai số khung đầu / cuối"
+grep -q "720×1280" "$PW/plan.txt" || fail "xem trước: sai kích thước kết quả"
+[ "$(grep -c "^  Phần [12]:" "$PW/plan.txt")" = 2 ] || fail "xem trước: sai số phần"
+[ ! -e "$PW/dry" ] || fail "xem trước: không được tạo file"
+"$CLI" --process "crop=9:16" "$PW/a.mp4" --out "$PW/res"
+C=$(find "$PW/res" -name 'a (9x16*.mp4' | head -1)
+[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$C")" = "202,360" ] \
+  || fail "xem trước khác kết quả thật: $(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$C")"
 ls "$PW/res"
 echo "✅ Bộ xử lý video OK"
 

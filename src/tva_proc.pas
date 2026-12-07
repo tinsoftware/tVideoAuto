@@ -53,6 +53,56 @@ function JoinFiles(Inputs: TStrings; const Dst: string; OnProg: TProcProgress; S
 { "1:02:03.5" / "75" / "1:15" → giây; sai → -1 }
 function ParseTime(const S: string): Double;
 
+{ ───────── xem trước kết quả (thẻ Xử lý video) ───────── }
+type
+  TMediaInfo = record
+    Ok: Boolean;
+    Err: string;
+    HasV, HasA: Boolean;
+    W, H: Integer;          // kích thước hiển thị (đã tính xoay theo siêu dữ liệu)
+    Fps: Double;
+    Dur: Double;            // giây
+    Size: Int64;
+    VCodec, ACodec: string;
+    SampleRate, Channels: Integer;
+  end;
+
+  TPlanPart = record
+    OutFrom, OutTo: Double;   // vị trí trong file kết quả
+    SrcFrom, SrcTo: Double;   // tương ứng trên video gốc
+  end;
+
+  TProcPlan = record
+    Ok: Boolean;
+    Err: string;
+    SrcFrom, SrcTo: Double;   // đoạn được giữ trên video gốc
+    Speed: Double;
+    OutDur: Double;
+    OutW, OutH: Integer;      // 0 = không có hình
+    HasCrop: Boolean;         // vùng cắt khung vẽ được trên khung gốc
+    CropX, CropY, CropW, CropH: Integer;   // toạ độ trên khung gốc
+    AudioOnly: string;        // mp3 / m4a / wav – chỉ giữ tiếng
+    Mute, OutAudio: Boolean;
+    Ext: string;
+    Reencode: Boolean;        // nén lại (False = giữ nguyên luồng, -c copy)
+    ExactCuts: Boolean;       // chia phần đúng điểm (False = cắt ở khung hình khóa, lệch vài giây)
+    Parts: array of TPlanPart;
+    Notes: TStringArray;      // diễn giải từng bước
+    VF: string;               // chuỗi bộ lọc hình (để lấy khung xem trước)
+  end;
+
+{ đọc thông tin file bằng ffprobe }
+function ProbeMedia(const FN: string): TMediaInfo;
+{ tính kết quả của chuỗi xử lý trên file có thông tin Info – không chạy ffmpeg }
+function PlanProcess(const Info: TMediaInfo; const Steps: TProcSteps; const SrcExt: string): TProcPlan;
+{ lấy 1 khung hình tại T giây (khung gốc nếu VF = ''), thu vừa MaxW × MaxH → file PNG }
+function GrabFrame(const Src: string; T: Double; const VF: string; MaxW, MaxH: Integer; const Dst: string;
+  out Err: string): Boolean;
+{ 75.5 → "1:15.500"; 3725 → "1:02:05.000" }
+function TimeCode(Sec: Double): string;
+{ số thứ tự khung hình (đếm từ 0) tại T giây }
+function FrameAt(T, Fps: Double): Int64;
+
 implementation
 
 uses
@@ -632,6 +682,62 @@ begin
   end;
 end;
 
+{ bộ lọc hình của một bước crop / scale / rotate / flip – dùng chung cho xử lý thật và khung xem trước.
+  Ra, Rb: tỉ lệ khung đã cắt (crop a:b) để đổi độ phân giải ra đúng số chẵn; 0 = chưa cắt theo tỉ lệ }
+procedure AddVideoFilter(const St: TProcStep; VF: TStrings; var Ra, Rb: Integer);
+var
+  v: string;
+  p: TStringArray;
+  n: Integer;
+begin
+  v := St.Value;
+  case St.Kind of
+    skCrop:
+      if Pos('+', v) > 0 then
+      begin
+        p := StringReplace(v, 'x', '+', []).Split(['+']);
+        VF.Add(Format('crop=%s:%s:%s:%s', [p[0], p[1], p[2], p[3]]));
+      end
+      else
+      begin
+        p := v.Split([':']);
+        Ra := StrToInt(p[0]);
+        Rb := StrToInt(p[1]);
+        // lấy vùng lớn nhất đúng tỉ lệ, ở giữa khung; số chẵn cho bộ mã hóa H.264
+        VF.Add(Esc(Format('crop=trunc(min(iw,ih*%s/%s)/2)*2:trunc(min(ih,iw*%s/%s)/2)*2', [p[0], p[1], p[1], p[0]])));
+      end;
+    skScale:
+      if Ra > 0 then
+      begin
+        // đã cắt khung theo tỉ lệ → biết chính xác kích thước (9:16 + 1080 → 1080×1920, không lệch do làm tròn)
+        n := StrToInt(v);
+        if Ra <= Rb then
+          VF.Add(Format('scale=%d:%d:flags=lanczos', [n, Round(n * Rb / Ra / 2) * 2]))
+        else
+          VF.Add(Format('scale=%d:%d:flags=lanczos', [Round(n * Ra / Rb / 2) * 2, n]));
+      end
+      else
+        // số đo cạnh ngắn: video ngang 1080 → 1920×1080, video dọc 1080 → 1080×1920
+        VF.Add(Esc(Format('scale=if(gte(iw,ih),-2,%s):if(gte(iw,ih),%s,-2):flags=lanczos', [v, v])));
+    skRotate:
+      begin
+        if v = '90' then VF.Add('transpose=1')
+        else if v = '270' then VF.Add('transpose=2')
+        else VF.Add('hflip,vflip');
+        if v <> '180' then
+        begin
+          n := Ra;   // xoay 90° → tỉ lệ khung đảo chiều
+          Ra := Rb;
+          Rb := n;
+        end;
+      end;
+    skFlip:
+      if v = 'h' then VF.Add('hflip')
+      else if v = 'v' then VF.Add('vflip')
+      else VF.Add('hflip,vflip');
+  end;
+end;
+
 function ProcessOne(const Src: string; const Steps: TProcSteps; const DstNoExt: string; Outs: TStrings;
   OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
 var
@@ -674,49 +780,8 @@ begin
             tS := Max(0, IfThen(Trim(p[0]) = '', 0, ParseTime(p[0])));
             tE := IfThen(Trim(p[1]) = '', 0, ParseTime(p[1]));
           end;
-        skCrop:
-          if Pos('+', v) > 0 then
-          begin
-            p := StringReplace(v, 'x', '+', []).Split(['+']);
-            vf.Add(Format('crop=%s:%s:%s:%s', [p[0], p[1], p[2], p[3]]));
-          end
-          else
-          begin
-            p := v.Split([':']);
-            ra := StrToInt(p[0]);
-            rb := StrToInt(p[1]);
-            // lấy vùng lớn nhất đúng tỉ lệ, ở giữa khung; số chẵn cho bộ mã hóa H.264
-            vf.Add(Esc(Format('crop=trunc(min(iw,ih*%s/%s)/2)*2:trunc(min(ih,iw*%s/%s)/2)*2', [p[0], p[1], p[1], p[0]])));
-          end;
-        skScale:
-          if ra > 0 then
-          begin
-            // đã cắt khung theo tỉ lệ → biết chính xác kích thước (9:16 + 1080 → 1080×1920, không lệch do làm tròn)
-            n := StrToInt(v);
-            if ra <= rb then
-              vf.Add(Format('scale=%d:%d:flags=lanczos', [n, Round(n * rb / ra / 2) * 2]))
-            else
-              vf.Add(Format('scale=%d:%d:flags=lanczos', [Round(n * ra / rb / 2) * 2, n]));
-          end
-          else
-          // số đo cạnh ngắn: video ngang 1080 → 1920×1080, video dọc 1080 → 1080×1920
-          vf.Add(Esc(Format('scale=if(gte(iw,ih),-2,%s):if(gte(iw,ih),%s,-2):flags=lanczos', [v, v])));
-        skRotate:
-        begin
-          if v = '90' then vf.Add('transpose=1')
-          else if v = '270' then vf.Add('transpose=2')
-          else vf.Add('hflip,vflip');
-          if v <> '180' then
-          begin
-            n := ra;   // xoay 90° → tỉ lệ khung đảo chiều
-            ra := rb;
-            rb := n;
-          end;
-        end;
-        skFlip:
-          if v = 'h' then vf.Add('hflip')
-          else if v = 'v' then vf.Add('vflip')
-          else vf.Add('hflip,vflip');
+        skCrop, skScale, skRotate, skFlip:
+          AddVideoFilter(Steps[i], vf, ra, rb);
         skSpeed: speed := speed * StrToFloat(v, FS);
         skMute: mute := True;
         skAudio: audio := v;
@@ -973,6 +1038,434 @@ begin
     tmpList.Free;
     args.Free;
   end;
+end;
+
+
+{ ───────── xem trước kết quả ───────── }
+
+function TimeCode(Sec: Double): string;
+var
+  ms: Int64;
+  h, m: Int64;
+  ss: Double;
+begin
+  ms := Round(Max(0, Sec) * 1000);
+  h := ms div 3600000;
+  m := (ms div 60000) mod 60;
+  ss := (ms mod 60000) / 1000;
+  if h > 0 then
+    Result := Format('%d:%.2d:%s', [h, m, FormatFloat('00.000', ss, FS)])
+  else
+    Result := Format('%d:%s', [m, FormatFloat('00.000', ss, FS)]);
+end;
+
+function FrameAt(T, Fps: Double): Int64;
+begin
+  if Fps <= 0 then
+    Exit(0);
+  Result := Trunc(T * Fps + 0.0001);
+end;
+
+function ParseRate(const R: string): Double;
+var
+  p: TStringArray;
+  a, b: Double;
+begin
+  Result := 0;
+  p := R.Split(['/']);
+  if Length(p) = 2 then
+  begin
+    a := StrToFloatDef(p[0], 0, FS);
+    b := StrToFloatDef(p[1], 0, FS);
+    if b > 0 then
+      Result := a / b;
+  end
+  else
+    Result := StrToFloatDef(R, 0, FS);
+end;
+
+function ProbeMedia(const FN: string): TMediaInfo;
+var
+  probe, o, ln, k, v: string;
+  rot, n: Integer;
+begin
+  Result := Default(TMediaInfo);
+  probe := FindTool('ffprobe');
+  if probe = '' then
+  begin
+    Result.Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ tải để cài.');
+    Exit;
+  end;
+  if not FileExists(FN) then
+  begin
+    Result.Err := _('Không tìm thấy file: ') + FN;
+    Exit;
+  end;
+  Result.Size := FileSizeOf(FN);
+  if RunCapture(probe, ['-v', 'error', '-show_entries',
+    'stream=codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate,sample_rate,channels:stream_tags=rotate:' +
+    'stream_side_data=rotation:format=duration', '-of', 'default=nw=0', FN], o, 30000) <> 0 then
+  begin
+    Result.Err := _('Không đọc được thông tin file (không phải video / âm thanh?).');
+    Exit;
+  end;
+  rot := 0;
+  // đọc theo từng khối [STREAM] … [/STREAM] (codec_name đứng trước codec_type)
+  for ln in o.Split(['[/STREAM]']) do
+  begin
+    if Pos('codec_type=video', ln) > 0 then
+    begin
+      if Result.HasV then
+        Continue;
+      // bỏ ảnh bìa nhúng (mjpeg / png một khung)
+      if (Pos('codec_name=mjpeg', ln) > 0) or (Pos('codec_name=png', ln) > 0) then
+        Continue;
+      Result.HasV := True;
+      for v in ln.Split([#10]) do
+      begin
+        n := Pos('=', v);
+        if n = 0 then
+          Continue;
+        k := Trim(Copy(v, 1, n - 1));
+        case k of
+          'codec_name': Result.VCodec := Trim(Copy(v, n + 1, MaxInt));
+          'width': Result.W := StrToIntDef(Trim(Copy(v, n + 1, MaxInt)), 0);
+          'height': Result.H := StrToIntDef(Trim(Copy(v, n + 1, MaxInt)), 0);
+          'avg_frame_rate': if Result.Fps <= 0 then Result.Fps := ParseRate(Trim(Copy(v, n + 1, MaxInt)));
+          'r_frame_rate': if Result.Fps <= 0 then Result.Fps := ParseRate(Trim(Copy(v, n + 1, MaxInt)));
+          'rotation', 'TAG:rotate': rot := Abs(StrToIntDef(Trim(Copy(v, n + 1, MaxInt)), 0)) mod 360;
+        end;
+      end;
+    end
+    else if (Pos('codec_type=audio', ln) > 0) and not Result.HasA then
+    begin
+      Result.HasA := True;
+      for v in ln.Split([#10]) do
+      begin
+        n := Pos('=', v);
+        if n = 0 then
+          Continue;
+        k := Trim(Copy(v, 1, n - 1));
+        case k of
+          'codec_name': Result.ACodec := Trim(Copy(v, n + 1, MaxInt));
+          'sample_rate': Result.SampleRate := StrToIntDef(Trim(Copy(v, n + 1, MaxInt)), 0);
+          'channels': Result.Channels := StrToIntDef(Trim(Copy(v, n + 1, MaxInt)), 0);
+        end;
+      end;
+    end;
+    n := Pos('[FORMAT]', ln);
+    if n > 0 then
+      for v in Copy(ln, n, MaxInt).Split([#10]) do
+        if Copy(Trim(v), 1, 9) = 'duration=' then
+          Result.Dur := StrToFloatDef(Copy(Trim(v), 10, MaxInt), 0, FS);
+  end;
+  if (rot = 90) or (rot = 270) then
+  begin
+    n := Result.W;   // ffmpeg tự xoay theo siêu dữ liệu → kích thước hiển thị đảo chiều
+    Result.W := Result.H;
+    Result.H := n;
+  end;
+  if Result.Fps > 240 then
+    Result.Fps := 0;   // số khung "1000/1" của file lạ – không tin
+  Result.Ok := Result.HasV or Result.HasA;
+  if not Result.Ok then
+    Result.Err := _('File không có hình và tiếng.');
+end;
+
+function Even(V: Double): Integer;
+begin
+  Result := Trunc(V / 2) * 2;
+end;
+
+function PlanProcess(const Info: TMediaInfo; const Steps: TProcSteps; const SrcExt: string): TProcPlan;
+var
+  i, n, ra, rb, w, h, nw, nh, cx, cy, cw, ch: Integer;
+  tS, tE, segSec, t, kept: Double;
+  v, split, quality, crf, preset: string;
+  p: TStringArray;
+  vf: TStringList;
+  geomOk, needV: Boolean;
+  sx, sy, ox, oy: Double;   // đổi toạ độ khung hiện tại → khung gốc: gốc = o + hiện tại × s
+  notes: TStringList;
+
+  function FrameTxt(T: Double): string;
+  begin
+    if Info.Fps > 0 then
+      Result := Format(_('%s (khung #%d)'), [TimeCode(T), FrameAt(T, Info.Fps)])
+    else
+      Result := TimeCode(T);
+  end;
+
+begin
+  Result := Default(TProcPlan);
+  Result.Speed := 1;
+  if not Info.Ok then
+  begin
+    Result.Err := Info.Err;
+    Exit;
+  end;
+  notes := TStringList.Create;
+  vf := TStringList.Create;
+  try
+    tS := 0;
+    tE := 0;
+    ra := 0;
+    rb := 0;
+    w := Info.W;
+    h := Info.H;
+    sx := 1; sy := 1; ox := 0; oy := 0;
+    geomOk := True;
+    split := '';
+    quality := 'normal';
+    for i := 0 to High(Steps) do
+    begin
+      v := Steps[i].Value;
+      case Steps[i].Kind of
+        skTrim:
+          begin
+            p := v.Split(['-']);
+            tS := Max(0, IfThen(Trim(p[0]) = '', 0, ParseTime(p[0])));
+            tE := IfThen(Trim(p[1]) = '', 0, ParseTime(p[1]));
+          end;
+        skCrop:
+          begin
+            if Pos('+', v) > 0 then
+            begin
+              p := StringReplace(v, 'x', '+', []).Split(['+']);
+              cw := Min(StrToInt(p[0]), w);
+              ch := Min(StrToInt(p[1]), h);
+              cx := Min(StrToInt(p[2]), w - cw);
+              cy := Min(StrToInt(p[3]), h - ch);
+              notes.Add(#1 + Format(_('Cắt khung hình: giữ vùng %d×%d tại x = %d, y = %d (trên khung %d×%d).'),
+                [cw, ch, cx, cy, w, h]));
+            end
+            else
+            begin
+              p := v.Split([':']);
+              cw := Even(Min(w, h * StrToInt(p[0]) / StrToInt(p[1])));
+              ch := Even(Min(h, w * StrToInt(p[1]) / StrToInt(p[0])));
+              cx := (w - cw) div 2;
+              cy := (h - ch) div 2;
+              if cx > 0 then
+                notes.Add(#1 + Format(_('Cắt khung %s: giữ vùng giữa %d×%d (x = %d) – bỏ %d px bên trái, %d px bên phải.'),
+                  [v, cw, ch, cx, cx, w - cw - cx]))
+              else if cy > 0 then
+                notes.Add(#1 + Format(_('Cắt khung %s: giữ vùng giữa %d×%d (y = %d) – bỏ %d px phía trên, %d px phía dưới.'),
+                  [v, cw, ch, cy, cy, h - ch - cy]))
+              else
+                notes.Add(#1 + Format(_('Cắt khung %s: khung đã đúng tỉ lệ – không bỏ phần nào (%d×%d).'), [v, cw, ch]));
+            end;
+            if geomOk and not Result.HasCrop then
+            begin
+              Result.HasCrop := True;
+              Result.CropX := Round(ox + cx * sx);
+              Result.CropY := Round(oy + cy * sy);
+              Result.CropW := Round(cw * sx);
+              Result.CropH := Round(ch * sy);
+            end;
+            ox := ox + cx * sx;
+            oy := oy + cy * sy;
+            w := cw;
+            h := ch;
+          end;
+        skScale:
+          begin
+            n := StrToInt(v);
+            if ra > 0 then
+            begin
+              if ra <= rb then begin nw := n; nh := Round(n * rb / ra / 2) * 2; end
+              else begin nw := Round(n * ra / rb / 2) * 2; nh := n; end;
+            end
+            else if w >= h then
+            begin
+              nh := n;
+              nw := Even(Round(w * n / Max(1, h)));
+            end
+            else
+            begin
+              nw := n;
+              nh := Even(Round(h * n / Max(1, w)));
+            end;
+            if (nw > w) or (nh > h) then
+              notes.Add(#1 + Format(_('Đổi độ phân giải: %d×%d → %d×%d (phóng to ×%s – không nét hơn bản gốc).'),
+                [w, h, nw, nh, FormatFloat('0.##', nh / Max(1, h))]))
+            else if (nw = w) and (nh = h) then
+              notes.Add(#1 + Format(_('Đổi độ phân giải: giữ %d×%d (đã đúng cỡ).'), [w, h]))
+            else
+              notes.Add(#1 + Format(_('Đổi độ phân giải: %d×%d → %d×%d (thu nhỏ).'), [w, h, nw, nh]));
+            if w > 0 then sx := sx * w / Max(1, nw);
+            if h > 0 then sy := sy * h / Max(1, nh);
+            w := nw;
+            h := nh;
+          end;
+        skRotate:
+          begin
+            if v <> '180' then
+            begin
+              notes.Add(#1 + Format(_('%s: %d×%d → %d×%d.'), [StepTitle(Steps[i]), w, h, h, w]));
+              n := w; w := h; h := n;
+            end
+            else
+              notes.Add(#1 + Format(_('%s: lộn ngược khung hình, giữ %d×%d.'), [StepTitle(Steps[i]), w, h]));
+            geomOk := False;   // sau khi xoay, vùng cắt không còn vẽ thẳng lên khung gốc
+          end;
+        skFlip:
+          begin
+            if v = 'h' then notes.Add(#1 + _('Lật ngang: ảnh gương trái ↔ phải (chữ trong video sẽ bị ngược).'))
+            else if v = 'v' then notes.Add(#1 + _('Lật dọc: trên ↔ dưới.'))
+            else notes.Add(#1 + _('Lật ngang + dọc (giống xoay 180°).'));
+            geomOk := False;
+          end;
+        skSpeed: Result.Speed := Result.Speed * StrToFloat(v, FS);
+        skMute: Result.Mute := True;
+        skAudio: Result.AudioOnly := v;
+        skSplit: split := v;
+        skQuality: quality := v;
+        skJoin: notes.Add(_('Nối file: các file trong danh sách được nối thành một trước khi xử lý (xem trước theo file đang chọn).'));
+      end;
+      if Steps[i].Kind in [skCrop, skScale, skRotate, skFlip] then
+        AddVideoFilter(Steps[i], vf, ra, rb);
+    end;
+    if Result.Mute and (Result.AudioOnly <> '') then
+    begin
+      Result.Err := _('Không thể vừa tắt tiếng vừa chuyển thành âm thanh.');
+      Exit;
+    end;
+    if (Result.AudioOnly <> '') and not Info.HasA then
+    begin
+      Result.Err := _('Video không có tiếng – không chuyển thành âm thanh được.');
+      Exit;
+    end;
+    // đoạn giữ lại
+    Result.SrcFrom := tS;
+    Result.SrcTo := Info.Dur;
+    if (tE > 0) and ((Info.Dur <= 0) or (tE < Info.Dur)) then
+      Result.SrcTo := tE;
+    if (Info.Dur > 0) and (tS >= Info.Dur) then
+    begin
+      Result.Err := Format(_('Điểm bắt đầu cắt đoạn (%s) nằm sau cuối video (%s).'), [TimeCode(tS), TimeCode(Info.Dur)]);
+      Exit;
+    end;
+    kept := Max(0, Result.SrcTo - Result.SrcFrom);
+    if (tS > 0) or (tE > 0) then
+      notes.Insert(0, Format(_('Cắt đoạn: giữ từ %s đến %s – dài %s; bỏ %s ở đầu, %s ở cuối.'),
+        [FrameTxt(Result.SrcFrom), FrameTxt(Result.SrcTo), TimeCode(kept), TimeCode(Result.SrcFrom),
+         TimeCode(Max(0, Info.Dur - Result.SrcTo))]));
+    Result.OutDur := kept / Result.Speed;
+    if Abs(Result.Speed - 1) > 0.001 then
+      notes.Add(Format(_('Tốc độ ×%s: %s → %s; tiếng đổi nhịp, giữ cao độ (atempo).'),
+        [FNum(Result.Speed), TimeCode(kept), TimeCode(Result.OutDur)]));
+    if Result.Mute then
+      notes.Add(_('Tắt tiếng: bỏ hẳn luồng âm thanh.'));
+    // kết quả
+    Result.Ext := SpecOutExt(Steps, SrcExt);
+    if Result.AudioOnly <> '' then
+    begin
+      Result.OutW := 0;
+      Result.OutH := 0;
+      case Result.AudioOnly of
+        'mp3': notes.Add(_('Chuyển thành âm thanh: MP3 (VBR chất lượng cao ~190 kbps), bỏ hình.'));
+        'm4a': notes.Add(_('Chuyển thành âm thanh: M4A (AAC 192 kbps), bỏ hình.'));
+      else
+        notes.Add(_('Chuyển thành âm thanh: WAV (PCM 16-bit, không nén – file lớn), bỏ hình.'));
+      end;
+    end
+    else if Info.HasV then
+    begin
+      Result.OutW := w;
+      Result.OutH := h;
+    end;
+    Result.OutAudio := Info.HasA and not Result.Mute;
+    needV := (Result.AudioOnly = '') and (vf.Count > 0) and Info.HasV;
+    Result.Reencode := needV or (Result.AudioOnly <> '') or (Abs(Result.Speed - 1) > 0.001) or (tS > 0) or (tE > 0) or
+      Result.Mute or ((split <> '') and (split[Length(split)] = 'x') and Info.HasV);
+    Result.VF := '';
+    for i := 0 to vf.Count - 1 do
+      Result.VF := Result.VF + IfThen(i > 0, ',', '') + vf[i];
+    if Result.Reencode and (Result.AudioOnly = '') and Info.HasV then
+    begin
+      case quality of
+        'fast': begin preset := 'veryfast'; crf := '23'; end;
+        'high': begin preset := 'slow'; crf := '18'; end;
+      else
+        begin preset := 'faster'; crf := '20'; end;
+      end;
+      notes.Add(Format(_('Nén lại một lần: H.264 CRF %s, preset %s%s.'),
+        [crf, preset, IfThen(Result.OutAudio, ' + AAC 192 kbps', '')]));
+    end
+    else if not Result.Reencode then
+      notes.Add(_('Không nén lại: giữ nguyên luồng hình / tiếng (-c copy) – nhanh, không giảm chất lượng.'));
+    // chia phần
+    segSec := 0;
+    Result.ExactCuts := Result.Reencode;
+    if split <> '' then
+    begin
+      if split[Length(split)] = 'x' then
+        segSec := Result.OutDur / StrToInt(Copy(split, 1, Length(split) - 1))
+      else
+        segSec := StrToInt(split) * 60;
+      if segSec > 0 then
+      begin
+        t := 0;
+        while t < Result.OutDur - 0.05 do
+        begin
+          SetLength(Result.Parts, Length(Result.Parts) + 1);
+          with Result.Parts[High(Result.Parts)] do
+          begin
+            OutFrom := t;
+            OutTo := Min(Result.OutDur, t + segSec);
+            SrcFrom := Result.SrcFrom + OutFrom * Result.Speed;
+            SrcTo := Result.SrcFrom + OutTo * Result.Speed;
+          end;
+          t := t + segSec;
+          if Length(Result.Parts) >= 500 then
+            Break;
+        end;
+        notes.Add(Format(_('Chia thành %d phần, mỗi phần ~%s%s.'), [Length(Result.Parts), TimeCode(segSec),
+          IfThen(Result.ExactCuts, '', ' ' + _('(cắt ở khung hình khóa – mỗi phần có thể lệch vài giây)'))]));
+      end;
+    end;
+    if Result.AudioOnly <> '' then
+      Result.HasCrop := False;
+    // bước hình (đánh dấu #1): chỉ giữ tiếng thì không áp dụng
+    for i := notes.Count - 1 downto 0 do
+      if Copy(notes[i], 1, 1) = #1 then
+      begin
+        if Result.AudioOnly <> '' then
+          notes.Delete(i)
+        else
+          notes[i] := Copy(notes[i], 2, MaxInt);
+      end;
+    Result.Notes := notes.ToStringArray;
+    Result.Ok := True;
+  finally
+    notes.Free;
+    vf.Free;
+  end;
+end;
+
+function GrabFrame(const Src: string; T: Double; const VF: string; MaxW, MaxH: Integer; const Dst: string;
+  out Err: string): Boolean;
+var
+  ff, o, chain: string;
+begin
+  Err := '';
+  ff := FindTool('ffmpeg');
+  if ff = '' then
+  begin
+    Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ tải để cài.');
+    Exit(False);
+  end;
+  DeleteFile(Dst);
+  chain := Format('scale=w=%d:h=%d:force_original_aspect_ratio=decrease', [MaxW, MaxH]);
+  if VF <> '' then
+    chain := VF + ',' + chain;
+  // -ss trước -i: nhảy nhanh nhưng vẫn giải mã tới đúng khung (ffmpeg ≥ 2.1)
+  RunCapture(ff, ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-ss', FNum(Max(0, T)), '-i', Src,
+    '-frames:v', '1', '-vf', chain, Dst], o, 30000);
+  Result := FileExists(Dst) and (FileSizeOf(Dst) > 0);
+  if not Result then
+    Err := IfThen(Trim(o) <> '', Trim(o), _('Không lấy được khung hình.'));
 end;
 
 end.
