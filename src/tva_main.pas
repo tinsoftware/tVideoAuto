@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khóa lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -113,7 +113,14 @@ type
     FUpdInfo: TUpdateInfo;
     FUpdZip, FApplyZip: string;
     XUpdCheck: TCheckBox;
-    LblUpd: TLabel;
+    XClip: TCheckBox;
+    SClipMax: TTvaSpin;
+    ClipNotes: TClipNotes;
+    FClipLast: string;
+    FClipInit: Boolean;
+    FClipSeq: LongWord;
+    FClipSeen: TStringList;   // link đã gợi ý (bỏ qua rồi thì không gợi ý lại)
+    LblUpd, LblClean: TLabel;
     // Telegram
     XTg, XTgLive, XTgAuto, XTgFile: TCheckBox;
     ETgToken, ETgChats: TEdit;
@@ -163,6 +170,7 @@ type
     procedure StartBg(Kind: Integer);
     function SelJob: TJob;
     function SelChannel: TChannel;
+    function SelChannels: TList;
     procedure Notify(const Title, Msg: string);
     // sự kiện
     procedure QuickResize(Sender: TObject);
@@ -205,6 +213,11 @@ type
     procedure ShowUpdate;
     procedure UpdClick(Sender: TObject);
     procedure SCheckUpdate(Sender: TObject);
+    procedure SCleanUpdates(Sender: TObject);
+    procedure CheckClipboard;
+    procedure ClipDownload(const Url: string);
+    procedure ClipLayout(Sender: TObject);
+    procedure ShowLeftovers;
     procedure SyncQuickOpts;
     procedure QuickOptChange(Sender: TObject);
     procedure ProfPick(Sender: TObject);
@@ -247,6 +260,9 @@ type
     procedure CAdd(Sender: TObject);
     procedure CEdit(Sender: TObject);
     procedure CDelete(Sender: TObject);
+    procedure CDeleteAll(Sender: TObject);
+    procedure DeleteChannels(L: TList);
+    procedure ChanKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure CToggle(Sender: TObject);
     procedure CCheck(Sender: TObject);
     procedure CResume(Sender: TObject);
@@ -311,6 +327,10 @@ implementation
 uses
   DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_dialogs, tva_assets,
   tva_telegram;
+
+{$IFDEF WINDOWS}
+function GetClipboardSequenceNumber: LongWord; stdcall; external 'user32.dll';
+{$ENDIF}
 
 { TUpdTask }
 
@@ -668,9 +688,13 @@ begin
   CSubQ := MkOptCombo([]);
   for i := 0 to High(SubLangNames) do
     CSubQ.Items.Add(_(SubLangNames[i]));
-  BtnSaveTo := MkBtn(OptBar, '', 'folder-open', bkLight, @SaveToClick);
+  BtnSaveTo := MkBtn(OptBar, '', 'folder-input', bkLight, @SaveToClick);
   BtnSaveTo.Hint := _('Thư mục lưu – bấm để đổi');
   BtnSaveTo.ShowHint := True;
+  BtnOut := MkBtn(OptBar, '', 'folder-open', bkLight, @OpenOutClick);
+  BtnOut.IconOnly := True;
+  BtnOut.Hint := _('Mở thư mục lưu video');
+  BtnOut.ShowHint := True;
   BtnOpts.Parent := OptBar;
   OptBar.OnResize := @OptResize;
   SyncQuickOpts;
@@ -679,11 +703,11 @@ begin
   StatusBar := TPanel.Create(Self);
   StatusBar.Parent := Self;
   StatusBar.Align := alBottom;
-  StatusBar.Height := S(40);
+  StatusBar.Height := S(32);   // một dòng (như tFolderAudit)
   StatusBar.BevelOuter := bvNone;
   StatusBar.Color := HexToColor('#E2E8F0');
   BtnMonitor := MkBtn(StatusBar, _('Theo dõi: BẬT'), 'radio', bkOk, @MonitorClick);
-  BtnMonitor.SetBounds(S(8), S(4), S(150), S(32));
+  BtnMonitor.SetBounds(S(6), S(3), S(140), S(26));
   BtnMonitor.Hint := _('Bật / tắt theo dõi kênh (kiểm tra live & video mới)');
   BtnMonitor.ShowHint := True;
   LblStatus := TLabel.Create(Self);
@@ -708,11 +732,14 @@ begin
     StatusBar.PopupMenu := TPopupMenu.Create(Self);
     StatusBar.PopupMenu.Items.Add(NewItem(_('Hiện ô giới thiệu app tinsoftware'), 0, False, True, @PromoShowClick, 0, ''));
   end;
-  BtnOut := MkBtn(StatusBar, '', 'folder-open', bkLight, @OpenOutClick);
-  BtnOut.IconOnly := True;
-  BtnOut.Hint := _('Mở thư mục lưu video');
-  BtnOut.ShowHint := True;
   StatusBar.OnResize := @StatusResize;
+  // gợi ý tải từ bảng tạm – thẻ nổi góc dưới phải, ngay trên thanh trạng thái
+  ClipNotes := TClipNotes.Create(Self, Self);
+  ClipNotes.BottomGap := StatusBar.Height;
+  ClipNotes.SetMax(Store.Settings.ClipMax);
+  ClipNotes.OnDownload := @ClipDownload;
+  FClipSeen := TStringList.Create;
+  AddHandlerOnResize(@ClipLayout);
 
   Pages := TPageControl.Create(Self);
   Pages.Parent := Self;
@@ -840,12 +867,14 @@ begin
   LvChannels.OnDblClick := @CEdit;
   LvChannels.OnCustomDrawSubItem := @ChanCustomDraw;
   ChanMenu := MkMenu([_('Sửa'), _('Kiểm tra ngay'), _('Bật / tắt'), _('Tiếp tục theo dõi live'), _('Nhân bản'), '-',
-    _('Mở trong trình duyệt'), _('Tải toàn bộ kênh'), '-', _('Xóa')],
-    [@CEdit, @CCheck, @CToggle, @CResume, @CDuplicate, nil, @CBrowser, @CDownloadAll, nil, @CDelete]);
-  MenuIcons(ChanMenu, ['pencil', 'scan-search', 'toggle-right', 'radio', 'copy', '', 'external-link', 'cloud-download', '', 'trash-2']);
+    _('Mở trong trình duyệt'), _('Tải toàn bộ kênh'), '-', _('Xóa'), _('Xóa tất cả kênh…')],
+    [@CEdit, @CCheck, @CToggle, @CResume, @CDuplicate, nil, @CBrowser, @CDownloadAll, nil, @CDelete, @CDeleteAll]);
+  MenuIcons(ChanMenu, ['pencil', 'scan-search', 'toggle-right', 'radio', 'copy', '', 'external-link', 'cloud-download', '', 'trash-2', 'list-x']);
   ChanMenu.OnPopup := @ChanPopup;
   LvChannels.PopupMenu := ChanMenu;
   LvChannels.OnMouseDown := @ListMouseDown;
+  LvChannels.MultiSelect := True;   // chọn nhiều (Ctrl / Shift, Ctrl+A) → Xóa / Bật / tắt cùng lúc
+  LvChannels.OnKeyDown := @ChanKeyDown;
 
   // ---- Lịch sử
   TsHistory := Pages.AddTabSheet;
@@ -1212,6 +1241,11 @@ begin
   Inc(y, S(26));
   Note(_('Nơi Telegram bị chặn: điền Proxy ở mục Tải xuống.'));
 
+  Sec(_('Gợi ý tải từ bảng tạm'));
+  XClip := Cb(_('Theo dõi bảng tạm (clipboard) – sao chép link là có gợi ý tải'),
+    _('Mặc định tắt. Gợi ý hiện ở góc dưới bên phải cửa sổ app, không tự tải, không đổi ô Dán link; bấm TẢI để thêm vào Hàng đợi.'));
+  SClipMax := Sp(_('Số gợi ý hiện cùng lúc'), 1, 5, _('Sao chép nhiều link: giữ các gợi ý mới nhất (1–5).'));
+
   Sec(_('Giao diện'));
   CLang := Co(_('Ngôn ngữ'), [_('Theo hệ thống'), 'Tiếng Việt', 'English'], _('Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng.')); {noi18n}
   CZoom := Co(_('Cỡ chữ & giao diện'), []);
@@ -1227,6 +1261,16 @@ begin
   LblUpd.ShowAccelChar := False;
   LblUpd.AutoSize := False;
   LblUpd.SetBounds(fx + S(200), y + S(8), fw - S(200), S(22));
+  Inc(y, S(48));
+  // bản cũ / file tạm của các lần cập nhật trước – app tự dọn khi mở, nút này dọn ngay
+  Bt(_('Dọn dẹp bản cũ'), 'trash-2', bkLight, @SCleanUpdates, fx);
+  LblClean := TLabel.Create(Self);
+  LblClean.Parent := SetBox;
+  LblClean.ShowAccelChar := False;
+  LblClean.AutoSize := False;
+  LblClean.Font.Color := ClrMuted;
+  LblClean.SetBounds(fx + S(200), y + S(8), fw - S(200), S(22));
+  ShowLeftovers;
   Inc(y, S(48));
   Inc(y, S(10));
   with TLabel.Create(Self) do
@@ -1535,6 +1579,8 @@ begin
   for i := 0 to High(UI_ZOOMS) do
     if UI_ZOOMS[i] = s.Zoom then
       CZoom.ItemIndex := i;
+  XClip.Checked := s.ClipWatch;
+  SClipMax.Value := s.ClipMax;
 end;
 
 procedure TMainForm.FillRuleCombo;
@@ -2025,14 +2071,13 @@ begin
     Promo.SetWarn(True, _('Ổ sắp đầy – tìm thư mục chiếm chỗ'))
   else
     Promo.SetWarn(False, '');
-  if Promo.Visible then
-    StatusResize(nil);
   if total > 0 then
     Usage.SetData(100 - freeB * 100 / total, Format(_('Ổ lưu: trống %s / %s'), [HumanBytes(freeB), HumanBytes(total)]), 90)
   else if freeB > 0 then
     Usage.ClearData(Format(_('Ổ lưu: trống %s'), [HumanBytes(freeB)]))
   else
     Usage.ClearData('');
+  StatusResize(nil);   // chữ dung lượng / câu giới thiệu đổi độ dài → xếp lại thanh trạng thái
 end;
 
 procedure TMainForm.RefreshTools;
@@ -2104,6 +2149,17 @@ begin
     Result := TChannel(LvChannels.Selected.Data);
 end;
 
+{ các kênh đang chọn (người gọi giải phóng danh sách) }
+function TMainForm.SelChannels: TList;
+var
+  i: Integer;
+begin
+  Result := TList.Create;
+  for i := 0 to LvChannels.Items.Count - 1 do
+    if LvChannels.Items[i].Selected and (LvChannels.Items[i].Data <> nil) then
+      Result.Add(LvChannels.Items[i].Data);
+end;
+
 procedure TMainForm.Notify(const Title, Msg: string);
 begin
   if not Store.Settings.NotifyLive then
@@ -2161,21 +2217,26 @@ begin
   StatusResize(nil);
 end;
 
-{ thanh trạng thái: Theo dõi · trạng thái … dung lượng ổ · nút thư mục | ô giới thiệu app (góc phải) }
+{ thanh trạng thái một dòng: Theo dõi · trạng thái … dung lượng ổ (chữ · thanh · %) | ô giới thiệu app (góc phải) }
 procedure TMainForm.StatusResize(Sender: TObject);
 var
-  r: Integer;
+  r, w, h: Integer;
 begin
   r := StatusBar.ClientWidth;
+  h := StatusBar.ClientHeight;
+  BtnMonitor.SetBounds(S(6), (h - S(26)) div 2, BtnMonitor.Width, S(26));
   if Promo.Visible then
   begin
     Promo.Width := Promo.PreferredWidth(S(380));
-    Promo.SetBounds(r - Promo.Width, 0, Promo.Width, StatusBar.ClientHeight);
-    r := Promo.Left - S(4);
-  end;
-  BtnOut.SetBounds(r - S(42), S(4), S(32), S(32));
-  Usage.SetBounds(BtnOut.Left - S(270), S(2), S(260), S(36));
-  LblStatus.SetBounds(S(170), S(12), Max(S(100), Usage.Left - S(180)), S(20));
+    Promo.SetBounds(r - Promo.Width, 0, Promo.Width, h);
+    r := Promo.Left - S(10);
+  end
+  else
+    Dec(r, S(12));
+  w := Min(Usage.PreferredWidth, Max(S(160), r - S(420)));
+  Usage.SetBounds(r - w, 0, w, h);
+  LblStatus.SetBounds(BtnMonitor.Left + BtnMonitor.Width + S(12), (h - LblStatus.Canvas.TextHeight('Ag')) div 2,
+    Max(S(100), Usage.Left - S(16) - (BtnMonitor.Left + BtnMonitor.Width + S(12))), LblStatus.Canvas.TextHeight('Ag') + S(2));
 end;
 
 procedure TMainForm.TimerTick(Sender: TObject);
@@ -2186,6 +2247,8 @@ var
 begin
   Inc(FTick);
   TabBar.Sync;
+  if Store.Settings.ClipWatch and (FTick mod 2 = 0) then
+    CheckClipboard;
   v := JobMgr.Version;
   if v <> FLastVer then
   begin
@@ -3504,12 +3567,14 @@ begin
   for i := 0 to NC - 1 do
     mn[i] := Min(w[i], Max(S(84), cb[i].IdealWidth(w[i], True)));   // lượt 1: giữ đủ chữ đang chọn
   BtnOpts.SetBounds(OptBar.ClientWidth - S(14) - S(36), y - S(3), S(36), S(32));
+  // nút Mở thư mục lưu – ngay bên phải nút chọn thư mục lưu
+  BtnOut.SetBounds(BtnOpts.Left - S(8) - S(36), y - S(3), S(36), S(32));
   BtnSaveTo.IconOnly := False;
   BtnSaveTo.FitWidth;
   Layout;
   for pass := 1 to 3 do
   begin
-    over := x - (BtnOpts.Left - S(8) - S(36));   // giữ tối thiểu chỗ cho nút "Lưu vào" dạng biểu tượng
+    over := x - (BtnOut.Left - S(8) - S(36));   // giữ tối thiểu chỗ cho nút "Lưu vào" dạng biểu tượng
     if over <= 0 then
       Break;
     if pass = 2 then
@@ -3533,9 +3598,9 @@ begin
       end;
     Layout;
   end;
-  avail := BtnOpts.Left - S(8) - x;
+  avail := BtnOut.Left - S(8) - x;
   BtnSaveTo.IconOnly := avail < BtnSaveTo.Width;
-  BtnSaveTo.Hint := Store.Settings.OutputDir;
+  BtnSaveTo.Hint := Format(_('Đổi thư mục lưu – đang lưu vào: %s'), [Store.Settings.OutputDir]);
   BtnSaveTo.ShowHint := True;
   BtnSaveTo.FitWidth;
   BtnSaveTo.Visible := avail >= S(36);
@@ -3830,46 +3895,122 @@ begin
   end;
 end;
 
-procedure TMainForm.CDelete(Sender: TObject);
+procedure TMainForm.DeleteChannels(L: TList);
 var
+  i, busy: Integer;
   c: TChannel;
 begin
-  c := SelChannel;
-  if c = nil then
-    Exit;
-  if MessageDlg(AppName, Format(_('Xóa kênh "%s" khỏi danh sách theo dõi? (Video đã tải vẫn giữ.)'), [c.DisplayName]),
-    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
-    Exit;
+  busy := 0;
   Store.Lock;
   try
-    if c.Checking then
+    for i := 0 to L.Count - 1 do
     begin
-      // đang kiểm tra – tạm dừng, xóa ở lần sau để luồng kiểm tra không dùng đối tượng đã giải phóng
-      c.Enabled := False;
-      MessageDlg(AppName, _('Kênh đang được kiểm tra – đã tạm dừng, thử xóa lại sau vài giây.'), mtInformation, [mbOK], 0);
-    end
-    else
-      Store.Channels.Remove(c);
+      c := TChannel(L[i]);
+      if Store.Channels.IndexOf(c) < 0 then
+        Continue;
+      if c.Checking then
+      begin
+        // đang kiểm tra – tạm dừng, xóa ở lần sau để luồng kiểm tra không dùng đối tượng đã giải phóng
+        c.Enabled := False;
+        Inc(busy);
+      end
+      else
+        Store.Channels.Remove(c);
+    end;
   finally
     Store.Unlock;
   end;
   Store.Save;
   RefreshChannels;
+  if busy > 0 then
+    MessageDlg(AppName, Format(_('%d kênh đang được kiểm tra – đã tạm dừng, thử xóa lại sau vài giây.'), [busy]),
+      mtInformation, [mbOK], 0);
+end;
+
+procedure TMainForm.CDelete(Sender: TObject);
+var
+  L: TList;
+  msg: string;
+begin
+  L := SelChannels;
+  try
+    if L.Count = 0 then
+      Exit;
+    if L.Count = 1 then
+      msg := Format(_('Xóa kênh "%s" khỏi danh sách theo dõi? (Video đã tải vẫn giữ.)'), [TChannel(L[0]).DisplayName])
+    else
+      msg := Format(_('Xóa %d kênh đã chọn khỏi danh sách theo dõi? (Video đã tải vẫn giữ.)'), [L.Count]);
+    if MessageDlg(AppName, msg, mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+      Exit;
+    DeleteChannels(L);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TMainForm.CDeleteAll(Sender: TObject);
+var
+  L: TList;
+  i: Integer;
+begin
+  L := TList.Create;
+  try
+    Store.Lock;
+    try
+      for i := 0 to Store.Channels.Count - 1 do
+        L.Add(Store.Channel(i));
+    finally
+      Store.Unlock;
+    end;
+    if L.Count = 0 then
+      Exit;
+    if MessageDlg(AppName, Format(_('Xóa TẤT CẢ %d kênh khỏi danh sách theo dõi?'), [L.Count]) + LineEnding +
+      _('Video đã tải vẫn giữ. Nên Xuất CSV trước để có thể nhập lại khi cần.'), mtWarning, [mbYes, mbNo], 0) <> mrYes then
+      Exit;
+    DeleteChannels(L);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TMainForm.ChanKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = VK_DELETE then
+  begin
+    Key := 0;
+    CDelete(Sender);
+  end
+  else if (Key = VK_A) and (ssCtrl in Shift) then
+  begin
+    Key := 0;
+    LvChannels.SelectAll;
+  end;
 end;
 
 procedure TMainForm.CToggle(Sender: TObject);
 var
-  c: TChannel;
+  L: TList;
+  i: Integer;
+  on: Boolean;
 begin
-  c := SelChannel;
-  if c = nil then
-    Exit;
-  Store.Lock;
+  L := SelChannels;
   try
-    c.Enabled := not c.Enabled;
-    c.NextLiveCheck := 0;
+    if L.Count = 0 then
+      Exit;
+    on := not TChannel(L[0]).Enabled;   // chọn nhiều: theo kênh đầu – cùng bật hoặc cùng tắt
+    Store.Lock;
+    try
+      for i := 0 to L.Count - 1 do
+        if Store.Channels.IndexOf(TChannel(L[i])) >= 0 then
+        begin
+          TChannel(L[i]).Enabled := on;
+          TChannel(L[i]).NextLiveCheck := 0;
+        end;
+    finally
+      Store.Unlock;
+    end;
   finally
-    Store.Unlock;
+    L.Free;
   end;
   Store.Save;
   RefreshChannels;
@@ -4625,6 +4766,13 @@ begin
     s.MinimizeToTray := XTray.Checked;
     s.AutoArchive := XArchive.Checked;
     s.UpdateCheck := XUpdCheck.Checked;
+    if XClip.Checked and not s.ClipWatch then
+      FClipInit := False;   // vừa bật: không gợi ý link đang có sẵn trong bảng tạm
+    s.ClipWatch := XClip.Checked;
+    s.ClipMax := EnsureRange(SClipMax.Value, 1, 5);
+    ClipNotes.SetMax(s.ClipMax);
+    if not s.ClipWatch then
+      ClipNotes.Clear;
     s.TgOn := XTg.Checked;
     s.TgToken := IfThen(Trim(ETgToken.Text) <> '', Protect(Trim(ETgToken.Text)), '');
     s.TgChats := Trim(ETgChats.Text);
@@ -4870,6 +5018,100 @@ begin
   FUpd := TUpdTask.Create(False, Manual, Default(TUpdateInfo));
 end;
 
+{ theo dõi bảng tạm: mỗi giây xem bảng tạm có link http(s) mới không → thẻ gợi ý (không tự tải) }
+procedure TMainForm.CheckClipboard;
+var
+  txt, u: string;
+  {$IFDEF WINDOWS}
+  seq: LongWord;
+  {$ENDIF}
+begin
+  if GetEnvironmentVariable('TVA_CLIP') <> '' then
+    // chụp ảnh / kiểm thử: giả lập sao chép các link (cách nhau ';') sau ~3 giây
+    txt := IfThen(FTick < 6, '', StringReplace(GetEnvironmentVariable('TVA_CLIP'), ';', LineEnding, [rfReplaceAll]))
+  else
+  begin
+    {$IFDEF WINDOWS}
+    seq := GetClipboardSequenceNumber;   // không đọc bảng tạm khi chưa đổi
+    if FClipInit and (seq = FClipSeq) then
+      Exit;
+    FClipSeq := seq;
+    {$ENDIF}
+    try
+      if not Clipboard.HasFormat(CF_TEXT) then
+        txt := ''
+      else
+        txt := Clipboard.AsText;
+    except
+      Exit;   // ứng dụng khác đang giữ bảng tạm – thử lại nhịp sau
+    end;
+  end;
+  if FClipInit and (txt = FClipLast) then
+    Exit;
+  FClipLast := txt;
+  if not FClipInit then
+  begin
+    FClipInit := True;   // lần đầu (mở app / vừa bật): chỉ ghi nhận, không gợi ý cái đã có sẵn
+    Exit;
+  end;
+  if Length(txt) > 20000 then
+    Exit;
+  for u in LinksInText(txt) do
+  begin
+    if (FClipSeen.IndexOf(u) >= 0) or JobMgr.HasUrl(u, True) or ClipNotes.Has(u) then
+      Continue;
+    FClipSeen.Add(u);
+    while FClipSeen.Count > 200 do
+      FClipSeen.Delete(0);
+    ClipNotes.Add(u, _(PlatformNames[DetectPlatform(u)]));
+  end;
+end;
+
+procedure TMainForm.ClipDownload(const Url: string);
+begin
+  JobMgr.AddUrl(Url, jkVideo, CurQuality, CurRuleName);
+  JobMgr.Tick;
+end;
+
+procedure TMainForm.ClipLayout(Sender: TObject);
+begin
+  if ClipNotes <> nil then
+  begin
+    ClipNotes.BottomGap := StatusBar.Height;
+    ClipNotes.Layout;
+  end;
+end;
+
+procedure TMainForm.ShowLeftovers;
+var
+  L: TStringList;
+  n: Int64;
+begin
+  L := TStringList.Create;
+  try
+    n := UpdateLeftovers(L);
+    if L.Count = 0 then
+      LblClean.Caption := _('Không có bản cũ / file tạm của lần cập nhật trước.')
+    else
+      LblClean.Caption := Format(_('Bản cũ & file tạm của lần cập nhật trước: %d mục · %s (tự dọn khi mở app).'),
+        [L.Count, HumanBytes(n)]);
+    LblClean.Hint := L.Text;
+    LblClean.ShowHint := L.Count > 0;
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TMainForm.SCleanUpdates(Sender: TObject);
+var
+  n: Int64;
+begin
+  n := CleanUpdateLeftovers;
+  ShowLeftovers;
+  if n > 0 then
+    LblClean.Caption := Format(_('Đã dọn %s.'), [HumanBytes(n)]) + ' ' + LblClean.Caption;
+end;
+
 procedure TMainForm.SCheckUpdate(Sender: TObject);
 begin
   if FUpd = nil then
@@ -5061,10 +5303,14 @@ begin
     Exit;
   Sender.Canvas.Font.Style := [];
   // kênh đã tắt: cả dòng nền xám, chữ mờ nghiêng; cột Trạng thái chữ cam đậm – nhìn là biết không được theo dõi
-  if not c.Enabled then
-    Sender.Canvas.Brush.Color := HexToColor('#E2E8F0')
-  else
-    Sender.Canvas.Brush.Color := LvChannels.Color;
+  // nền: luôn màu cụ thể (clWindow / clDefault qua vẽ tùy biến của Windows ra màu đen); dòng đang chọn để hệ thống tô
+  if not (cdsSelected in State) then
+  begin
+    if not c.Enabled then
+      Sender.Canvas.Brush.Color := HexToColor('#E2E8F0')
+    else
+      Sender.Canvas.Brush.Color := clWhite;
+  end;
   if not c.Enabled then
   begin
     if SubItem = 7 then

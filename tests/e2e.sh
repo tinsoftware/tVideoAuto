@@ -266,6 +266,7 @@ sleep 1
 kill $WP 2>/dev/null || true
 cat "$W/tg-sent.jsonl"
 grep -q '"chat_id": "555", "text": "Đã kết nối' "$W/tg-sent.jsonl" || fail "Telegram: không trả lời ghép /start"
+grep -q '"method": "setMyCommands"' "$W/tg-sent.jsonl" || fail "Telegram: không tự cài menu lệnh"
 grep -q '"chat_id": "777", "text": "Chưa được phép' "$W/tg-sent.jsonl" || fail "Telegram: không từ chối chat lạ"
 grep -q '"chat_id": "777".*Đã nhận' "$W/tg-sent.jsonl" && fail "Telegram: nhận link từ chat lạ"
 grep -q '"chat_id": "555", "text": "📥 Đã nhận' "$W/tg-sent.jsonl" || fail "Telegram: không báo đã nhận link"

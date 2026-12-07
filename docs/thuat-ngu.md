@@ -64,6 +64,9 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Cắt (nút ✂ khi đang ghi live) | Split recording | như OBS; kết thúc file đang ghi, ghi tiếp ngay sang file mới |
 | Tạm hoãn ghi live / Tiếp tục theo dõi | Live recording on hold / Resume watching | sau khi người dùng Dừng ghi live của kênh đang theo dõi |
 | Bật / Tắt theo dõi kênh · ĐÃ TẮT | Turn on / off watching · OFF | tắt = tạm dừng, giữ cấu hình |
+| Bảng tạm (clipboard) · Theo dõi bảng tạm · Gợi ý tải | Clipboard · Clipboard monitoring · Download suggestion | thuật ngữ Windows tiếng Việt: "Bảng tạm"; không dùng "bộ nhớ tạm" |
+| Dọn dẹp bản cũ (bản cập nhật cũ & file tạm) | Clean up old versions | |
+| Xóa tất cả kênh | Delete all channels | |
 | Nhân bản (kênh) | Duplicate | thêm kênh khác với cấu hình kênh đang chọn; không cho trùng kênh đã có |
 | Thời lượng tối thiểu | Minimum duration | |
 

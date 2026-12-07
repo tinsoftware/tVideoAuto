@@ -243,6 +243,32 @@ begin
     Send(Chat, Caption);
 end;
 
+{ danh sách lệnh cho setMyCommands (mô tả theo ngôn ngữ giao diện) }
+function BotCommandsJson: string;
+var
+  a: TJSONArray;
+
+  procedure Add(const C, D: string);
+  begin
+    a.Add(TJSONObject.Create(['command', C, 'description', D]));
+  end;
+
+begin
+  a := TJSONArray.Create;
+  try
+    Add('live', _('theo dõi kênh (tự ghi live)'));
+    Add('video', _('theo dõi kênh (tự tải video mới)'));
+    Add('vdlive', _('theo dõi kênh (tự tải video mới, tự ghi live)'));
+    Add('mp3', _('chỉ lấy âm thanh'));
+    Add('tatca', _('tải cả kênh / playlist'));
+    Add('trangthai', _('việc đang tải'));
+    Add('help', _('hướng dẫn'));
+    Result := a.AsJSON;
+  finally
+    a.Free;
+  end;
+end;
+
 function HelpText: string;
 begin
   Result := _('Gửi link video để tải về máy tính đang chạy tVideoAuto.') + LineEnding +
@@ -606,6 +632,8 @@ begin
     SetStatus(Format(_('Đã kết nối @%s'), [nm]));
     if first then
     begin
+      // menu lệnh khi gõ "/" trong Telegram – app tự cài, không cần vào @BotFather
+      Call('setMyCommands', ['commands', BotCommandsJson], body, 20000);
       // lần đầu: ghi nhận việc / kênh live hiện có (không báo lại)
       CheckJobs;
       CheckLive;

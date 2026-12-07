@@ -193,6 +193,7 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   link rút gọn của nút Chia sẻ TikTok (`vt.`/`vm.tiktok.com`, `tiktok.com/t/`) được mở ra link thật (`ExpandShortUrl`, chỉ đọc
   chuyển hướng); `…/@tên/live` → ghi live; trang kênh `tiktok.com/@tên` → đang live thì ghi live, không live thì báo + gợi ý
   `/live` (không tải cả kênh). Bot trả lời "🔴 Đã nhận live" cho phiên live.
+- Bot tự cài menu lệnh (`setMyCommands` khi kết nối lần đầu) – không cần vào @BotFather.
 - Lệnh: link → video (chất lượng mặc định) · `mp3`/`/mp3`/`audio` · `/live` (theo dõi – tự ghi live) · `/video` (tự tải video mới) · `/vdlive` (cả hai; lệnh cũ `/theodoi`/`/watch` = `/vdlive`) · `/tatca`/`/all` · `/trangthai`/`/status` · `/help`.
 - Lưu ý: Telegram bị chặn ở một số nơi (gồm Việt Nam) → cần proxy / VPN; Bot API không gửi được file > 50 MB (chỉ báo đường dẫn).
 - Kiểm thử: `tests/e2e.sh` phần 3 chạy `--watch` với máy chủ Bot API giả (`tests/fake_telegram.py`, `TVA_TG_API`).
@@ -206,6 +207,17 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   thư mục" chữ mờ · biểu tượng `external-link`; rê chuột nền đậm + gạch chân; gợi ý ghi tên, câu giới thiệu, link. Ổ lưu còn < 10 % hoặc < 2 × `minFreeMB` (ít nhất 2 GB)
   → câu giới thiệu thành "Ổ sắp đầy – tìm thư mục chiếm chỗ" chữ cam. Chuột phải ô → *Ẩn ô giới thiệu app*; chuột phải thanh trạng thái →
   *Hiện ô giới thiệu app tinsoftware* (`showPromo` trong settings.json). Ẩn trên macOS (tFolderAudit chỉ có bản Windows).
+- Thanh trạng thái **một dòng** (cao 32, như tFolderAudit): nút Theo dõi · trạng thái … "Ổ lưu: trống …" · thanh · số % (canh giữa theo
+  nét chữ thật – `InkRows`) | ô giới thiệu. Nút **Mở thư mục lưu** ở hàng tùy chọn phía trên, ngay bên phải nút đổi thư mục lưu.
+- Kênh theo dõi chọn được nhiều dòng (Ctrl / Shift, Ctrl+A) → Xóa / Bật / tắt cùng lúc; phím Delete = Xóa; menu chuột phải
+  *Xóa tất cả kênh…* (hỏi lại, nhắc Xuất CSV trước). Vẽ tùy biến luôn đặt màu nền cụ thể (`clWindow` ra màu đen trên Windows).
+- **Gợi ý tải từ bảng tạm** (`tva_clipnote`, Cài đặt › Gợi ý tải từ bảng tạm, `clipWatch` mặc định tắt, `clipMax` 1–5, mặc định 3):
+  mỗi giây xem bảng tạm (Windows: `GetClipboardSequenceNumber` – chưa đổi thì không đọc); link http(s) mới → thẻ góc dưới phải
+  "Link mới trong bảng tạm · <nền tảng>" + TẢI / ×. Không cướp tiêu điểm, không đổi ô Dán link, không tự tải; link có sẵn lúc mở app /
+  vừa bật, link đã có trong Hàng đợi, link đã gợi ý thì bỏ qua. TẢI = thêm vào Hàng đợi với tùy chọn đang chọn (không chuyển thẻ).
+  Kiểm thử / chụp ảnh: `TVA_CLIP="link1;link2"` giả lập sao chép sau ~3 giây.
+- **Dọn dẹp bản cũ** (Cài đặt › Cập nhật): `UpdateLeftovers` / `CleanUpdateLeftovers` (tva_update) – bản *.old, thư mục `.tva-update`,
+  gói zip / *.old / *.part còn sót trong `tools/`; tự dọn khi mở app (`CleanupUpdate`), nút dọn ngay + hiện dung lượng.
 - Kênh đã tắt (Bật / tắt – `TChannel.Enabled = false`): cả dòng nền xám, chữ mờ nghiêng, tên có ⏸, cột Trạng thái "⏸ ĐÃ TẮT – không
   theo dõi" chữ cam đậm; menu chuột phải đổi chữ theo kênh: *Tắt theo dõi kênh (tạm dừng)* / *Bật theo dõi kênh*.
 

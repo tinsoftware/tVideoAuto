@@ -99,6 +99,8 @@ type
     constructor Create(AOwner: TComponent); override;
     procedure SetData(APct: Double; const AText: string; AWarn: Integer);
     procedure ClearData(const AText: string);
+    { bề rộng vừa nội dung một dòng: chữ · thanh · số % }
+    function PreferredWidth: Integer;
   end;
 
 function S(V: Integer): Integer;
@@ -786,7 +788,7 @@ end;
 constructor TTvaUsageBar.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Height := S(36);
+  Height := S(24);
   DoubleBuffered := True;
   FWarn := 85;
 end;
@@ -848,22 +850,55 @@ begin
   end;
 end;
 
+const
+  USAGE_BAR_W = 110;   // độ dài thanh dung lượng (trước khi nhân DPI)
+
+function TTvaUsageBar.PreferredWidth: Integer;
+var
+  bmp: Graphics.TBitmap;
+begin
+  bmp := Graphics.TBitmap.Create;
+  try
+    bmp.SetSize(4, 4);
+    bmp.Canvas.Font.Name := UIFontBody;
+    bmp.Canvas.Font.Size := FS(8);
+    Result := bmp.Canvas.TextWidth(FText);
+    if FHasData then
+    begin
+      bmp.Canvas.Font.Name := UIFontHead;
+      bmp.Canvas.Font.Style := [fsBold];
+      bmp.Canvas.Font.Size := FS(9);
+      Result := Result + S(10) + S(USAGE_BAR_W) + S(8) + bmp.Canvas.TextWidth('100%');
+    end;
+  finally
+    bmp.Free;
+  end;
+  Inc(Result, S(2));
+end;
+
+{ Một dòng, canh giữa theo chiều dọc: "Ổ lưu: trống …" · thanh · số % (canh theo nét chữ thật – số không có phần dưới dòng) }
 procedure TTvaUsageBar.Paint;
 var
   r, b: TRect;
   col: TColor;
   pct: string;
-  th, cy, it, ib, pw, ty: Integer;
+  cy, it, ib, x, pw: Integer;
 begin
   r := ClientRect;
   Canvas.Brush.Color := Color;
   Canvas.FillRect(r);
+  cy := r.Height div 2;
   Canvas.Font.Name := UIFontBody;
   Canvas.Font.Size := FS(8);
   Canvas.Font.Style := [];
   Canvas.Font.Color := ClrMuted;
   Canvas.Brush.Style := bsClear;
-  Canvas.TextOut(0, 0, FText);
+  InkRows(Canvas.Font, 'H0', it, ib);   // canh theo chiều cao chữ hoa – dấu tiếng Việt không làm lệch
+  if ib > it then
+    Canvas.TextOut(0, cy - (it + ib + 1) div 2, FText)
+  else
+    Canvas.TextOut(0, cy - Canvas.TextHeight('Ag') div 2, FText);
+  x := Canvas.TextWidth(FText) + S(10);
   Canvas.Brush.Style := bsSolid;
   if not FHasData then
     Exit;
@@ -877,27 +912,22 @@ begin
   Canvas.Font.Style := [fsBold];
   Canvas.Font.Size := FS(9);
   pct := FormatFloat('0', FPct) + '%';
-  // thanh và số % cùng một đường giữa: canh theo phần nét chữ thật (số không có phần dưới dòng – canh theo TextHeight
-  // sẽ thấy lệch xuống); số % canh giữa ô dành sẵn bên phải thanh (rộng bằng "100%")
-  th := Canvas.TextHeight(pct);
-  InkRows(Canvas.Font, pct, it, ib);
-  cy := r.Bottom - Max(S(8), (ib - it) div 2 + 2);
-  pw := Canvas.TextWidth('100%') + S(4);
-  b := Types.Rect(0, cy - S(4), r.Right - pw - S(8), cy + S(4));
-  // rãnh thanh (phần còn trống) đậm hơn nền thanh trạng thái – thấy rõ thanh dài tới sát số %
+  pw := Canvas.TextWidth('100%');
+  b := Types.Rect(x, cy - S(3), Max(x + S(20), r.Right - pw - S(8)), cy + S(3));
+  // rãnh thanh (phần còn trống) đậm hơn nền thanh trạng thái
   Canvas.Pen.Color := HexToColor('#CBD5E1');
   Canvas.Brush.Color := HexToColor('#CBD5E1');
-  Canvas.RoundRect(b.Left, b.Top, b.Right, b.Bottom, S(8), S(8));
+  Canvas.RoundRect(b.Left, b.Top, b.Right, b.Bottom, S(6), S(6));
   Canvas.Brush.Color := col;
   Canvas.Pen.Color := col;
-  Canvas.RoundRect(b.Left, b.Top, b.Left + Round((b.Right - b.Left) * EnsureRange(FPct, 0, 100) / 100), b.Bottom, S(8), S(8));
+  Canvas.RoundRect(b.Left, b.Top, b.Left + Round((b.Right - b.Left) * EnsureRange(FPct, 0, 100) / 100), b.Bottom, S(6), S(6));
   Canvas.Brush.Style := bsClear;
   Canvas.Font.Color := col;
-  if ib <= it then
-    ty := cy - th div 2
+  InkRows(Canvas.Font, pct, it, ib);
+  if ib > it then
+    Canvas.TextOut(b.Right + S(8), cy - (it + ib + 1) div 2, pct)
   else
-    ty := cy - (it + ib) div 2;
-  Canvas.TextOut(r.Right - pw + (pw - Canvas.TextWidth(pct)) div 2, ty, pct);
+    Canvas.TextOut(b.Right + S(8), cy - Canvas.TextHeight(pct) div 2, pct);
   Canvas.Brush.Style := bsSolid;
 end;
 

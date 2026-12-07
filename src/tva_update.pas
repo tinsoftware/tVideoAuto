@@ -43,6 +43,11 @@ function CanSelfUpdate: Boolean;
 function ApplyUpdate(const ZipFile: string; out Err: string): Boolean;
 { gọi khi khởi động: xóa file *.old / thư mục tạm của lần cập nhật trước }
 procedure CleanupUpdate;
+{ file / thư mục còn sót của các lần cập nhật trước (bản cũ *.old, thư mục tạm, gói zip công cụ) – L nhận đường dẫn;
+  trả về tổng dung lượng (byte) }
+function UpdateLeftovers(L: TStrings): Int64;
+{ xóa hết những gì UpdateLeftovers liệt kê – trả về dung lượng đã giải phóng }
+function CleanUpdateLeftovers: Int64;
 function UpdateStageDir: string;
 function Sha256File(const FN: string): string;
 
@@ -614,26 +619,105 @@ begin
   end;
 end;
 
-procedure CleanupUpdate;
+function PathSize(const P: string): Int64;
 var
   sr: TSearchRec;
 begin
-  try
-    if OSName = 'macos' then
-    begin
-      if MacBundle <> '' then
-        RemoveTree(MacBundle + '.old');
-    end
-    else if FindFirst(ExeDir + '*.old', faAnyFile, sr) = 0 then
+  Result := 0;
+  if DirectoryExists(P) then
+  begin
+    if FindFirst(IncludeTrailingPathDelimiter(P) + '*', faAnyFile, sr) = 0 then
     try
       repeat
-        DeleteFile(ExeDir + sr.Name);
+        if (sr.Name = '.') or (sr.Name = '..') then
+          Continue;
+        if (sr.Attr and faDirectory) <> 0 then
+          Inc(Result, PathSize(IncludeTrailingPathDelimiter(P) + sr.Name))
+        else
+          Inc(Result, sr.Size);
       until FindNext(sr) <> 0;
     finally
       FindClose(sr);
     end;
-    if DirectoryExists(UpdateStageDir) then
-      RemoveTree(UpdateStageDir);
+  end
+  else if FileExists(P) then
+    Result := FileSizeOf(P);
+end;
+
+function UpdateLeftovers(L: TStrings): Int64;
+
+  procedure AddMask(const Dir, Mask: string);
+  var
+    sr: TSearchRec;
+  begin
+    if FindFirst(Dir + Mask, faAnyFile, sr) = 0 then
+    try
+      repeat
+        if (sr.Name <> '.') and (sr.Name <> '..') then
+          L.Add(Dir + sr.Name);
+      until FindNext(sr) <> 0;
+    finally
+      FindClose(sr);
+    end;
+  end;
+
+var
+  i: Integer;
+begin
+  Result := 0;
+  if OSName = 'macos' then
+  begin
+    if (MacBundle <> '') and DirectoryExists(MacBundle + '.old') then
+      L.Add(MacBundle + '.old');
+  end
+  else
+    AddMask(ExeDir, '*.old');
+  if DirectoryExists(UpdateStageDir) then
+    L.Add(ExcludeTrailingPathDelimiter(UpdateStageDir));
+  if DirectoryExists(ToolsDir) then
+  begin
+    AddMask(IncludeTrailingPathDelimiter(ToolsDir), '*.zip');   // gói tải công cụ bị bỏ dở
+    AddMask(IncludeTrailingPathDelimiter(ToolsDir), '*.old');
+    AddMask(IncludeTrailingPathDelimiter(ToolsDir), '*.part');
+  end;
+  for i := 0 to L.Count - 1 do
+    Inc(Result, PathSize(L[i]));
+end;
+
+function CleanUpdateLeftovers: Int64;
+var
+  L: TStringList;
+  i: Integer;
+  sz: Int64;
+begin
+  Result := 0;
+  L := TStringList.Create;
+  try
+    UpdateLeftovers(L);
+    for i := 0 to L.Count - 1 do
+    try
+      if DirectoryExists(L[i]) then
+      begin
+        Inc(Result, PathSize(L[i]));
+        RemoveTree(L[i]);
+      end
+      else if FileExists(L[i]) then
+      begin
+        sz := FileSizeOf(L[i]);
+        if DeleteFile(L[i]) then   // đang dùng thì để lần sau
+          Inc(Result, sz);
+      end;
+    except
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+procedure CleanupUpdate;
+begin
+  try
+    CleanUpdateLeftovers;
   except
   end;
 end;
