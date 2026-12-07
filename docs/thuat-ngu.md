@@ -69,6 +69,7 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Xóa tất cả kênh | Delete all channels | |
 | Nhân bản (kênh) | Duplicate | thêm kênh khác với cấu hình kênh đang chọn; không cho trùng kênh đã có |
 | Thời lượng tối thiểu | Minimum duration | |
+| Tùy chỉnh bot · Nội dung hướng dẫn (/thelp) · Menu lệnh | Customize bot · Help text · Command menu | Cài đặt › Telegram |
 | Xem trước kết quả | Result preview | thẻ Xử lý video; dòng lệnh `--dry-run` |
 | Gốc / Kết quả (ô ảnh xem trước) | Source / Result | |
 | Khung đầu / Khung cuối (của đoạn giữ lại) | First frame / Last frame | số khung ghi `#n` (đếm từ 0) |

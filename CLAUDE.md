@@ -88,7 +88,7 @@
   `bin/tVideoAuto.exe` trên Linux, lần đầu ~5 phút; không chạy thử được – không có Windows). `third_party/` không sửa tay.
 - **Chạy thử trọn quy trình** (máy chủ video + live HLS giả, không cần mạng): `bash tests/e2e.sh` (~2 phút).
 - Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..5 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Lịch sử · 2 Kênh theo dõi · 3 Quy tắc · 4 Xử lý video · 5 Cài đặt).
-- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tùy chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueMode` trong settings.json: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết; `TVA_QMENU=0` bỏ menu) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `profiles` (Quản lý hồ sơ tải) · `combo` (mở danh sách ô Chất lượng).
+- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tùy chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueMode` trong settings.json: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết; `TVA_QMENU=0` bỏ menu) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `profiles` (Quản lý hồ sơ tải) · `combo` (mở danh sách ô Chất lượng) · `tghelp` (Tùy chỉnh bot Telegram – nội dung /thelp, menu lệnh).
 - Icon exe: Lazarus lấy `tva.ico` cạnh `tva.lpi` (sinh từ logo bởi `scripts/gen_assets.py`, cùng `assets/brand/tva.icns` cho .app).
 - Ô chọn: luôn dùng `TTvaCombo` (`tva_combo`), không dùng `TComboBox` của LCL; độ rộng vừa chữ: `IdealWidth`.
 - Ô nhập: unit giao diện dùng `tva_field` **sau** `StdCtrls` → `TEdit` / `TMemo` tự có khung; `Left/Top/Width/Height` là phần chữ bên

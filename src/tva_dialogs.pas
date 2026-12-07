@@ -53,6 +53,8 @@ function OptsSummary(const O: TDlOpts): string;
 { Hồ sơ tải: ẩn / hiện, sắp xếp, thêm / sửa / nhân bản / xóa, đặt lại mặc định – sửa Store.Profiles (đã lưu) }
 function ManageProfiles(AOwner: TComponent): Boolean;
 procedure ShowAbout(AOwner: TComponent);
+{ Cài đặt › Telegram › Tùy chỉnh bot: nội dung /thelp + tự cài menu lệnh (ghi thẳng vào Store.Settings) }
+function EditTelegramHelp(AOwner: TComponent): Boolean;
 { Hướng dẫn tự tạo Google OAuth Client (từng bước, nút mở đúng trang) + nhập tệp client_secret.json.
   True khi người dùng đã nhập tệp → ClientId / ClientSecret có giá trị. }
 function ShowYtGuide(AOwner: TComponent; out ClientId, ClientSecret: string): Boolean;
@@ -60,7 +62,7 @@ function ShowYtGuide(AOwner: TComponent; out ClientId, ClientSecret: string): Bo
 implementation
 
 uses
-  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_proc;
+  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_proc, tva_telegram, LazUTF8;
 
 { TFieldForm }
 
@@ -1681,6 +1683,79 @@ end;
 procedure TAboutForm.CloseClick(Sender: TObject);
 begin
   ModalResult := mrOk;
+end;
+
+{ Tùy chỉnh bot Telegram }
+
+type
+  TTgHelpForm = class(TFieldForm)
+  public
+    MHelp: TMemo;
+    procedure DefClick(Sender: TObject);
+  protected
+    function Validate: Boolean; override;
+  end;
+
+procedure TTgHelpForm.DefClick(Sender: TObject);
+begin
+  MHelp.Text := DefaultHelpText;
+end;
+
+function TTgHelpForm.Validate: Boolean;
+begin
+  // Telegram giới hạn 4096 ký tự / tin nhắn – chừa chỗ cho ghi chú bản quyền
+  Result := UTF8Length(MHelp.Text) <= 3500;
+  if not Result then
+    MessageDlg(Format(_('Nội dung quá dài (%d ký tự) – tối đa 3500.'), [UTF8Length(MHelp.Text)]), mtWarning, [mbOK], 0);
+end;
+
+function EditTelegramHelp(AOwner: TComponent): Boolean;
+var
+  f: TTgHelpForm;
+  h: string;
+  xMenu: TCheckBox;
+  b: TTvaButton;
+begin
+  h := Store.Settings.TgHelp;
+  if Trim(h) = '' then
+    h := DefaultHelpText;
+  f := TTgHelpForm.CreateDlg(AOwner, _('Tùy chỉnh bot Telegram'), 720);
+  try
+    f.Section(_('Nội dung hướng dẫn (/thelp)'));
+    f.MHelp := f.AddMemo(_('Nội dung'), h, 11,
+      _('Bot gửi nội dung này khi nhận /thelp, /start hoặc tin nhắn không có link. Ghi chú bản quyền luôn được thêm ở cuối.'));
+    b := TTvaButton.Create(f);
+    b.Parent := f.FBox;
+    b.Kind := bkLight;
+    b.Icon := 'rotate-ccw';
+    b.Caption := _('Khôi phục mặc định');
+    b.Height := S(32);
+    b.FitWidth;
+    b.Left := S(20) + f.FLabelW;
+    b.Top := f.FY;
+    b.OnClick := @f.DefClick;
+    Inc(f.FY, S(44));
+    f.Section(_('Menu lệnh'));
+    xMenu := f.AddCheck(_('Tự cài menu lệnh "/" cho bot'), Store.Settings.TgMenu,
+      _('Bỏ chọn nếu bạn tự cài danh sách lệnh ở @BotFather (/setcommands) – app sẽ không ghi đè mỗi lần kết nối.'));
+    f.Finish;
+    Result := f.ShowModal = mrOk;
+    if not Result then
+      Exit;
+    h := Trim(f.MHelp.Text);
+    if h = Trim(DefaultHelpText) then
+      h := '';   // giữ mặc định → tự theo ngôn ngữ giao diện / bản cập nhật sau
+    Store.Lock;
+    try
+      Store.Settings.TgHelp := h;
+      Store.Settings.TgMenu := xMenu.Checked;
+    finally
+      Store.Unlock;
+    end;
+    Store.Save;
+  finally
+    f.Free;
+  end;
 end;
 
 procedure ShowAbout(AOwner: TComponent);

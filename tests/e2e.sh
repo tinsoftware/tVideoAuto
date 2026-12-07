@@ -260,7 +260,8 @@ python3 - "$TVA_DATA" <<'PY'
 import json, sys
 d = sys.argv[1]
 s = json.load(open(d + '/settings.json', encoding='utf-8'))
-s.update(telegramOn=True, telegramToken='123:TEST', telegramPair='246810', telegramChats='', telegramFile=True)
+s.update(telegramOn=True, telegramToken='123:TEST', telegramPair='246810', telegramChats='', telegramFile=True,
+         telegramHelp='Hướng dẫn riêng của máy: gửi link là tải.')
 json.dump(s, open(d + '/settings.json', 'w', encoding='utf-8'), ensure_ascii=False)
 c = json.load(open(d + '/channels.json', encoding='utf-8'))
 for x in c: x['enabled'] = False      # không theo dõi kênh live ở phần này
@@ -279,6 +280,8 @@ kill $WP 2>/dev/null || true
 cat "$W/tg-sent.jsonl"
 grep -q '"chat_id": "555", "text": "Đã kết nối' "$W/tg-sent.jsonl" || fail "Telegram: không trả lời ghép /start"
 grep -q '"method": "setMyCommands"' "$W/tg-sent.jsonl" || fail "Telegram: không tự cài menu lệnh"
+grep -q '"text": "Đã kết nối với tVideoAuto.\\n\\nHướng dẫn riêng của máy: gửi link là tải.\\n\\nChỉ tải' "$W/tg-sent.jsonl" \
+  || fail "Telegram: không dùng nội dung /thelp tự sửa (kèm ghi chú bản quyền)"
 for c in tlive tvid tvdls tdlp tjob thelp; do
   grep '"method": "setMyCommands"' "$W/tg-sent.jsonl" | grep -q "$c" || fail "Telegram: menu lệnh thiếu /$c"
 done

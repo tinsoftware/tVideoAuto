@@ -153,6 +153,8 @@ type
     TgLive: Boolean;           // báo khi kênh theo dõi bắt đầu live
     TgAuto: Boolean;           // báo khi video của kênh theo dõi tải xong
     TgFile: Boolean;           // gửi kèm file (≤ 50 MB) cho người gửi link
+    TgHelp: string;            // nội dung /thelp tự sửa ('' = mặc định theo ngôn ngữ giao diện)
+    TgMenu: Boolean;           // app tự cài menu lệnh "/" (setMyCommands) – tắt nếu tự cài ở @BotFather
     UpdateCheck: Boolean;      // tự kiểm tra bản mới (GitHub Releases) khi mở app, tối đa 1 lần / ngày
     LastUpdateCheck: TDateTime;  // lần kiểm tra gần nhất
     ShowPromo: Boolean;        // ô giới thiệu app tinsoftware ở góc phải thanh trạng thái
@@ -1062,6 +1064,7 @@ begin
   ClipWatch := False;
   ClipMax := 3;
   TgLive := True;
+  TgMenu := True;
 end;
 
 procedure TSettings.Remember(const Kind, V: string);
@@ -1166,6 +1169,8 @@ begin
   Result.Add('telegramLive', TgLive);
   Result.Add('telegramAuto', TgAuto);
   Result.Add('telegramFile', TgFile);
+  Result.Add('telegramHelp', TgHelp);
+  Result.Add('telegramMenu', TgMenu);
   Result.Add('lastUpdateCheck', LastUpdateCheck);
   Result.Add('skipVersion', SkipVersion);
   Result.Add('queueMode', QueueView);
@@ -1234,6 +1239,8 @@ begin
   TgLive := JBool(O, 'telegramLive', True);
   TgAuto := JBool(O, 'telegramAuto', False);
   TgFile := JBool(O, 'telegramFile', False);
+  TgHelp := JStr(O, 'telegramHelp', '');
+  TgMenu := JBool(O, 'telegramMenu', True);
   LastUpdateCheck := O.Get('lastUpdateCheck', Double(0));
   SkipVersion := JStr(O, 'skipVersion', '');
   if O.IndexOfName('queueMode') >= 0 then

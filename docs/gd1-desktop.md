@@ -204,6 +204,9 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   lệnh bot khác trong nhóm): `/tlive` (theo dõi – tự ghi live) · `/tvid` (tự tải video mới) · `/tvdls` (cả hai) · `/tdlp`
   (tải cả kênh / playlist) · `/tjob` (xem video đang tải) · `/thelp`. Gửi link trơn → video; `mp3 <link>` → âm thanh.
   Lệnh cũ vẫn nhận (không hiện trong menu): `/live` `/video` `/vdlive` `/theodoi` `/watch` `/tatca` `/all` `/trangthai` `/status` `/help`.
+- *Cài đặt › Telegram › Tùy chỉnh bot…* (nâng cao, ít dùng): sửa nội dung `/thelp` (`telegramHelp`; trống / giống mặc định =
+  mặc định theo ngôn ngữ giao diện; ghi chú bản quyền luôn tự thêm cuối) · bỏ chọn *Tự cài menu lệnh* (`telegramMenu`) nếu tự cài
+  lệnh ở @BotFather – app không gọi `setMyCommands` nữa.
 - Lưu ý: Telegram bị chặn ở một số nơi (gồm Việt Nam) → cần proxy / VPN; Bot API không gửi được file > 50 MB (chỉ báo đường dẫn).
 - Kiểm thử: `tests/e2e.sh` phần 3 chạy `--watch` với máy chủ Bot API giả (`tests/fake_telegram.py`, `TVA_TG_API`).
 

@@ -26,6 +26,8 @@ function TelegramStatus: string;
 function TelegramPairCode: string;
 { tách chat ID đã cho phép }
 function TelegramChats: TStringArray;
+{ nội dung hướng dẫn mặc định của /thelp (chưa gồm ghi chú bản quyền – luôn tự thêm cuối) }
+function DefaultHelpText: string;
 
 implementation
 
@@ -269,7 +271,7 @@ begin
   end;
 end;
 
-function HelpText: string;
+function DefaultHelpText: string;
 begin
   Result := _('Gửi link video để tải về máy tính đang chạy tVideoAuto.') + LineEnding +
     _('• mp3 <link> – chỉ lấy âm thanh') + LineEnding +
@@ -278,7 +280,23 @@ begin
     '• /tvdls <link> – ' + _('theo dõi kênh (tự tải video mới, tự ghi live)') + LineEnding +
     '• /tdlp <link> – ' + _('tải cả kênh / playlist') + LineEnding +
     '• /tjob – ' + _('xem video đang tải') + LineEnding +
-    '• /thelp – ' + _('hướng dẫn') + LineEnding + LineEnding + _(RightsNote);
+    '• /thelp – ' + _('hướng dẫn');
+end;
+
+{ /thelp: nội dung tự sửa ở Cài đặt › Telegram (nếu có), luôn kèm ghi chú bản quyền }
+function HelpText: string;
+var
+  h: string;
+begin
+  Store.Lock;
+  try
+    h := Trim(Store.Settings.TgHelp);
+  finally
+    Store.Unlock;
+  end;
+  if h = '' then
+    h := DefaultHelpText;
+  Result := h + LineEnding + LineEnding + _(RightsNote);
 end;
 
 function StatusText: string;
@@ -634,8 +652,9 @@ begin
     SetStatus(Format(_('Đã kết nối @%s'), [nm]));
     if first then
     begin
-      // menu lệnh khi gõ "/" trong Telegram – app tự cài, không cần vào @BotFather
-      Call('setMyCommands', ['commands', BotCommandsJson], body, 20000);
+      // menu lệnh khi gõ "/" trong Telegram – app tự cài, không cần vào @BotFather (tắt được ở Cài đặt)
+      if Store.Settings.TgMenu then
+        Call('setMyCommands', ['commands', BotCommandsJson], body, 20000);
       // lần đầu: ghi nhận việc / kênh live hiện có (không báo lại)
       CheckJobs;
       CheckLive;

@@ -215,6 +215,7 @@ type
     procedure UpdClick(Sender: TObject);
     procedure SCheckUpdate(Sender: TObject);
     procedure SCleanUpdates(Sender: TObject);
+    procedure STgCustom(Sender: TObject);
     procedure CheckClipboard;
     procedure ClipDownload(const Url: string);
     procedure ClipLayout(Sender: TObject);
@@ -955,7 +956,9 @@ begin
   else if GetEnvironmentVariable('TVA_DLG') = 'combo' then
     Application.QueueAsyncCall(@ShotDialog, 7)
   else if GetEnvironmentVariable('TVA_DLG') = 'pagesrc' then
-    Application.QueueAsyncCall(@ShotDialog, 8);
+    Application.QueueAsyncCall(@ShotDialog, 8)
+  else if GetEnvironmentVariable('TVA_DLG') = 'tghelp' then
+    Application.QueueAsyncCall(@ShotDialog, 9);
   FillRuleCombo;
 
   // khay hệ thống
@@ -1247,6 +1250,9 @@ begin
   LblTg.SetBounds(fx, y, fw, S(22));
   Inc(y, S(26));
   Note(_('Nơi Telegram bị chặn: điền Proxy ở mục Tải xuống.'));
+  // nâng cao (ít dùng): nội dung /thelp, tự cài menu lệnh – mở hộp thoại riêng
+  Bt(_('Tùy chỉnh bot…'), 'sliders-horizontal', bkLight, @STgCustom, fx);
+  Inc(y, S(48));
 
   Sec(_('Gợi ý tải từ bảng tạm'));
   XClip := Cb(_('Theo dõi bảng tạm (clipboard) – sao chép link là có gợi ý tải'),
@@ -3301,6 +3307,11 @@ procedure TMainForm.ShotDialog(Data: PtrInt);
 var
   i: Integer;
 begin
+  if Data = 9 then
+  begin
+    STgCustom(nil);
+    Exit;
+  end;
   if Data = 8 then
   begin
     // TVA_SRC=<file .html> – VD tests/fb-sample.html
@@ -5150,6 +5161,12 @@ end;
 procedure TMainForm.ProcSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
 begin
   UpdateProcPreview;
+end;
+
+procedure TMainForm.STgCustom(Sender: TObject);
+begin
+  if EditTelegramHelp(Self) then
+    RestartTelegram;   // menu lệnh: cài lại (hoặc thôi cài) ngay
 end;
 
 procedure TMainForm.ShowLeftovers;
