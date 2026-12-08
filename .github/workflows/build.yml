@@ -227,12 +227,15 @@ jobs:
             $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($path))
             $raw = gh api "repos/$rel/contents/$path" 2>$null
             $old = if ($LASTEXITCODE -eq 0) { $raw | ConvertFrom-Json } else { $null }
-            $put = @('-X', 'PUT', "repos/$rel/contents/$path", '-f', "message=Hướng dẫn sử dụng $tag", '-f', "content=$b64")
+            # nội dung lớn → gửi qua file JSON (--input), tránh lỗi "dòng lệnh quá dài" trên Windows
+            $body = @{ message = "Hướng dẫn sử dụng $tag"; content = $b64 }
             if ($old) {
               if (($old.content -replace '\s', '') -eq $b64) { continue }
-              $put += @('-f', "sha=$($old.sha)")
+              $body.sha = $old.sha
             }
-            gh api @put --silent
+            $jf = Join-Path $env:RUNNER_TEMP 'put.json'
+            [IO.File]::WriteAllText($jf, ($body | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
+            gh api -X PUT "repos/$rel/contents/$path" --input $jf --silent
             if ($LASTEXITCODE -ne 0) { Write-Warning "Không đăng được $path lên $rel" }
           }
           $global:LASTEXITCODE = 0
