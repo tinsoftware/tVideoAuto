@@ -18,8 +18,8 @@ os.makedirs(OUT, exist_ok=True)
 COLORS = {'W': '#FFFFFF', 'D': '#334155', 'G': '#D99A00', 'R': '#DC2626', 'M': '#64748B', 'B': '#2563EB'}
 SIZES = [16, 20, 24, 32, 40]
 ICONS = {
-    'W': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap globe arrow-left arrow-right rotate-cw scissors',
-    'D': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap pause rotate-ccw toggle-right app-window globe arrow-left arrow-right rotate-cw scissors',
+    'W': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap globe arrow-left arrow-right rotate-cw scissors book-open',
+    'D': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap pause rotate-ccw toggle-right app-window globe arrow-left arrow-right rotate-cw scissors book-open',
     'M': 'chevron-down chevron-up minus plus list-video history radio workflow wand-sparkles settings',
     'B': 'check list-video history radio workflow wand-sparkles settings',
     'R': 'trash-2',

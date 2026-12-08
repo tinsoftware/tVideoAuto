@@ -9,7 +9,7 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
 > ⚠️ Chỉ tải, lưu trữ và đăng lại nội dung **bạn sở hữu hoặc được chủ sở hữu cho phép**. Tôn trọng bản quyền và điều khoản
 > của từng nền tảng. tVideoAuto không vượt DRM hay nội dung trả phí.
 
-> 📖 **Hướng dẫn sử dụng đầy đủ:** [`docs/huong-dan-su-dung.md`](docs/huong-dan-su-dung.md)
+> 📖 **Hướng dẫn sử dụng đầy đủ:** [`docs/huong-dan-su-dung.md`](docs/huong-dan-su-dung.md) · English: [`docs/user-guide.md`](docs/user-guide.md)
 
 ## Tải về & chạy
 

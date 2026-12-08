@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1801] of string = (
+  EMB_EN: array[0..1803] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '   Phần %d: %s – %s (gốc %s – %s)',
@@ -502,6 +502,8 @@ const
     'Best picture (AV1 / VP9, MKV)',
     'Hướng dẫn',
     'Guide',
+    'Hướng dẫn sử dụng tVideoAuto (mở trong trình duyệt)',
+    'tVideoAuto user guide (opens in the browser)',
     'Hạn mức',
     'Quota',
     'Hồ sơ',

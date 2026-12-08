@@ -171,7 +171,7 @@ jobs:
       - name: Đóng gói portable
         run: |
           New-Item -ItemType Directory -Force pkg | Out-Null
-          Copy-Item bin/tVideoAuto.exe, bin/tVideoAuto-cli.exe, README.md, docs/kenh-mau.csv pkg/
+          Copy-Item bin/tVideoAuto.exe, bin/tVideoAuto-cli.exe, README.md, docs/kenh-mau.csv, docs/huong-dan-su-dung.md, docs/user-guide.md pkg/
           Copy-Item assets/fonts/OFL-*.txt pkg/
           # Trình duyệt trong app dùng WebView4Delphi (MIT) – kèm giấy phép
           Copy-Item third_party/webview4delphi/LICENSE pkg/LICENSE-WebView4Delphi.txt
@@ -219,6 +219,21 @@ jobs:
           gh release create $tag $zip tVideoAuto-update.json --repo $rel --title "tVideoAuto $tag" --notes $notes --latest
           if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tVideoAuto-update.json --repo $rel --clobber }
           if ($LASTEXITCODE -ne 0) { throw "Không đăng được lên $rel" }
+          # hướng dẫn sử dụng – nút "Hướng dẫn" trong app mở trang này trên kho công khai; chỉ ghi khi nội dung đổi
+          foreach ($g in 'huong-dan-su-dung.md', 'user-guide.md', 'huong-dan-youtube.md') {
+            $path = "docs/$g"
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($path))
+            $raw = gh api "repos/$rel/contents/$path" 2>$null
+            $old = if ($LASTEXITCODE -eq 0) { $raw | ConvertFrom-Json } else { $null }
+            $put = @('-X', 'PUT', "repos/$rel/contents/$path", '-f', "message=Hướng dẫn sử dụng $tag", '-f', "content=$b64")
+            if ($old) {
+              if (($old.content -replace '\s', '') -eq $b64) { continue }
+              $put += @('-f', "sha=$($old.sha)")
+            }
+            gh api @put --silent
+            if ($LASTEXITCODE -ne 0) { Write-Warning "Không đăng được $path lên $rel" }
+          }
+          $global:LASTEXITCODE = 0
       - uses: actions/upload-artifact@v4
         with:
           name: tVideoAuto-win64

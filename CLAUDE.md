@@ -114,4 +114,7 @@
 - Phát hành: Actions › Run workflow › tích *Phát hành bản mới* – số tự tăng `VERSION` + `.n` (1.0.0, 1.0.1…), CI tự ghi vào
   `AppVersion` rồi tạo thẻ + Release. **Không** tự đổi `VERSION` (1.0) khi chủ dự án chưa yêu cầu.
 - Tên quy tắc / mẫu xử lý mặc định lưu bằng tiếng Việt (msgid) – hiển thị qua `_()`, ô chọn tra theo **vị trí**, không theo chữ.
+- **Hướng dẫn sử dụng** `docs/huong-dan-su-dung.md` (vi) + `docs/user-guide.md` (en, dùng đúng tên giao diện tiếng Anh trong `lang/en.po`):
+  thêm / đổi tính năng người dùng thấy → **sửa cả 2 bản**. Nút *Hướng dẫn* ở thanh đầu mở `GuideUrlVi` / `GuideUrlEn` (`tva_brand`) – bản
+  trên kho phát hành công khai, CI chép sang mỗi lần phát hành (kèm trong zip).
 - CI `.github/workflows/build.yml`: Linux (e2e), Windows (exe + zip portable + Release khi phát hành). Chỉ phát hành bản Windows (đã bỏ job macOS; mã nguồn vẫn giữ phần macOS).

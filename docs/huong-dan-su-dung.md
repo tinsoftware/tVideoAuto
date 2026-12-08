@@ -1,5 +1,7 @@
 # Hướng dẫn sử dụng tVideoAuto
 
+*English: [user-guide.md](user-guide.md)*
+
 **tVideoAuto** tải video chất lượng cao từ TikTok, YouTube, Facebook, Instagram, Twitch, Kick, Douyin, Bilibili và hơn
 1.000 trang khác; **theo dõi kênh** để tự tải video mới, **tự ghi livestream** ngay khi kênh lên sóng, xử lý video
 (khung dọc 9:16, cắt đoạn, MP3…) và có thể **tự tải lên YouTube** của bạn.
@@ -53,7 +55,7 @@ lịch sử, công cụ) nằm trong thư mục `data\` ngay bên cạnh.
 
 | Vùng | Nội dung |
 |---|---|
-| Thanh đầu | Logo, nút ngôn ngữ, cỡ chữ, **Giới thiệu** (phiên bản, giấy phép, liên hệ) |
+| Thanh đầu | Logo, nút ngôn ngữ, cỡ chữ, **Hướng dẫn** (mở trang hướng dẫn này), **Giới thiệu** (phiên bản, giấy phép, liên hệ) |
 | Hàng dán link | **DÁN LINK** · ô link · **TẢI XUỐNG** · *Tìm video trong mã nguồn trang* · *Trình duyệt trong app* (Windows) · ô **Quy tắc** |
 | Thanh tùy chọn nhanh | **Hồ sơ** · **Loại** · **Chất lượng** · **Định dạng** · **Ảnh bìa** · **Phụ đề** · nút chọn thư mục lưu · mở thư mục lưu · **Tùy chọn tải** |
 | Các thẻ | **Hàng đợi** · **Lịch sử** · **Kênh theo dõi** · **Quy tắc** · **Xử lý video** · **Cài đặt** |
@@ -317,12 +319,11 @@ App không tự tải, không đổi ô dán link, không cướp con trỏ. **S
 
 ## 13. Tải lên YouTube
 
-Mỗi người tự tạo **khóa Google riêng** (miễn phí, làm một lần) rồi kết nối bao nhiêu kênh cũng được. Hướng dẫn từng bước có
-ảnh: [`huong-dan-youtube.md`](huong-dan-youtube.md), trong app: *Cài đặt › YouTube › Hướng dẫn*.
+Mỗi người tự tạo **khóa Google riêng** (miễn phí, làm một lần) rồi kết nối bao nhiêu kênh cũng được. Hướng dẫn từng bước: [`huong-dan-youtube.md`](huong-dan-youtube.md), trong app: *Cài đặt › YouTube › Hướng dẫn*.
 
 1. Google Cloud: tạo dự án → bật **YouTube Data API v3** → *Google Auth Platform* (External) → tạo client loại
    **Desktop app** → **Download JSON**.
-2. tVideoAuto: *Cài đặt › YouTube › Hướng dẫn › Nhập tệp JSON* → **Kết nối tài khoản** (làm cho từng kênh YouTube).
+2. tVideoAuto: *Cài đặt › YouTube › Hướng dẫn › Nhập file JSON* → **Kết nối tài khoản** (làm cho từng kênh YouTube).
 3. Tạo quy tắc có *Tự tải lên YouTube* + chọn tài khoản, tiêu đề (dùng biến), mô tả, thẻ, chế độ hiển thị
    (Riêng tư / Không công khai / Công khai), Playlist ID → gán quy tắc cho kênh theo dõi hoặc chọn khi tải tay.
 

@@ -106,7 +106,7 @@ type
     FBg: TBgTask;
     // thanh đầu: ngôn ngữ, cỡ chữ, cập nhật
     HdrBar: TPanel;
-    BtnLang, BtnZoom, BtnUpd, BtnAbout: TTvaButton;
+    BtnLang, BtnZoom, BtnUpd, BtnHelp, BtnAbout: TTvaButton;
     LangMenu, ZoomMenu: TPopupMenu;
     FRelaunch: Boolean;
     FUpd: TUpdTask;
@@ -313,6 +313,7 @@ type
     procedure SGuide(Sender: TObject);
     procedure MonitorClick(Sender: TObject);
     procedure AboutClick(Sender: TObject);
+    procedure HelpClick(Sender: TObject);
     procedure OpenOutClick(Sender: TObject);
     procedure TrayShow(Sender: TObject);
     procedure TrayQuit(Sender: TObject);
@@ -574,6 +575,9 @@ begin
   BtnZoom := MkBtn(HdrBar, IntToStr(UiZoom) + '%', 'a-large-small', bkDark, @ZoomClick);
   BtnZoom.Hint := _('Cỡ chữ & giao diện');
   BtnZoom.ShowHint := True;
+  BtnHelp := MkBtn(HdrBar, _('Hướng dẫn'), 'book-open', bkDark, @HelpClick);
+  BtnHelp.Hint := _('Hướng dẫn sử dụng tVideoAuto (mở trong trình duyệt)');
+  BtnHelp.ShowHint := True;
   BtnAbout := MkBtn(HdrBar, _('Giới thiệu'), 'info', bkDark, @AboutClick);
   LangMenu := TTvaPopup.Create(Self);
   for i := 0 to 2 do
@@ -4957,6 +4961,11 @@ begin
   ShowAbout(Self);
 end;
 
+procedure TMainForm.HelpClick(Sender: TObject);
+begin
+  OpenURL(IfThen(IsVi, GuideUrlVi, GuideUrlEn));
+end;
+
 { ---------- thanh đầu: ngôn ngữ, cỡ chữ, cập nhật ---------- }
 
 procedure TMainForm.LayoutHeader;
@@ -4976,6 +4985,7 @@ begin
   Put(BtnUpd);
   Put(BtnLang);
   Put(BtnZoom);
+  Put(BtnHelp);
   Put(BtnAbout);
   HdrBar.Width := x + S(2);
 end;

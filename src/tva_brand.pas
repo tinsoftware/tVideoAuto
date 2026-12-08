@@ -18,6 +18,9 @@ const
   { app cùng hệ sinh thái giới thiệu ở thanh trạng thái (đổi link tại đây khi có trang tải riêng) }
   TfaUrl       = 'https://tinsoftware.net/app/tfolderaudit';
   ReleasesUrl  = 'https://github.com/' + UpdateRepo + '/releases/latest';
+  { hướng dẫn sử dụng – CI chép docs/huong-dan-su-dung.md, docs/user-guide.md sang kho phát hành (công khai) khi phát hành }
+  GuideUrlVi   = 'https://github.com/' + UpdateRepo + '/blob/main/docs/huong-dan-su-dung.md';
+  GuideUrlEn   = 'https://github.com/' + UpdateRepo + '/blob/main/docs/user-guide.md';
   AppTagline   = 'Tải video & tự ghi livestream';
   AppTaglineFull = 'tVideoAuto – Tải video HD và tự động lưu trữ nội dung đa nền tảng';
   Developer    = 'tinsoftware';
