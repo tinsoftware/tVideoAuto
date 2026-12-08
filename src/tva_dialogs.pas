@@ -1591,7 +1591,6 @@ end;
 { ---------- giới thiệu ---------- }
 
 type
-  { Giới thiệu – bố cục chuẩn tGKIT (docs/tGKIT.md): thanh đầu · nội dung cuộn được · chân cố định (nút luôn thấy) }
   TAboutForm = class(TForm)
   private
     FOnUpdate, FOnGuide: TNotifyEvent;
@@ -1604,22 +1603,36 @@ type
     constructor CreateDlg(AOwner: TComponent);
   end;
 
-{ đo chữ theo phông của nhãn (nhãn chưa hiện thì AutoSize chưa tính được) }
-function AboutMeasure(AFont: TFont; const Txt: string; WrapW: Integer): Integer;
+{ độ rộng chữ theo phông của nhãn (nhãn chưa hiện thì AutoSize chưa tính được) }
+function AboutTextW(const Txt: string; AFont: TFont): Integer;
 var
   b: TBitmap;
-  words: TStringArray;
-  line, t: string;
-  i, n: Integer;
 begin
   b := TBitmap.Create;
   try
     b.Canvas.Font.Assign(AFont);
     if b.Canvas.Font.Size = 0 then
       b.Canvas.Font.Size := FS(9);
-    if WrapW <= 0 then
-      Exit(b.Canvas.TextWidth(Txt));
-    // chiều cao khi xuống dòng theo khoảng trắng
+    Result := b.Canvas.TextWidth(Txt);
+  finally
+    b.Free;
+  end;
+end;
+
+{ chiều cao thật của đoạn chữ khi ngắt dòng theo độ rộng W }
+function AboutWrapH(const Txt: string; AFont: TFont; W: Integer): Integer;
+var
+  b: TBitmap;
+  words: TStringArray;
+  line, t: string;
+  i, n, lh: Integer;
+begin
+  b := TBitmap.Create;
+  try
+    b.Canvas.Font.Assign(AFont);
+    if b.Canvas.Font.Size = 0 then
+      b.Canvas.Font.Size := FS(9);
+    lh := b.Canvas.TextHeight('ÁgỹQ') + S(1);  {noi18n}
     words := Txt.Split([' ']);
     n := 1;
     line := '';
@@ -1629,7 +1642,7 @@ begin
         t := words[i]
       else
         t := line + ' ' + words[i];
-      if (line <> '') and (b.Canvas.TextWidth(t) > WrapW - S(4)) then
+      if (line <> '') and (b.Canvas.TextWidth(t) > W - S(4)) then
       begin
         Inc(n);
         line := words[i];
@@ -1637,20 +1650,20 @@ begin
       else
         line := t;
     end;
-    Result := n * (b.Canvas.TextHeight('ÁgỹQ') + S(1)) + S(2);  {noi18n}
+    Result := n * lh + S(2);
   finally
     b.Free;
   end;
 end;
 
 constructor TAboutForm.CreateDlg(AOwner: TComponent);
+{ bố cục chuẩn tGKIT (docs/tGKIT.md mục 7): thanh đầu · nội dung cuộn được · chân cố định (Kiểm tra bản mới · ĐÓNG) }
 var
   hd: TTvaHeader;
   sb: TScrollBox;
   ft, ln: TPanel;
   x, y, w, tw: Integer;
   btn: TTvaButton;
-  lnk: TLabel;
 
   function L(const Cap: string; Bold: Boolean; Clr: TColor; H: Integer): TLabel;
   begin
@@ -1666,17 +1679,16 @@ var
       Result.Font.Name := UIFontHead;
       Result.Font.Style := [fsBold];
     end;
-    H := Max(H, AboutMeasure(Result.Font, Cap, tw));
+    H := Max(H, AboutWrapH(Cap, Result.Font, tw));
     Result.SetBounds(S(24), y, tw, H);
     Inc(y, H + S(4));
   end;
 
-  { mục nối tiếp trên một dòng, bắt đầu từ x }
+  { mục trên một dòng: đặt nối tiếp từ x }
   function R(const Cap: string; Bold: Boolean; Clr: TColor; Click: TNotifyEvent): TLabel;
   begin
     Result := TLabel.Create(Self);
     Result.Parent := sb;
-    Result.AutoSize := False;
     Result.ShowAccelChar := False;
     Result.Caption := Cap;
     Result.Font.Color := Clr;
@@ -1691,8 +1703,19 @@ var
       Result.Font.Style := Result.Font.Style + [fsUnderline];
       Result.OnClick := Click;
     end;
-    Result.SetBounds(x, y, AboutMeasure(Result.Font, Cap, 0) + S(6), S(22));
+    Result.AutoSize := False;
+    Result.SetBounds(x, y, AboutTextW(Cap, Result.Font) + S(10), S(22));
     Inc(x, Result.Width);
+  end;
+
+  procedure Sep;
+  begin
+    R(' · ', False, ClrMuted, nil);
+  end;
+
+  procedure Gap;
+  begin
+    Inc(y, S(10));
   end;
 
 begin
@@ -1703,7 +1726,7 @@ begin
   Font.Name := UIFontBody;
   Font.Size := FS(9);
   Color := clWhite;
-  w := S(600);
+  w := S(580);
   tw := w - S(48) - S(16);   // chừa chỗ thanh cuộn
   ClientWidth := w;
   hd := TTvaHeader.Create(Self);
@@ -1711,7 +1734,7 @@ begin
   hd.Align := alTop;
   hd.Height := S(60);
 
-  // chân cố định: nút luôn thấy dù màn hình thấp
+  // chân cố định: luôn thấy nút, dù màn hình thấp
   ft := TPanel.Create(Self);
   ft.Parent := Self;
   ft.Align := alBottom;
@@ -1759,26 +1782,25 @@ begin
   // tác giả: một dòng
   x := S(24);
   R(_('Phát triển bởi ') + Developer, True, ClrInk, nil);
-  R(' · ', False, ClrMuted, nil);
+  Sep;
   R(StringReplace(DeveloperUrl, 'https://', '', []), False, ClrPrimary, @LinkClick);
-  R(' · ', False, ClrMuted, nil);
+  Sep;
   R(DeveloperEmail, False, ClrPrimary, @MailClick);
-  Inc(y, S(26));
-  lnk := L(_('Hướng dẫn sử dụng (F1) – xem ngay trong app, không cần mạng'), False, ClrPrimary, S(18));
-  lnk.Cursor := crHandPoint;
-  lnk.Font.Style := [fsUnderline];
-  lnk.OnClick := @GuideClick;
-  Inc(y, S(8));
+  Inc(y, S(24));
+  x := S(24);
+  R(_('Hướng dẫn sử dụng (F1)'), False, ClrPrimary, @GuideClick);
+  Inc(y, S(24));
+  Gap;
   L(_('Quyền riêng tư'), True, ClrInk, S(20));
-  L(_(PrivacyNote), False, ClrText, S(18));
-  L(_('Dữ liệu lưu tại: ') + DataDir + IfThen(IsPortable, _('  (portable – cạnh file exe)'), ''), False, ClrMuted, S(18));
-  Inc(y, S(8));
+  L(_(PrivacyNote), False, ClrText, S(20));
+  L(_('Dữ liệu lưu tại: ') + DataDir + IfThen(IsPortable, _('  (portable – cạnh file exe)'), ''), False, ClrMuted, S(20));
+  Gap;
   L(_('Bản quyền nội dung'), True, ClrInk, S(20));
-  L(_(RightsNote), False, ClrWarn, S(18));
-  Inc(y, S(8));
+  L(_(RightsNote), False, ClrWarn, S(20));
+  Gap;
   L(_('Phím tắt'), True, ClrInk, S(20));
-  L(_('F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt'), False, ClrText, S(18));
-  Inc(y, S(8));
+  L(_('F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt'), False, ClrText, S(20));
+  Gap;
   L(_('Dòng lệnh: tVideoAuto-cli --help · Nhân tải: yt-dlp, ffmpeg (tự cài khi chạy lần đầu).'), False, ClrMuted, S(18));
   L(_('Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC).'), False, ClrMuted, S(18));
   Inc(y, S(6));

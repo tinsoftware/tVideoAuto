@@ -244,14 +244,14 @@ begin
     if not FPlan.Ok then
     begin
       FMemo.Lines.Add('');
-      FMemo.Lines.Add('⚠ ' + FPlan.Err);
+      FMemo.Lines.Add(_('Lỗi: ') + FPlan.Err);
     end
     else
     begin
       if Length(FSteps) = 0 then
         FMemo.Lines.Add('• ' + _('Chưa có bước nào – chọn mẫu có sẵn hoặc thêm bước.'));
       for i := 0 to High(FPlan.Notes) do
-        FMemo.Lines.Add('• ' + FPlan.Notes[i]);
+        FMemo.Lines.Add('• ' + SafeSym(FPlan.Notes[i]));
       if FPlan.OutW > 0 then
         FMemo.Lines.Add(Format(_('KẾT QUẢ: %s · %d×%d · %s%s'), [UpperCase(Copy(FPlan.Ext, 2, 9)), FPlan.OutW, FPlan.OutH,
           TimeCode(FPlan.OutDur), IfThen(FPlan.OutAudio, ' · ' + _('có tiếng'), ' · ' + _('không có tiếng'))]))
@@ -525,18 +525,34 @@ var
   t: string;
   col: TColor;
 
-  procedure Label1(AX: Integer; const AText: string; ATop: Integer; AColor: TColor; Bold: Boolean);
+  { Tri: -1 = tam giác ▲ trước chữ, 1 = sau chữ (vẽ bằng Polygon – phông Exo 2 không có ▲), 0 = không }
+  procedure Label1(AX: Integer; const AText: string; ATop: Integer; AColor: TColor; Bold: Boolean; Tri: Integer = 0);
   var
-    w: Integer;
+    w, tw, th, tx: Integer;
   begin
     if Bold then
       Canvas.Font.Style := [fsBold]
     else
       Canvas.Font.Style := [];
     Canvas.Font.Color := AColor;
-    w := Canvas.TextWidth(AText);
+    tw := Canvas.TextWidth(AText);
+    th := Canvas.TextHeight('Ág');  {noi18n}
+    w := tw + IfThen(Tri <> 0, S(12), 0);
     AX := EnsureRange(AX - w div 2, FRTime.Left, FRTime.Right - w);
-    Canvas.TextOut(AX, ATop, AText);
+    tx := AX + IfThen(Tri < 0, S(12), 0);
+    Canvas.TextOut(tx, ATop, AText);
+    if Tri <> 0 then
+    begin
+      if Tri < 0 then
+        w := AX
+      else
+        w := AX + tw + S(4);
+      Canvas.Brush.Style := bsSolid;
+      Canvas.Brush.Color := AColor;
+      Canvas.Pen.Color := AColor;
+      Canvas.Polygon([Point(w, ATop + th - S(3)), Point(w + S(8), ATop + th - S(3)), Point(w + S(4), ATop + S(3))]);
+      Canvas.Brush.Style := bsClear;
+    end;
   end;
 
 begin
@@ -594,12 +610,12 @@ begin
     if (FPlan.SrcFrom > 0.0005) or (FPlan.SrcTo < FInfo.Dur - 0.0005) then
     begin
       t := TimeCode(FPlan.SrcFrom) + IfThen(FInfo.Fps > 0, Format(' #%d', [FrameAt(FPlan.SrcFrom, FInfo.Fps)]), '');
-      Label1(x1, '▲ ' + t, bar.Bottom + S(3), HexToColor('#1D4ED8'), True);
+      Label1(x1, t, bar.Bottom + S(3), HexToColor('#1D4ED8'), True, -1);
       t := TimeCode(FPlan.SrcTo) + IfThen(FInfo.Fps > 0, Format(' #%d', [FrameAt(FPlan.SrcTo, FInfo.Fps)]), '');
       if x2 - x1 > S(150) then
-        Label1(x2, t + ' ▲', bar.Bottom + S(3), HexToColor('#1D4ED8'), True)
+        Label1(x2, t, bar.Bottom + S(3), HexToColor('#1D4ED8'), True, 1)
       else
-        Label1(x2, t + ' ▲', bar.Bottom + S(17), HexToColor('#1D4ED8'), True);
+        Label1(x2, t, bar.Bottom + S(17), HexToColor('#1D4ED8'), True, 1);
     end;
   end;
   // đầu / cuối video gốc

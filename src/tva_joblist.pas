@@ -383,10 +383,10 @@ var
   u: UnicodeString;
   n: Integer;
 begin
-  Result := T;
-  if (W <= 0) or (Cv.TextWidth(T) <= W) then
+  Result := SafeSym(T);   // mũi tên → thành › (phông Exo 2 không có – ô vuông)
+  if (W <= 0) or (Cv.TextWidth(Result) <= W) then
     Exit;
-  u := UnicodeString(T);
+  u := UnicodeString(Result);
   n := Length(u);
   while (n > 1) and (Cv.TextWidth(string(Copy(u, 1, n)) + '…') > W) do
     Dec(n, Max(1, n div 12));
@@ -398,10 +398,10 @@ var
   cv: TCanvas;
   r: TJobRow;
   c, b, tr: TRect;
-  x, y, w, tx, bw, k, wx: Integer;
+  x, y, w, tx, bw, k: Integer;
   sel: Boolean;
   parts: TStringArray;
-  t, cap, ic, fn: string;
+  t, cap, ic: string;
   bmp: TBitmap;
   act: TRowAction;
   minis: TRowActions;
@@ -549,13 +549,9 @@ begin
   if r.Err <> '' then
   begin
     cv.Font.Color := ClrDanger;
-    // ⚠ vẽ bằng phông ký hiệu (phông thương hiệu không có → ô vuông) – tGKIT
-    fn := cv.Font.Name;
-    {$IFDEF WINDOWS}cv.Font.Name := 'Segoe UI Symbol';{$ELSE}cv.Font.Name := 'DejaVu Sans';{$ENDIF}  {noi18n}
-    cv.TextOut(x, c.Top + S(BASE_H) - S(12), '⚠');
-    wx := cv.TextWidth('⚠ ');
-    cv.Font.Name := fn;
-    cv.TextOut(x + wx, c.Top + S(BASE_H) - S(12), Fit(cv, r.Err, w - wx));
+    // biểu tượng Lucide thay ký tự ⚠ (phông Exo 2 không có – ô vuông trên Windows)
+    DrawIcon(cv, 'triangle-alert', 'R', x, c.Top + S(BASE_H) - S(12) + (cv.TextHeight('Ág') - S(16)) div 2, S(16));  {noi18n}
+    cv.TextOut(x + S(20), c.Top + S(BASE_H) - S(12), Fit(cv, r.Err, w - S(20)));
   end;
   // nút thao tác
   act := ActOf(r);

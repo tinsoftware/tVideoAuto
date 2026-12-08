@@ -203,7 +203,7 @@ begin
       cv.Font.Color := ClrInk;
       cv.Font.Style := [];
     end;
-    cv.TextRect(Rect(r.Left + S(10), r.Top, r.Right - S(30), r.Bottom), r.Left + S(10), r.Top, FCombo.FItems[i], ts);
+    cv.TextRect(Rect(r.Left + S(10), r.Top, r.Right - S(30), r.Bottom), r.Left + S(10), r.Top, SafeSym(FCombo.FItems[i]), ts);
     cv.Brush.Style := bsSolid;
     Inc(y, h);
   end;
@@ -556,7 +556,7 @@ begin
     ts.EndEllipsis := True;
     ts.Clipping := True;
     cv.Brush.Style := bsClear;
-    cv.TextRect(Rect(S(10), 0, ClientWidth - BtnW, ClientHeight), S(10), 0, RealGetText, ts);
+    cv.TextRect(Rect(S(10), 0, ClientWidth - BtnW, ClientHeight), S(10), 0, SafeSym(RealGetText), ts);
     cv.Brush.Style := bsSolid;
   end;
   if DroppedDown then

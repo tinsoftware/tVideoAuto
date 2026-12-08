@@ -156,7 +156,7 @@ begin
       if mi.Checked then
         cv.Font.Style := [fsBold];
       cv.TextRect(Rect(r.Left + S(34), r.Top, r.Right - S(10), r.Bottom), r.Left + S(34), r.Top,
-        StringReplace(mi.Caption, '&', '', [rfReplaceAll]), ts);
+        SafeSym(StringReplace(mi.Caption, '&', '', [rfReplaceAll])), ts);
       cv.Brush.Style := bsSolid;
     end;
     Inc(y, h);

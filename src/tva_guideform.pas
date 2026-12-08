@@ -144,22 +144,7 @@ begin
   {$ENDIF}
 end;
 
-const
-  VN_LO = 'àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ'; {noi18n}
-  VN_BASE = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
-
-{ chữ thường, bỏ dấu tiếng Việt – tìm "tai video" khớp "Tải video" }
-{ phông ký hiệu của hệ điều hành – Exo 2 / Chakra Petch không có ▾ ▸ ⓘ ← → ★ ⚠… (vẽ thành ô vuông) – tGKIT }
-function SymFont: string;
-begin
-  {$IFDEF WINDOWS}
-  Result := 'Segoe UI Symbol';  {noi18n}
-  {$ELSE}
-  Result := 'DejaVu Sans';  {noi18n}
-  {$ENDIF}
-end;
-
-{ ký tự ở T[I] là ký hiệu phông thương hiệu không có (mũi tên, hình học, ⓘ, emoji…): trả về số byte UTF-8, 0 nếu không }
+{ ký tự ở T[I] là ký hiệu phông thương hiệu không có (mũi tên, hình học, ⓘ, emoji…): số byte UTF-8, 0 nếu không }
 function SymLen(const T: string; I: Integer): Integer;
 begin
   Result := 0;
@@ -169,6 +154,11 @@ begin
     Result := 4;
 end;
 
+const
+  VN_LO = 'àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ'; {noi18n}
+  VN_BASE = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
+
+{ chữ thường, bỏ dấu tiếng Việt – tìm "tai video" khớp "Tải video" }
 function SearchFold(const S: string): string;
 var
   u, lo: UnicodeString;
@@ -338,7 +328,7 @@ begin
       Continue;
     end;
     j := SymLen(T, i);
-    if j > 0 then
+    if (j > 0) and (Base in [gfBody, gfTh, gfCap]) then
     begin
       Push(w, CurF, False);
       w := '';
@@ -545,7 +535,9 @@ var
   i, k, c, y, x0, xr, y0, ln, w, pad, lh, bw, cols, tot, avail, rowY, rowB, cx, yc, bg: Integer;
   prev, code: string;
   first: Boolean;
-  nat, cw: array of Integer;
+  nat, cw, mw: array of Integer;
+  wd: TStringArray;
+  q: Integer;
   rows: array of TStringArray;
   part: string;
 
@@ -724,11 +716,21 @@ begin
         cols := Max(cols, Length(rows[k]));
       SetLength(nat, cols);
       SetLength(cw, cols);
+      SetLength(mw, cols);
       for c := 0 to cols - 1 do
+      begin
         nat[c] := S(40);
+        mw[c] := S(40);
+      end;
       for k := 0 to High(rows) do
         for c := 0 to High(rows[k]) do
+        begin
           nat[c] := Max(nat[c], TW(gfBody, Plain(rows[k][c])) + S(20));
+          // từ dài nhất (đo chữ đậm) – cột không được hẹp hơn, tránh ngắt giữa từ
+          wd := Plain(rows[k][c]).Split([' ']);
+          for q := 0 to High(wd) do
+            mw[c] := Max(mw[c], TW(gfBold, wd[q]) + S(22));
+        end;
       tot := 0;
       for c := 0 to cols - 1 do
         Inc(tot, nat[c]);
@@ -739,7 +741,10 @@ begin
       if tot <= avail then
         for c := 0 to cols - 1 do
           cw[c] := nat[c] + (avail - tot) * nat[c] div Max(tot, 1);
-      // cột hẹp được nâng lên tối thiểu S(60) → bớt phần dư ở cột rộng nhất cho bảng không tràn khung
+      // mỗi cột đủ rộng cho từ dài nhất (địa chỉ web dài thì tối đa 1/3 bảng – phần còn lại ngắt theo ký tự)
+      for c := 0 to cols - 1 do
+        cw[c] := Max(cw[c], Min(mw[c], avail div 3));
+      // cột hẹp được nâng lên → bớt phần dư ở cột rộng nhất cho bảng không tràn khung
       k := 0;
       tot := 0;
       for c := 0 to cols - 1 do

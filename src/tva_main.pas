@@ -323,6 +323,8 @@ type
       State: TCustomDrawState; var DefaultDraw: Boolean);
     procedure ChanCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure RulesCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
+      State: TCustomDrawState; var DefaultDraw: Boolean);
   public
     constructor Create(AOwner: TComponent); override;
   end;
@@ -937,6 +939,7 @@ begin
   LvRules := MkList(TsRules, [_('Tên'), _('Thư mục con'), _('Tên file'), _('MP4'), _('Nối live'), _('Chia phần'),
     _('Xử lý thêm'), _('YouTube')], [180, 220, 240, 50, 95, 115, 200, 200]);
   LvRules.OnDblClick := @REdit;
+  LvRules.OnCustomDrawSubItem := @RulesCustomDraw;
 
   // ---- Xử lý video
   TsProc := Pages.AddTabSheet;
@@ -1952,7 +1955,7 @@ begin
         it := LvChannels.Items.Add;
       if it.Data <> Pointer(c) then
         it.Data := c;
-      st := IfThen(c.IsLive, '● ', '') + IfThen(not c.Enabled, '⏸ ', '') + c.DisplayName;
+      st := c.DisplayName;   // đang live: chữ đỏ đậm · đã tắt: nền xám (ChanCustomDraw) – không dùng ● ⏸ (ô vuông)
       if it.Caption <> st then
         it.Caption := st;
       SetSub(0, _(PlatformNames[c.Platform]));
@@ -1960,9 +1963,9 @@ begin
       SetSub(2, IfThen(c.WatchLive, '✓', ''));
       SetSub(3, IfThen(c.WatchNew, '✓', ''));
       SetSub(4, IfThen(c.Hours = '', _('cả ngày'), c.Hours));
-      SetSub(5, _(Store.RuleByName(c.Rule).Name));
+      SetSub(5, SafeSym(_(Store.RuleByName(c.Rule).Name)));   // → thành › (tGKIT: không ô vuông)
       if not c.Enabled then
-        st := '⏸ ' + _('ĐÃ TẮT – không theo dõi')
+        st := _('ĐÃ TẮT – không theo dõi')
       else if c.Checking then
         st := _('Đang kiểm tra…')
       else if c.IsLive and (c.LiveTitle <> '') then
@@ -2050,7 +2053,7 @@ begin
     begin
       r := Store.Rule(i);
       it := LvRules.Items.Add;
-      it.Caption := _(r.Name);
+      it.Caption := SafeSym(_(r.Name));
       it.Data := r;
       it.SubItems.Add(r.FolderTpl);
       it.SubItems.Add(r.FileTpl);
@@ -5490,6 +5493,22 @@ begin
     Sender.Canvas.Font.Color := ClrOk
   else
     Sender.Canvas.Font.Color := ClrText;
+  // cột Live / Video mới: dấu ✓ vẽ bằng phông ký hiệu
+  if SubItem in [3, 4] then
+    Sender.Canvas.Font.Name := SymFont
+  else
+    Sender.Canvas.Font.Name := UIFontBody;
+end;
+
+{ bảng Quy tắc: cột MP4 (✓) vẽ bằng phông ký hiệu }
+procedure TMainForm.RulesCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
+  State: TCustomDrawState; var DefaultDraw: Boolean);
+begin
+  DefaultDraw := True;
+  if SubItem = 3 then
+    Sender.Canvas.Font.Name := SymFont
+  else
+    Sender.Canvas.Font.Name := UIFontBody;
 end;
 
 end.

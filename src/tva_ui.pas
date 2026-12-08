@@ -117,6 +117,10 @@ procedure TranslateLclStrings;
 function BrandFontsOk: Boolean;
 function UIFontBody: string;
 function UIFontHead: string;
+{ phông ký hiệu của hệ điều hành (✓ ● ⚠ mũi tên…) – Exo 2 / Chakra Petch không có, vẽ thành ô vuông (tGKIT mục 4) }
+function SymFont: string;
+{ chữ sắp vẽ bằng phông thương hiệu: đổi mũi tên → ← ↔ sang › ‹ – (phông có) để không thành ô vuông }
+function SafeSym(const T: string): string;
 
 const
   UI_ZOOMS: array[0..6] of Integer = (90, 100, 110, 120, 135, 150, 175);
@@ -347,6 +351,25 @@ begin
     {$ENDIF}
   else
     Result := 'default';
+end;
+
+function SafeSym(const T: string): string;
+begin
+  Result := T;
+  if Pos(#$E2#$86, Result) = 0 then  {noi18n}
+    Exit;
+  Result := StringReplace(Result, '→', '›', [rfReplaceAll]);
+  Result := StringReplace(Result, '←', '‹', [rfReplaceAll]);
+  Result := StringReplace(Result, '↔', '–', [rfReplaceAll]);
+end;
+
+function SymFont: string;
+begin
+  {$IFDEF WINDOWS}
+  Result := 'Segoe UI Symbol';
+  {$ELSE}
+  Result := 'DejaVu Sans';
+  {$ENDIF}
 end;
 
 function UIFontHead: string;

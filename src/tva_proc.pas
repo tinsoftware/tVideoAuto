@@ -37,7 +37,7 @@ function StepsToSpec(const Steps: TProcSteps): string;
 function NormalizeSpec(const Spec: string): string;
 function StepKindTitle(K: TStepKind): string;       // "Cắt khung hình (crop)"
 function StepTitle(const S: TProcStep): string;     // "Khung 9:16", "Tua nhanh ×2"
-function SpecSummary(const Spec: string): string;   // "Khung 9:16 → 1080p → Tua nhanh ×2"
+function SpecSummary(const Spec: string): string;   // "Khung 9:16 › 1080p › Tua nhanh ×2"
 function StepChoices(K: TStepKind): TStringArray;   // giá trị gợi ý cho ô chọn
 function StepDefault(K: TStepKind): string;
 function StepNeedsValue(K: TStepKind): Boolean;
@@ -445,7 +445,7 @@ begin
   for i := 0 to High(st) do
   begin
     if Result <> '' then
-      Result := Result + ' → ';
+      Result := Result + ' › ';   // › có trong phông Exo 2 (→ thì không – ô vuông khi tự vẽ)
     Result := Result + StepTitle(st[i]);
   end;
 end;

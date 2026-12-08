@@ -22,7 +22,7 @@ ICONS = {
     'D': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap pause rotate-ccw toggle-right app-window globe arrow-left arrow-right rotate-cw scissors book-open settings-2',
     'M': 'chevron-down chevron-up minus plus list-video history radio workflow wand-sparkles settings',
     'B': 'check list-video history radio workflow wand-sparkles settings',
-    'R': 'trash-2',
+    'R': 'trash-2 triangle-alert',
 }
 
 entries = []  # (file, resname)
