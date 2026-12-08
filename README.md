@@ -9,10 +9,12 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
 > ⚠️ Chỉ tải, lưu trữ và đăng lại nội dung **bạn sở hữu hoặc được chủ sở hữu cho phép**. Tôn trọng bản quyền và điều khoản
 > của từng nền tảng. tVideoAuto không vượt DRM hay nội dung trả phí.
 
+> 📖 **Hướng dẫn sử dụng đầy đủ:** [`docs/huong-dan-su-dung.md`](docs/huong-dan-su-dung.md)
+
 ## Tải về & chạy
 
 - **Windows 10/11 (64-bit):** tải `tVideoAuto-win64.zip` ở trang
-  [Releases](https://github.com/tinsoftware/tVideoAuto/releases/latest) → giải nén → chạy `tVideoAuto.exe`. Không cần cài.
+  [Releases](https://github.com/tinsoftware/tVideoAuto-releases/releases/latest) → giải nén → chạy `tVideoAuto.exe`. Không cần cài.
   SmartScreen có thể hỏi vì file chưa ký số: *More info* → *Run anyway*.
 - **macOS:** hiện chưa phát hành bản dựng sẵn (có thể tự build từ mã nguồn: `lazbuild --ws=cocoa tva.lpi`).
 - Lần đầu mở, app tự tải **yt-dlp**, **ffmpeg** và **deno** (cần cho YouTube) vào thư mục dữ liệu. Cập nhật yt-dlp:
