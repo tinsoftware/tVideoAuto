@@ -76,7 +76,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>tVideoAuto</strong> downloads high-quality videos from TikTok, YouTube, Facebook, Instagram, Twitch, Kick, Douyin, Bilibili and 1,000+ other sites; <strong>watches channels</strong> to download new videos automatically, <strong>records livestreams</strong> the moment a channel goes live, processes videos (vertical 9:16, trim, MP3…) and can <strong>upload to your YouTube</strong> automatically.</p>
 <p>Product page: <a href="https://tinsoftware.net/app/tvideoauto" class="ext" target="_blank">https://tinsoftware.net/app/tvideoauto</a> · Support: tinsoftware89@gmail.com</p>
 <blockquote class="warn"><p>⚠️ <strong>Legal:</strong> only download, record and re-upload content <strong>you own or are allowed to use by its owner</strong>. You are responsible for following each platform's terms and copyright law. tVideoAuto does not bypass DRM or paid content and does not remove watermarks.</p></blockquote>
-<p>The app's interface language is switched with the <strong>Tiếng Việt / English</strong> button in the top bar. This guide uses the English interface names.</p>
+<p>The app's interface language is switched with the <strong>VI / EN</strong> button in the top bar. This guide uses the English interface names.</p>
 <h2 id="1-install--first-start">1. Install &amp; first start</h2>
 <p><strong>Requirements:</strong> Windows 10 / 11, 64-bit, internet connection.</p>
 <ol>
@@ -86,10 +86,10 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>On first start the app downloads the tools it needs into its data folder: <strong>yt-dlp</strong> (downloader), <strong>ffmpeg</strong> (merging / processing video and audio), <strong>deno</strong> (needed for YouTube). Wait until the status line says it is done.</li>
 </ol>
 <p><strong>Portable mode (USB stick):</strong> create an empty file named <code>portable.txt</code> next to <code>tVideoAuto.exe</code> → all data (channels, settings, history, tools) is kept in the <code>data\</code> folder right beside it.</p>
-<p><strong>Language / text size:</strong> the two buttons in the top bar (<strong>Tiếng Việt / English</strong> and <strong>Aa 110%</strong>, from 90 to 175%). The app restarts itself to apply the change.</p>
+<p><strong>Language / text size:</strong> the two buttons in the top bar (<strong>VI / EN</strong> and the <strong>Aa</strong> button, from 90 to 175%). The app restarts itself to apply the change.</p>
 <h2 id="2-main-window">2. Main window</h2>
 <div class="tbl"><table><thead><tr><th>Area</th><th>Contents</th></tr></thead><tbody>
-<tr><td>Top bar</td><td>Logo, language, text size, <strong>Guide</strong> (opens this guide inside the app – works offline: contents, search, <em>Open in browser (print)</em> button; <strong>F1</strong> jumps to the section for the current tab), <strong>About</strong> (version, licenses, contact)</td></tr>
+<tr><td>Top bar</td><td>Logo, icon buttons (hover to see the name): language <strong>VI / EN</strong>, text size, <strong>Guide</strong> (opens this guide inside the app – works offline: contents, search, <em>Open in browser (print)</em> button; <strong>F1</strong> jumps to the section for the current tab), <strong>Settings</strong> (opens the Settings tab – <strong>Ctrl+,</strong>), <strong>About</strong> (version, <strong>Check for updates</strong>, shortcuts, contact)</td></tr>
 <tr><td>Link row</td><td><strong>PASTE LINK</strong> · link box · <strong>DOWNLOAD</strong> · <em>Find videos in page source</em> · <em>In-app browser</em> (Windows) · <strong>Rule</strong> box</td></tr>
 <tr><td>Quick options bar</td><td><strong>Profile</strong> · <strong>Type</strong> · <strong>Quality</strong> · <strong>Format</strong> · <strong>Thumbnail</strong> · <strong>Subtitles</strong> · save-folder button · open save folder · <strong>Download options</strong></td></tr>
 <tr><td>Tabs</td><td><strong>Queue</strong> · <strong>History</strong> · <strong>Watched channels</strong> · <strong>Rules</strong> · <strong>Video tools</strong> · <strong>Settings</strong></td></tr>
@@ -294,7 +294,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>Being polite to platforms:</strong> the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds apart; when a platform says requests are too frequent (HTTP 429 / captcha) the app <strong>backs off</strong> 1 → 2 → 4… minutes (up to 30) and retries. Keep the defaults to avoid being blocked.</p>
 <h2 id="15-updating-the-app">15. Updating the app</h2>
 <ul>
-<li>The app checks for a new version on startup (at most once a day). When one is available the top bar shows an <strong>Update … available</strong> button; click it and the app downloads it, verifies it (SHA-256), replaces its files and <strong>restarts</strong>. Or click <em>Settings › tVideoAuto updates › Check for updates</em>.</li>
+<li>The app checks for a new version on startup (at most once a day). When one is available the top bar shows an <strong>Update … available</strong> button; click it and the app downloads it, verifies it (SHA-256), replaces its files and <strong>restarts</strong>. Or click <strong>About</strong> (ⓘ) › <strong>Check for updates</strong>, or <em>Settings › tVideoAuto updates › Check for updates</em>.</li>
 <li>Running downloads stop during the update – update when the app is idle.</li>
 <li><strong>Clean up old versions</strong> deletes old versions and temp files from previous updates (the app also cleans up on start).</li>
 <li><strong>yt-dlp</strong> (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in <em>Download options</em>; when a platform suddenly fails: <em>Settings › Download tools › Update yt-dlp</em>.</li>

@@ -2,7 +2,7 @@ H1	tVideoAuto User Guide
 P	**tVideoAuto** downloads high-quality videos from TikTok, YouTube, Facebook, Instagram, Twitch, Kick, Douyin, Bilibili and 1,000+ other sites; **watches channels** to download new videos automatically, **records livestreams** the moment a channel goes live, processes videos (vertical 9:16, trim, MP3…) and can **upload to your YouTube** automatically.
 P	Product page: https://tinsoftware.net/app/tvideoauto · Support: tinsoftware89@gmail.com
 Q	w	**Legal:** only download, record and re-upload content **you own or are allowed to use by its owner**. You are responsible for following each platform's terms and copyright law. tVideoAuto does not bypass DRM or paid content and does not remove watermarks.
-P	The app's interface language is switched with the **Tiếng Việt / English** button in the top bar. This guide uses the English interface names.
+P	The app's interface language is switched with the **VI / EN** button in the top bar. This guide uses the English interface names.
 H2	1-install--first-start	1. Install & first start
 P	**Requirements:** Windows 10 / 11, 64-bit, internet connection.
 OL	1.	Download `tVideoAuto-win64.zip` from the latest release: https://github.com/tinsoftware/tVideoAuto-releases/releases/latest
@@ -10,10 +10,10 @@ OL	2.	Unzip it to a folder (e.g. `D:\tVideoAuto`) → run **`tVideoAuto.exe`**. 
 OL	3.	Windows SmartScreen may warn because the file is not code-signed: click **More info › Run anyway**.
 OL	4.	On first start the app downloads the tools it needs into its data folder: **yt-dlp** (downloader), **ffmpeg** (merging / processing video and audio), **deno** (needed for YouTube). Wait until the status line says it is done.
 P	**Portable mode (USB stick):** create an empty file named `portable.txt` next to `tVideoAuto.exe` → all data (channels, settings, history, tools) is kept in the `data\` folder right beside it.
-P	**Language / text size:** the two buttons in the top bar (**Tiếng Việt / English** and **Aa 110%**, from 90 to 175%). The app restarts itself to apply the change.
+P	**Language / text size:** the two buttons in the top bar (**VI / EN** and the **Aa** button, from 90 to 175%). The app restarts itself to apply the change.
 H2	2-main-window	2. Main window
 TR	Area	Contents
-TR	Top bar	Logo, language, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **About** (version, licenses, contact)
+TR	Top bar	Logo, icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **Settings** (opens the Settings tab – **Ctrl+,**), **About** (version, **Check for updates**, shortcuts, contact)
 TR	Link row	**PASTE LINK** · link box · **DOWNLOAD** · *Find videos in page source* · *In-app browser* (Windows) · **Rule** box
 TR	Quick options bar	**Profile** · **Type** · **Quality** · **Format** · **Thumbnail** · **Subtitles** · save-folder button · open save folder · **Download options**
 TR	Tabs	**Queue** · **History** · **Watched channels** · **Rules** · **Video tools** · **Settings**
@@ -195,7 +195,7 @@ TR	**tVideoAuto updates**	Check for updates on startup · **Check for updates** 
 /T
 P	**Being polite to platforms:** the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds apart; when a platform says requests are too frequent (HTTP 429 / captcha) the app **backs off** 1 → 2 → 4… minutes (up to 30) and retries. Keep the defaults to avoid being blocked.
 H2	15-updating-the-app	15. Updating the app
-LI	The app checks for a new version on startup (at most once a day). When one is available the top bar shows an **Update … available** button; click it and the app downloads it, verifies it (SHA-256), replaces its files and **restarts**. Or click *Settings › tVideoAuto updates › Check for updates*.
+LI	The app checks for a new version on startup (at most once a day). When one is available the top bar shows an **Update … available** button; click it and the app downloads it, verifies it (SHA-256), replaces its files and **restarts**. Or click **About** (ⓘ) › **Check for updates**, or *Settings › tVideoAuto updates › Check for updates*.
 LI	Running downloads stop during the update – update when the app is idle.
 LI	**Clean up old versions** deletes old versions and temp files from previous updates (the app also cleans up on start).
 LI	**yt-dlp** (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in *Download options*; when a platform suddenly fails: *Settings › Download tools › Update yt-dlp*.

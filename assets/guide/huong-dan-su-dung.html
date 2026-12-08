@@ -85,10 +85,10 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Lần đầu mở, app tự tải các công cụ cần thiết vào thư mục dữ liệu: <strong>yt-dlp</strong> (bộ tải), <strong>ffmpeg</strong> (ghép / xử lý hình – tiếng), <strong>deno</strong> (cần cho YouTube). Chờ dòng trạng thái báo xong là dùng được.</li>
 </ol>
 <p><strong>Bản portable (mang theo USB):</strong> tạo file trống tên <code>portable.txt</code> cạnh <code>tVideoAuto.exe</code> → mọi dữ liệu (kênh, cài đặt, lịch sử, công cụ) nằm trong thư mục <code>data\</code> ngay bên cạnh.</p>
-<p><strong>Đổi ngôn ngữ / cỡ chữ:</strong> 2 nút trên thanh đầu (<strong>Tiếng Việt / English</strong> và <strong>Aa 110%</strong>, từ 90 tới 175%). App tự mở lại để áp dụng.</p>
+<p><strong>Đổi ngôn ngữ / cỡ chữ:</strong> 2 nút trên thanh đầu (<strong>VI / EN</strong> và nút <strong>Aa</strong>, từ 90 tới 175%). App tự mở lại để áp dụng.</p>
 <h2 id="2-màn-hình-chính">2. Màn hình chính</h2>
 <div class="tbl"><table><thead><tr><th>Vùng</th><th>Nội dung</th></tr></thead><tbody>
-<tr><td>Thanh đầu</td><td>Logo, nút ngôn ngữ, cỡ chữ, <strong>Hướng dẫn</strong> (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút <em>Mở trong trình duyệt (in)</em>; phím <strong>F1</strong> mở đúng mục của thẻ đang xem), <strong>Giới thiệu</strong> (phiên bản, giấy phép, liên hệ)</td></tr>
+<tr><td>Thanh đầu</td><td>Logo, các nút biểu tượng (rê chuột xem tên): ngôn ngữ <strong>VI / EN</strong>, cỡ chữ, <strong>Hướng dẫn</strong> (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút <em>Mở trong trình duyệt (in)</em>; phím <strong>F1</strong> mở đúng mục của thẻ đang xem), <strong>Cài đặt</strong> (mở thẻ Cài đặt – <strong>Ctrl+,</strong>), <strong>Giới thiệu</strong> (phiên bản, <strong>Kiểm tra bản mới</strong>, phím tắt, liên hệ)</td></tr>
 <tr><td>Hàng dán link</td><td><strong>DÁN LINK</strong> · ô link · <strong>TẢI XUỐNG</strong> · <em>Tìm video trong mã nguồn trang</em> · <em>Trình duyệt trong app</em> (Windows) · ô <strong>Quy tắc</strong></td></tr>
 <tr><td>Thanh tùy chọn nhanh</td><td><strong>Hồ sơ</strong> · <strong>Loại</strong> · <strong>Chất lượng</strong> · <strong>Định dạng</strong> · <strong>Ảnh bìa</strong> · <strong>Phụ đề</strong> · nút chọn thư mục lưu · mở thư mục lưu · <strong>Tùy chọn tải</strong></td></tr>
 <tr><td>Các thẻ</td><td><strong>Hàng đợi</strong> · <strong>Lịch sử</strong> · <strong>Kênh theo dõi</strong> · <strong>Quy tắc</strong> · <strong>Xử lý video</strong> · <strong>Cài đặt</strong></td></tr>
@@ -293,7 +293,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>Lịch sự với nền tảng:</strong> app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền tảng báo gọi quá dày (HTTP 429 / captcha) app <strong>tự nghỉ</strong> 1 → 2 → 4… phút (tối đa 30) rồi thử lại. Giữ mặc định để ít bị chặn.</p>
 <h2 id="15-cập-nhật-app">15. Cập nhật app</h2>
 <ul>
-<li>App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút <strong>Có bản mới …</strong>; bấm vào là app tải, kiểm tra toàn vẹn (SHA-256), thay file và <strong>tự mở lại</strong>. Hoặc bấm <em>Cài đặt › Cập nhật tVideoAuto › Kiểm tra cập nhật</em>.</li>
+<li>App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút <strong>Có bản mới …</strong>; bấm vào là app tải, kiểm tra toàn vẹn (SHA-256), thay file và <strong>tự mở lại</strong>. Hoặc bấm nút <strong>Giới thiệu</strong> (ⓘ) › <strong>Kiểm tra bản mới</strong>, hay <em>Cài đặt › Cập nhật tVideoAuto › Kiểm tra cập nhật</em>.</li>
 <li>Các video đang tải sẽ dừng khi cập nhật – nên cập nhật lúc rảnh.</li>
 <li><strong>Dọn dẹp bản cũ</strong> xóa bản cũ và file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).</li>
 <li><strong>yt-dlp</strong> (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo <em>Tùy chọn tải</em>; khi một nền tảng đột nhiên tải lỗi: <em>Cài đặt › Công cụ tải › Cập nhật yt-dlp</em>.</li>

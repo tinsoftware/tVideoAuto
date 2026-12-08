@@ -49,13 +49,13 @@ Trang sản phẩm: https://tinsoftware.net/app/tvideoauto · Hỗ trợ: tinsof
 **Bản portable (mang theo USB):** tạo file trống tên `portable.txt` cạnh `tVideoAuto.exe` → mọi dữ liệu (kênh, cài đặt,
 lịch sử, công cụ) nằm trong thư mục `data\` ngay bên cạnh.
 
-**Đổi ngôn ngữ / cỡ chữ:** 2 nút trên thanh đầu (**Tiếng Việt / English** và **Aa 110%**, từ 90 tới 175%). App tự mở lại để áp dụng.
+**Đổi ngôn ngữ / cỡ chữ:** 2 nút trên thanh đầu (**VI / EN** và nút **Aa**, từ 90 tới 175%). App tự mở lại để áp dụng.
 
 ## 2. Màn hình chính
 
 | Vùng | Nội dung |
 |---|---|
-| Thanh đầu | Logo, nút ngôn ngữ, cỡ chữ, **Hướng dẫn** (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút *Mở trong trình duyệt (in)*; phím **F1** mở đúng mục của thẻ đang xem), **Giới thiệu** (phiên bản, giấy phép, liên hệ) |
+| Thanh đầu | Logo, các nút biểu tượng (rê chuột xem tên): ngôn ngữ **VI / EN**, cỡ chữ, **Hướng dẫn** (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút *Mở trong trình duyệt (in)*; phím **F1** mở đúng mục của thẻ đang xem), **Cài đặt** (mở thẻ Cài đặt – **Ctrl+,**), **Giới thiệu** (phiên bản, **Kiểm tra bản mới**, phím tắt, liên hệ) |
 | Hàng dán link | **DÁN LINK** · ô link · **TẢI XUỐNG** · *Tìm video trong mã nguồn trang* · *Trình duyệt trong app* (Windows) · ô **Quy tắc** |
 | Thanh tùy chọn nhanh | **Hồ sơ** · **Loại** · **Chất lượng** · **Định dạng** · **Ảnh bìa** · **Phụ đề** · nút chọn thư mục lưu · mở thư mục lưu · **Tùy chọn tải** |
 | Các thẻ | **Hàng đợi** · **Lịch sử** · **Kênh theo dõi** · **Quy tắc** · **Xử lý video** · **Cài đặt** |
@@ -353,7 +353,7 @@ tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 →
 ## 15. Cập nhật app
 
 - App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút **Có bản mới …**; bấm vào là app tải,
-  kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm *Cài đặt › Cập nhật tVideoAuto › Kiểm tra cập nhật*.
+  kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm nút **Giới thiệu** (ⓘ) › **Kiểm tra bản mới**, hay *Cài đặt › Cập nhật tVideoAuto › Kiểm tra cập nhật*.
 - Các video đang tải sẽ dừng khi cập nhật – nên cập nhật lúc rảnh.
 - **Dọn dẹp bản cũ** xóa bản cũ và file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).
 - **yt-dlp** (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo *Tùy chọn tải*;

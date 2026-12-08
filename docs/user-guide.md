@@ -12,7 +12,7 @@ Product page: https://tinsoftware.net/app/tvideoauto · Support: tinsoftware89@g
 > responsible for following each platform's terms and copyright law. tVideoAuto does not bypass DRM or paid content and does
 > not remove watermarks.
 
-The app's interface language is switched with the **Tiếng Việt / English** button in the top bar. This guide uses the
+The app's interface language is switched with the **VI / EN** button in the top bar. This guide uses the
 English interface names.
 
 ## Contents
@@ -53,14 +53,14 @@ English interface names.
 **Portable mode (USB stick):** create an empty file named `portable.txt` next to `tVideoAuto.exe` → all data (channels,
 settings, history, tools) is kept in the `data\` folder right beside it.
 
-**Language / text size:** the two buttons in the top bar (**Tiếng Việt / English** and **Aa 110%**, from 90 to 175%). The app
+**Language / text size:** the two buttons in the top bar (**VI / EN** and the **Aa** button, from 90 to 175%). The app
 restarts itself to apply the change.
 
 ## 2. Main window
 
 | Area | Contents |
 |---|---|
-| Top bar | Logo, language, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **About** (version, licenses, contact) |
+| Top bar | Logo, icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **Settings** (opens the Settings tab – **Ctrl+,**), **About** (version, **Check for updates**, shortcuts, contact) |
 | Link row | **PASTE LINK** · link box · **DOWNLOAD** · *Find videos in page source* · *In-app browser* (Windows) · **Rule** box |
 | Quick options bar | **Profile** · **Type** · **Quality** · **Format** · **Thumbnail** · **Subtitles** · save-folder button · open save folder · **Download options** |
 | Tabs | **Queue** · **History** · **Watched channels** · **Rules** · **Video tools** · **Settings** |
@@ -368,7 +368,7 @@ and retries. Keep the defaults to avoid being blocked.
 
 - The app checks for a new version on startup (at most once a day). When one is available the top bar shows an
   **Update … available** button; click it and the app downloads it, verifies it (SHA-256), replaces its files and **restarts**.
-  Or click *Settings › tVideoAuto updates › Check for updates*.
+  Or click **About** (ⓘ) › **Check for updates**, or *Settings › tVideoAuto updates › Check for updates*.
 - Running downloads stop during the update – update when the app is idle.
 - **Clean up old versions** deletes old versions and temp files from previous updates (the app also cleans up on start).
 - **yt-dlp** (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in

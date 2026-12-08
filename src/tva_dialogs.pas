@@ -52,7 +52,8 @@ function DownloadOptionsSummary: string;
 function OptsSummary(const O: TDlOpts): string;
 { Hồ sơ tải: ẩn / hiện, sắp xếp, thêm / sửa / nhân bản / xóa, đặt lại mặc định – sửa Store.Profiles (đã lưu) }
 function ManageProfiles(AOwner: TComponent): Boolean;
-procedure ShowAbout(AOwner: TComponent);
+{ OnUpdate: nút Kiểm tra bản mới · OnGuide: link Hướng dẫn sử dụng (giống tFolderAudit) }
+procedure ShowAbout(AOwner: TComponent; OnUpdate: TNotifyEvent = nil; OnGuide: TNotifyEvent = nil);
 { Cài đặt › Telegram › Tùy chỉnh bot: nội dung /thelp + tự cài menu lệnh (ghi thẳng vào Store.Settings) }
 function EditTelegramHelp(AOwner: TComponent): Boolean;
 { Hướng dẫn tự tạo Google OAuth Client (từng bước, nút mở đúng trang) + nhập tệp client_secret.json.
@@ -1592,6 +1593,9 @@ end;
 type
   TAboutForm = class(TForm)
   private
+    FOnUpdate, FOnGuide: TNotifyEvent;
+    procedure UpdClick(Sender: TObject);
+    procedure GuideClick(Sender: TObject);
     procedure LinkClick(Sender: TObject);
     procedure MailClick(Sender: TObject);
     procedure CloseClick(Sender: TObject);
@@ -1632,7 +1636,7 @@ begin
   Font.Name := UIFontBody;
   Font.Size := FS(9);
   Color := clWhite;
-  w := S(540);
+  w := S(600);
   ClientWidth := w;
   hd := TTvaHeader.Create(Self);
   hd.Parent := Self;
@@ -1657,9 +1661,23 @@ begin
   L(_('Dữ liệu lưu tại: ') + DataDir + IfThen(IsPortable, _('  (portable – cạnh file exe)'), ''), False, ClrMuted, S(36));
   L(_('Bản quyền nội dung'), True, ClrInk, S(20));
   L(_(RightsNote), False, ClrWarn, S(36));
+  L(_('Phím tắt'), True, ClrInk, S(20));
+  L(_('F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt'), False, ClrText, S(18));
+  lnk := L(_('Hướng dẫn sử dụng (F1) – xem ngay trong app, không cần mạng'), False, ClrPrimary, S(18));
+  lnk.Cursor := crHandPoint;
+  lnk.Font.Style := [fsUnderline];
+  lnk.OnClick := @GuideClick;
   L(_('Dòng lệnh: tVideoAuto-cli --help · Nhân tải: yt-dlp, ffmpeg (tự cài khi chạy lần đầu).'), False, ClrMuted, S(18));
   L(_('Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC).'), False, ClrMuted, S(18));
   Inc(y, S(8));
+  btn := TTvaButton.Create(Self);
+  btn.Parent := Self;
+  btn.Caption := _('Kiểm tra bản mới');
+  btn.Icon := 'refresh-cw';
+  btn.Height := S(36);
+  btn.FitWidth;
+  btn.SetBounds(S(24), y, btn.Width, S(36));
+  btn.OnClick := @UpdClick;
   btn := TTvaButton.Create(Self);
   btn.Parent := Self;
   btn.Kind := bkPrimary;
@@ -1668,6 +1686,19 @@ begin
   btn.SetBounds(w - S(134), y, S(110), S(36));
   btn.OnClick := @CloseClick;
   ClientHeight := y + S(52);
+end;
+
+procedure TAboutForm.UpdClick(Sender: TObject);
+begin
+  // kiểm tra ở nền; kết quả (bản mới / đang dùng bản mới nhất / lỗi mạng) hiện bằng hộp thông báo của cửa sổ chính
+  if Assigned(FOnUpdate) then
+    FOnUpdate(Self);
+end;
+
+procedure TAboutForm.GuideClick(Sender: TObject);
+begin
+  if Assigned(FOnGuide) then
+    FOnGuide(Self);
 end;
 
 procedure TAboutForm.LinkClick(Sender: TObject);
@@ -1758,11 +1789,13 @@ begin
   end;
 end;
 
-procedure ShowAbout(AOwner: TComponent);
+procedure ShowAbout(AOwner: TComponent; OnUpdate: TNotifyEvent; OnGuide: TNotifyEvent);
 var
   f: TAboutForm;
 begin
   f := TAboutForm.CreateDlg(AOwner);
+  f.FOnUpdate := OnUpdate;
+  f.FOnGuide := OnGuide;
   try
     f.ShowModal;
   finally

@@ -9,10 +9,10 @@ OL	2.	Giải nén ra một thư mục (VD `D:\tVideoAuto`) → chạy **`tVideoA
 OL	3.	Windows SmartScreen có thể cảnh báo vì file chưa ký số: bấm **More info › Run anyway**.
 OL	4.	Lần đầu mở, app tự tải các công cụ cần thiết vào thư mục dữ liệu: **yt-dlp** (bộ tải), **ffmpeg** (ghép / xử lý hình – tiếng), **deno** (cần cho YouTube). Chờ dòng trạng thái báo xong là dùng được.
 P	**Bản portable (mang theo USB):** tạo file trống tên `portable.txt` cạnh `tVideoAuto.exe` → mọi dữ liệu (kênh, cài đặt, lịch sử, công cụ) nằm trong thư mục `data\` ngay bên cạnh.
-P	**Đổi ngôn ngữ / cỡ chữ:** 2 nút trên thanh đầu (**Tiếng Việt / English** và **Aa 110%**, từ 90 tới 175%). App tự mở lại để áp dụng.
+P	**Đổi ngôn ngữ / cỡ chữ:** 2 nút trên thanh đầu (**VI / EN** và nút **Aa**, từ 90 tới 175%). App tự mở lại để áp dụng.
 H2	2-màn-hình-chính	2. Màn hình chính
 TR	Vùng	Nội dung
-TR	Thanh đầu	Logo, nút ngôn ngữ, cỡ chữ, **Hướng dẫn** (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút *Mở trong trình duyệt (in)*; phím **F1** mở đúng mục của thẻ đang xem), **Giới thiệu** (phiên bản, giấy phép, liên hệ)
+TR	Thanh đầu	Logo, các nút biểu tượng (rê chuột xem tên): ngôn ngữ **VI / EN**, cỡ chữ, **Hướng dẫn** (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút *Mở trong trình duyệt (in)*; phím **F1** mở đúng mục của thẻ đang xem), **Cài đặt** (mở thẻ Cài đặt – **Ctrl+,**), **Giới thiệu** (phiên bản, **Kiểm tra bản mới**, phím tắt, liên hệ)
 TR	Hàng dán link	**DÁN LINK** · ô link · **TẢI XUỐNG** · *Tìm video trong mã nguồn trang* · *Trình duyệt trong app* (Windows) · ô **Quy tắc**
 TR	Thanh tùy chọn nhanh	**Hồ sơ** · **Loại** · **Chất lượng** · **Định dạng** · **Ảnh bìa** · **Phụ đề** · nút chọn thư mục lưu · mở thư mục lưu · **Tùy chọn tải**
 TR	Các thẻ	**Hàng đợi** · **Lịch sử** · **Kênh theo dõi** · **Quy tắc** · **Xử lý video** · **Cài đặt**
@@ -194,7 +194,7 @@ TR	**Cập nhật tVideoAuto**	Tự kiểm tra bản mới khi mở app · **Ki�
 /T
 P	**Lịch sự với nền tảng:** app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 → 4… phút (tối đa 30) rồi thử lại. Giữ mặc định để ít bị chặn.
 H2	15-cập-nhật-app	15. Cập nhật app
-LI	App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút **Có bản mới …**; bấm vào là app tải, kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm *Cài đặt › Cập nhật tVideoAuto › Kiểm tra cập nhật*.
+LI	App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút **Có bản mới …**; bấm vào là app tải, kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm nút **Giới thiệu** (ⓘ) › **Kiểm tra bản mới**, hay *Cài đặt › Cập nhật tVideoAuto › Kiểm tra cập nhật*.
 LI	Các video đang tải sẽ dừng khi cập nhật – nên cập nhật lúc rảnh.
 LI	**Dọn dẹp bản cũ** xóa bản cũ và file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).
 LI	**yt-dlp** (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo *Tùy chọn tải*; khi một nền tảng đột nhiên tải lỗi: *Cài đặt › Công cụ tải › Cập nhật yt-dlp*.

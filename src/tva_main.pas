@@ -106,7 +106,7 @@ type
     FBg: TBgTask;
     // thanh đầu: ngôn ngữ, cỡ chữ, cập nhật
     HdrBar: TPanel;
-    BtnLang, BtnZoom, BtnUpd, BtnHelp, BtnAbout: TTvaButton;
+    BtnLang, BtnZoom, BtnUpd, BtnHelp, BtnSettings, BtnAbout: TTvaButton;
     LangMenu, ZoomMenu: TPopupMenu;
     FRelaunch: Boolean;
     FUpd: TUpdTask;
@@ -314,6 +314,7 @@ type
     procedure MonitorClick(Sender: TObject);
     procedure AboutClick(Sender: TObject);
     procedure HelpClick(Sender: TObject);
+    procedure SettingsClick(Sender: TObject);
     procedure FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure OpenOutClick(Sender: TObject);
     procedure TrayShow(Sender: TObject);
@@ -568,19 +569,29 @@ begin
   HdrBar.Align := alRight;
   HdrBar.BevelOuter := bvNone;
   HdrBar.Color := ClrNavy;
-  // nút đổi ngôn ngữ / cỡ chữ luôn trong tầm tay (không phải vào Cài đặt)
+  // thanh đầu đồng bộ tFolderAudit: nút nền tối chỉ có biểu tượng (rê chuột xem tên) – Ngôn ngữ (VI / EN) · Cỡ chữ ·
+  // Hướng dẫn · Cài đặt · Giới thiệu (trong đó có Kiểm tra bản mới). Nút cập nhật chỉ hiện khi có bản mới.
   BtnUpd := MkBtn(HdrBar, '', 'cloud-download', bkWarn, @UpdClick);
   BtnUpd.Visible := False;
-  BtnLang := MkBtn(HdrBar, IfThen(IsVi, 'Tiếng Việt', 'English'), 'languages', bkDark, @LangClick);  {noi18n}
+  BtnLang := MkBtn(HdrBar, IfThen(IsVi, 'VI', 'EN'), 'languages', bkGhost, @LangClick);  {noi18n}
   BtnLang.Hint := 'Ngôn ngữ / Language';  {noi18n}
   BtnLang.ShowHint := True;
-  BtnZoom := MkBtn(HdrBar, IntToStr(UiZoom) + '%', 'a-large-small', bkDark, @ZoomClick);
-  BtnZoom.Hint := _('Cỡ chữ & giao diện');
+  BtnZoom := MkBtn(HdrBar, '', 'a-large-small', bkGhost, @ZoomClick);
+  BtnZoom.IconOnly := True;
+  BtnZoom.Hint := _('Cỡ chữ & giao diện') + ' (' + IntToStr(UiZoom) + '%)';
   BtnZoom.ShowHint := True;
-  BtnHelp := MkBtn(HdrBar, _('Hướng dẫn'), 'book-open', bkDark, @HelpClick);
+  BtnHelp := MkBtn(HdrBar, '', 'book-open', bkGhost, @HelpClick);
+  BtnHelp.IconOnly := True;
   BtnHelp.Hint := _('Hướng dẫn sử dụng tVideoAuto (F1 – mở đúng mục của thẻ đang xem)');
   BtnHelp.ShowHint := True;
-  BtnAbout := MkBtn(HdrBar, _('Giới thiệu'), 'info', bkDark, @AboutClick);
+  BtnSettings := MkBtn(HdrBar, '', 'settings-2', bkGhost, @SettingsClick);
+  BtnSettings.IconOnly := True;
+  BtnSettings.Hint := _('Cài đặt (Ctrl+,)');
+  BtnSettings.ShowHint := True;
+  BtnAbout := MkBtn(HdrBar, '', 'info', bkGhost, @AboutClick);
+  BtnAbout.IconOnly := True;
+  BtnAbout.Hint := _('Giới thiệu, kiểm tra bản mới, phím tắt');
+  BtnAbout.ShowHint := True;
   LangMenu := TTvaPopup.Create(Self);
   for i := 0 to 2 do
   begin
@@ -966,7 +977,9 @@ begin
   else if GetEnvironmentVariable('TVA_DLG') = 'tghelp' then
     Application.QueueAsyncCall(@ShotDialog, 9)
   else if GetEnvironmentVariable('TVA_DLG') = 'guide' then
-    Application.QueueAsyncCall(@ShotDialog, 10);
+    Application.QueueAsyncCall(@ShotDialog, 10)
+  else if GetEnvironmentVariable('TVA_DLG') = 'about' then
+    Application.QueueAsyncCall(@ShotDialog, 11);
   FillRuleCombo;
 
   // khay hệ thống
@@ -3320,6 +3333,11 @@ begin
     STgCustom(nil);
     Exit;
   end;
+  if Data = 11 then
+  begin
+    AboutClick(nil);
+    Exit;
+  end;
   if Data = 10 then
   begin
     // TVA_DLG=guide: cửa sổ Hướng dẫn; TVA_GUIDE=<số / id mục> mở đúng mục, TVA_GUIDE=yt trang Kết nối YouTube
@@ -4971,7 +4989,12 @@ end;
 
 procedure TMainForm.AboutClick(Sender: TObject);
 begin
-  ShowAbout(Self);
+  ShowAbout(Self, @SCheckUpdate, @HelpClick);
+end;
+
+procedure TMainForm.SettingsClick(Sender: TObject);
+begin
+  Pages.ActivePageIndex := 5;   // thẻ Cài đặt
 end;
 
 { Hướng dẫn sử dụng nhúng trong app (không cần mạng): cửa sổ WebView2 (Windows) hoặc trình duyệt mặc định }
@@ -4985,7 +5008,12 @@ procedure TMainForm.FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
 const
   TabSec: array[0..5] of string = ('4', '5', '6', '8', '9', '14');
 begin
-  if (Key = VK_F1) and (Shift = []) then
+  if (Key = VK_OEM_COMMA) and (Shift = [ssCtrl]) then
+  begin
+    Key := 0;
+    SettingsClick(nil);
+  end
+  else if (Key = VK_F1) and (Shift = []) then
   begin
     Key := 0;
     if Pages.ActivePageIndex in [0..5] then
@@ -5007,7 +5035,7 @@ var
     B.Height := S(34);
     B.FitWidth;
     B.SetBounds(x, S(13), B.Width, S(34));
-    Inc(x, B.Width + S(8));
+    Inc(x, B.Width + IfThen(B = BtnUpd, S(10), S(4)));
   end;
 begin
   x := S(10);
@@ -5015,6 +5043,7 @@ begin
   Put(BtnLang);
   Put(BtnZoom);
   Put(BtnHelp);
+  Put(BtnSettings);
   Put(BtnAbout);
   HdrBar.Width := x + S(2);
 end;
