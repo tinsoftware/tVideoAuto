@@ -146,6 +146,7 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
 
   Biến môi trường `*_DATA` tách dữ liệu thử.
 - **Cập nhật:** tự kiểm tra (tắt được), nút Kiểm tra bản mới ở Giới thiệu. Bản cài chỉ phát hành trên kho releases riêng, không kèm mã nguồn.
+- **Bản quyền Pro:** dùng hệ bản quyền chung tKit do tBox quản lý (Quản trị › tBox › Coupon & bản quyền): một khoá ký Ed25519 chung, mỗi app một tiền tố (`TFA`, `TVA`…), app nhúng khoá công khai và chỉ nhận mã có `"app"` của mình; kích hoạt online `https://tbox.tinsoftware.net/api/tkit/activate` `{app, key, mid}`, offline mã dài `<TT>1-…` / file `.lic` (`scripts/license/tkit_license.py` bên tFolderAudit). Mẫu chuẩn: `src/tfa_license.pas` + `src/tfa_proform.pas` (tFolderAudit). App mới: thêm vào `KIT_APPS` (`src/core/kitlic.ts`, tVietCalendar) và `APPS` của script.
 - **Quyền riêng tư:** ghi rõ ở Giới thiệu là dữ liệu ở trên máy. Chỉ gửi ra ngoài khi người dùng bật (email, đồng bộ…), và ghi rõ gửi tới đâu.
 
 ## 12. Kiểm tra trước khi commit
