@@ -572,7 +572,7 @@ begin
   HdrBar.BevelOuter := bvNone;
   HdrBar.Color := ClrNavy;
   // thanh đầu đồng bộ tFolderAudit: nút nền tối chỉ có biểu tượng (rê chuột xem tên) – Ngôn ngữ (VI / EN) · Cỡ chữ ·
-  // Hướng dẫn · Cài đặt · Giới thiệu (trong đó có Kiểm tra bản mới). Nút cập nhật chỉ hiện khi có bản mới.
+  // Hướng dẫn · Giới thiệu (trong đó có Kiểm tra bản mới) · Cài đặt (ngoài cùng bên phải). Nút cập nhật chỉ hiện khi có bản mới.
   BtnUpd := MkBtn(HdrBar, '', 'cloud-download', bkWarn, @UpdClick);
   BtnUpd.Visible := False;
   BtnLang := MkBtn(HdrBar, IfThen(IsVi, 'VI', 'EN'), 'languages', bkGhost, @LangClick);  {noi18n}
@@ -5047,7 +5047,7 @@ begin
   Put(BtnZoom);
   Put(BtnHelp);
   Put(BtnAbout);
-  Put(BtnSettings);   // ngoài cùng bên phải (tGKIT)
+  Put(BtnSettings);   // Cài đặt ở góc phải ngoài cùng (sau Giới thiệu)
   HdrBar.Width := x + S(2);
 end;
 
