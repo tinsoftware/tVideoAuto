@@ -12,7 +12,7 @@ P	**Bản portable (mang theo USB):** tạo file trống tên `portable.txt` c�
 P	**Đổi ngôn ngữ / cỡ chữ:** 2 nút trên thanh đầu (**VI / EN** và nút **Aa**, từ 90 tới 175%). App tự mở lại để áp dụng.
 H2	2-màn-hình-chính	2. Màn hình chính
 TR	Vùng	Nội dung
-TR	Thanh đầu	Logo, các nút biểu tượng (rê chuột xem tên): ngôn ngữ **VI / EN**, cỡ chữ, **Hướng dẫn** (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút *Mở trong trình duyệt (in)*; phím **F1** mở đúng mục của thẻ đang xem), **Cài đặt** (mở thẻ Cài đặt – **Ctrl+,**), **Giới thiệu** (phiên bản, **Kiểm tra bản mới**, phím tắt, liên hệ)
+TR	Thanh đầu	Logo, các nút biểu tượng (rê chuột xem tên): ngôn ngữ **VI / EN**, cỡ chữ, **Hướng dẫn** (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút *Mở trong trình duyệt (in)*; phím **F1** mở đúng mục của thẻ đang xem), **Giới thiệu** (phiên bản, **Kiểm tra bản mới**, phím tắt, liên hệ), **Cài đặt** (ngoài cùng bên phải – mở thẻ Cài đặt, **Ctrl+,**)
 TR	Hàng dán link	**DÁN LINK** · ô link · **TẢI XUỐNG** · *Tìm video trong mã nguồn trang* · *Trình duyệt trong app* (Windows) · ô **Quy tắc**
 TR	Thanh tùy chọn nhanh	**Hồ sơ** · **Loại** · **Chất lượng** · **Định dạng** · **Ảnh bìa** · **Phụ đề** · nút chọn thư mục lưu · mở thư mục lưu · **Tùy chọn tải**
 TR	Các thẻ	**Hàng đợi** · **Lịch sử** · **Kênh theo dõi** · **Quy tắc** · **Xử lý video** · **Cài đặt**

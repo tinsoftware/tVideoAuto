@@ -94,7 +94,7 @@
 - Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tùy chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueMode` trong settings.json: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết; `TVA_QMENU=0` bỏ menu) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `profiles` (Quản lý hồ sơ tải) · `combo` (mở danh sách ô Chất lượng) · `tghelp` (Tùy chỉnh bot Telegram – nội dung /thelp, menu lệnh) · `about` (Giới thiệu – Kiểm tra bản mới, phím tắt) · `guide` (cửa sổ Hướng dẫn – `TVA_GUIDE=4` mở mục 4, `TVA_GUIDE=yt`, `TVA_GUIDE_FIND=chữ`).
 - Icon exe: Lazarus lấy `tva.ico` cạnh `tva.lpi` (sinh từ logo bởi `scripts/gen_assets.py`, cùng `assets/brand/tva.icns` cho .app).
 - Thanh đầu đồng bộ tFolderAudit: nút `bkGhost` chỉ biểu tượng (`IconOnly`, tên ở `Hint`) – Ngôn ngữ (VI / EN) · Cỡ chữ · Hướng dẫn ·
-  Cài đặt (Ctrl+,) · Giới thiệu (có *Kiểm tra bản mới*); nút cập nhật (`BtnUpd`, cam) chỉ hiện khi có bản mới.
+  Giới thiệu (có *Kiểm tra bản mới*) · Cài đặt (Ctrl+,, ngoài cùng bên phải – khác tGKIT mục 5, theo yêu cầu chủ dự án); nút cập nhật (`BtnUpd`, cam) chỉ hiện khi có bản mới.
 - Ô chọn: luôn dùng `TTvaCombo` (`tva_combo`), không dùng `TComboBox` của LCL; độ rộng vừa chữ: `IdealWidth`.
 - Ô nhập: unit giao diện dùng `tva_field` **sau** `StdCtrls` → `TEdit` / `TMemo` tự có khung; `Left/Top/Width/Height` là phần chữ bên
   trong – đặt nút cạnh ô theo `OuterRect`. Ô số dùng `TTvaSpin` (không dùng `TSpinEdit`). Cỡ chữ: `FS(pt)` đã cộng 1.
