@@ -1,0 +1,3 @@
+assets/guide/huong-dan-su-dung.html=GUIDE_VI
+assets/guide/user-guide.html=GUIDE_EN
+assets/guide/huong-dan-youtube.html=GUIDE_YT

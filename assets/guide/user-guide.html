@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tVideoAuto User Guide</title><style>
+@font-face{font-family:'Exo 2';src:url('Exo2-Regular.ttf');font-weight:400}
+@font-face{font-family:'Exo 2';src:url('Exo2-Bold.ttf');font-weight:700}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-Bold.ttf');font-weight:700}
+:root{--ink:#0F172A;--text:#1E293B;--muted:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--pri:#2563EB;--blue:#3d9bff;--red:#F87171;--yel:#FDE047;--live:#E11D48}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;padding-top:60px;font:15px/1.6 'Exo 2','Segoe UI',system-ui,sans-serif;color:var(--text);background:#fff}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;height:60px;padding:0 20px;background:var(--ink);color:#fff}
+header svg{width:36px;height:36px;flex:none}
+.brand{font:700 22px 'Chakra Petch',sans-serif;color:var(--blue);white-space:nowrap}.brand b{color:var(--yel)}
+.sub{color:#94A3B8;font-size:13px;margin-top:2px}
+header .sp{flex:1}
+header input{width:240px;max-width:32vw;padding:7px 12px;border-radius:8px;border:1px solid #334155;background:#1E293B;color:#fff;font:inherit;font-size:14px}
+header a.lang{color:#fff;text-decoration:none;border:1px solid #334155;border-radius:8px;padding:6px 12px;font:600 14px 'Chakra Petch',sans-serif;white-space:nowrap}
+header a.lang:hover{background:#1E293B}
+.wrap{display:flex;align-items:flex-start}
+nav{position:sticky;top:60px;flex:none;width:280px;height:calc(100vh - 60px);overflow:auto;padding:16px 10px 24px;border-right:1px solid var(--line);background:var(--soft)}
+nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--text);text-decoration:none;font-size:14px;line-height:1.35}
+nav a:hover{background:#E2E8F0}
+nav a.on{background:var(--pri);color:#fff}
+nav a.hide{display:none}
+main{flex:1;min-width:0;max-width:980px;padding:8px 40px 80px}
+h1{font:700 30px 'Chakra Petch',sans-serif;color:var(--ink);margin:20px 0 6px}
+h2{font:700 22px 'Chakra Petch',sans-serif;color:var(--ink);margin:40px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+h3{font:600 18px 'Chakra Petch',sans-serif;color:var(--ink);margin:24px 0 8px}
+h4{font-size:16px;margin:18px 0 6px}
+h1+p,h1+p+p{color:var(--muted)}
+a{color:var(--pri)}a.ext::after{content:' ↗';font-size:.8em}
+code{font:13px Consolas,'Cascadia Mono',monospace;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{background:var(--ink);color:#E2E8F0;border-radius:10px;padding:14px 16px;overflow:auto}
+pre code{background:none;border:0;color:inherit;padding:0}
+.tbl{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-family:'Chakra Petch',sans-serif;font-weight:600}
+tr:nth-child(even) td{background:#FAFBFC}
+blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid var(--pri);background:#EFF6FF;border-radius:0 8px 8px 0}
+blockquote.warn{border-color:#D97706;background:#FFFBEB}
+blockquote p{margin:4px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+li{margin:3px 0}
+mark{background:#FEF08A;padding:0 1px}
+.top{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.25);display:none}
+footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.tin{color:var(--red)}.sw{color:var(--blue)}
+@media (max-width:860px){nav{display:none}main{padding:8px 18px 60px}}
+@media print{header,nav,.top{display:none}main{max-width:none;padding:0}}
+</style></head>
+<body>
+<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850.4 850.4"><linearGradient id="tva1" gradientUnits="userSpaceOnUse" x1="237.6595" y1="749.9621" x2="612.6929" y2="100.4062" gradientTransform="matrix(1 0 0 -1 0 850.39)"><stop offset="0" stop-color="#FFFB59"/><stop offset="0.05" stop-color="#EFF16A"/><stop offset="0.21" stop-color="#C6D697"/><stop offset="0.38" stop-color="#A3C0BD"/><stop offset="0.54" stop-color="#88AFDA"/><stop offset="0.69" stop-color="#75A3EE"/><stop offset="0.85" stop-color="#6A9BFB"/><stop offset="1" stop-color="#6699FF"/></linearGradient><path fill="url(#tva1)" d="M748.3,178.7L477.1,22.1c-32.2-18.5-71.7-18.5-103.9,0L102.1,178.7c-32.1,18.6-51.9,52.9-51.9,90v313.1 c0,37.1,19.8,71.4,51.9,90l271.2,156.5c32.2,18.5,71.7,18.5,103.9,0l271.2-156.5c32.1-18.6,51.9-52.9,51.9-90V268.6 C800.2,231.5,780.4,197.3,748.3,178.7z M734.2,581.8c0,13.5-7.2,26-18.9,32.8L444.1,771.1c-11.7,6.7-26.1,6.7-37.9,0L208.4,656.9 h-0.9l0.1-0.4l-72.6-41.9c-11.7-6.8-18.9-19.3-18.9-32.8V268.6c0-13.5,7.2-26,18.9-32.8L406.3,79.3c11.7-6.7,26.1-6.7,37.9,0 l195.8,113l0.2-0.1l-0.1,0.2l75.2,43.4c11.7,6.8,18.9,19.3,18.9,32.8L734.2,581.8z"/><linearGradient id="tva2" gradientUnits="userSpaceOnUse" x1="377.3944" y1="506.4909" x2="536.4953" y2="230.9093" gradientTransform="matrix(1 0 0 -1 0 850.39)"><stop offset="0" stop-color="#FFFB59"/><stop offset="0.05" stop-color="#EFF16A"/><stop offset="0.21" stop-color="#C6D697"/><stop offset="0.38" stop-color="#A3C0BD"/><stop offset="0.54" stop-color="#88AFDA"/><stop offset="0.69" stop-color="#75A3EE"/><stop offset="0.85" stop-color="#6A9BFB"/><stop offset="1" stop-color="#6699FF"/></linearGradient><path fill="url(#tva2)" d="M587.1,339.8l53-147.4l-0.2-0.1L483.2,283c9.9,23.5,15,48.8,15,74.3c0,105.6-85.6,191.1-191.1,191.1 c-19.4,0-38.7-2.9-57.2-8.7l-42.1,116.8l0.7,0.4h263.3l72-199.6H599l114.2-117.4H587.1z"/><g><path fill="#FF6666" d="M257.7,430.4c-4.3-5.2-7.8-11-10.3-17.2c-4.6-11.2-4.7-23.7-0.1-34.9c2.5-6.1,5.9-11.9,10.1-16.9c0,0,0,0,0,0 c2.7-3.3,2.2-8.3-1.1-11c0,0,0,0,0,0c-3.4-2.7-8.3-2.2-11,1.2c-5.4,6.5-9.7,13.7-12.8,21.5c-2.8,7.2-4.3,15-4.3,22.7 c0,7.8,1.5,15.6,4.4,22.9c3.1,7.9,7.5,15.2,12.9,21.7c1.3,1.6,3.2,2.7,5.3,2.9c0,0,0.1,0,0.1,0c4.3,0.4,8.1-2.7,8.5-7 C259.6,434.1,259,432,257.7,430.4L257.7,430.4z"/><path fill="#FF6666" d="M385.8,395.8c0-7.8-1.5-15.5-4.3-22.8c-3.1-7.8-7.4-15.1-12.8-21.5c-2.7-3.3-7.6-3.8-11-1.2l-0.2,0.1 c-3.2,2.7-3.7,7.6-1.1,10.9l0.1,0.1c4.2,5.1,7.7,10.8,10.1,16.9c4.6,11.2,4.5,23.7-0.1,34.9c-2.5,6.2-6,12-10.3,17.2 c-1.3,1.6-1.9,3.7-1.7,5.8c0.2,2.1,1.2,4,2.9,5.3c3.4,2.7,8.3,2.2,11-1.2h0.1c5.4-6.5,9.8-13.8,12.9-21.7 C384.3,411.3,385.8,403.6,385.8,395.8z"/><path fill="#FF6666" d="M231.9,459c-8.5-9.4-15.5-20-20.7-31.6c-4.4-10-6.7-20.9-6.6-31.9c0.3-11,2.9-21.7,7.6-31.6 c5.6-11.4,12.9-21.9,21.8-31c2.7-3.1,2.5-7.7-0.3-10.7c-3-3.1-8-3.1-11.1-0.1c-10.1,10.5-18.5,22.5-24.8,35.7 c-5.5,11.7-8.5,24.5-8.8,37.4c-0.2,12.9,2.4,25.8,7.5,37.6c5.8,13.4,13.8,25.7,23.6,36.5c1.4,1.6,3.3,2.5,5.4,2.6c0,0,0.1,0,0.1,0 c4.3,0.3,8.1-3,8.3-7.4C234,462.6,233.2,460.6,231.9,459L231.9,459z"/><path fill="#FF6666" d="M307,166.2c-105.6,0-191.1,85.6-191.1,191.1S201.5,548.4,307,548.4s191.1-85.6,191.1-191.1 S412.6,166.2,307,166.2z M228.6,238.5c0-7.3,5.9-13.2,13.2-13.2h130.4c7.3,0,13.2,5.9,13.2,13.2v13.7H228.6V238.5z M203.4,278.3 c0-7.3,5.9-13.2,13.2-13.2h180.8c7.3,0,13.2,5.9,13.2,13.2v14.2H203.4V278.3z M435.8,461.5c0,13.1-10.7,23.8-23.8,23.8H202 c-13.1,0-23.8-10.7-23.8-23.8V330.3c0-13.1,10.7-23.8,23.8-23.8H412c13.1,0,23.8,10.7,23.8,23.8V461.5z"/><path fill="#FF6666" d="M391.5,322.2C391.5,322.2,391.5,322.2,391.5,322.2c-3-3.2-7.9-3.3-11.1-0.3c-3.2,3-3.3,7.9-0.3,11.1 c8.8,9.1,16.2,19.6,21.7,31c4.8,9.9,7.4,20.7,7.7,31.7c0.1,11-2.2,21.8-6.6,31.9c-5.1,11.6-12.1,22.3-20.7,31.6 c-2.9,3.2-2.6,8.1,0.6,11c0,0,0,0,0,0c3.2,2.9,8.2,2.6,11-0.7v0c9.8-10.8,17.8-23.1,23.6-36.5c5.1-11.9,7.7-24.7,7.6-37.7 c-0.3-13-3.3-25.7-8.8-37.4C410,344.7,401.6,332.6,391.5,322.2z"/><path fill="#FF6666" d="M347.7,371.9c-1.4-0.9-2.9-1.4-4.4-1.4v0h-72.6c-4.3,0-7.8,3.5-7.8,7.8c0,1.9,0.6,3.6,1.8,4.9l35.8,51.7 c2.4,3.5,7.3,4.4,10.8,2c0.9-0.6,1.6-1.4,2.2-2.2l36.2-52C352.1,379.2,351.3,374.3,347.7,371.9z"/></g></svg><div><div class="brand"><b>t</b>VideoAuto</div><div class="sub">User guide</div></div>
+<span class="sp"></span><input id="q" type="search" placeholder="Search the guide…" aria-label="Search the guide…"><a class="lang" href="huong-dan-su-dung.html">Tiếng Việt</a></header>
+<div class="wrap"><nav aria-label="Contents"><a href="#1-install--first-start">1. Install &amp; first start</a>
+<a href="#2-main-window">2. Main window</a>
+<a href="#3-downloading-videos">3. Downloading videos</a>
+<a href="#4-queue">4. Queue</a>
+<a href="#5-history">5. History</a>
+<a href="#6-watched-channels--auto-download-new-videos-auto-record-lives">6. Watched channels – auto-download new videos, auto-record lives</a>
+<a href="#7-recording-livestreams">7. Recording livestreams</a>
+<a href="#8-processing-rules--folders-file-names-youtube-upload">8. Processing rules – folders, file names, YouTube upload</a>
+<a href="#9-video-tools">9. Video tools</a>
+<a href="#10-videos-that-need-sign-in-facebook-instagram-private">10. Videos that need sign-in (Facebook, Instagram, private…)</a>
+<a href="#11-sending-links-from-your-phone-via-telegram">11. Sending links from your phone via Telegram</a>
+<a href="#12-clipboard-download-suggestions">12. Clipboard download suggestions</a>
+<a href="#13-uploading-to-youtube">13. Uploading to YouTube</a>
+<a href="#14-settings">14. Settings</a>
+<a href="#15-updating-the-app">15. Updating the app</a>
+<a href="#16-data-backup-moving-to-another-computer">16. Data, backup, moving to another computer</a>
+<a href="#17-command-line-servers">17. Command line (servers)</a>
+<a href="#18-troubleshooting">18. Troubleshooting</a>
+<a href="#19-faq">19. FAQ</a></nav>
+<main><h1 id="tvideoauto-user-guide">tVideoAuto User Guide</h1>
+<p><strong>tVideoAuto</strong> downloads high-quality videos from TikTok, YouTube, Facebook, Instagram, Twitch, Kick, Douyin, Bilibili and 1,000+ other sites; <strong>watches channels</strong> to download new videos automatically, <strong>records livestreams</strong> the moment a channel goes live, processes videos (vertical 9:16, trim, MP3…) and can <strong>upload to your YouTube</strong> automatically.</p>
+<p>Product page: <a href="https://tinsoftware.net/app/tvideoauto" class="ext" target="_blank">https://tinsoftware.net/app/tvideoauto</a> · Support: tinsoftware89@gmail.com</p>
+<blockquote class="warn"><p>⚠️ <strong>Legal:</strong> only download, record and re-upload content <strong>you own or are allowed to use by its owner</strong>. You are responsible for following each platform's terms and copyright law. tVideoAuto does not bypass DRM or paid content and does not remove watermarks.</p></blockquote>
+<p>The app's interface language is switched with the <strong>Tiếng Việt / English</strong> button in the top bar. This guide uses the English interface names.</p>
+<h2 id="1-install--first-start">1. Install &amp; first start</h2>
+<p><strong>Requirements:</strong> Windows 10 / 11, 64-bit, internet connection.</p>
+<ol>
+<li>Download <code>tVideoAuto-win64.zip</code> from the latest release: <a href="https://github.com/tinsoftware/tVideoAuto-releases/releases/latest" class="ext" target="_blank">https://github.com/tinsoftware/tVideoAuto-releases/releases/latest</a></li>
+<li>Unzip it to a folder (e.g. <code>D:\tVideoAuto</code>) → run <strong><code>tVideoAuto.exe</code></strong>. No installation needed.</li>
+<li>Windows SmartScreen may warn because the file is not code-signed: click <strong>More info › Run anyway</strong>.</li>
+<li>On first start the app downloads the tools it needs into its data folder: <strong>yt-dlp</strong> (downloader), <strong>ffmpeg</strong> (merging / processing video and audio), <strong>deno</strong> (needed for YouTube). Wait until the status line says it is done.</li>
+</ol>
+<p><strong>Portable mode (USB stick):</strong> create an empty file named <code>portable.txt</code> next to <code>tVideoAuto.exe</code> → all data (channels, settings, history, tools) is kept in the <code>data\</code> folder right beside it.</p>
+<p><strong>Language / text size:</strong> the two buttons in the top bar (<strong>Tiếng Việt / English</strong> and <strong>Aa 110%</strong>, from 90 to 175%). The app restarts itself to apply the change.</p>
+<h2 id="2-main-window">2. Main window</h2>
+<div class="tbl"><table><thead><tr><th>Area</th><th>Contents</th></tr></thead><tbody>
+<tr><td>Top bar</td><td>Logo, language, text size, <strong>Guide</strong> (opens this guide inside the app – works offline, with search), <strong>About</strong> (version, licenses, contact)</td></tr>
+<tr><td>Link row</td><td><strong>PASTE LINK</strong> · link box · <strong>DOWNLOAD</strong> · <em>Find videos in page source</em> · <em>In-app browser</em> (Windows) · <strong>Rule</strong> box</td></tr>
+<tr><td>Quick options bar</td><td><strong>Profile</strong> · <strong>Type</strong> · <strong>Quality</strong> · <strong>Format</strong> · <strong>Thumbnail</strong> · <strong>Subtitles</strong> · save-folder button · open save folder · <strong>Download options</strong></td></tr>
+<tr><td>Tabs</td><td><strong>Queue</strong> · <strong>History</strong> · <strong>Watched channels</strong> · <strong>Rules</strong> · <strong>Video tools</strong> · <strong>Settings</strong></td></tr>
+<tr><td>Status bar</td><td><strong>Watching: ON / OFF</strong> button · number of channels being watched · free space on the save drive (% bar) · tFolderAudit link</td></tr>
+</tbody></table></div>
+<p><strong>Watching: ON / OFF</strong> (bottom left) turns all channel checks (lives and new videos) on or off. Turn it off when you want the computer quiet – running downloads continue.</p>
+<h2 id="3-downloading-videos">3. Downloading videos</h2>
+<h3 id="fastest-way">Fastest way</h3>
+<p>Copy a video link (browser, phone apps via chat…) → click <strong>PASTE LINK</strong>. The app pastes and starts downloading right away with the options currently selected in the quick options bar.</p>
+<h3 id="pasting-one-or-many-links">Pasting one or many links</h3>
+<p>Paste into the link box (<strong>one link per line</strong>) → click <strong>DOWNLOAD</strong>. The app recognizes the link type:</p>
+<div class="tbl"><table><thead><tr><th>Link</th><th>What the app does</th></tr></thead><tbody>
+<tr><td>Video / Reels / Shorts</td><td>Downloads the video</td></tr>
+<tr><td>TikTok app Share link (<code>vt.tiktok.com/…</code>)</td><td>Expands it to the real link, then downloads</td></tr>
+<tr><td>Live session link (e.g. <code>tiktok.com/@channel/live</code>)</td><td><strong>Records the live</strong> (see <a href="#7-recording-livestreams">section 7</a>)</td></tr>
+<tr><td>TikTok channel page (<code>tiktok.com/@channel</code>)</td><td>Live now → records it; not live → tells you and suggests watching the channel</td></tr>
+<tr><td>Channel / playlist</td><td>Use the <strong>Download entire channel / playlist</strong> button next to it – skips videos already downloaded</td></tr>
+</tbody></table></div>
+<p>The best video and audio are merged into <strong>MP4</strong> automatically. By default <strong>H.264 + AAC</strong> is preferred at the same resolution so the file plays on every computer, TV and phone (turn this off in <em>Settings › Download</em> if you want AV1 / VP9).</p>
+<h3 id="quick-options-bar">Quick options bar</h3>
+<ul>
+<li><strong>Download profile</strong> – a named set of options; pick one to fill all the boxes next to it: <em>Best available</em> · <em>Full HD 1080p – plays on TVs (MP4 H.264)</em> · <em>HD 720p</em> · <em>480p</em> · <em>4K</em> · <em>Best picture (AV1 / VP9, MKV)</em> · <em>Video + Vietnamese / English subtitles</em> · <em>Audio MP3</em> · <em>Audio M4A</em>. <strong>Manage profiles…</strong> at the end of the list: add, edit, duplicate, delete, hide / show, reorder, reset to defaults. Changing any box turns the profile into <em>(Custom)</em>.</li>
+<li><strong>Type:</strong> Video · Audio MP3 (plays everywhere) · M4A (keeps the original quality) · WAV (uncompressed – for editing).</li>
+<li><strong>Quality:</strong> Best available · 8K · 4K · 2K · 1080p · 720p · 480p · 360p. Never higher than the source.</li>
+<li><strong>Format:</strong> Auto (MP4) · MP4 · MKV – only changes the container, no re-encoding, no quality loss.</li>
+<li><strong>Thumbnail:</strong> saves a <code>.jpg</code> with the same name next to the video (MP3 / M4A get the cover and title embedded).</li>
+<li><strong>Subtitles:</strong> None · Vietnamese · English · both · all (<code>.srt</code> with the same name).</li>
+<li><strong>Save folder:</strong> click to change; the button next to it opens the folder in Explorer.</li>
+<li><strong>Download options</strong> (last button): all the options above + automatic yt-dlp updates (daily / weekly / off).</li>
+<li><strong>Rule</strong> (box next to DOWNLOAD): the processing rule used for videos you add by hand – see <a href="#8-processing-rules--folders-file-names-youtube-upload">section 8</a>.</li>
+</ul>
+<p>Each job keeps the options it had <strong>when it was added</strong> – changing the bar afterwards does not affect queued jobs.</p>
+<h3 id="no-duplicates">No duplicates</h3>
+<p>Downloaded videos are remembered (<code>archive.txt</code>) – pasting the same link again, downloading a whole channel or watching a channel never downloads the same video twice.</p>
+<h2 id="4-queue">4. Queue</h2>
+<p>Shows every job that is downloading, recording a live, processing or uploading to YouTube.</p>
+<ul>
+<li><strong>View</strong> (button on the tab): <em>Cards (thumbnail + progress)</em> – default · <em>Compact table</em> · <em>Detailed table</em>; tables can show the extra columns <strong>Format · Saved to · Added · Finished</strong>.</li>
+<li><strong>Filter</strong> with the counting chips: <em>All · Running · Queued · Error · Stopped · Done</em>.</li>
+<li><strong>Select several</strong> (Ctrl / Shift + click), then Stop / Download again / Remove them together.</li>
+<li><strong>Start now:</strong> starts the selected job without waiting for its turn (exceeds the simultaneous-download limit).</li>
+<li>Buttons on each card depend on its state: <strong>Stop · Download again · Open file · Open folder · Log</strong>.</li>
+<li><strong>Right-click menu:</strong> Open file · Open folder · Copy link · Open in browser · Start now (skip the queue) · Download again · Stop · <em>Split recording – continue in a new file</em> (lives) · <em>Resume live watching for this channel</em> · <strong>Watch this channel</strong> · Stop all · Restart all (stopped / failed) · Log · Remove from list · Clear finished.</li>
+<li><strong>Errors:</strong> select a failed job → the red strip under the list explains the reason <strong>in plain words with what to do</strong> (private / deleted video, age restriction, sign-in required, temporarily rate-limited 429…), with <strong>Download again · Log · Copy error</strong>. A live link whose channel is not live → state <em>Skipped</em> (not counted as an error).</li>
+<li>Finished videos <strong>move to History</strong> after 30 seconds (can be turned off in <em>Settings › Download</em>).</li>
+</ul>
+<h2 id="5-history">5. History</h2>
+<p>Every video downloaded / recorded / processed: time, platform, channel, size, location.</p>
+<ul>
+<li><strong>Open file · Open folder · Open on YouTube</strong> (uploaded videos) · <strong>Refresh</strong> · <strong>Clear history</strong> (clears the list only, files stay).</li>
+<li><strong>Video tools:</strong> sends the selected videos to the <em>Video tools</em> tab.</li>
+<li><strong>Watch channels:</strong> select one or more videos → adds <strong>their channels</strong> to <em>Watched channels</em> (auto-download new videos, auto-record lives where the platform has lives). Channels already there are skipped.</li>
+</ul>
+<h2 id="6-watched-channels--auto-download-new-videos-auto-record-lives">6. Watched channels – auto-download new videos, auto-record lives</h2>
+<h3 id="adding-a-channel">Adding a channel</h3>
+<p><strong>Watched channels › Add channel</strong>:</p>
+<div class="tbl"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><strong>Link / @channel</strong></td><td>One channel per line – e.g. <code>https://www.tiktok.com/@name</code>, <code>@name</code>, <code>https://www.youtube.com/@channel</code>, <code>https://www.twitch.tv/channel</code>. Channels already in the list are skipped.</td></tr>
+<tr><td><strong>Platform</strong></td><td>Used for lines with only <code>@name</code> (no link)</td></tr>
+<tr><td><strong>Display name</strong></td><td>Used for folder / file names; empty = @channel</td></tr>
+<tr><td><strong>Group</strong></td><td>e.g. <em>Sales</em>, <em>Partner A</em> – top-level folder when the rule uses <code>{group}</code></td></tr>
+<tr><td><strong>Auto-detect &amp; record livestreams</strong> · <em>Check live every (seconds)</em></td><td>Records from the first minute of a live. 60 seconds is reasonable – checking too often may get you temporarily blocked</td></tr>
+<tr><td><strong>Auto-download newly posted videos</strong> · <em>Check new videos every (minutes)</em></td><td>The first check <strong>only marks existing videos</strong> – it does not download the whole channel</td></tr>
+<tr><td><strong>Watch hours</strong></td><td>e.g. <code>19:00-23:59;05:00-08:00</code> · across midnight <code>22:00-02:00</code> · by weekday <code>Mon-Fri 19:00-23:00; Sat+Sun</code> · empty = all day</td></tr>
+<tr><td><strong>Download profile / Quality</strong></td><td>For this channel only</td></tr>
+<tr><td><strong>Processing rule</strong></td><td>Folders, file names, merging / splitting lives, YouTube upload</td></tr>
+<tr><td><strong>Save folder / File name</strong></td><td>Override the rule for this channel (e.g. straight into the main folder)</td></tr>
+<tr><td><strong>Note</strong></td><td>Anything you like</td></tr>
+</tbody></table></div>
+<p>Platforms with <strong>automatic live recording:</strong> TikTok, YouTube, Twitch, Kick, Facebook, Douyin, Bilibili. Instagram and other sites: new videos only.</p>
+<p>Other quick ways to add: <em>Watch this channel</em> in the Queue right-click menu, <em>Watch channels</em> in History, the <code>/tlive</code> <code>/tvid</code> <code>/tvdls</code> Telegram commands.</p>
+<h3 id="managing-channels">Managing channels</h3>
+<ul>
+<li><strong>Edit · Duplicate</strong> (adds another channel with the selected channel's settings) · <strong>Delete</strong> · <strong>On / off</strong> (pause, keeps the settings – paused channels have a grey background and <em>OFF</em>) · <strong>Check now</strong> · <strong>Download entire channel</strong>.</li>
+<li><strong>Select several channels</strong> (Ctrl / Shift, <strong>Ctrl+A</strong> selects all), then On / off or press <strong>Delete</strong>. The right-click menu has <strong>Delete all channels…</strong>.</li>
+<li><strong>Import CSV / Export CSV:</strong> edit the channel list in Excel – sample file <code>docs/kenh-mau.csv</code>.</li>
+<li><em>Last successful download</em> tells you whether a channel is still active.</li>
+</ul>
+<h3 id="global-watch-schedule">Global watch schedule</h3>
+<p><em>Settings › Startup &amp; watch schedule › Channel watch schedule</em> – e.g. <code>Mon-Fri 19:00-23:00; Sat+Sun</code>. Outside the schedule the app rests and checks no channel. <em>Schedule new-video downloads</em> (e.g. <code>01:00-06:00</code>) downloads new videos at night.</p>
+<h2 id="7-recording-livestreams">7. Recording livestreams</h2>
+<ul>
+<li><strong>Automatic:</strong> channels with <em>Auto-detect &amp; record livestreams</em> are recorded from the first minute. The app waits a random <strong>3–9 seconds</strong> before recording (human-like, less likely to be blocked – adjust in <em>Settings › Startup &amp; watch schedule</em>).</li>
+<li><strong>By hand:</strong> paste a live link (e.g. <code>tiktok.com/@channel/live</code>) → recording starts right away.</li>
+<li><strong>Live drops / connection lost:</strong> the app waits for the live to resume (5 minutes by default) and <strong>merges it into one file</strong>.</li>
+<li><strong>Split recording – continue in a new file</strong> (right-click while recording): closes the current file (ready to process / upload) and keeps recording into a new file without a gap – like OBS.</li>
+<li><strong>Stop</strong> a watched channel's live recording → that channel's <strong>live recording is on hold</strong> until that live session ends (it is not re-recorded right away); use <em>Resume live watching for this channel</em> to record again.</li>
+<li>Same channel + same session start time → never recorded twice.</li>
+<li>Lives <strong>always take priority</strong> and never wait behind videos. Lives recorded at once: <em>Settings › Download</em>.</li>
+<li>The channel's processing rule decides: discarding very short recordings, how long to wait before merging, <strong>splitting into N-minute parts</strong>.</li>
+</ul>
+<h2 id="8-processing-rules--folders-file-names-youtube-upload">8. Processing rules – folders, file names, YouTube upload</h2>
+<p><strong>Rules</strong> tab – each rule is a way of saving / processing; assign it to watched channels or pick it in the <em>Rule</em> box next to DOWNLOAD.</p>
+<div class="tbl"><table><thead><tr><th>Section</th><th>Contents</th></tr></thead><tbody>
+<tr><td><strong>Storage &amp; naming</strong></td><td>Rule name · <strong>Subfolder</strong> · <strong>File name</strong> · Convert to MP4 (no re-encoding)</td></tr>
+<tr><td><strong>Livestream</strong></td><td>Discard recordings shorter than (seconds) · Merge if the live drops for less than (minutes) · Split into parts of (minutes)</td></tr>
+<tr><td><strong>Extra processing after download</strong></td><td>Preset / processing chain (see <a href="#9-video-tools">section 9</a>) · Keep the original file too</td></tr>
+<tr><td><strong>Upload to YouTube</strong></td><td>Automatically upload · Account · Title · Description · Tags · Visibility · Playlist ID · Delete the local file after upload</td></tr>
+</tbody></table></div>
+<p><strong>Variables in folder / file name / title</strong> (use the insert-variable buttons; the <em>Example:</em> line updates as you type):</p>
+<div class="tbl"><table><thead><tr><th>Variable</th><th>Meaning</th><th>Variable</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>{platform}</code></td><td>platform</td><td><code>{date}</code></td><td>2026-12-03</td></tr>
+<tr><td><code>{channel}</code></td><td>channel name</td><td><code>{time}</code></td><td>19h05</td></tr>
+<tr><td><code>{group}</code></td><td>group</td><td><code>{yyyy}</code> <code>{mm}</code> <code>{dd}</code></td><td>year, month, day</td></tr>
+<tr><td><code>{title}</code></td><td>title</td><td><code>{hh}</code> <code>{nn}</code></td><td>hour, minute</td></tr>
+<tr><td><code>{id}</code></td><td>video ID</td><td><code>{kind}</code></td><td>video / live</td></tr>
+</tbody></table></div>
+<p>e.g. folder <code>{group}/{channel}/{yyyy}-{mm}</code>, file name <code>{channel} {date} {time}</code> → <code>Sales/Shop A/2026-12/Shop A 2026-12-03 19h05.mp4</code>. Use <code>/</code> for nested folders.</p>
+<h2 id="9-video-tools">9. Video tools</h2>
+<p><strong>Video tools</strong> tab – process files already on your computer (or automatically after download, through a rule).</p>
+<ol>
+<li><strong>Add files</strong> (or drag files onto the window, or pick them from <em>History › Video tools</em>).</li>
+<li>Pick a <strong>Preset</strong> or <strong>Add step</strong> yourself (step box + value + <strong>+</strong> button). Steps form the <strong>Processing chain</strong>; reorder with ↑ ↓, remove with 🗑. Save the chain as your own preset with 💾.</li>
+<li><strong>Save to:</strong> empty = next to the original file.</li>
+<li>Click <strong>PROCESS</strong> – processing goes to the Queue like a download.</li>
+</ol>
+<h3 id="steps">Steps</h3>
+<div class="tbl"><table><thead><tr><th>Step</th><th>Value</th><th>Chain example</th></tr></thead><tbody>
+<tr><td>Convert to audio</td><td>MP3 · M4A · WAV</td><td><code>audio=mp3</code></td></tr>
+<tr><td>Crop frame</td><td>aspect ratio (centred) or area <code>widthxheight+x+y</code></td><td><code>crop=9:16</code> · <code>crop=640x360+10+20</code></td></tr>
+<tr><td>Resize (scale up / down)</td><td>short side or <code>widthxheight</code></td><td><code>scale=1080</code> · <code>scale=1920x1080</code></td></tr>
+<tr><td>Rotate</td><td>90 · 180 · 270</td><td><code>rotate=90</code></td></tr>
+<tr><td>Flip</td><td>horizontal · vertical · both</td><td><code>flip=h</code> · <code>flip=v</code> · <code>flip=hv</code></td></tr>
+<tr><td>Speed up / slow down</td><td>0.25 – 4 (audio pitch kept)</td><td><code>speed=2</code> · <code>speed=0.5</code></td></tr>
+<tr><td>Trim (from – to)</td><td>from – to</td><td><code>trim=0:30-2:15</code> · <code>trim=-5:00</code></td></tr>
+<tr><td>Mute</td><td>–</td><td><code>mute</code></td></tr>
+<tr><td>Split into parts</td><td>N minutes or N equal parts</td><td><code>split=10</code> · <code>split=3x</code></td></tr>
+<tr><td>Merge files</td><td>– (≥ 2 files, runs first)</td><td><code>join</code></td></tr>
+<tr><td>Encoding quality</td><td>fast · normal · high</td><td><code>quality=high</code></td></tr>
+</tbody></table></div>
+<p>Video / audio steps are combined into <strong>a single re-encode</strong> – quality is not lost several times. Trimming / splitting alone does not re-encode (<code>-c copy</code>, very fast; cuts happen at <em>keyframes</em> so they may be a few seconds off).</p>
+<p>Output is named <code>&lt;original name&gt; (&lt;summary&gt;)</code>, e.g. <code>clip (9x16 1080p).mp4</code>; split parts → <code>… - phần 1.mp4</code>, <code>… - phần 2.mp4</code>.</p>
+<h3 id="result-preview">Result preview</h3>
+<p>The <strong>Result preview</strong> panel under the file list (drag the splitter to resize) shows exactly what the video will look like <strong>before processing</strong>:</p>
+<ul>
+<li><strong>SOURCE</strong> box: the original frame; the <strong>green box is the kept area</strong>, cropped-away parts are hatched red.</li>
+<li><strong>RESULT</strong> box: the frame after the real steps (crop, resize, rotate, flip), with the output size, which <em>Part</em> it belongs to and its time in the output video.</li>
+<li><strong>Timeline:</strong> removed parts hatched grey, the kept segment / parts P1…Pn in blue; start – end marks show time and frame number (e.g. <code>▲ 0:30.000 #900</code>). Drag the <strong>red playhead</strong> to see any frame; <strong>First frame · ← · → · Last frame</strong> buttons, ← / → keys step one frame.</li>
+<li><strong>Detailed notes:</strong> source file info, what each step does (pixels removed on each side, upscale / downscale, duration after a speed change), whether it re-encodes, and every part with its times in the source file.</li>
+</ul>
+<h3 id="processing-automatically-after-download">Processing automatically after download</h3>
+<p>In a rule (<em>Extra processing after download</em>) pick a preset / chain → every video and live of the channels using that rule is processed automatically before uploading to YouTube. Tick <em>Keep the original file too</em> to keep the unprocessed version.</p>
+<h2 id="10-videos-that-need-sign-in-facebook-instagram-private">10. Videos that need sign-in (Facebook, Instagram, private…)</h2>
+<p>Private or age-restricted videos, Instagram, Facebook group posts… need you to be signed in. Pick one option in <em>Settings › Platform sign-in (cookies)</em>:</p>
+<ol>
+<li><strong>In-app browser</strong> (Windows – recommended): click the browser button next to the link box → sign in to Facebook / Instagram… inside the app. Cookies stay on this computer only. The first time, the app installs <em>Microsoft Edge WebView2</em> if it is missing and restarts. On any page, click <strong>Find videos on page</strong> to list every video on it (including videos in comments and stories), then download.</li>
+<li><strong>Use cookies from browser</strong> (Chrome, Edge, Firefox…) – close the browser first (an open Chrome may lock the file).</li>
+<li><strong>A cookies.txt file</strong> (Netscape format, exported with a browser extension) – takes priority over the two options above.</li>
+</ol>
+<p><strong>Find videos in page source</strong> (button next to the link box): a saved page (.html) or pasted page source → lists the videos in it (Facebook comment videos, stories…). You can also drag an <code>.html</code> file onto the window.</p>
+<h2 id="11-sending-links-from-your-phone-via-telegram">11. Sending links from your phone via Telegram</h2>
+<p>Send a link to your own Telegram bot → the computer running tVideoAuto downloads it and reports back.</p>
+<h3 id="setup-once">Setup (once)</h3>
+<ol>
+<li>In Telegram message <strong>@BotFather</strong> › <code>/newbot</code> › choose a name → you get a <strong>bot token</strong>.</li>
+<li>tVideoAuto: <em>Settings › Telegram</em> › tick <strong>Receive links via a Telegram bot</strong> › paste the <strong>Bot token</strong> › <strong>SAVE SETTINGS</strong>.</li>
+<li>Send your bot <code>/start &lt;pairing code&gt;</code> – the 6-digit pairing code is shown under the token box. Your account is added to <em>Allowed accounts</em>; unknown chats are refused. Remove a number from that box to revoke access.</li>
+</ol>
+<p>The app sets the bot's <strong>command menu</strong> itself (type <code>/</code> in Telegram to see it) – nothing to set up in @BotFather.</p>
+<h3 id="commands">Commands</h3>
+<div class="tbl"><table><thead><tr><th>Command</th><th>Action</th></tr></thead><tbody>
+<tr><td><em>(send a link)</em></td><td>Download the video at the default quality</td></tr>
+<tr><td><code>mp3 &lt;link&gt;</code></td><td>Audio only</td></tr>
+<tr><td><code>/tlive &lt;link&gt;</code></td><td>Watch the channel (auto-record lives)</td></tr>
+<tr><td><code>/tvid &lt;link&gt;</code></td><td>Watch the channel (auto-download new videos)</td></tr>
+<tr><td><code>/tvdls &lt;link&gt;</code></td><td>Watch the channel (auto-download new videos, auto-record lives)</td></tr>
+<tr><td><code>/tdlp &lt;link&gt;</code></td><td>Download the whole channel / playlist</td></tr>
+<tr><td><code>/tjob</code></td><td>Show videos being downloaded</td></tr>
+<tr><td><code>/thelp</code></td><td>Help</td></tr>
+</tbody></table></div>
+<h3 id="options">Options</h3>
+<ul>
+<li><strong>Notify when a watched channel goes live</strong> · <strong>Notify when a watched channel's video is downloaded</strong>.</li>
+<li><strong>Send the file back to Telegram</strong> (up to 50 MB – Telegram's limit).</li>
+<li><strong>Customize bot…</strong> (advanced): edit the <code>/thelp</code> text (with <em>Restore default</em>); untick <strong>Set the bot's "/" command menu automatically</strong> if you set the commands yourself in @BotFather (<code>/setcommands</code>) – the app will not overwrite them.</li>
+<li>The computer only connects out to Telegram, no ports are opened; the bot token is stored encrypted. Where Telegram is blocked: fill in <strong>Proxy</strong> under <em>Settings › Download</em>.</li>
+</ul>
+<h2 id="12-clipboard-download-suggestions">12. Clipboard download suggestions</h2>
+<p><em>Settings › Clipboard download suggestions</em> › tick <strong>Clipboard monitoring</strong> (off by default). From then on, copying a link anywhere → a <em>New link on the clipboard</em> card appears in the bottom-right corner of the app window with <strong>DOWNLOAD</strong> (adds it to the Queue with the current options) and <strong>×</strong> (dismiss). The app never downloads by itself, does not touch the link box and does not steal focus. <strong>Suggestions shown at once:</strong> 1–5 (default 3, the newest links are kept).</p>
+<h2 id="13-uploading-to-youtube">13. Uploading to YouTube</h2>
+<p>Everyone creates <strong>their own Google key</strong> (free, done once) and can then connect as many channels as they like. Step-by-step guide inside the app: <em>Settings › YouTube › Guide</em>.</p>
+<ol>
+<li>Google Cloud: create a project → enable <strong>YouTube Data API v3</strong> → <em>Google Auth Platform</em> (External) → create a client of type <strong>Desktop app</strong> → <strong>Download JSON</strong>.</li>
+<li>tVideoAuto: <em>Settings › YouTube › Guide › Import JSON file</em> → <strong>Connect account</strong> (once per YouTube channel).</li>
+<li>Create a rule with <em>Automatically upload to YouTube</em> + the account, title (variables allowed), description, tags, visibility (Private / Unlisted / Public), Playlist ID → assign the rule to watched channels or pick it when downloading by hand.</li>
+</ol>
+<p><strong>Google's limits:</strong> a project not yet audited by YouTube can only upload <strong>Private</strong> videos; the upload quota is shared by all channels of one project.</p>
+<h2 id="14-settings">14. Settings</h2>
+<p>Remember to click <strong>SAVE SETTINGS</strong> (top left of the Settings tab) after making changes.</p>
+<div class="tbl"><table><thead><tr><th>Section</th><th>Main options</th></tr></thead><tbody>
+<tr><td><strong>Storage</strong></td><td>Save folder · <strong>Keep at least free (MB)</strong> – below this, no new job starts and running jobs stop safely (default 2048, 0 = off)</td></tr>
+<tr><td><strong>Startup &amp; watch schedule</strong></td><td><strong>Start with the computer</strong> (hidden in the tray) · Start channel watching when the app opens · Closing the window = minimize to the system tray · Start minimized · Notify when a channel goes live / posts a new video · Channel watch schedule · Random wait before recording a live</td></tr>
+<tr><td><strong>Download</strong></td><td>Videos downloaded at once · Livestreams recorded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Speed limit · Proxy · Schedule new-video downloads · Move finished videos to the History tab · Prefer H.264 + AAC</td></tr>
+<tr><td><strong>Platform sign-in (cookies)</strong></td><td>See <a href="#10-videos-that-need-sign-in-facebook-instagram-private">section 10</a></td></tr>
+<tr><td><strong>Download tools (yt-dlp, ffmpeg)</strong></td><td><strong>Install / reinstall</strong> · <strong>Update yt-dlp</strong></td></tr>
+<tr><td><strong>YouTube</strong></td><td>See <a href="#13-uploading-to-youtube">section 13</a></td></tr>
+<tr><td><strong>Telegram</strong></td><td>See <a href="#11-sending-links-from-your-phone-via-telegram">section 11</a></td></tr>
+<tr><td><strong>Clipboard download suggestions</strong></td><td>See <a href="#12-clipboard-download-suggestions">section 12</a></td></tr>
+<tr><td><strong>Appearance</strong></td><td>Language, text size</td></tr>
+<tr><td><strong>tVideoAuto updates</strong></td><td>Check for updates on startup · <strong>Check for updates</strong> · <strong>Clean up old versions</strong> (old update files &amp; temp files)</td></tr>
+</tbody></table></div>
+<p><strong>Being polite to platforms:</strong> the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds apart; when a platform says requests are too frequent (HTTP 429 / captcha) the app <strong>backs off</strong> 1 → 2 → 4… minutes (up to 30) and retries. Keep the defaults to avoid being blocked.</p>
+<h2 id="15-updating-the-app">15. Updating the app</h2>
+<ul>
+<li>The app checks for a new version on startup (at most once a day). When one is available the top bar shows an <strong>Update … available</strong> button; click it and the app downloads it, verifies it (SHA-256), replaces its files and <strong>restarts</strong>. Or click <em>Settings › tVideoAuto updates › Check for updates</em>.</li>
+<li>Running downloads stop during the update – update when the app is idle.</li>
+<li><strong>Clean up old versions</strong> deletes old versions and temp files from previous updates (the app also cleans up on start).</li>
+<li><strong>yt-dlp</strong> (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in <em>Download options</em>; when a platform suddenly fails: <em>Settings › Download tools › Update yt-dlp</em>.</li>
+</ul>
+<h2 id="16-data-backup-moving-to-another-computer">16. Data, backup, moving to another computer</h2>
+<ul>
+<li>Data folder: <code>%APPDATA%\tVideoAuto\</code> (portable mode: <code>data\</code> next to <code>tVideoAuto.exe</code>).</li>
+<li>Contains <code>channels.json</code> (channels), <code>rules.json</code> (rules), <code>settings.json</code> (settings), <code>presets.json</code> (processing presets), <code>archive.txt</code> (downloaded videos – duplicate protection), <code>history.jsonl</code> (history), <code>tools\</code> (yt-dlp, ffmpeg), <code>youtube\</code> (YouTube sign-in, encrypted).</li>
+<li><strong>Backup / move:</strong> copy the whole data folder (except <code>tools\</code> – the app downloads it again). The YouTube sign-in and the Telegram bot token are encrypted for your Windows account – on another computer connect / paste them again. The channel list can also be moved with <strong>Export CSV / Import CSV</strong>.</li>
+<li>Videos are saved to <code>Videos\tVideoAuto</code> by default. Files being downloaded live in <code>.tva-work\</code>; if the app is closed abruptly they are moved to <code>_Chưa xử lý</code> (unprocessed) on the next start.</li>
+</ul>
+<h2 id="17-command-line-servers">17. Command line (servers)</h2>
+<p><code>tVideoAuto-cli</code> shares its data with the desktop app – handy for servers and Task Scheduler.</p>
+<pre><code>tVideoAuto-cli --download &lt;URL&gt; [--quality best|4320|2160|1440|1080|720|480|360|audio] [--rule &lt;name&gt;] [--out &lt;folder&gt;]
+tVideoAuto-cli --download &lt;URL&gt; --profile tv1080      # use a download profile
+tVideoAuto-cli --all &lt;channel / playlist URL&gt;
+tVideoAuto-cli --check-live @channel                  # exit code 0 = live now
+tVideoAuto-cli --watch                                # watch channels &amp; record lives until Ctrl+C (Telegram runs too)
+tVideoAuto-cli --channels | --add-channel &lt;URL|@channel&gt; [--name ..] [--group ..] [--new] [--no-live]
+tVideoAuto-cli --import channels.csv | --export channels.csv
+tVideoAuto-cli --process &quot;&lt;chain | preset name&gt;&quot; &lt;file&gt; [file…] [--out &lt;folder&gt;] [--dry-run]
+tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help</code></pre>
+<p><code>--dry-run</code> only prints the preview (size, kept segment, parts) without processing.</p>
+<h2 id="18-troubleshooting">18. Troubleshooting</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>What to do</th></tr></thead><tbody>
+<tr><td>One platform suddenly fails for every video</td><td><em>Settings › Download tools › Update yt-dlp</em></td></tr>
+<tr><td><em>Sign-in required</em> / private / age-restricted / Instagram fails</td><td>Use the <em>In-app browser</em> or cookies – <a href="#10-videos-that-need-sign-in-facebook-instagram-private">section 10</a></td></tr>
+<tr><td><em>Temporarily rate-limited (429)</em> / captcha</td><td>The app backs off and retries. Lower simultaneous downloads, check channels less often (live ≥ 60 seconds)</td></tr>
+<tr><td>YouTube asks to <em>confirm you're not a bot</em></td><td>Use cookies (sign in), update yt-dlp, check less often</td></tr>
+<tr><td>A channel is live but the app does not record</td><td>Check: <strong>Watching: ON</strong>, the channel is not turned off, you are inside its <em>watch hours</em> / the <em>watch schedule</em>, the channel is not <em>on hold</em> (you stopped this session)</td></tr>
+<tr><td>No new jobs start, drive full warning</td><td>Free up disk space or lower <em>Keep at least free</em></td></tr>
+<tr><td>A live recording is split into several files</td><td>The live dropped for longer than the rule's <em>Merge if the live drops for less than</em> – increase the minutes</td></tr>
+<tr><td>Video has no picture on a TV / phone</td><td>Use the <em>Full HD 1080p – plays on TVs (MP4 H.264)</em> profile</td></tr>
+<tr><td>Telegram bot does not reply</td><td><em>Settings › Telegram › Status</em>; check the token, that the app is running, network / proxy</td></tr>
+<tr><td><code>/thelp</code> or the command menu is outdated</td><td>Update the app; restart it so the bot reconnects</td></tr>
+<tr><td>SmartScreen blocks the app</td><td><strong>More info › Run anyway</strong> (the file is not code-signed)</td></tr>
+</tbody></table></div>
+<p>Reporting a problem: select the failed job › <strong>Copy error</strong> (or <strong>Log</strong>) → email it. Never send cookies or your bot token.</p>
+<h2 id="19-faq">19. FAQ</h2>
+<p><strong>Is the app free?</strong> Yes. yt-dlp, ffmpeg and deno are open-source and downloaded separately to your computer.</p>
+<p><strong>Can it download DRM videos (Netflix…), paid courses, or remove watermarks?</strong> No – the app does not and will not support that.</p>
+<p><strong>Does it keep recording when I close the window?</strong> Yes, if <em>Closing the window = minimize to the system tray</em> is on. To quit completely: right-click the tray icon › <em>Quit</em> (if a live is being recorded the app asks first – what was recorded is kept).</p>
+<p><strong>What if the computer is off / asleep?</strong> The app cannot record when it is not running. For 24/7 recording: turn on <em>Start with the computer</em>, disable Windows sleep, or run <code>tVideoAuto-cli --watch</code> on a server.</p>
+<p><strong>Download a video again?</strong> Duplicates are blocked by <code>archive.txt</code>. To download again: right-click › <em>Download again</em>.</p>
+<p><strong>Is my data sent anywhere?</strong> No. The app only connects to the video platforms, Google (when uploading to YouTube), Telegram (when the bot is on) and GitHub (update checks). Cookies, the bot token and the YouTube sign-in stay on your computer.</p>
+<footer>Developed by <b><span class="tin">tin</span><span class="sw">software</span></b> ·
+<a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
+</main></div><button class="top" title="↑">↑</button>
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav a'));
+  var heads=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));});
+  function spy(){var y=window.scrollY+90,k=0;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].offsetTop<=y)k=i;}
+    links.forEach(function(a,i){a.classList.toggle('on',i===k);});
+    document.querySelector('.top').style.display=window.scrollY>600?'block':'none';}
+  window.addEventListener('scroll',spy);spy();
+  document.querySelector('.top').onclick=function(){window.scrollTo(0,0);};
+  // tìm trong hướng dẫn: ẩn mục lục không khớp, tô vàng chữ khớp, nhảy tới chỗ đầu tiên
+  var box=document.getElementById('q'),main=document.querySelector('main');
+  function norm(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();}
+  function clear(){[].slice.call(main.querySelectorAll('mark')).forEach(function(m){m.replaceWith(document.createTextNode(m.textContent));});main.normalize();}
+  var timer;
+  box.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(run,200);});
+  box.addEventListener('keydown',function(e){if(e.key==='Escape'){box.value='';run();}});
+  function run(){
+    clear();var q=norm(box.value.trim());
+    if(!q){links.forEach(function(a){a.classList.remove('hide');});return;}
+    var first=null;
+    var walk=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],n;
+    while((n=walk.nextNode()))nodes.push(n);
+    nodes.forEach(function(t){var s=norm(t.data),i=s.indexOf(q);if(i<0)return;
+      var r=document.createRange();r.setStart(t,i);r.setEnd(t,i+q.length);var m=document.createElement('mark');
+      try{r.surroundContents(m);if(!first)first=m;}catch(e){}});
+    links.forEach(function(a,i){var h=heads[i],ok=false,e=h;
+      while(e){if(e!==h&&e.tagName==='H2')break;if(e.querySelector&&e.querySelector('mark')||e.tagName==='MARK')ok=true;e=e.nextElementSibling;}
+      a.classList.toggle('hide',!ok);});
+    if(first)first.scrollIntoView({block:'center'});
+  }
+})();
+</script></body></html>

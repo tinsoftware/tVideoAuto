@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guide;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khóa lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -962,7 +962,9 @@ begin
   else if GetEnvironmentVariable('TVA_DLG') = 'pagesrc' then
     Application.QueueAsyncCall(@ShotDialog, 8)
   else if GetEnvironmentVariable('TVA_DLG') = 'tghelp' then
-    Application.QueueAsyncCall(@ShotDialog, 9);
+    Application.QueueAsyncCall(@ShotDialog, 9)
+  else if GetEnvironmentVariable('TVA_DLG') = 'guide' then
+    Application.QueueAsyncCall(@ShotDialog, 10);
   FillRuleCombo;
 
   // khay hệ thống
@@ -3316,6 +3318,12 @@ begin
     STgCustom(nil);
     Exit;
   end;
+  if Data = 10 then
+  begin
+    // kiểm thử: giải nén hướng dẫn nhúng, in đường dẫn (Linux không có cửa sổ WebView2)
+    WriteLn(StdErr, 'TVA_GUIDE=', GuideFile(not IsVi));
+    Exit;
+  end;
   if Data = 8 then
   begin
     // TVA_SRC=<file .html> – VD tests/fb-sample.html
@@ -4961,9 +4969,16 @@ begin
   ShowAbout(Self);
 end;
 
+{ Hướng dẫn sử dụng nhúng trong app (không cần mạng): cửa sổ WebView2 (Windows) hoặc trình duyệt mặc định }
 procedure TMainForm.HelpClick(Sender: TObject);
+var
+  f: string;
 begin
-  OpenURL(IfThen(IsVi, GuideUrlVi, GuideUrlEn));
+  f := GuideFile(not IsVi);
+  if f = '' then
+    OpenURL(IfThen(IsVi, GuideUrlVi, GuideUrlEn))   // exe thiếu tài nguyên hướng dẫn → bản trực tuyến
+  else if not OpenGuideWindow(f) then
+    OpenDocument(f);
 end;
 
 { ---------- thanh đầu: ngôn ngữ, cỡ chữ, cập nhật ---------- }

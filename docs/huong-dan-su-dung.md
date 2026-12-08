@@ -55,7 +55,7 @@ lịch sử, công cụ) nằm trong thư mục `data\` ngay bên cạnh.
 
 | Vùng | Nội dung |
 |---|---|
-| Thanh đầu | Logo, nút ngôn ngữ, cỡ chữ, **Hướng dẫn** (mở trang hướng dẫn này), **Giới thiệu** (phiên bản, giấy phép, liên hệ) |
+| Thanh đầu | Logo, nút ngôn ngữ, cỡ chữ, **Hướng dẫn** (mở hướng dẫn này ngay trong app – không cần mạng, có ô tìm kiếm), **Giới thiệu** (phiên bản, giấy phép, liên hệ) |
 | Hàng dán link | **DÁN LINK** · ô link · **TẢI XUỐNG** · *Tìm video trong mã nguồn trang* · *Trình duyệt trong app* (Windows) · ô **Quy tắc** |
 | Thanh tùy chọn nhanh | **Hồ sơ** · **Loại** · **Chất lượng** · **Định dạng** · **Ảnh bìa** · **Phụ đề** · nút chọn thư mục lưu · mở thư mục lưu · **Tùy chọn tải** |
 | Các thẻ | **Hàng đợi** · **Lịch sử** · **Kênh theo dõi** · **Quy tắc** · **Xử lý video** · **Cài đặt** |

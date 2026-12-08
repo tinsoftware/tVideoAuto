@@ -63,6 +63,8 @@ jobs:
           pip install -q yt-dlp
       - name: Kiểm tra bản dịch (i18n)
         run: python3 scripts/i18n.py --check
+      - name: Hướng dẫn trong app khớp docs/*.md
+        run: python3 scripts/gen_guide.py --check
       - name: Build
         run: |
           lazbuild --ws=gtk2 tva.lpi

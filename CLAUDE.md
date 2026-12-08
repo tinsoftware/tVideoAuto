@@ -57,6 +57,7 @@
 | `tva_browser` | Trình duyệt trong app (chỉ Windows – WebView2 qua `third_party/webview4delphi`, ghim, MIT): đăng nhập, ghi cookie `AppCookiesFile` cho yt-dlp (`CookiesBrowser = 'app'`), *Tìm video trên trang* (outerHTML + phản hồi GraphQL), tự cài WebView2 Runtime rồi mở lại app; `NetscapeCookies` | có |
 | `tva_clipnote` | gợi ý tải từ bảng tạm: thẻ nổi góc dưới phải (`TClipNotes`, tối đa `clipMax`), `LinksInText`; giả lập `TVA_CLIP="link1;link2"` | có |
 | `tva_procview` | *Xem trước kết quả* ở thẻ Xử lý video (`TProcPreview`: ảnh GỐC/KẾT QUẢ, dòng thời gian, ghi chú từ `PlanProcess`); giả lập `TVA_PROC="chuỗi|file|giây"` (kèm `TVA_TAB=4`); CLI `--process … --dry-run` | có |
+| `tva_guide` | *Hướng dẫn sử dụng* nhúng trong exe (`assets/tva_guide.res`: GUIDE_VI / GUIDE_EN / GUIDE_YT): `GuideFile` giải nén trang + phông ra `AssetDir`; mở bằng `OpenGuideWindow` (`tva_browser`, WebView2) hoặc trình duyệt mặc định; `TVA_DLG=guide` chỉ giải nén | không |
 | `tva_pagedlg` | hộp thoại *Tìm video trong mã nguồn trang* (nút `file-code` cạnh Dán link; Dán link tự nhận HTML; kéo thả .html) | có |
 | `tva_ui`, `tva_dialogs`, `tva_main` | giao diện | có |
 
@@ -115,6 +116,7 @@
   `AppVersion` rồi tạo thẻ + Release. **Không** tự đổi `VERSION` (1.0) khi chủ dự án chưa yêu cầu.
 - Tên quy tắc / mẫu xử lý mặc định lưu bằng tiếng Việt (msgid) – hiển thị qua `_()`, ô chọn tra theo **vị trí**, không theo chữ.
 - **Hướng dẫn sử dụng** `docs/huong-dan-su-dung.md` (vi) + `docs/user-guide.md` (en, dùng đúng tên giao diện tiếng Anh trong `lang/en.po`):
-  thêm / đổi tính năng người dùng thấy → **sửa cả 2 bản**. Nút *Hướng dẫn* ở thanh đầu mở `GuideUrlVi` / `GuideUrlEn` (`tva_brand`) – bản
-  trên kho phát hành công khai, CI chép sang mỗi lần phát hành (kèm trong zip).
+  thêm / đổi tính năng người dùng thấy → **sửa cả 2 bản** rồi chạy **`scripts/build-guide.sh`** (md → `assets/guide/*.html` →
+  `assets/tva_guide.res`, commit cả 3; CI `gen_guide.py --check` báo nếu quên). Nút *Hướng dẫn* ở thanh đầu mở bản nhúng (không cần mạng);
+  CI vẫn chép bản .md sang kho phát hành công khai (`GuideUrlVi` / `GuideUrlEn` – link chia sẻ, dự phòng) và kèm trong zip.
 - CI `.github/workflows/build.yml`: Linux (e2e), Windows (exe + zip portable + Release khi phát hành). Chỉ phát hành bản Windows (đã bỏ job macOS; mã nguồn vẫn giữ phần macOS).

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hướng dẫn sử dụng tVideoAuto</title><style>
+@font-face{font-family:'Exo 2';src:url('Exo2-Regular.ttf');font-weight:400}
+@font-face{font-family:'Exo 2';src:url('Exo2-Bold.ttf');font-weight:700}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-SemiBold.ttf');font-weight:600}
+@font-face{font-family:'Chakra Petch';src:url('ChakraPetch-Bold.ttf');font-weight:700}
+:root{--ink:#0F172A;--text:#1E293B;--muted:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--pri:#2563EB;--blue:#3d9bff;--red:#F87171;--yel:#FDE047;--live:#E11D48}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;padding-top:60px;font:15px/1.6 'Exo 2','Segoe UI',system-ui,sans-serif;color:var(--text);background:#fff}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;height:60px;padding:0 20px;background:var(--ink);color:#fff}
+header svg{width:36px;height:36px;flex:none}
+.brand{font:700 22px 'Chakra Petch',sans-serif;color:var(--blue);white-space:nowrap}.brand b{color:var(--yel)}
+.sub{color:#94A3B8;font-size:13px;margin-top:2px}
+header .sp{flex:1}
+header input{width:240px;max-width:32vw;padding:7px 12px;border-radius:8px;border:1px solid #334155;background:#1E293B;color:#fff;font:inherit;font-size:14px}
+header a.lang{color:#fff;text-decoration:none;border:1px solid #334155;border-radius:8px;padding:6px 12px;font:600 14px 'Chakra Petch',sans-serif;white-space:nowrap}
+header a.lang:hover{background:#1E293B}
+.wrap{display:flex;align-items:flex-start}
+nav{position:sticky;top:60px;flex:none;width:280px;height:calc(100vh - 60px);overflow:auto;padding:16px 10px 24px;border-right:1px solid var(--line);background:var(--soft)}
+nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--text);text-decoration:none;font-size:14px;line-height:1.35}
+nav a:hover{background:#E2E8F0}
+nav a.on{background:var(--pri);color:#fff}
+nav a.hide{display:none}
+main{flex:1;min-width:0;max-width:980px;padding:8px 40px 80px}
+h1{font:700 30px 'Chakra Petch',sans-serif;color:var(--ink);margin:20px 0 6px}
+h2{font:700 22px 'Chakra Petch',sans-serif;color:var(--ink);margin:40px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+h3{font:600 18px 'Chakra Petch',sans-serif;color:var(--ink);margin:24px 0 8px}
+h4{font-size:16px;margin:18px 0 6px}
+h1+p,h1+p+p{color:var(--muted)}
+a{color:var(--pri)}a.ext::after{content:' ↗';font-size:.8em}
+code{font:13px Consolas,'Cascadia Mono',monospace;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{background:var(--ink);color:#E2E8F0;border-radius:10px;padding:14px 16px;overflow:auto}
+pre code{background:none;border:0;color:inherit;padding:0}
+.tbl{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-family:'Chakra Petch',sans-serif;font-weight:600}
+tr:nth-child(even) td{background:#FAFBFC}
+blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid var(--pri);background:#EFF6FF;border-radius:0 8px 8px 0}
+blockquote.warn{border-color:#D97706;background:#FFFBEB}
+blockquote p{margin:4px 0}
+hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+li{margin:3px 0}
+mark{background:#FEF08A;padding:0 1px}
+.top{position:fixed;right:22px;bottom:22px;width:42px;height:42px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.25);display:none}
+footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.tin{color:var(--red)}.sw{color:var(--blue)}
+@media (max-width:860px){nav{display:none}main{padding:8px 18px 60px}}
+@media print{header,nav,.top{display:none}main{max-width:none;padding:0}}
+</style></head>
+<body>
+<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850.4 850.4"><linearGradient id="tva1" gradientUnits="userSpaceOnUse" x1="237.6595" y1="749.9621" x2="612.6929" y2="100.4062" gradientTransform="matrix(1 0 0 -1 0 850.39)"><stop offset="0" stop-color="#FFFB59"/><stop offset="0.05" stop-color="#EFF16A"/><stop offset="0.21" stop-color="#C6D697"/><stop offset="0.38" stop-color="#A3C0BD"/><stop offset="0.54" stop-color="#88AFDA"/><stop offset="0.69" stop-color="#75A3EE"/><stop offset="0.85" stop-color="#6A9BFB"/><stop offset="1" stop-color="#6699FF"/></linearGradient><path fill="url(#tva1)" d="M748.3,178.7L477.1,22.1c-32.2-18.5-71.7-18.5-103.9,0L102.1,178.7c-32.1,18.6-51.9,52.9-51.9,90v313.1 c0,37.1,19.8,71.4,51.9,90l271.2,156.5c32.2,18.5,71.7,18.5,103.9,0l271.2-156.5c32.1-18.6,51.9-52.9,51.9-90V268.6 C800.2,231.5,780.4,197.3,748.3,178.7z M734.2,581.8c0,13.5-7.2,26-18.9,32.8L444.1,771.1c-11.7,6.7-26.1,6.7-37.9,0L208.4,656.9 h-0.9l0.1-0.4l-72.6-41.9c-11.7-6.8-18.9-19.3-18.9-32.8V268.6c0-13.5,7.2-26,18.9-32.8L406.3,79.3c11.7-6.7,26.1-6.7,37.9,0 l195.8,113l0.2-0.1l-0.1,0.2l75.2,43.4c11.7,6.8,18.9,19.3,18.9,32.8L734.2,581.8z"/><linearGradient id="tva2" gradientUnits="userSpaceOnUse" x1="377.3944" y1="506.4909" x2="536.4953" y2="230.9093" gradientTransform="matrix(1 0 0 -1 0 850.39)"><stop offset="0" stop-color="#FFFB59"/><stop offset="0.05" stop-color="#EFF16A"/><stop offset="0.21" stop-color="#C6D697"/><stop offset="0.38" stop-color="#A3C0BD"/><stop offset="0.54" stop-color="#88AFDA"/><stop offset="0.69" stop-color="#75A3EE"/><stop offset="0.85" stop-color="#6A9BFB"/><stop offset="1" stop-color="#6699FF"/></linearGradient><path fill="url(#tva2)" d="M587.1,339.8l53-147.4l-0.2-0.1L483.2,283c9.9,23.5,15,48.8,15,74.3c0,105.6-85.6,191.1-191.1,191.1 c-19.4,0-38.7-2.9-57.2-8.7l-42.1,116.8l0.7,0.4h263.3l72-199.6H599l114.2-117.4H587.1z"/><g><path fill="#FF6666" d="M257.7,430.4c-4.3-5.2-7.8-11-10.3-17.2c-4.6-11.2-4.7-23.7-0.1-34.9c2.5-6.1,5.9-11.9,10.1-16.9c0,0,0,0,0,0 c2.7-3.3,2.2-8.3-1.1-11c0,0,0,0,0,0c-3.4-2.7-8.3-2.2-11,1.2c-5.4,6.5-9.7,13.7-12.8,21.5c-2.8,7.2-4.3,15-4.3,22.7 c0,7.8,1.5,15.6,4.4,22.9c3.1,7.9,7.5,15.2,12.9,21.7c1.3,1.6,3.2,2.7,5.3,2.9c0,0,0.1,0,0.1,0c4.3,0.4,8.1-2.7,8.5-7 C259.6,434.1,259,432,257.7,430.4L257.7,430.4z"/><path fill="#FF6666" d="M385.8,395.8c0-7.8-1.5-15.5-4.3-22.8c-3.1-7.8-7.4-15.1-12.8-21.5c-2.7-3.3-7.6-3.8-11-1.2l-0.2,0.1 c-3.2,2.7-3.7,7.6-1.1,10.9l0.1,0.1c4.2,5.1,7.7,10.8,10.1,16.9c4.6,11.2,4.5,23.7-0.1,34.9c-2.5,6.2-6,12-10.3,17.2 c-1.3,1.6-1.9,3.7-1.7,5.8c0.2,2.1,1.2,4,2.9,5.3c3.4,2.7,8.3,2.2,11-1.2h0.1c5.4-6.5,9.8-13.8,12.9-21.7 C384.3,411.3,385.8,403.6,385.8,395.8z"/><path fill="#FF6666" d="M231.9,459c-8.5-9.4-15.5-20-20.7-31.6c-4.4-10-6.7-20.9-6.6-31.9c0.3-11,2.9-21.7,7.6-31.6 c5.6-11.4,12.9-21.9,21.8-31c2.7-3.1,2.5-7.7-0.3-10.7c-3-3.1-8-3.1-11.1-0.1c-10.1,10.5-18.5,22.5-24.8,35.7 c-5.5,11.7-8.5,24.5-8.8,37.4c-0.2,12.9,2.4,25.8,7.5,37.6c5.8,13.4,13.8,25.7,23.6,36.5c1.4,1.6,3.3,2.5,5.4,2.6c0,0,0.1,0,0.1,0 c4.3,0.3,8.1-3,8.3-7.4C234,462.6,233.2,460.6,231.9,459L231.9,459z"/><path fill="#FF6666" d="M307,166.2c-105.6,0-191.1,85.6-191.1,191.1S201.5,548.4,307,548.4s191.1-85.6,191.1-191.1 S412.6,166.2,307,166.2z M228.6,238.5c0-7.3,5.9-13.2,13.2-13.2h130.4c7.3,0,13.2,5.9,13.2,13.2v13.7H228.6V238.5z M203.4,278.3 c0-7.3,5.9-13.2,13.2-13.2h180.8c7.3,0,13.2,5.9,13.2,13.2v14.2H203.4V278.3z M435.8,461.5c0,13.1-10.7,23.8-23.8,23.8H202 c-13.1,0-23.8-10.7-23.8-23.8V330.3c0-13.1,10.7-23.8,23.8-23.8H412c13.1,0,23.8,10.7,23.8,23.8V461.5z"/><path fill="#FF6666" d="M391.5,322.2C391.5,322.2,391.5,322.2,391.5,322.2c-3-3.2-7.9-3.3-11.1-0.3c-3.2,3-3.3,7.9-0.3,11.1 c8.8,9.1,16.2,19.6,21.7,31c4.8,9.9,7.4,20.7,7.7,31.7c0.1,11-2.2,21.8-6.6,31.9c-5.1,11.6-12.1,22.3-20.7,31.6 c-2.9,3.2-2.6,8.1,0.6,11c0,0,0,0,0,0c3.2,2.9,8.2,2.6,11-0.7v0c9.8-10.8,17.8-23.1,23.6-36.5c5.1-11.9,7.7-24.7,7.6-37.7 c-0.3-13-3.3-25.7-8.8-37.4C410,344.7,401.6,332.6,391.5,322.2z"/><path fill="#FF6666" d="M347.7,371.9c-1.4-0.9-2.9-1.4-4.4-1.4v0h-72.6c-4.3,0-7.8,3.5-7.8,7.8c0,1.9,0.6,3.6,1.8,4.9l35.8,51.7 c2.4,3.5,7.3,4.4,10.8,2c0.9-0.6,1.6-1.4,2.2-2.2l36.2-52C352.1,379.2,351.3,374.3,347.7,371.9z"/></g></svg><div><div class="brand"><b>t</b>VideoAuto</div><div class="sub">Hướng dẫn sử dụng</div></div>
+<span class="sp"></span><input id="q" type="search" placeholder="Tìm trong hướng dẫn…" aria-label="Tìm trong hướng dẫn…"><a class="lang" href="user-guide.html">English</a></header>
+<div class="wrap"><nav aria-label="Mục lục"><a href="#1-cài-đặt--mở-lần-đầu">1. Cài đặt &amp; mở lần đầu</a>
+<a href="#2-màn-hình-chính">2. Màn hình chính</a>
+<a href="#3-tải-video">3. Tải video</a>
+<a href="#4-hàng-đợi">4. Hàng đợi</a>
+<a href="#5-lịch-sử">5. Lịch sử</a>
+<a href="#6-kênh-theo-dõi--tự-tải-video-mới-tự-ghi-live">6. Kênh theo dõi – tự tải video mới, tự ghi live</a>
+<a href="#7-ghi-livestream">7. Ghi livestream</a>
+<a href="#8-quy-tắc-xử-lý--thư-mục-tên-file-tải-lên-youtube">8. Quy tắc xử lý – thư mục, tên file, tải lên YouTube</a>
+<a href="#9-xử-lý-video">9. Xử lý video</a>
+<a href="#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư">10. Video cần đăng nhập (Facebook, Instagram, riêng tư…)</a>
+<a href="#11-gửi-link-từ-điện-thoại-qua-telegram">11. Gửi link từ điện thoại qua Telegram</a>
+<a href="#12-gợi-ý-tải-từ-bảng-tạm">12. Gợi ý tải từ bảng tạm</a>
+<a href="#13-tải-lên-youtube">13. Tải lên YouTube</a>
+<a href="#14-cài-đặt">14. Cài đặt</a>
+<a href="#15-cập-nhật-app">15. Cập nhật app</a>
+<a href="#16-dữ-liệu-sao-lưu-mang-sang-máy-khác">16. Dữ liệu, sao lưu, mang sang máy khác</a>
+<a href="#17-bản-dòng-lệnh-máy-chủ">17. Bản dòng lệnh (máy chủ)</a>
+<a href="#18-xử-lý-sự-cố">18. Xử lý sự cố</a>
+<a href="#19-câu-hỏi-thường-gặp">19. Câu hỏi thường gặp</a></nav>
+<main><h1 id="hướng-dẫn-sử-dụng-tvideoauto">Hướng dẫn sử dụng tVideoAuto</h1>
+<p><strong>tVideoAuto</strong> tải video chất lượng cao từ TikTok, YouTube, Facebook, Instagram, Twitch, Kick, Douyin, Bilibili và hơn 1.000 trang khác; <strong>theo dõi kênh</strong> để tự tải video mới, <strong>tự ghi livestream</strong> ngay khi kênh lên sóng, xử lý video (khung dọc 9:16, cắt đoạn, MP3…) và có thể <strong>tự tải lên YouTube</strong> của bạn.</p>
+<p>Trang sản phẩm: <a href="https://tinsoftware.net/app/tvideoauto" class="ext" target="_blank">https://tinsoftware.net/app/tvideoauto</a> · Hỗ trợ: tinsoftware89@gmail.com</p>
+<blockquote class="warn"><p>⚠️ <strong>Pháp lý:</strong> chỉ tải, ghi và đăng lại nội dung <strong>bạn sở hữu hoặc được chủ sở hữu cho phép</strong>. Bạn chịu trách nhiệm tuân thủ điều khoản của từng nền tảng và luật bản quyền. tVideoAuto không vượt DRM, không vượt nội dung trả phí, không xóa watermark.</p></blockquote>
+<h2 id="1-cài-đặt--mở-lần-đầu">1. Cài đặt &amp; mở lần đầu</h2>
+<p><strong>Yêu cầu:</strong> Windows 10 / 11 bản 64-bit, có mạng.</p>
+<ol>
+<li>Tải <code>tVideoAuto-win64.zip</code> ở trang phát hành mới nhất: <a href="https://github.com/tinsoftware/tVideoAuto-releases/releases/latest" class="ext" target="_blank">https://github.com/tinsoftware/tVideoAuto-releases/releases/latest</a></li>
+<li>Giải nén ra một thư mục (VD <code>D:\tVideoAuto</code>) → chạy <strong><code>tVideoAuto.exe</code></strong>. Không cần cài đặt.</li>
+<li>Windows SmartScreen có thể cảnh báo vì file chưa ký số: bấm <strong>More info › Run anyway</strong>.</li>
+<li>Lần đầu mở, app tự tải các công cụ cần thiết vào thư mục dữ liệu: <strong>yt-dlp</strong> (bộ tải), <strong>ffmpeg</strong> (ghép / xử lý hình – tiếng), <strong>deno</strong> (cần cho YouTube). Chờ dòng trạng thái báo xong là dùng được.</li>
+</ol>
+<p><strong>Bản portable (mang theo USB):</strong> tạo file trống tên <code>portable.txt</code> cạnh <code>tVideoAuto.exe</code> → mọi dữ liệu (kênh, cài đặt, lịch sử, công cụ) nằm trong thư mục <code>data\</code> ngay bên cạnh.</p>
+<p><strong>Đổi ngôn ngữ / cỡ chữ:</strong> 2 nút trên thanh đầu (<strong>Tiếng Việt / English</strong> và <strong>Aa 110%</strong>, từ 90 tới 175%). App tự mở lại để áp dụng.</p>
+<h2 id="2-màn-hình-chính">2. Màn hình chính</h2>
+<div class="tbl"><table><thead><tr><th>Vùng</th><th>Nội dung</th></tr></thead><tbody>
+<tr><td>Thanh đầu</td><td>Logo, nút ngôn ngữ, cỡ chữ, <strong>Hướng dẫn</strong> (mở hướng dẫn này ngay trong app – không cần mạng, có ô tìm kiếm), <strong>Giới thiệu</strong> (phiên bản, giấy phép, liên hệ)</td></tr>
+<tr><td>Hàng dán link</td><td><strong>DÁN LINK</strong> · ô link · <strong>TẢI XUỐNG</strong> · <em>Tìm video trong mã nguồn trang</em> · <em>Trình duyệt trong app</em> (Windows) · ô <strong>Quy tắc</strong></td></tr>
+<tr><td>Thanh tùy chọn nhanh</td><td><strong>Hồ sơ</strong> · <strong>Loại</strong> · <strong>Chất lượng</strong> · <strong>Định dạng</strong> · <strong>Ảnh bìa</strong> · <strong>Phụ đề</strong> · nút chọn thư mục lưu · mở thư mục lưu · <strong>Tùy chọn tải</strong></td></tr>
+<tr><td>Các thẻ</td><td><strong>Hàng đợi</strong> · <strong>Lịch sử</strong> · <strong>Kênh theo dõi</strong> · <strong>Quy tắc</strong> · <strong>Xử lý video</strong> · <strong>Cài đặt</strong></td></tr>
+<tr><td>Thanh trạng thái</td><td>Nút <strong>Theo dõi: BẬT / TẮT</strong> · số kênh đang theo dõi · dung lượng ổ lưu (thanh %) · giới thiệu tFolderAudit</td></tr>
+</tbody></table></div>
+<p><strong>Theo dõi: BẬT / TẮT</strong> (góc dưới trái) bật / tắt toàn bộ việc kiểm tra kênh (live và video mới). Tắt khi bạn muốn máy yên tĩnh – các việc đang tải vẫn chạy tiếp.</p>
+<h2 id="3-tải-video">3. Tải video</h2>
+<h3 id="cách-nhanh-nhất">Cách nhanh nhất</h3>
+<p>Sao chép link video (trình duyệt, app điện thoại qua Zalo / Messenger…) → bấm <strong>DÁN LINK</strong>. App dán và tải ngay với tùy chọn đang chọn ở thanh tùy chọn nhanh.</p>
+<h3 id="dán-một-hay-nhiều-link">Dán một hay nhiều link</h3>
+<p>Dán vào ô link (<strong>mỗi dòng một link</strong>) → bấm <strong>TẢI XUỐNG</strong>. App tự nhận loại link:</p>
+<div class="tbl"><table><thead><tr><th>Link</th><th>App làm gì</th></tr></thead><tbody>
+<tr><td>Video / Reels / Shorts</td><td>Tải video</td></tr>
+<tr><td>Link Chia sẻ của app TikTok (<code>vt.tiktok.com/…</code>)</td><td>Tự mở ra link thật rồi tải</td></tr>
+<tr><td>Link phiên live (VD <code>tiktok.com/@kenh/live</code>)</td><td><strong>Ghi live</strong> (xem <a href="#7-ghi-livestream">mục 7</a>)</td></tr>
+<tr><td>Trang kênh TikTok (<code>tiktok.com/@kenh</code>)</td><td>Kênh đang live → ghi live; không live → báo và gợi ý theo dõi</td></tr>
+<tr><td>Kênh / playlist</td><td>Dùng nút <strong>Tải toàn bộ kênh / playlist</strong> (bên cạnh) – bỏ qua video đã tải</td></tr>
+</tbody></table></div>
+<p>Hình và tiếng tốt nhất được ghép tự động thành <strong>MP4</strong>. Mặc định ưu tiên <strong>H.264 + AAC</strong> khi cùng độ phân giải để mở được trên mọi máy, TV, điện thoại (tắt ở <em>Cài đặt › Tải xuống</em> nếu muốn AV1 / VP9).</p>
+<h3 id="thanh-tùy-chọn-nhanh">Thanh tùy chọn nhanh</h3>
+<ul>
+<li><strong>Hồ sơ tải</strong> – bộ tùy chọn có tên, chọn một lần là điền đủ các ô bên cạnh: <em>Tốt nhất theo nguồn</em> · <em>Full HD 1080p – mở được trên TV (MP4 H.264)</em> · <em>HD 720p – nhẹ</em> · <em>480p</em> · <em>4K</em> · <em>Hình đẹp nhất (AV1 / VP9, MKV)</em> · <em>Video + phụ đề Việt / Anh</em> · <em>Âm thanh MP3</em> · <em>Âm thanh M4A</em>. Mục <strong>Quản lý hồ sơ…</strong> ở cuối danh sách: thêm, sửa, nhân bản, xóa, ẩn / hiện, sắp xếp, đặt lại mặc định. Đổi một ô bất kỳ → hồ sơ thành <em>(Tùy chỉnh)</em>.</li>
+<li><strong>Loại:</strong> Video · Âm thanh MP3 (hợp mọi máy) · M4A (giữ nguyên chất lượng gốc) · WAV (không nén – để biên tập).</li>
+<li><strong>Chất lượng:</strong> Tốt nhất theo nguồn · 8K · 4K · 2K · 1080p · 720p · 480p · 360p. Không nâng được cao hơn bản gốc.</li>
+<li><strong>Định dạng:</strong> Tự động (MP4) · MP4 · MKV – chỉ đổi “vỏ”, không nén lại, không giảm chất lượng.</li>
+<li><strong>Ảnh bìa:</strong> lưu file <code>.jpg</code> cùng tên cạnh video (MP3 / M4A được gắn ảnh bìa và tên bài vào file).</li>
+<li><strong>Phụ đề:</strong> Không tải · Tiếng Việt · English · cả hai · tất cả (file <code>.srt</code> cùng tên).</li>
+<li><strong>Thư mục lưu:</strong> bấm để đổi; nút bên cạnh mở thư mục trong Explorer.</li>
+<li><strong>Tùy chọn tải</strong> (nút cuối hàng): đủ các ô trên + tự cập nhật yt-dlp (mỗi ngày / mỗi tuần / tắt).</li>
+<li><strong>Quy tắc</strong> (ô cạnh nút TẢI XUỐNG): quy tắc xử lý dùng cho video thêm tay – xem <a href="#8-quy-tắc-xử-lý--thư-mục-tên-file-tải-lên-youtube">mục 8</a>.</li>
+</ul>
+<p>Mỗi việc giữ tùy chọn <strong>lúc thêm vào</strong> – đổi thanh tùy chọn sau đó không ảnh hưởng việc đang chờ.</p>
+<h3 id="không-trùng-lặp">Không trùng lặp</h3>
+<p>Video đã tải được ghi nhớ (<code>archive.txt</code>) – dán lại cùng link, tải cả kênh hay theo dõi kênh đều không tải lần hai.</p>
+<h2 id="4-hàng-đợi">4. Hàng đợi</h2>
+<p>Nơi hiện mọi việc đang tải, đang ghi live, đang xử lý, đang tải lên YouTube.</p>
+<ul>
+<li><strong>Kiểu xem</strong> (nút trên thẻ): <em>Thẻ</em> (ảnh bìa + thanh tiến độ – mặc định) · <em>Bảng rút gọn</em> · <em>Bảng chi tiết</em>; bảng bật / tắt được cột <strong>Định dạng · Lưu tại · Thêm lúc · Xong lúc</strong>.</li>
+<li><strong>Lọc</strong> bằng các chip có số đếm: <em>Tất cả · Đang chạy · Chờ · Lỗi · Đã dừng · Xong</em>.</li>
+<li><strong>Chọn nhiều</strong> (Ctrl / Shift + bấm) rồi Dừng / Tải lại / Xóa cùng lúc.</li>
+<li><strong>Tải ngay:</strong> bắt đầu mục đang chọn không chờ lượt (vượt giới hạn tải cùng lúc).</li>
+<li>Nút trên thẻ theo trạng thái: <strong>Dừng · Tải lại · Mở file · Mở thư mục · Nhật ký</strong>.</li>
+<li><strong>Menu chuột phải:</strong> Mở file · Mở thư mục · Sao chép link · Mở trong trình duyệt · Tải ngay · Tải lại · Dừng · <em>Cắt – ghi tiếp sang file mới</em> (live) · <em>Tiếp tục theo dõi live kênh này</em> · <strong>Theo dõi kênh này</strong> · Dừng tất cả · Chạy lại tất cả (đã dừng / lỗi) · Nhật ký · Xóa khỏi danh sách · Xóa mục đã xong.</li>
+<li><strong>Lỗi:</strong> chọn mục lỗi → dải đỏ dưới bảng ghi lý do <strong>bằng tiếng Việt kèm cách xử lý</strong> (video riêng tư / bị xóa, giới hạn tuổi, cần đăng nhập, bị giới hạn tạm thời 429…), nút <strong>Tải lại · Nhật ký · Sao chép lỗi</strong>. Link live mà kênh không live → trạng thái <em>Bỏ qua</em> (không tính là lỗi).</li>
+<li>Video tải xong <strong>tự chuyển sang Lịch sử</strong> sau 30 giây (tắt ở <em>Cài đặt › Tải xuống</em>).</li>
+</ul>
+<h2 id="5-lịch-sử">5. Lịch sử</h2>
+<p>Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, kênh, dung lượng, nơi lưu.</p>
+<ul>
+<li><strong>Mở file · Mở thư mục · Mở trên YouTube</strong> (video đã tải lên) · <strong>Làm mới</strong> · <strong>Xóa lịch sử</strong> (chỉ xóa danh sách, không xóa file).</li>
+<li><strong>Xử lý video:</strong> gửi các video đang chọn sang thẻ <em>Xử lý video</em>.</li>
+<li><strong>Theo dõi kênh:</strong> chọn một hay nhiều video → đưa <strong>kênh của chúng</strong> vào <em>Kênh theo dõi</em> (tự tải video mới, tự ghi live nếu nền tảng có live). Kênh đã có thì bỏ qua.</li>
+</ul>
+<h2 id="6-kênh-theo-dõi--tự-tải-video-mới-tự-ghi-live">6. Kênh theo dõi – tự tải video mới, tự ghi live</h2>
+<h3 id="thêm-kênh">Thêm kênh</h3>
+<p>Thẻ <strong>Kênh theo dõi › Thêm kênh</strong>:</p>
+<div class="tbl"><table><thead><tr><th>Ô</th><th>Ý nghĩa</th></tr></thead><tbody>
+<tr><td><strong>Link / @tên kênh</strong></td><td>Mỗi dòng một kênh – VD <code>https://www.tiktok.com/@tenkenh</code>, <code>@tenkenh</code>, <code>https://www.youtube.com/@kenh</code>, <code>https://www.twitch.tv/kenh</code>. Kênh đã có sẽ được bỏ qua.</td></tr>
+<tr><td><strong>Nền tảng</strong></td><td>Dùng cho dòng chỉ ghi <code>@tên</code> (không có link)</td></tr>
+<tr><td><strong>Tên hiển thị</strong></td><td>Dùng đặt tên thư mục / file; trống = @tên kênh</td></tr>
+<tr><td><strong>Nhóm</strong></td><td>VD <em>Bán hàng</em>, <em>Đối tác A</em> – thư mục cấp 1 khi quy tắc có <code>{group}</code></td></tr>
+<tr><td><strong>Tự phát hiện &amp; ghi livestream</strong> · <em>Kiểm tra live mỗi (giây)</em></td><td>Kênh lên live là ghi ngay. 60 giây là hợp lý – kiểm tra quá dày dễ bị chặn tạm thời</td></tr>
+<tr><td><strong>Tự tải video mới đăng</strong> · <em>Kiểm tra mỗi (phút)</em></td><td>Lần kiểm tra đầu <strong>chỉ đánh dấu video đã có</strong>, không tải lại cả kênh</td></tr>
+<tr><td><strong>Khung giờ theo dõi</strong></td><td>VD <code>19:00-23:59;05:00-08:00</code> · qua nửa đêm <code>22:00-02:00</code> · theo thứ <code>T2-T6 19:00-23:00; T7+CN</code> · trống = cả ngày</td></tr>
+<tr><td><strong>Hồ sơ tải / Chất lượng</strong></td><td>Riêng cho kênh này</td></tr>
+<tr><td><strong>Quy tắc xử lý</strong></td><td>Thư mục, tên file, nối / chia phần live, tải lên YouTube</td></tr>
+<tr><td><strong>Thư mục lưu / Tên file</strong></td><td>Ghi đè quy tắc cho riêng kênh (VD thẳng vào thư mục chính)</td></tr>
+<tr><td><strong>Ghi chú</strong></td><td>Tùy ý</td></tr>
+</tbody></table></div>
+<p>Nền tảng <strong>tự ghi live được:</strong> TikTok, YouTube, Twitch, Kick, Facebook, Douyin, Bilibili. Instagram và trang khác: chỉ tự tải video mới.</p>
+<p>Cách thêm nhanh khác: menu chuột phải <em>Theo dõi kênh này</em> ở Hàng đợi, nút <em>Theo dõi kênh</em> ở Lịch sử, lệnh <code>/tlive</code> <code>/tvid</code> <code>/tvdls</code> qua Telegram.</p>
+<h3 id="quản-lý-kênh">Quản lý kênh</h3>
+<ul>
+<li><strong>Sửa · Nhân bản</strong> (thêm kênh khác với cấu hình kênh đang chọn) · <strong>Xóa</strong> · <strong>Bật / tắt</strong> (tạm dừng, giữ cấu hình – kênh tắt hiện nền xám, chữ <em>ĐÃ TẮT</em>) · <strong>Kiểm tra ngay</strong> · <strong>Tải toàn bộ kênh</strong>.</li>
+<li><strong>Chọn nhiều kênh</strong> (Ctrl / Shift, <strong>Ctrl+A</strong> chọn hết) rồi Bật / tắt hoặc <strong>Delete</strong> để xóa. Menu chuột phải có <strong>Xóa tất cả kênh…</strong>.</li>
+<li><strong>Nhập CSV / Xuất CSV:</strong> soạn danh sách kênh bằng Excel – mẫu <code>docs/kenh-mau.csv</code>.</li>
+<li>Cột <em>Tải thành công gần nhất</em> cho biết kênh còn hoạt động hay không.</li>
+</ul>
+<h3 id="lịch-theo-dõi-chung">Lịch theo dõi chung</h3>
+<p><em>Cài đặt › Khởi động &amp; lịch theo dõi › Lịch theo dõi kênh</em> – VD <code>T2-T6 18:00-23:59; T7+CN</code> hoặc <code>Mon-Fri 19:00-23:00</code>. Ngoài lịch app tạm nghỉ, không kiểm tra kênh nào. <em>Lập lịch tải video mới</em> (VD <code>01:00-06:00</code>) để tải video mới vào ban đêm.</p>
+<h2 id="7-ghi-livestream">7. Ghi livestream</h2>
+<ul>
+<li><strong>Tự động:</strong> kênh bật <em>Tự phát hiện &amp; ghi livestream</em> → lên live là ghi từ phút đầu. App chờ ngẫu nhiên <strong>3–9 giây</strong> trước khi ghi (giống người thật, ít bị chặn – chỉnh ở <em>Cài đặt › Khởi động &amp; lịch theo dõi</em>).</li>
+<li><strong>Bằng tay:</strong> dán link live (VD <code>tiktok.com/@kenh/live</code>) → ghi ngay.</li>
+<li><strong>Live rớt mạng / ngắt giữa chừng:</strong> app chờ live nối lại (mặc định 5 phút) rồi <strong>nối thành một file</strong>.</li>
+<li><strong>Cắt – ghi tiếp sang file mới</strong> (menu chuột phải khi đang ghi): đóng file hiện tại (xử lý / tải lên được ngay) và ghi tiếp liền sang file mới – giống OBS.</li>
+<li><strong>Dừng</strong> việc ghi live của kênh đang theo dõi → kênh <strong>tạm hoãn ghi</strong> tới khi phiên live đó kết thúc (không tự ghi lại ngay); <em>Tiếp tục theo dõi live kênh này</em> để ghi lại.</li>
+<li>Cùng kênh + cùng giờ bắt đầu phiên → không ghi lần hai.</li>
+<li>Live <strong>luôn được ưu tiên</strong>, không phải xếp hàng sau video. Số live ghi cùng lúc: <em>Cài đặt › Tải xuống</em>.</li>
+<li>Quy tắc xử lý của kênh quyết định: bỏ bản ghi quá ngắn, thời gian chờ nối, <strong>chia thành từng phần N phút</strong>.</li>
+</ul>
+<h2 id="8-quy-tắc-xử-lý--thư-mục-tên-file-tải-lên-youtube">8. Quy tắc xử lý – thư mục, tên file, tải lên YouTube</h2>
+<p>Thẻ <strong>Quy tắc</strong> – mỗi quy tắc là một cách lưu / xử lý; gán cho kênh theo dõi hoặc chọn ở ô <em>Quy tắc</em> cạnh nút TẢI XUỐNG.</p>
+<div class="tbl"><table><thead><tr><th>Mục</th><th>Nội dung</th></tr></thead><tbody>
+<tr><td><strong>Lưu trữ &amp; đặt tên</strong></td><td>Tên quy tắc · <strong>Thư mục con</strong> · <strong>Tên file</strong> · Đổi sang MP4 (không nén lại)</td></tr>
+<tr><td><strong>Livestream</strong></td><td>Bỏ bản ghi ngắn hơn (giây) · Nối lại nếu live ngắt dưới (phút) · Chia thành từng phần (phút)</td></tr>
+<tr><td><strong>Xử lý thêm sau khi tải</strong></td><td>Mẫu / chuỗi xử lý (xem <a href="#9-xử-lý-video">mục 9</a>) · Giữ cả file gốc</td></tr>
+<tr><td><strong>Tải lên YouTube</strong></td><td>Tự tải lên · Tài khoản · Tiêu đề · Mô tả · Thẻ · Chế độ hiển thị · Playlist ID · Xóa file trên máy sau khi tải lên</td></tr>
+</tbody></table></div>
+<p><strong>Biến trong thư mục / tên file / tiêu đề</strong> (bấm nút chèn biến, dòng <em>Ví dụ:</em> cập nhật ngay khi gõ):</p>
+<div class="tbl"><table><thead><tr><th>Biến</th><th>Ý nghĩa</th><th>Biến</th><th>Ý nghĩa</th></tr></thead><tbody>
+<tr><td><code>{platform}</code></td><td>nền tảng</td><td><code>{date}</code></td><td>2026-12-03</td></tr>
+<tr><td><code>{channel}</code></td><td>tên kênh</td><td><code>{time}</code></td><td>19h05</td></tr>
+<tr><td><code>{group}</code></td><td>nhóm</td><td><code>{yyyy}</code> <code>{mm}</code> <code>{dd}</code></td><td>năm, tháng, ngày</td></tr>
+<tr><td><code>{title}</code></td><td>tiêu đề</td><td><code>{hh}</code> <code>{nn}</code></td><td>giờ, phút</td></tr>
+<tr><td><code>{id}</code></td><td>mã video</td><td><code>{kind}</code></td><td>video / live</td></tr>
+</tbody></table></div>
+<p>VD thư mục <code>{group}/{channel}/{yyyy}-{mm}</code>, tên file <code>{channel} {date} {time}</code> → <code>Bán hàng/Shop A/2026-12/Shop A 2026-12-03 19h05.mp4</code>. Dùng <code>/</code> để tạo nhiều cấp thư mục.</p>
+<h2 id="9-xử-lý-video">9. Xử lý video</h2>
+<p>Thẻ <strong>Xử lý video</strong> – xử lý file có sẵn trên máy (hoặc tự động sau khi tải, qua quy tắc).</p>
+<ol>
+<li><strong>Thêm file</strong> (hoặc kéo thả file vào cửa sổ, hoặc chọn từ <em>Lịch sử › Xử lý video</em>).</li>
+<li>Chọn <strong>Mẫu có sẵn</strong> hoặc tự <strong>Thêm bước</strong> (ô bước + giá trị + nút <strong>+</strong>). Các bước xếp thành <strong>Chuỗi xử lý</strong>, sắp lại bằng ↑ ↓, xóa bằng 🗑. Lưu chuỗi thành mẫu riêng bằng nút 💾.</li>
+<li><strong>Lưu tại:</strong> để trống = lưu cạnh file gốc.</li>
+<li>Bấm <strong>XỬ LÝ</strong> – việc xử lý vào Hàng đợi như một việc tải.</li>
+</ol>
+<h3 id="các-bước">Các bước</h3>
+<div class="tbl"><table><thead><tr><th>Bước</th><th>Giá trị</th><th>Ví dụ chuỗi</th></tr></thead><tbody>
+<tr><td>Chuyển thành âm thanh</td><td>MP3 · M4A · WAV</td><td><code>audio=mp3</code></td></tr>
+<tr><td>Cắt khung hình (crop)</td><td>tỉ lệ (lấy giữa) hoặc vùng <code>rộngxcao+x+y</code></td><td><code>crop=9:16</code> · <code>crop=640x360+10+20</code></td></tr>
+<tr><td>Đổi độ phân giải</td><td>cạnh ngắn hoặc <code>rộngxcao</code></td><td><code>scale=1080</code> · <code>scale=1920x1080</code></td></tr>
+<tr><td>Xoay</td><td>90 · 180 · 270</td><td><code>rotate=90</code></td></tr>
+<tr><td>Lật</td><td>ngang · dọc · cả hai</td><td><code>flip=h</code> · <code>flip=v</code> · <code>flip=hv</code></td></tr>
+<tr><td>Tua nhanh / chậm</td><td>0.25 – 4 (tiếng giữ cao độ)</td><td><code>speed=2</code> · <code>speed=0.5</code></td></tr>
+<tr><td>Cắt đoạn (trim)</td><td>từ – đến</td><td><code>trim=0:30-2:15</code> · <code>trim=-5:00</code></td></tr>
+<tr><td>Tắt tiếng</td><td>–</td><td><code>mute</code></td></tr>
+<tr><td>Chia thành từng phần</td><td>N phút hoặc N phần đều nhau</td><td><code>split=10</code> · <code>split=3x</code></td></tr>
+<tr><td>Nối file</td><td>– (≥ 2 file, chạy trước tiên)</td><td><code>join</code></td></tr>
+<tr><td>Chất lượng nén</td><td>nhanh · thường · cao</td><td><code>quality=high</code></td></tr>
+</tbody></table></div>
+<p>Các bước hình / tiếng được gộp <strong>một lần nén</strong> – không giảm chất lượng nhiều lần. Chỉ cắt đoạn / chia phần thì không nén lại (<code>-c copy</code>, rất nhanh, điểm cắt ở <em>khung hình khóa</em> nên có thể lệch vài giây).</p>
+<p>Kết quả đặt tên <code>&lt;tên gốc&gt; (&lt;tóm tắt&gt;)</code>, VD <code>clip (9x16 1080p).mp4</code>; chia phần → <code>… - phần 1.mp4</code>, <code>… - phần 2.mp4</code>.</p>
+<h3 id="xem-trước-kết-quả">Xem trước kết quả</h3>
+<p>Khung <strong>Xem trước kết quả</strong> dưới danh sách file (kéo thanh chia để đổi chiều cao) cho biết chính xác video sẽ ra sao <strong>trước khi xử lý</strong>:</p>
+<ul>
+<li>Ô <strong>GỐC</strong>: khung hình gốc; <strong>khung xanh = vùng giữ lại</strong>, phần bị cắt khung gạch chéo đỏ.</li>
+<li>Ô <strong>KẾT QUẢ</strong>: khung hình đã qua đúng các bước (cắt khung, đổi độ phân giải, xoay, lật), kèm kích thước, thuộc <em>Phần</em> nào, ở thời điểm nào trong video kết quả.</li>
+<li><strong>Dòng thời gian:</strong> đoạn bị cắt bỏ gạch xám, đoạn giữ lại / các phần P1…Pn màu xanh; mốc đầu – cuối ghi thời gian và số khung (VD <code>▲ 0:30.000 #900</code>). Kéo <strong>đầu phát đỏ</strong> để xem khung bất kỳ; nút <strong>Khung đầu · ← · → · Khung cuối</strong>, phím ← / → đi từng khung.</li>
+<li><strong>Ghi chú chi tiết:</strong> thông tin file gốc, từng bước làm gì (bỏ bao nhiêu px mỗi bên, phóng to / thu nhỏ, thời lượng sau đổi tốc độ), có nén lại hay không, từng phần với mốc thời gian ở file gốc.</li>
+</ul>
+<h3 id="tự-xử-lý-sau-khi-tải">Tự xử lý sau khi tải</h3>
+<p>Trong quy tắc (<em>Xử lý thêm sau khi tải</em>) chọn mẫu / chuỗi → mọi video, live của kênh gán quy tắc đó được xử lý tự động rồi mới tải lên YouTube. Tích <em>Giữ cả file gốc</em> nếu muốn giữ bản chưa xử lý.</p>
+<h2 id="10-video-cần-đăng-nhập-facebook-instagram-riêng-tư">10. Video cần đăng nhập (Facebook, Instagram, riêng tư…)</h2>
+<p>Video riêng tư, giới hạn tuổi, Instagram, bài trong nhóm Facebook… cần đăng nhập. Chọn một cách ở <em>Cài đặt › Đăng nhập nền tảng (cookies)</em>:</p>
+<ol>
+<li><strong>Trình duyệt trong app</strong> (Windows – khuyên dùng): bấm nút trình duyệt cạnh ô dán link → đăng nhập Facebook / Instagram… ngay trong app. Cookie chỉ lưu trên máy này. Lần đầu app tự cài <em>Microsoft Edge WebView2</em> nếu máy chưa có rồi mở lại. Đang xem trang nào, bấm <strong>Tìm video trên trang</strong> để liệt kê mọi video trên trang đó (kể cả video trong bình luận, story) rồi tải.</li>
+<li><strong>Lấy cookies từ trình duyệt</strong> (Chrome, Edge, Firefox…) – nên đóng trình duyệt trước (Chrome đang mở có thể khóa file).</li>
+<li><strong>File cookies.txt</strong> (định dạng Netscape, xuất bằng tiện ích trình duyệt) – ưu tiên hơn 2 cách trên.</li>
+</ol>
+<p><strong>Tìm video trong mã nguồn trang</strong> (nút cạnh ô dán link): trang đã lưu (.html) hoặc mã nguồn trang dán vào → liệt kê video trong đó (video bình luận Facebook, story…). Kéo thả file <code>.html</code> vào cửa sổ cũng được.</p>
+<h2 id="11-gửi-link-từ-điện-thoại-qua-telegram">11. Gửi link từ điện thoại qua Telegram</h2>
+<p>Gửi link cho bot Telegram riêng của bạn → máy tính đang chạy tVideoAuto tự tải và báo lại.</p>
+<h3 id="thiết-lập-một-lần">Thiết lập (một lần)</h3>
+<ol>
+<li>Trong Telegram nhắn <strong>@BotFather</strong> › <code>/newbot</code> › đặt tên → nhận <strong>mã bot (token)</strong>.</li>
+<li>tVideoAuto: <em>Cài đặt › Telegram</em> › tích <strong>Nhận link qua bot Telegram</strong> › dán <strong>Mã bot</strong> › <strong>LƯU CÀI ĐẶT</strong>.</li>
+<li>Nhắn cho bot của bạn: <code>/start &lt;mã ghép&gt;</code> – mã ghép 6 số hiện ngay dưới ô mã bot. Tài khoản của bạn được thêm vào <em>Tài khoản được phép</em>; chat lạ bị từ chối. Xóa một số ở ô này để thu hồi quyền.</li>
+</ol>
+<p>App tự cài <strong>menu lệnh</strong> (gõ <code>/</code> trong Telegram là thấy) – không cần cài ở @BotFather.</p>
+<h3 id="lệnh">Lệnh</h3>
+<div class="tbl"><table><thead><tr><th>Lệnh</th><th>Tác dụng</th></tr></thead><tbody>
+<tr><td><em>(gửi link)</em></td><td>Tải video với chất lượng mặc định</td></tr>
+<tr><td><code>mp3 &lt;link&gt;</code></td><td>Chỉ lấy âm thanh</td></tr>
+<tr><td><code>/tlive &lt;link&gt;</code></td><td>Theo dõi kênh (tự ghi live)</td></tr>
+<tr><td><code>/tvid &lt;link&gt;</code></td><td>Theo dõi kênh (tự tải video mới)</td></tr>
+<tr><td><code>/tvdls &lt;link&gt;</code></td><td>Theo dõi kênh (tự tải video mới, tự ghi live)</td></tr>
+<tr><td><code>/tdlp &lt;link&gt;</code></td><td>Tải cả kênh / playlist</td></tr>
+<tr><td><code>/tjob</code></td><td>Xem video đang tải</td></tr>
+<tr><td><code>/thelp</code></td><td>Hướng dẫn</td></tr>
+</tbody></table></div>
+<h3 id="tùy-chọn">Tùy chọn</h3>
+<ul>
+<li><strong>Báo khi kênh theo dõi bắt đầu live</strong> · <strong>Báo khi tải xong video của kênh theo dõi</strong>.</li>
+<li><strong>Gửi kèm file về Telegram</strong> (tối đa 50 MB – giới hạn của Telegram).</li>
+<li><strong>Tùy chỉnh bot…</strong> (nâng cao): sửa nội dung <code>/thelp</code> (có <em>Khôi phục mặc định</em>); bỏ chọn <strong>Tự cài menu lệnh "/"</strong> nếu bạn tự cài lệnh ở @BotFather (<code>/setcommands</code>) – app sẽ không ghi đè.</li>
+<li>Máy chỉ gọi ra Telegram, không mở cổng; mã bot lưu mã hóa. Nơi Telegram bị chặn: điền <strong>Proxy</strong> ở <em>Cài đặt › Tải xuống</em>.</li>
+</ul>
+<h2 id="12-gợi-ý-tải-từ-bảng-tạm">12. Gợi ý tải từ bảng tạm</h2>
+<p><em>Cài đặt › Gợi ý tải từ bảng tạm</em> › tích <strong>Theo dõi bảng tạm</strong> (mặc định tắt). Từ đó, sao chép link ở bất kỳ đâu → góc dưới phải cửa sổ app hiện thẻ <em>Link mới trong bảng tạm</em> với nút <strong>TẢI</strong> (thêm vào Hàng đợi với tùy chọn đang chọn) và <strong>×</strong> (bỏ qua). App không tự tải, không đổi ô dán link, không cướp con trỏ. <strong>Số gợi ý hiện cùng lúc:</strong> 1–5 (mặc định 3, giữ các link mới nhất).</p>
+<h2 id="13-tải-lên-youtube">13. Tải lên YouTube</h2>
+<p>Mỗi người tự tạo <strong>khóa Google riêng</strong> (miễn phí, làm một lần) rồi kết nối bao nhiêu kênh cũng được. Hướng dẫn từng bước: <a href="huong-dan-youtube.html"><code>huong-dan-youtube.md</code></a>, trong app: <em>Cài đặt › YouTube › Hướng dẫn</em>.</p>
+<ol>
+<li>Google Cloud: tạo dự án → bật <strong>YouTube Data API v3</strong> → <em>Google Auth Platform</em> (External) → tạo client loại <strong>Desktop app</strong> → <strong>Download JSON</strong>.</li>
+<li>tVideoAuto: <em>Cài đặt › YouTube › Hướng dẫn › Nhập file JSON</em> → <strong>Kết nối tài khoản</strong> (làm cho từng kênh YouTube).</li>
+<li>Tạo quy tắc có <em>Tự tải lên YouTube</em> + chọn tài khoản, tiêu đề (dùng biến), mô tả, thẻ, chế độ hiển thị (Riêng tư / Không công khai / Công khai), Playlist ID → gán quy tắc cho kênh theo dõi hoặc chọn khi tải tay.</li>
+</ol>
+<p><strong>Giới hạn của Google:</strong> dự án chưa được YouTube duyệt (audit) chỉ đăng được video <strong>Riêng tư</strong>; hạn mức tải lên tính chung cho mọi kênh của một dự án.</p>
+<h2 id="14-cài-đặt">14. Cài đặt</h2>
+<p>Nhớ bấm <strong>LƯU CÀI ĐẶT</strong> (góc trên trái thẻ Cài đặt) sau khi đổi.</p>
+<div class="tbl"><table><thead><tr><th>Mục</th><th>Nội dung chính</th></tr></thead><tbody>
+<tr><td><strong>Lưu trữ</strong></td><td>Thư mục lưu video · <strong>Giữ trống tối thiểu (MB)</strong> – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt)</td></tr>
+<tr><td><strong>Khởi động &amp; lịch theo dõi</strong></td><td><strong>Khởi động cùng máy tính</strong> (chạy ẩn ở khay) · Bật theo dõi kênh khi mở app · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh live / có video mới · Lịch theo dõi kênh · Chờ ngẫu nhiên trước khi ghi live</td></tr>
+<tr><td><strong>Tải xuống</strong></td><td>Số video tải cùng lúc · Số livestream ghi cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Giới hạn tốc độ · Proxy · Lập lịch tải video mới · Video tải xong tự chuyển sang Lịch sử · Ưu tiên H.264 + AAC</td></tr>
+<tr><td><strong>Đăng nhập nền tảng (cookies)</strong></td><td>Xem <a href="#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư">mục 10</a></td></tr>
+<tr><td><strong>Công cụ tải (yt-dlp, ffmpeg)</strong></td><td><strong>Cài / cài lại</strong> · <strong>Cập nhật yt-dlp</strong></td></tr>
+<tr><td><strong>YouTube</strong></td><td>Xem <a href="#13-tải-lên-youtube">mục 13</a></td></tr>
+<tr><td><strong>Telegram</strong></td><td>Xem <a href="#11-gửi-link-từ-điện-thoại-qua-telegram">mục 11</a></td></tr>
+<tr><td><strong>Gợi ý tải từ bảng tạm</strong></td><td>Xem <a href="#12-gợi-ý-tải-từ-bảng-tạm">mục 12</a></td></tr>
+<tr><td><strong>Giao diện</strong></td><td>Ngôn ngữ, cỡ chữ</td></tr>
+<tr><td><strong>Cập nhật tVideoAuto</strong></td><td>Tự kiểm tra bản mới khi mở app · <strong>Kiểm tra cập nhật</strong> · <strong>Dọn dẹp bản cũ</strong> (bản cập nhật cũ &amp; file tạm)</td></tr>
+</tbody></table></div>
+<p><strong>Lịch sự với nền tảng:</strong> app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền tảng báo gọi quá dày (HTTP 429 / captcha) app <strong>tự nghỉ</strong> 1 → 2 → 4… phút (tối đa 30) rồi thử lại. Giữ mặc định để ít bị chặn.</p>
+<h2 id="15-cập-nhật-app">15. Cập nhật app</h2>
+<ul>
+<li>App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút <strong>Có bản mới …</strong>; bấm vào là app tải, kiểm tra toàn vẹn (SHA-256), thay file và <strong>tự mở lại</strong>. Hoặc bấm <em>Cài đặt › Cập nhật tVideoAuto › Kiểm tra cập nhật</em>.</li>
+<li>Các video đang tải sẽ dừng khi cập nhật – nên cập nhật lúc rảnh.</li>
+<li><strong>Dọn dẹp bản cũ</strong> xóa bản cũ và file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).</li>
+<li><strong>yt-dlp</strong> (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo <em>Tùy chọn tải</em>; khi một nền tảng đột nhiên tải lỗi: <em>Cài đặt › Công cụ tải › Cập nhật yt-dlp</em>.</li>
+</ul>
+<h2 id="16-dữ-liệu-sao-lưu-mang-sang-máy-khác">16. Dữ liệu, sao lưu, mang sang máy khác</h2>
+<ul>
+<li>Thư mục dữ liệu: <code>%APPDATA%\tVideoAuto\</code> (bản portable: <code>data\</code> cạnh <code>tVideoAuto.exe</code>).</li>
+<li>Gồm <code>channels.json</code> (kênh), <code>rules.json</code> (quy tắc), <code>settings.json</code> (cài đặt), <code>presets.json</code> (mẫu xử lý), <code>archive.txt</code> (video đã tải – chống trùng), <code>history.jsonl</code> (lịch sử), <code>tools\</code> (yt-dlp, ffmpeg), <code>youtube\</code> (đăng nhập YouTube, mã hóa).</li>
+<li><strong>Sao lưu / chuyển máy:</strong> chép cả thư mục dữ liệu (trừ <code>tools\</code> – app tự tải lại). Đăng nhập YouTube và mã bot Telegram mã hóa theo tài khoản Windows – sang máy khác cần kết nối / dán lại. Danh sách kênh cũng mang đi được bằng <strong>Xuất CSV / Nhập CSV</strong>.</li>
+<li>Video lưu mặc định ở <code>Videos\tVideoAuto</code>. File đang tải nằm trong <code>.tva-work\</code>; nếu app bị tắt ngang, lần mở sau chuyển vào <code>_Chưa xử lý</code>.</li>
+</ul>
+<h2 id="17-bản-dòng-lệnh-máy-chủ">17. Bản dòng lệnh (máy chủ)</h2>
+<p><code>tVideoAuto-cli</code> dùng chung dữ liệu với bản giao diện – hợp cho máy chủ, Task Scheduler.</p>
+<pre><code>tVideoAuto-cli --download &lt;URL&gt; [--quality best|4320|2160|1440|1080|720|480|360|audio] [--rule &lt;tên&gt;] [--out &lt;thư mục&gt;]
+tVideoAuto-cli --download &lt;URL&gt; --profile tv1080      # theo hồ sơ tải
+tVideoAuto-cli --all &lt;URL kênh / playlist&gt;
+tVideoAuto-cli --check-live @kenh                     # mã thoát 0 = đang live
+tVideoAuto-cli --watch                                # theo dõi kênh &amp; tự ghi live tới khi Ctrl+C (Telegram chạy cùng)
+tVideoAuto-cli --channels | --add-channel &lt;URL|@kênh&gt; [--name ..] [--group ..] [--new] [--no-live]
+tVideoAuto-cli --import kenh.csv | --export kenh.csv
+tVideoAuto-cli --process &quot;&lt;chuỗi | tên mẫu&gt;&quot; &lt;file&gt; [file…] [--out &lt;thư mục&gt;] [--dry-run]
+tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help</code></pre>
+<p><code>--dry-run</code> chỉ in bản xem trước (kích thước, đoạn giữ lại, từng phần) mà không xử lý.</p>
+<h2 id="18-xử-lý-sự-cố">18. Xử lý sự cố</h2>
+<div class="tbl"><table><thead><tr><th>Hiện tượng</th><th>Cách xử lý</th></tr></thead><tbody>
+<tr><td>Một nền tảng đột nhiên tải lỗi hàng loạt</td><td><em>Cài đặt › Công cụ tải › Cập nhật yt-dlp</em></td></tr>
+<tr><td><em>Cần đăng nhập</em> / riêng tư / giới hạn tuổi / Instagram lỗi</td><td>Dùng <em>Trình duyệt trong app</em> hoặc cookies – <a href="#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư">mục 10</a></td></tr>
+<tr><td><em>Bị giới hạn tạm thời (429)</em> / captcha</td><td>App tự nghỉ rồi thử lại. Giảm số tải cùng lúc, tăng thời gian kiểm tra kênh (live ≥ 60 giây)</td></tr>
+<tr><td>YouTube báo <em>xác minh bạn không phải bot</em></td><td>Dùng cookies (đăng nhập), cập nhật yt-dlp, giảm tần suất</td></tr>
+<tr><td>Kênh live nhưng app không ghi</td><td>Kiểm tra: nút <strong>Theo dõi: BẬT</strong>, kênh không bị tắt, trong <em>khung giờ</em> / <em>lịch theo dõi</em>, kênh không đang <em>tạm hoãn</em> (đã bấm Dừng phiên này)</td></tr>
+<tr><td>Không bắt đầu việc mới, báo ổ đầy</td><td>Giải phóng ổ hoặc giảm <em>Giữ trống tối thiểu</em></td></tr>
+<tr><td>File live bị chia nhiều phần</td><td>Live ngắt lâu hơn thời gian <em>Nối lại nếu live ngắt dưới</em> của quy tắc – tăng số phút</td></tr>
+<tr><td>Video mở trên TV / điện thoại không có hình</td><td>Dùng hồ sơ <em>Full HD 1080p – mở được trên TV (MP4 H.264)</em></td></tr>
+<tr><td>Bot Telegram không trả lời</td><td><em>Cài đặt › Telegram › Trạng thái</em>; kiểm tra mã bot, app đang chạy, mạng / proxy</td></tr>
+<tr><td><code>/thelp</code> hoặc menu lệnh vẫn là bản cũ</td><td>Cập nhật app; mở lại app để bot kết nối lại</td></tr>
+<tr><td>SmartScreen chặn khi mở</td><td><strong>More info › Run anyway</strong> (file chưa ký số)</td></tr>
+</tbody></table></div>
+<p>Gửi lỗi cho nhà phát triển: chọn việc lỗi › <strong>Sao chép lỗi</strong> (hoặc <strong>Nhật ký</strong>) → gửi kèm qua email. Không gửi cookie / mã bot.</p>
+<h2 id="19-câu-hỏi-thường-gặp">19. Câu hỏi thường gặp</h2>
+<p><strong>App có miễn phí?</strong> Có. yt-dlp, ffmpeg, deno là phần mềm mã nguồn mở, được tải riêng về máy bạn.</p>
+<p><strong>Có tải được video có DRM (Netflix…), khóa học trả phí, xóa watermark?</strong> Không – app không hỗ trợ và sẽ không hỗ trợ.</p>
+<p><strong>Tắt cửa sổ thì còn ghi live không?</strong> Có, nếu bật <em>Đóng cửa sổ = thu xuống khay hệ thống</em>. Thoát hẳn: chuột phải biểu tượng ở khay › <em>Thoát</em> (đang ghi live thì app hỏi lại – phần đã ghi vẫn được lưu).</p>
+<p><strong>Máy tắt / ngủ thì sao?</strong> App không chạy thì không ghi được. Để ghi 24/7: bật <em>Khởi động cùng máy tính</em>, tắt chế độ ngủ của Windows, hoặc chạy <code>tVideoAuto-cli --watch</code> trên máy chủ.</p>
+<p><strong>Tải lại video đã tải?</strong> App chặn trùng bằng <code>archive.txt</code>. Muốn tải lại: menu chuột phải › <em>Tải lại</em>.</p>
+<p><strong>Dữ liệu của tôi có gửi đi đâu không?</strong> Không. App chỉ kết nối tới nền tảng video, Google (khi tải lên YouTube), Telegram (khi bật bot) và GitHub (kiểm tra cập nhật). Cookie, mã bot, đăng nhập YouTube chỉ lưu trên máy bạn.</p>
+<footer>Phát triển bởi <b><span class="tin">tin</span><span class="sw">software</span></b> ·
+<a href="https://tinsoftware.net" class="ext" target="_blank">tinsoftware.net</a> · tinsoftware89@gmail.com</footer>
+</main></div><button class="top" title="↑">↑</button>
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav a'));
+  var heads=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));});
+  function spy(){var y=window.scrollY+90,k=0;for(var i=0;i<heads.length;i++){if(heads[i]&&heads[i].offsetTop<=y)k=i;}
+    links.forEach(function(a,i){a.classList.toggle('on',i===k);});
+    document.querySelector('.top').style.display=window.scrollY>600?'block':'none';}
+  window.addEventListener('scroll',spy);spy();
+  document.querySelector('.top').onclick=function(){window.scrollTo(0,0);};
+  // tìm trong hướng dẫn: ẩn mục lục không khớp, tô vàng chữ khớp, nhảy tới chỗ đầu tiên
+  var box=document.getElementById('q'),main=document.querySelector('main');
+  function norm(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();}
+  function clear(){[].slice.call(main.querySelectorAll('mark')).forEach(function(m){m.replaceWith(document.createTextNode(m.textContent));});main.normalize();}
+  var timer;
+  box.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(run,200);});
+  box.addEventListener('keydown',function(e){if(e.key==='Escape'){box.value='';run();}});
+  function run(){
+    clear();var q=norm(box.value.trim());
+    if(!q){links.forEach(function(a){a.classList.remove('hide');});return;}
+    var first=null;
+    var walk=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],n;
+    while((n=walk.nextNode()))nodes.push(n);
+    nodes.forEach(function(t){var s=norm(t.data),i=s.indexOf(q);if(i<0)return;
+      var r=document.createRange();r.setStart(t,i);r.setEnd(t,i+q.length);var m=document.createElement('mark');
+      try{r.surroundContents(m);if(!first)first=m;}catch(e){}});
+    links.forEach(function(a,i){var h=heads[i],ok=false,e=h;
+      while(e){if(e!==h&&e.tagName==='H2')break;if(e.querySelector&&e.querySelector('mark')||e.tagName==='MARK')ok=true;e=e.nextElementSibling;}
+      a.classList.toggle('hide',!ok);});
+    if(first)first.scrollIntoView({block:'center'});
+  }
+})();
+</script></body></html>

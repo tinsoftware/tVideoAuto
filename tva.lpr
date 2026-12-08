@@ -4,6 +4,7 @@ program tva;
 
 {$mode objfpc}{$H+}
 {$R assets/tva_assets.res}
+{$R assets/tva_guide.res}   // Hướng dẫn sử dụng (scripts/build-guide.sh)
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
