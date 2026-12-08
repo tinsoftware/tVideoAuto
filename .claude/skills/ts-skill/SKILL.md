@@ -77,6 +77,7 @@ tkara ≠ tKaraokeList trong tviet: khi người dùng nói "tkara" là nói b�
   - Không tự giới thiệu chính mình; nhiều app thì xoay vòng (30 giây). Bề rộng vừa nội dung, tối đa ~⅓ thanh trạng thái; phần trạng thái/thanh tiến trình nằm bên trái.
   - Chuột phải ô → *Ẩn ô giới thiệu app*; chuột phải thanh trạng thái → *Hiện ô giới thiệu app tinsoftware*; ghi nhớ trong cài đặt (`[app] ShowPromo`, mặc định hiện). Chuỗi có bản tiếng Anh.
   - Mẫu chuẩn: `src/tfa_promo.pas` (`TPromoSlot` – có cả 2 kiểu, danh sách `SISTER_APPS`: khoá logo, tên, câu giới thiệu VI/EN, link) trong `tinsoftware/tFolderAudit`. App PC mới: chép unit này, thêm dòng vào `SISTER_APPS` của **mọi** app PC + logo `assets/brand/apps/<khoá>.svg` (đóng gói thành tài nguyên `APP_<KHOÁ>_<cỡ>`).
+- **Bộ giao diện chung app PC: tGKIT** – `docs/tGKIT.md` (bản gốc ở `tinsoftware/tFolderAudit`, chép y nguyên sang mọi app PC): màu, phông & phông ký hiệu (tránh ô vuông), thanh đầu nút biểu tượng, kiểu nút, **mẫu hộp thoại** (thanh đầu · nội dung cuộn · chân cố định, cao tối đa 85% màn hình; Giới thiệu: tác giả 1 dòng, nút Kiểm tra bản mới ở chân), cửa sổ hướng dẫn trong app (mục lục trái), thanh trạng thái, i18n, dữ liệu portable, kiểm tra ở 1400×1000 & 1280×620.
 - App PC portable (cài đặt cạnh exe nếu ghi được, nếu không thì `%APPDATA%\tinsoftware\<App>`), giao diện Tiếng Việt / English, biểu tượng Lucide đóng gói sẵn, phông Chakra Petch + Exo 2.
 
 ## 4. Thêm / đổi tính năng – cập nhật luôn

@@ -1591,6 +1591,7 @@ end;
 { ---------- giới thiệu ---------- }
 
 type
+  { Giới thiệu – bố cục chuẩn tGKIT (docs/tGKIT.md): thanh đầu · nội dung cuộn được · chân cố định (nút luôn thấy) }
   TAboutForm = class(TForm)
   private
     FOnUpdate, FOnGuide: TNotifyEvent;
@@ -1603,17 +1604,58 @@ type
     constructor CreateDlg(AOwner: TComponent);
   end;
 
+{ đo chữ theo phông của nhãn (nhãn chưa hiện thì AutoSize chưa tính được) }
+function AboutMeasure(AFont: TFont; const Txt: string; WrapW: Integer): Integer;
+var
+  b: TBitmap;
+  words: TStringArray;
+  line, t: string;
+  i, n: Integer;
+begin
+  b := TBitmap.Create;
+  try
+    b.Canvas.Font.Assign(AFont);
+    if b.Canvas.Font.Size = 0 then
+      b.Canvas.Font.Size := FS(9);
+    if WrapW <= 0 then
+      Exit(b.Canvas.TextWidth(Txt));
+    // chiều cao khi xuống dòng theo khoảng trắng
+    words := Txt.Split([' ']);
+    n := 1;
+    line := '';
+    for i := 0 to High(words) do
+    begin
+      if line = '' then
+        t := words[i]
+      else
+        t := line + ' ' + words[i];
+      if (line <> '') and (b.Canvas.TextWidth(t) > WrapW - S(4)) then
+      begin
+        Inc(n);
+        line := words[i];
+      end
+      else
+        line := t;
+    end;
+    Result := n * (b.Canvas.TextHeight('ÁgỹQ') + S(1)) + S(2);  {noi18n}
+  finally
+    b.Free;
+  end;
+end;
+
 constructor TAboutForm.CreateDlg(AOwner: TComponent);
 var
   hd: TTvaHeader;
-  y, w: Integer;
+  sb: TScrollBox;
+  ft, ln: TPanel;
+  x, y, w, tw: Integer;
   btn: TTvaButton;
   lnk: TLabel;
 
   function L(const Cap: string; Bold: Boolean; Clr: TColor; H: Integer): TLabel;
   begin
     Result := TLabel.Create(Self);
-    Result.Parent := Self;
+    Result.Parent := sb;
     Result.AutoSize := False;
     Result.WordWrap := True;
     Result.ShowAccelChar := False;
@@ -1624,8 +1666,33 @@ var
       Result.Font.Name := UIFontHead;
       Result.Font.Style := [fsBold];
     end;
-    Result.SetBounds(S(24), y, w - S(48), H);
-    Inc(y, H + S(6));
+    H := Max(H, AboutMeasure(Result.Font, Cap, tw));
+    Result.SetBounds(S(24), y, tw, H);
+    Inc(y, H + S(4));
+  end;
+
+  { mục nối tiếp trên một dòng, bắt đầu từ x }
+  function R(const Cap: string; Bold: Boolean; Clr: TColor; Click: TNotifyEvent): TLabel;
+  begin
+    Result := TLabel.Create(Self);
+    Result.Parent := sb;
+    Result.AutoSize := False;
+    Result.ShowAccelChar := False;
+    Result.Caption := Cap;
+    Result.Font.Color := Clr;
+    if Bold then
+    begin
+      Result.Font.Name := UIFontHead;
+      Result.Font.Style := [fsBold];
+    end;
+    if Assigned(Click) then
+    begin
+      Result.Cursor := crHandPoint;
+      Result.Font.Style := Result.Font.Style + [fsUnderline];
+      Result.OnClick := Click;
+    end;
+    Result.SetBounds(x, y, AboutMeasure(Result.Font, Cap, 0) + S(6), S(22));
+    Inc(x, Result.Width);
   end;
 
 begin
@@ -1637,55 +1704,86 @@ begin
   Font.Size := FS(9);
   Color := clWhite;
   w := S(600);
+  tw := w - S(48) - S(16);   // chừa chỗ thanh cuộn
   ClientWidth := w;
   hd := TTvaHeader.Create(Self);
   hd.Parent := Self;
   hd.Align := alTop;
   hd.Height := S(60);
-  y := S(76);
-  L(_('Phiên bản ') + AppVersion + ' · ' + OSName, True, ClrInk, S(20));
-  L(_('Tải video HD đa nền tảng, tự phát hiện & ghi livestream, theo dõi kênh tự tải video mới, xử lý và tải lên YouTube theo quy tắc.'),
-    False, ClrText, S(36));
-  L(_('Phát triển bởi ') + Developer, True, ClrInk, S(20));
-  lnk := L(DeveloperUrl, False, ClrPrimary, S(18));
-  lnk.Cursor := crHandPoint;
-  lnk.Font.Style := [fsUnderline];
-  lnk.OnClick := @LinkClick;
-  lnk := L(DeveloperEmail, False, ClrPrimary, S(18));
-  lnk.Cursor := crHandPoint;
-  lnk.Font.Style := [fsUnderline];
-  lnk.OnClick := @MailClick;
-  Inc(y, S(6));
-  L(_('Quyền riêng tư'), True, ClrInk, S(20));
-  L(_(PrivacyNote), False, ClrText, S(36));
-  L(_('Dữ liệu lưu tại: ') + DataDir + IfThen(IsPortable, _('  (portable – cạnh file exe)'), ''), False, ClrMuted, S(36));
-  L(_('Bản quyền nội dung'), True, ClrInk, S(20));
-  L(_(RightsNote), False, ClrWarn, S(36));
-  L(_('Phím tắt'), True, ClrInk, S(20));
-  L(_('F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt'), False, ClrText, S(18));
-  lnk := L(_('Hướng dẫn sử dụng (F1) – xem ngay trong app, không cần mạng'), False, ClrPrimary, S(18));
-  lnk.Cursor := crHandPoint;
-  lnk.Font.Style := [fsUnderline];
-  lnk.OnClick := @GuideClick;
-  L(_('Dòng lệnh: tVideoAuto-cli --help · Nhân tải: yt-dlp, ffmpeg (tự cài khi chạy lần đầu).'), False, ClrMuted, S(18));
-  L(_('Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC).'), False, ClrMuted, S(18));
-  Inc(y, S(8));
+
+  // chân cố định: nút luôn thấy dù màn hình thấp
+  ft := TPanel.Create(Self);
+  ft.Parent := Self;
+  ft.Align := alBottom;
+  ft.SetBounds(0, 0, w, S(60));
+  ft.BevelOuter := bvNone;
+  ft.Color := ClrSoft;
+  ft.ParentColor := False;
+  ln := TPanel.Create(Self);
+  ln.Parent := ft;
+  ln.Align := alTop;
+  ln.Height := 1;
+  ln.BevelOuter := bvNone;
+  ln.Color := ClrLine;
+  ln.ParentColor := False;
   btn := TTvaButton.Create(Self);
-  btn.Parent := Self;
+  btn.Parent := ft;
   btn.Caption := _('Kiểm tra bản mới');
   btn.Icon := 'refresh-cw';
   btn.Height := S(36);
   btn.FitWidth;
-  btn.SetBounds(S(24), y, btn.Width, S(36));
+  btn.SetBounds(S(24), S(12), btn.Width, S(36));
   btn.OnClick := @UpdClick;
   btn := TTvaButton.Create(Self);
-  btn.Parent := Self;
+  btn.Parent := ft;
   btn.Kind := bkPrimary;
   btn.Upper := True;
   btn.Caption := _('Đóng');
-  btn.SetBounds(w - S(134), y, S(110), S(36));
+  btn.SetBounds(w - S(24) - S(110), S(12), S(110), S(36));
+  btn.Anchors := [akTop, akRight];
   btn.OnClick := @CloseClick;
-  ClientHeight := y + S(52);
+
+  sb := TScrollBox.Create(Self);
+  sb.Parent := Self;
+  sb.Align := alClient;
+  sb.BorderStyle := bsNone;
+  sb.Color := clWhite;
+  sb.HorzScrollBar.Visible := False;
+  sb.VertScrollBar.Tracking := True;
+  sb.VertScrollBar.Increment := S(24);
+
+  y := S(14);
+  L(_('Phiên bản ') + AppVersion + ' · ' + OSName, True, ClrInk, S(20));
+  L(_('Tải video HD đa nền tảng, tự phát hiện & ghi livestream, theo dõi kênh tự tải video mới, xử lý và tải lên YouTube theo quy tắc.'),
+    False, ClrText, S(20));
+  // tác giả: một dòng
+  x := S(24);
+  R(_('Phát triển bởi ') + Developer, True, ClrInk, nil);
+  R(' · ', False, ClrMuted, nil);
+  R(StringReplace(DeveloperUrl, 'https://', '', []), False, ClrPrimary, @LinkClick);
+  R(' · ', False, ClrMuted, nil);
+  R(DeveloperEmail, False, ClrPrimary, @MailClick);
+  Inc(y, S(26));
+  lnk := L(_('Hướng dẫn sử dụng (F1) – xem ngay trong app, không cần mạng'), False, ClrPrimary, S(18));
+  lnk.Cursor := crHandPoint;
+  lnk.Font.Style := [fsUnderline];
+  lnk.OnClick := @GuideClick;
+  Inc(y, S(8));
+  L(_('Quyền riêng tư'), True, ClrInk, S(20));
+  L(_(PrivacyNote), False, ClrText, S(18));
+  L(_('Dữ liệu lưu tại: ') + DataDir + IfThen(IsPortable, _('  (portable – cạnh file exe)'), ''), False, ClrMuted, S(18));
+  Inc(y, S(8));
+  L(_('Bản quyền nội dung'), True, ClrInk, S(20));
+  L(_(RightsNote), False, ClrWarn, S(18));
+  Inc(y, S(8));
+  L(_('Phím tắt'), True, ClrInk, S(20));
+  L(_('F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt'), False, ClrText, S(18));
+  Inc(y, S(8));
+  L(_('Dòng lệnh: tVideoAuto-cli --help · Nhân tải: yt-dlp, ffmpeg (tự cài khi chạy lần đầu).'), False, ClrMuted, S(18));
+  L(_('Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC).'), False, ClrMuted, S(18));
+  Inc(y, S(6));
+  // cao vừa nội dung, tối đa 85% vùng làm việc của màn hình – phần còn lại cuộn
+  ClientHeight := Min(hd.Height + y + ft.Height, Screen.WorkAreaHeight * 85 div 100 - S(40));
 end;
 
 procedure TAboutForm.UpdClick(Sender: TObject);

@@ -3,6 +3,7 @@
 > Gọi tắt khi trao đổi với AI: **tva**. Giao diện, tài liệu, commit luôn ghi tên thật **tVideoAuto**.
 > Thương hiệu & quy tắc chung hệ sinh thái tinsoftware: skill **TS-SKILL** (`.claude/skills/ts-skill/SKILL.md`, bản gốc ở repo
 > `tinsoftware/tVietCalendar` – sửa bên đó trước rồi chép sang), tóm tắt `docs/BRAND.md`, `docs/DESIGN.md`.
+> **Giao diện app PC theo tGKIT** – `docs/tGKIT.md` (bộ giao diện chung mọi app máy tính tinsoftware; bản gốc ở tFolderAudit, sửa ở đó rồi chép sang): hộp thoại mới theo mẫu thanh đầu · nội dung cuộn · chân cố định, không ký hiệu ô vuông, thử ở 1400×1000 & 1280×620.
 > Video giới thiệu / ảnh chia sẻ: skill **TS-VIDEO** (`.claude/skills/ts-video/SKILL.md`).
 
 ## Ghi nhớ – vai trò của Claude

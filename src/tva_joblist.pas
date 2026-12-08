@@ -398,10 +398,10 @@ var
   cv: TCanvas;
   r: TJobRow;
   c, b, tr: TRect;
-  x, y, w, tx, bw, k: Integer;
+  x, y, w, tx, bw, k, wx: Integer;
   sel: Boolean;
   parts: TStringArray;
-  t, cap, ic: string;
+  t, cap, ic, fn: string;
   bmp: TBitmap;
   act: TRowAction;
   minis: TRowActions;
@@ -549,7 +549,13 @@ begin
   if r.Err <> '' then
   begin
     cv.Font.Color := ClrDanger;
-    cv.TextOut(x, c.Top + S(BASE_H) - S(12), Fit(cv, '⚠ ' + r.Err, w));
+    // ⚠ vẽ bằng phông ký hiệu (phông thương hiệu không có → ô vuông) – tGKIT
+    fn := cv.Font.Name;
+    {$IFDEF WINDOWS}cv.Font.Name := 'Segoe UI Symbol';{$ELSE}cv.Font.Name := 'DejaVu Sans';{$ENDIF}  {noi18n}
+    cv.TextOut(x, c.Top + S(BASE_H) - S(12), '⚠');
+    wx := cv.TextWidth('⚠ ');
+    cv.Font.Name := fn;
+    cv.TextOut(x + wx, c.Top + S(BASE_H) - S(12), Fit(cv, r.Err, w - wx));
   end;
   // nút thao tác
   act := ActOf(r);

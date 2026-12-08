@@ -970,287 +970,287 @@ msgstr ""
 msgid "Khôi phục các hồ sơ có sẵn (hiện lại, đúng thứ tự, đúng tùy chọn gốc)? Hồ sơ bạn tự tạo vẫn giữ."
 msgstr ""
 
-#: src/tva_dialogs.pas:1633
+#: src/tva_dialogs.pas:1700
 msgid "Giới thiệu "
 msgstr ""
 
-#: src/tva_dialogs.pas:1646
-msgid "Phiên bản "
-msgstr ""
-
-#: src/tva_dialogs.pas:1647
-msgid "Tải video HD đa nền tảng, tự phát hiện & ghi livestream, theo dõi kênh tự tải video mới, xử lý và tải lên YouTube theo quy tắc."
-msgstr ""
-
-#: src/tva_dialogs.pas:1649
-msgid "Phát triển bởi "
-msgstr ""
-
-#: src/tva_dialogs.pas:1659
-msgid "Quyền riêng tư"
-msgstr ""
-
-#: src/tva_dialogs.pas:1661
-msgid "Dữ liệu lưu tại: "
-msgstr ""
-
-#: src/tva_dialogs.pas:1661
-msgid "  (portable – cạnh file exe)"
-msgstr ""
-
-#: src/tva_dialogs.pas:1662
-msgid "Bản quyền nội dung"
-msgstr ""
-
-#: src/tva_dialogs.pas:1664
-msgid "Phím tắt"
-msgstr ""
-
-#: src/tva_dialogs.pas:1665
-msgid "F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt"
-msgstr ""
-
-#: src/tva_dialogs.pas:1666
-msgid "Hướng dẫn sử dụng (F1) – xem ngay trong app, không cần mạng"
-msgstr ""
-
-#: src/tva_dialogs.pas:1670
-msgid "Dòng lệnh: tVideoAuto-cli --help · Nhân tải: yt-dlp, ffmpeg (tự cài khi chạy lần đầu)."
-msgstr ""
-
-#: src/tva_dialogs.pas:1671
-msgid "Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC)."
-msgstr ""
-
-#: src/tva_dialogs.pas:1675
+#: src/tva_dialogs.pas:1731
 msgid "Kiểm tra bản mới"
 msgstr ""
 
-#: src/tva_dialogs.pas:1685 src/tva_dialogs.pas:1922 src/tva_ui.pas:155
+#: src/tva_dialogs.pas:1741 src/tva_dialogs.pas:2020 src/tva_ui.pas:155
 msgid "Đóng"
 msgstr ""
 
-#: src/tva_dialogs.pas:1740
-msgid "Nội dung quá dài (%d ký tự) – tối đa 3500."
-msgstr ""
-
-#: src/tva_dialogs.pas:1753
-msgid "Tùy chỉnh bot Telegram"
-msgstr ""
-
-#: src/tva_dialogs.pas:1755
-msgid "Nội dung hướng dẫn (/thelp)"
-msgstr ""
-
 #: src/tva_dialogs.pas:1756
-msgid "Nội dung"
+msgid "Phiên bản "
 msgstr ""
 
 #: src/tva_dialogs.pas:1757
+msgid "Tải video HD đa nền tảng, tự phát hiện & ghi livestream, theo dõi kênh tự tải video mới, xử lý và tải lên YouTube theo quy tắc."
+msgstr ""
+
+#: src/tva_dialogs.pas:1761
+msgid "Phát triển bởi "
+msgstr ""
+
+#: src/tva_dialogs.pas:1767
+msgid "Hướng dẫn sử dụng (F1) – xem ngay trong app, không cần mạng"
+msgstr ""
+
+#: src/tva_dialogs.pas:1772
+msgid "Quyền riêng tư"
+msgstr ""
+
+#: src/tva_dialogs.pas:1774
+msgid "Dữ liệu lưu tại: "
+msgstr ""
+
+#: src/tva_dialogs.pas:1774
+msgid "  (portable – cạnh file exe)"
+msgstr ""
+
+#: src/tva_dialogs.pas:1776
+msgid "Bản quyền nội dung"
+msgstr ""
+
+#: src/tva_dialogs.pas:1779
+msgid "Phím tắt"
+msgstr ""
+
+#: src/tva_dialogs.pas:1780
+msgid "F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt"
+msgstr ""
+
+#: src/tva_dialogs.pas:1782
+msgid "Dòng lệnh: tVideoAuto-cli --help · Nhân tải: yt-dlp, ffmpeg (tự cài khi chạy lần đầu)."
+msgstr ""
+
+#: src/tva_dialogs.pas:1783
+msgid "Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC)."
+msgstr ""
+
+#: src/tva_dialogs.pas:1838
+msgid "Nội dung quá dài (%d ký tự) – tối đa 3500."
+msgstr ""
+
+#: src/tva_dialogs.pas:1851
+msgid "Tùy chỉnh bot Telegram"
+msgstr ""
+
+#: src/tva_dialogs.pas:1853
+msgid "Nội dung hướng dẫn (/thelp)"
+msgstr ""
+
+#: src/tva_dialogs.pas:1854
+msgid "Nội dung"
+msgstr ""
+
+#: src/tva_dialogs.pas:1855
 msgid "Bot gửi nội dung này khi nhận /thelp, /start hoặc tin nhắn không có link. Ghi chú bản quyền luôn được thêm ở cuối."
 msgstr ""
 
-#: src/tva_dialogs.pas:1762
+#: src/tva_dialogs.pas:1860
 msgid "Khôi phục mặc định"
 msgstr ""
 
-#: src/tva_dialogs.pas:1769
+#: src/tva_dialogs.pas:1867
 msgid "Menu lệnh"
 msgstr ""
 
-#: src/tva_dialogs.pas:1770
+#: src/tva_dialogs.pas:1868
 msgid "Tự cài menu lệnh \"/\" cho bot"
 msgstr ""
 
-#: src/tva_dialogs.pas:1771
+#: src/tva_dialogs.pas:1869
 msgid "Bỏ chọn nếu bạn tự cài danh sách lệnh ở @BotFather (/setcommands) – app sẽ không ghi đè mỗi lần kết nối."
 msgstr ""
 
-#: src/tva_dialogs.pas:1867
+#: src/tva_dialogs.pas:1965
 msgid "Mở trang"
 msgstr ""
 
-#: src/tva_dialogs.pas:1885
+#: src/tva_dialogs.pas:1983
 msgid "Kết nối YouTube – hướng dẫn"
 msgstr ""
 
-#: src/tva_dialogs.pas:1898
+#: src/tva_dialogs.pas:1996
 msgid "Kết nối YouTube – mỗi người dùng tự tạo khóa Google riêng (miễn phí, làm 1 lần)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1910
+#: src/tva_dialogs.pas:2008
 msgid "Nhập file JSON"
 msgstr ""
 
-#: src/tva_dialogs.pas:1917
+#: src/tva_dialogs.pas:2015
 msgid "Bước 5: chọn file client_secret_….json vừa tải về"
 msgstr ""
 
-#: src/tva_dialogs.pas:1934
+#: src/tva_dialogs.pas:2032
 msgid "tVideoAuto tải video lên kênh YouTube của chính bạn qua YouTube Data API. Google yêu cầu mỗi ứng dụng có một khóa OAuth;"
 msgstr ""
 
-#: src/tva_dialogs.pas:1935
+#: src/tva_dialogs.pas:2033
 msgid "bạn tự tạo khóa trong tài khoản Google của mình – hạn mức tải lên là của riêng bạn, tinsoftware không nhận tài khoản hay mật khẩu nào."
 msgstr ""
 
-#: src/tva_dialogs.pas:1938
+#: src/tva_dialogs.pas:2036
 msgid "Tạo dự án Google Cloud"
 msgstr ""
 
-#: src/tva_dialogs.pas:1939
+#: src/tva_dialogs.pas:2037
 msgid "Đăng nhập Google (tài khoản nào cũng được), đặt tên dự án, VD \"tVideoAuto của tôi\" › Create. Không cần thẻ thanh toán."
 msgstr ""
 
-#: src/tva_dialogs.pas:1940
+#: src/tva_dialogs.pas:2038
 msgid "Bật YouTube Data API v3"
 msgstr ""
 
-#: src/tva_dialogs.pas:1941
+#: src/tva_dialogs.pas:2039
 msgid "Chọn đúng dự án vừa tạo ở thanh trên cùng › bấm Enable (Bật)."
 msgstr ""
 
-#: src/tva_dialogs.pas:1942
+#: src/tva_dialogs.pas:2040
 msgid "Khai báo ứng dụng (Google Auth Platform)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1943
+#: src/tva_dialogs.pas:2041
 msgid "Bấm Get started: App name \"tVideoAuto\", email hỗ trợ = email của bạn › Audience: External › email liên hệ › đồng ý › Create."
 msgstr ""
 
-#: src/tva_dialogs.pas:1944
+#: src/tva_dialogs.pas:2042
 msgid "Đối tượng sử dụng (Audience)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1945
+#: src/tva_dialogs.pas:2043
 msgid "Nên bấm Publish app (In production) – đăng nhập không hết hạn. Nếu giữ Testing: thêm vào Test users email mọi tài khoản Google có kênh,"
 msgstr ""
 
-#: src/tva_dialogs.pas:1946
+#: src/tva_dialogs.pas:2044
 msgid "và phải kết nối lại sau 7 ngày."
 msgstr ""
 
-#: src/tva_dialogs.pas:1947
+#: src/tva_dialogs.pas:2045
 msgid "Tạo khóa (OAuth client) loại Desktop app"
 msgstr ""
 
-#: src/tva_dialogs.pas:1948
+#: src/tva_dialogs.pas:2046
 msgid "Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm \"Nhập file JSON\" ở dưới"
 msgstr ""
 
-#: src/tva_dialogs.pas:1949
+#: src/tva_dialogs.pas:2047
 msgid "(hoặc chép Client ID + Client secret vào Cài đặt)."
 msgstr ""
 
-#: src/tva_dialogs.pas:1950
+#: src/tva_dialogs.pas:2048
 msgid "Kết nối kênh YouTube"
 msgstr ""
 
-#: src/tva_dialogs.pas:1951
+#: src/tva_dialogs.pas:2049
 msgid "Cài đặt › YouTube › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo \"chưa xác minh\" vì khóa là của chính bạn:"
 msgstr ""
 
-#: src/tva_dialogs.pas:1952
+#: src/tva_dialogs.pas:2050
 msgid "bấm Nâng cao › Đi tới tVideoAuto › chọn hết quyền › Tiếp tục."
 msgstr ""
 
-#: src/tva_dialogs.pas:1953
+#: src/tva_dialogs.pas:2051
 msgid "Thêm nhiều kênh, nhiều tài khoản"
 msgstr ""
 
-#: src/tva_dialogs.pas:1954
+#: src/tva_dialogs.pas:2052
 msgid "Bấm Kết nối tài khoản lần nữa cho mỗi kênh: tài khoản Google khác, hoặc kênh thương hiệu khác trong cùng tài khoản (chọn ở màn hình chọn kênh)."
 msgstr ""
 
-#: src/tva_dialogs.pas:1955
+#: src/tva_dialogs.pas:2053
 msgid "Không cần tạo khóa mới."
 msgstr ""
 
-#: src/tva_dialogs.pas:1956
+#: src/tva_dialogs.pas:2054
 msgid "Chọn kênh đích cho từng video"
 msgstr ""
 
-#: src/tva_dialogs.pas:1957
+#: src/tva_dialogs.pas:2055
 msgid "Mỗi kênh YouTube một quy tắc (thẻ Quy tắc › Tải lên YouTube › chọn tài khoản). Video thêm tay: chọn quy tắc cạnh ô dán link;"
 msgstr ""
 
-#: src/tva_dialogs.pas:1958
+#: src/tva_dialogs.pas:2056
 msgid "kênh theo dõi: gán quy tắc cho kênh."
 msgstr ""
 
-#: src/tva_dialogs.pas:1960
+#: src/tva_dialogs.pas:2058
 msgid "Lưu ý của YouTube"
 msgstr ""
 
-#: src/tva_dialogs.pas:1962
+#: src/tva_dialogs.pas:2060
 msgid "• Hạn mức tải lên tính theo dự án (dùng chung cho mọi kênh đã kết nối) – xem trang Quotas của YouTube Data API v3."
 msgstr ""
 
-#: src/tva_dialogs.pas:1963
+#: src/tva_dialogs.pas:2061
 msgid "• Dự án chưa được YouTube duyệt (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit."
 msgstr ""
 
-#: src/tva_dialogs.pas:1969
+#: src/tva_dialogs.pas:2067
 msgid "Hạn mức"
 msgstr ""
 
-#: src/tva_dialogs.pas:1977
+#: src/tva_dialogs.pas:2075
 msgid "Đơn audit"
 msgstr ""
 
-#: src/tva_dialogs.pas:2005
+#: src/tva_dialogs.pas:2103
 msgid "Chọn file client_secret_….json"
 msgstr ""
 
-#: src/tva_dialogs.pas:2006
+#: src/tva_dialogs.pas:2104
 msgid "File JSON"
 msgstr ""
 
-#: src/tva_dialogs.pas:2016
+#: src/tva_dialogs.pas:2114
 msgid "File này không có Client ID / Client secret. Hãy tải đúng file JSON của khóa loại Desktop app (bước 5)."
 msgstr ""
 
-#: src/tva_dialogs.pas:2023
+#: src/tva_dialogs.pas:2121
 msgid "Đã nhập khóa. Bấm Đóng rồi \"Kết nối tài khoản\"."
 msgstr ""
 
-#: src/tva_guideform.pas:620 src/tva_guideform.pas:951
+#: src/tva_guideform.pas:652 src/tva_guideform.pas:983
 msgid "Sao chép"
 msgstr ""
 
-#: src/tva_guideform.pas:620 src/tva_guideform.pas:949
+#: src/tva_guideform.pas:652 src/tva_guideform.pas:981
 msgid "Đã sao chép"
 msgstr ""
 
-#: src/tva_guideform.pas:1114
+#: src/tva_guideform.pas:1146
 msgid "Sử dụng"
 msgstr ""
 
-#: src/tva_guideform.pas:1116
+#: src/tva_guideform.pas:1148
 msgid "Kết nối YouTube để tự tải video lên kênh của bạn"
 msgstr ""
 
-#: src/tva_guideform.pas:1124
+#: src/tva_guideform.pas:1156
 msgid "Tìm trong hướng dẫn… (Enter: kết quả kế)"
 msgstr ""
 
-#: src/tva_guideform.pas:1136
+#: src/tva_guideform.pas:1168
 msgid "Mục lục"
 msgstr ""
 
-#: src/tva_guideform.pas:1153
+#: src/tva_guideform.pas:1185
 msgid "Ngôn ngữ hướng dẫn"
 msgstr ""
 
-#: src/tva_guideform.pas:1166
+#: src/tva_guideform.pas:1198
 msgid "Mở trong trình duyệt (in)"
 msgstr ""
 
-#: src/tva_guideform.pas:1337
+#: src/tva_guideform.pas:1369
 msgid "Enter / F3: kết quả kế"
 msgstr ""
 
-#: src/tva_guideform.pas:1342
+#: src/tva_guideform.pas:1374
 msgid "Không tìm thấy."
 msgstr ""
 
@@ -1286,19 +1286,19 @@ msgstr ""
 msgid "Cắt: kết thúc file đang ghi và ghi tiếp ngay sang file mới"
 msgstr ""
 
-#: src/tva_joblist.pas:559 src/tva_main.pas:789 src/tva_main.pas:859 src/tva_ui.pas:148
+#: src/tva_joblist.pas:565 src/tva_main.pas:789 src/tva_main.pas:859 src/tva_ui.pas:148
 msgid "Dừng"
 msgstr ""
 
-#: src/tva_joblist.pas:560 src/tva_main.pas:790 src/tva_main.pas:836 src/tva_main.pas:859
+#: src/tva_joblist.pas:566 src/tva_main.pas:790 src/tva_main.pas:836 src/tva_main.pas:859
 msgid "Tải lại"
 msgstr ""
 
-#: src/tva_joblist.pas:561
+#: src/tva_joblist.pas:567
 msgid "Tiếp tục theo dõi"
 msgstr ""
 
-#: src/tva_joblist.pas:563 src/tva_main.pas:791 src/tva_main.pas:858 src/tva_main.pas:905
+#: src/tva_joblist.pas:569 src/tva_main.pas:791 src/tva_main.pas:858 src/tva_main.pas:905
 msgid "Mở file"
 msgstr ""
 

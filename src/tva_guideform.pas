@@ -26,7 +26,7 @@ uses
   tva_brand, tva_ui, tva_i18n, tva_guide, tva_combo;
 
 type
-  TGFont = (gfBody, gfBold, gfItal, gfCode, gfH1, gfH2, gfH3, gfPre, gfCap, gfTh, gfLink);
+  TGFont = (gfBody, gfBold, gfItal, gfCode, gfH1, gfH2, gfH3, gfPre, gfCap, gfTh, gfLink, gfSym);
   TOpKind = (okText, okFill, okBox, okLine, okCopy);
 
   TGOp = record
@@ -149,6 +149,26 @@ const
   VN_BASE = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
 
 { chữ thường, bỏ dấu tiếng Việt – tìm "tai video" khớp "Tải video" }
+{ phông ký hiệu của hệ điều hành – Exo 2 / Chakra Petch không có ▾ ▸ ⓘ ← → ★ ⚠… (vẽ thành ô vuông) – tGKIT }
+function SymFont: string;
+begin
+  {$IFDEF WINDOWS}
+  Result := 'Segoe UI Symbol';  {noi18n}
+  {$ELSE}
+  Result := 'DejaVu Sans';  {noi18n}
+  {$ENDIF}
+end;
+
+{ ký tự ở T[I] là ký hiệu phông thương hiệu không có (mũi tên, hình học, ⓘ, emoji…): trả về số byte UTF-8, 0 nếu không }
+function SymLen(const T: string; I: Integer): Integer;
+begin
+  Result := 0;
+  if (T[I] = #$E2) and (I + 2 <= Length(T)) and (Ord(T[I + 1]) >= $86) then  {noi18n}
+    Result := 3
+  else if (T[I] = #$F0) and (I + 3 <= Length(T)) then
+    Result := 4;
+end;
+
 function SearchFold(const S: string): string;
 var
   u, lo: UnicodeString;
@@ -317,6 +337,17 @@ begin
       Inc(i);
       Continue;
     end;
+    j := SymLen(T, i);
+    if j > 0 then
+    begin
+      Push(w, CurF, False);
+      w := '';
+      Push(Copy(T, i, j), gfSym, (i + j <= Length(T)) and (T[i + j] = ' '));
+      Inc(i, j);
+      if (i <= Length(T)) and (T[i] = ' ') then
+        Inc(i);
+      Continue;
+    end;
     if T[i] = ' ' then
     begin
       Push(w, CurF, True);
@@ -398,6 +429,7 @@ begin
       end;
     gfCap: Cv.Font.Size := FS(9);
     gfTh: Cv.Font.Style := [fsBold];
+    gfSym: Cv.Font.Name := SymFont;
   end;
 end;
 
