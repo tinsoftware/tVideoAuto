@@ -65,8 +65,8 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
   1. Ngôn ngữ (VI / EN)
   2. Cỡ chữ (Aa)
   3. Hướng dẫn (F1)
-  4. Cài đặt (Ctrl+,)
-  5. Giới thiệu
+  4. Giới thiệu
+  5. Cài đặt (Ctrl+,) – ngoài cùng bên phải
 
   Nút **Cập nhật** (màu cảnh báo, có chữ) chỉ hiện khi có bản mới.
 - Hộp thoại dùng cùng thanh đầu đó, làm phần đầu hộp thoại.

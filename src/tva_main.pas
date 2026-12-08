@@ -5046,8 +5046,8 @@ begin
   Put(BtnLang);
   Put(BtnZoom);
   Put(BtnHelp);
-  Put(BtnSettings);
   Put(BtnAbout);
+  Put(BtnSettings);   // ngoài cùng bên phải (tGKIT)
   HdrBar.Width := x + S(2);
 end;
 

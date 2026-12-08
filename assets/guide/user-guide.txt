@@ -13,7 +13,7 @@ P	**Portable mode (USB stick):** create an empty file named `portable.txt` next 
 P	**Language / text size:** the two buttons in the top bar (**VI / EN** and the **Aa** button, from 90 to 175%). The app restarts itself to apply the change.
 H2	2-main-window	2. Main window
 TR	Area	Contents
-TR	Top bar	Logo, icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **Settings** (opens the Settings tab – **Ctrl+,**), **About** (version, **Check for updates**, shortcuts, contact)
+TR	Top bar	Logo, icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **About** (version, **Check for updates**, shortcuts, contact), **Settings** (far right – opens the Settings tab, **Ctrl+,**)
 TR	Link row	**PASTE LINK** · link box · **DOWNLOAD** · *Find videos in page source* · *In-app browser* (Windows) · **Rule** box
 TR	Quick options bar	**Profile** · **Type** · **Quality** · **Format** · **Thumbnail** · **Subtitles** · save-folder button · open save folder · **Download options**
 TR	Tabs	**Queue** · **History** · **Watched channels** · **Rules** · **Video tools** · **Settings**

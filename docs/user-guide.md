@@ -60,7 +60,7 @@ restarts itself to apply the change.
 
 | Area | Contents |
 |---|---|
-| Top bar | Logo, icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **Settings** (opens the Settings tab – **Ctrl+,**), **About** (version, **Check for updates**, shortcuts, contact) |
+| Top bar | Logo, icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **About** (version, **Check for updates**, shortcuts, contact), **Settings** (far right – opens the Settings tab, **Ctrl+,**) |
 | Link row | **PASTE LINK** · link box · **DOWNLOAD** · *Find videos in page source* · *In-app browser* (Windows) · **Rule** box |
 | Quick options bar | **Profile** · **Type** · **Quality** · **Format** · **Thumbnail** · **Subtitles** · save-folder button · open save folder · **Download options** |
 | Tabs | **Queue** · **History** · **Watched channels** · **Rules** · **Video tools** · **Settings** |
