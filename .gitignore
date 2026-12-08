@@ -6,6 +6,7 @@ pkg/
 assets/gen/
 *.res
 !assets/tva_assets.res
+!assets/tva_guide.res
 *.lps
 *.o
 *.ppu

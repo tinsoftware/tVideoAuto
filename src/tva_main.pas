@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guide;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khóa lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -314,6 +314,7 @@ type
     procedure MonitorClick(Sender: TObject);
     procedure AboutClick(Sender: TObject);
     procedure HelpClick(Sender: TObject);
+    procedure FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure OpenOutClick(Sender: TObject);
     procedure TrayShow(Sender: TObject);
     procedure TrayQuit(Sender: TObject);
@@ -553,6 +554,7 @@ begin
   Font.Size := FS(9);
   Color := ClrBg;
   KeyPreview := True;
+  OnKeyDown := @FormKey;
   OnCloseQuery := @FormCloseQuery;
   OnDestroy := @FormDestroy;
   AllowDropFiles := True;
@@ -576,7 +578,7 @@ begin
   BtnZoom.Hint := _('Cỡ chữ & giao diện');
   BtnZoom.ShowHint := True;
   BtnHelp := MkBtn(HdrBar, _('Hướng dẫn'), 'book-open', bkDark, @HelpClick);
-  BtnHelp.Hint := _('Hướng dẫn sử dụng tVideoAuto (mở trong trình duyệt)');
+  BtnHelp.Hint := _('Hướng dẫn sử dụng tVideoAuto (F1 – mở đúng mục của thẻ đang xem)');
   BtnHelp.ShowHint := True;
   BtnAbout := MkBtn(HdrBar, _('Giới thiệu'), 'info', bkDark, @AboutClick);
   LangMenu := TTvaPopup.Create(Self);
@@ -3320,8 +3322,11 @@ begin
   end;
   if Data = 10 then
   begin
-    // kiểm thử: giải nén hướng dẫn nhúng, in đường dẫn (Linux không có cửa sổ WebView2)
-    WriteLn(StdErr, 'TVA_GUIDE=', GuideFile(not IsVi));
+    // TVA_DLG=guide: cửa sổ Hướng dẫn; TVA_GUIDE=<số / id mục> mở đúng mục, TVA_GUIDE=yt trang Kết nối YouTube
+    if GetEnvironmentVariable('TVA_GUIDE') = 'yt' then
+      ShowGuide(gkYouTube)
+    else
+      ShowGuide(gkUser, GetEnvironmentVariable('TVA_GUIDE'));
     Exit;
   end;
   if Data = 8 then
@@ -4971,14 +4976,23 @@ end;
 
 { Hướng dẫn sử dụng nhúng trong app (không cần mạng): cửa sổ WebView2 (Windows) hoặc trình duyệt mặc định }
 procedure TMainForm.HelpClick(Sender: TObject);
-var
-  f: string;
 begin
-  f := GuideFile(not IsVi);
-  if f = '' then
-    OpenURL(IfThen(IsVi, GuideUrlVi, GuideUrlEn))   // exe thiếu tài nguyên hướng dẫn → bản trực tuyến
-  else if not OpenGuideWindow(f) then
-    OpenDocument(f);
+  ShowGuide(gkUser);
+end;
+
+{ F1: mở Hướng dẫn đúng mục của thẻ đang xem (số mục giống nhau ở bản Việt / Anh) }
+procedure TMainForm.FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+const
+  TabSec: array[0..5] of string = ('4', '5', '6', '8', '9', '14');
+begin
+  if (Key = VK_F1) and (Shift = []) then
+  begin
+    Key := 0;
+    if Pages.ActivePageIndex in [0..5] then
+      ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
+    else
+      ShowGuide(gkUser);
+  end;
 end;
 
 { ---------- thanh đầu: ngôn ngữ, cỡ chữ, cập nhật ---------- }

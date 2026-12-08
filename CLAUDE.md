@@ -57,7 +57,8 @@
 | `tva_browser` | Trình duyệt trong app (chỉ Windows – WebView2 qua `third_party/webview4delphi`, ghim, MIT): đăng nhập, ghi cookie `AppCookiesFile` cho yt-dlp (`CookiesBrowser = 'app'`), *Tìm video trên trang* (outerHTML + phản hồi GraphQL), tự cài WebView2 Runtime rồi mở lại app; `NetscapeCookies` | có |
 | `tva_clipnote` | gợi ý tải từ bảng tạm: thẻ nổi góc dưới phải (`TClipNotes`, tối đa `clipMax`), `LinksInText`; giả lập `TVA_CLIP="link1;link2"` | có |
 | `tva_procview` | *Xem trước kết quả* ở thẻ Xử lý video (`TProcPreview`: ảnh GỐC/KẾT QUẢ, dòng thời gian, ghi chú từ `PlanProcess`); giả lập `TVA_PROC="chuỗi|file|giây"` (kèm `TVA_TAB=4`); CLI `--process … --dry-run` | có |
-| `tva_guide` | *Hướng dẫn sử dụng* nhúng trong exe (`assets/tva_guide.res`: GUIDE_VI / GUIDE_EN / GUIDE_YT): `GuideFile` giải nén trang + phông ra `AssetDir`; mở bằng `OpenGuideWindow` (`tva_browser`, WebView2) hoặc trình duyệt mặc định; `TVA_DLG=guide` chỉ giải nén | không |
+| `tva_guide` | *Hướng dẫn* nhúng trong exe (`assets/tva_guide.res`): `GuideDoc` (bản khối GDOC_VI / GDOC_EN / GDOC_YT cho cửa sổ tự vẽ), `GuideFile` (giải nén trang HTML GUIDE_* + phông ra `AssetDir` – nút *Mở trong trình duyệt (in)*) | không |
+| `tva_guideform` | cửa sổ *Hướng dẫn* tự vẽ kiểu tFolderAudit (`ShowGuide(gkUser / gkYouTube, mục)`): mục lục, tìm không dấu (Enter / F3), khối lệnh có nút Sao chép, link bấm được, ngôn ngữ hướng dẫn; **F1** ở cửa sổ chính mở mục của thẻ đang xem; `TVA_DLG=guide` (+ `TVA_GUIDE=<số mục>` / `yt`, `TVA_GUIDE_FIND=<chữ>`) | có |
 | `tva_pagedlg` | hộp thoại *Tìm video trong mã nguồn trang* (nút `file-code` cạnh Dán link; Dán link tự nhận HTML; kéo thả .html) | có |
 | `tva_ui`, `tva_dialogs`, `tva_main` | giao diện | có |
 
@@ -89,7 +90,7 @@
   `bin/tVideoAuto.exe` trên Linux, lần đầu ~5 phút; không chạy thử được – không có Windows). `third_party/` không sửa tay.
 - **Chạy thử trọn quy trình** (máy chủ video + live HLS giả, không cần mạng): `bash tests/e2e.sh` (~2 phút).
 - Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..5 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Lịch sử · 2 Kênh theo dõi · 3 Quy tắc · 4 Xử lý video · 5 Cài đặt).
-- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tùy chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueMode` trong settings.json: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết; `TVA_QMENU=0` bỏ menu) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `profiles` (Quản lý hồ sơ tải) · `combo` (mở danh sách ô Chất lượng) · `tghelp` (Tùy chỉnh bot Telegram – nội dung /thelp, menu lệnh).
+- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tùy chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueMode` trong settings.json: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết; `TVA_QMENU=0` bỏ menu) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `profiles` (Quản lý hồ sơ tải) · `combo` (mở danh sách ô Chất lượng) · `tghelp` (Tùy chỉnh bot Telegram – nội dung /thelp, menu lệnh) · `guide` (cửa sổ Hướng dẫn – `TVA_GUIDE=4` mở mục 4, `TVA_GUIDE=yt`, `TVA_GUIDE_FIND=chữ`).
 - Icon exe: Lazarus lấy `tva.ico` cạnh `tva.lpi` (sinh từ logo bởi `scripts/gen_assets.py`, cùng `assets/brand/tva.icns` cho .app).
 - Ô chọn: luôn dùng `TTvaCombo` (`tva_combo`), không dùng `TComboBox` của LCL; độ rộng vừa chữ: `IdealWidth`.
 - Ô nhập: unit giao diện dùng `tva_field` **sau** `StdCtrls` → `TEdit` / `TMemo` tự có khung; `Left/Top/Width/Height` là phần chữ bên
@@ -116,7 +117,8 @@
   `AppVersion` rồi tạo thẻ + Release. **Không** tự đổi `VERSION` (1.0) khi chủ dự án chưa yêu cầu.
 - Tên quy tắc / mẫu xử lý mặc định lưu bằng tiếng Việt (msgid) – hiển thị qua `_()`, ô chọn tra theo **vị trí**, không theo chữ.
 - **Hướng dẫn sử dụng** `docs/huong-dan-su-dung.md` (vi) + `docs/user-guide.md` (en, dùng đúng tên giao diện tiếng Anh trong `lang/en.po`):
-  thêm / đổi tính năng người dùng thấy → **sửa cả 2 bản** rồi chạy **`scripts/build-guide.sh`** (md → `assets/guide/*.html` →
-  `assets/tva_guide.res`, commit cả 3; CI `gen_guide.py --check` báo nếu quên). Nút *Hướng dẫn* ở thanh đầu mở bản nhúng (không cần mạng);
+  thêm / đổi tính năng người dùng thấy → **sửa cả 2 bản** rồi chạy **`scripts/build-guide.sh`** (md → `assets/guide/*.html` + `*.txt`
+  (bản khối) → `assets/tva_guide.res`, commit cả 3; CI `gen_guide.py --check` báo nếu quên). Nút *Hướng dẫn* ở thanh đầu / **F1** mở cửa sổ
+  tự vẽ `tva_guideform` (không cần mạng; giữ số mục `## 4. …` giống nhau ở 2 bản – F1 tra theo số mục);
   CI vẫn chép bản .md sang kho phát hành công khai (`GuideUrlVi` / `GuideUrlEn` – link chia sẻ, dự phòng) và kèm trong zip.
 - CI `.github/workflows/build.yml`: Linux (e2e), Windows (exe + zip portable + Release khi phát hành). Chỉ phát hành bản Windows (đã bỏ job macOS; mã nguồn vẫn giữ phần macOS).

@@ -1,6 +1,6 @@
 # Kết nối YouTube – hướng dẫn cho người dùng
 
-> Trong app: **Cài đặt › YouTube › Hướng dẫn** (từng bước, có nút mở đúng trang Google + nút **Nhập tệp JSON**).
+> Trong app: **Cài đặt › YouTube › Hướng dẫn** (từng bước, có nút mở đúng trang Google + nút **Nhập file JSON**).
 > English summary at the end.
 
 tVideoAuto tải video lên **kênh YouTube của chính bạn** qua YouTube Data API v3. Google bắt buộc mỗi ứng dụng gọi API phải có
@@ -20,7 +20,7 @@ mã truy cập của bạn (mã lưu trên máy bạn; Windows mã hóa bằng D
 | 3 | **Khai báo ứng dụng** (Google Auth Platform) – *Get started*: App name `tVideoAuto`, email hỗ trợ = email của bạn › Audience **External** › email liên hệ › đồng ý › *Create*. | https://console.cloud.google.com/auth/overview |
 | 4 | **Audience** – nên bấm **Publish app** (*In production*) để đăng nhập không hết hạn. Nếu giữ *Testing*: thêm vào *Test users* email **mọi tài khoản Google có kênh** sẽ kết nối, và phải kết nối lại sau 7 ngày. | https://console.cloud.google.com/auth/audience |
 | 5 | **Tạo khóa** – *Clients › Create client* › Application type **Desktop app** › *Create* › **Download JSON** (tệp `client_secret_….json`). | https://console.cloud.google.com/auth/clients |
-| 6 | **Nạp khóa vào app** – Cài đặt › YouTube › *Hướng dẫn* › **Nhập tệp JSON** (hoặc chép Client ID + Client secret vào 2 ô). | – |
+| 6 | **Nạp khóa vào app** – Cài đặt › YouTube › *Hướng dẫn* › **Nhập file JSON** (hoặc chép Client ID + Client secret vào 2 ô). | – |
 | 7 | **Kết nối kênh** – *Kết nối tài khoản* › trình duyệt mở › chọn tài khoản / kênh. Google báo *"Google chưa xác minh ứng dụng này"* vì khóa là của chính bạn: bấm **Nâng cao › Đi tới tVideoAuto** › tích hết quyền › *Tiếp tục*. | – |
 
 Giao diện Google Cloud thỉnh thoảng đổi tên mục; nếu không thấy đúng chữ, tìm *Google Auth Platform* (trước đây là *OAuth consent screen*

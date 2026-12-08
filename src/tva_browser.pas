@@ -31,9 +31,6 @@ function BrowserSupported: Boolean;
   OnSource: đã lấy được mã nguồn trang → hộp chọn video. OnUrl: tải link trang đang xem.
   OnRestart: vừa cài WebView2 Runtime → mở lại app. }
 procedure OpenAppBrowser(const Url: string; OnSource: TPageSourceEvent; OnUrl: TUrlEvent; OnRestart: TNotifyEvent);
-{ cửa sổ Hướng dẫn sử dụng (trang HTML trên máy – tva_guide) bằng WebView2, không thanh địa chỉ; link ra ngoài mở ở
-  trình duyệt mặc định. False = không mở được (không phải Windows / máy chưa có WebView2) → tự mở bằng trình duyệt. }
-function OpenGuideWindow(const FileName: string): Boolean;
 { danh sách cookie → nội dung file cookies.txt (Netscape – yt-dlp / curl đọc được) }
 function NetscapeCookies(const C: array of TCookieRec): string;
 
@@ -41,7 +38,7 @@ implementation
 
 uses
   StrUtils, Math
-  {$IFDEF MSWINDOWS}, Windows, ActiveX, Forms, Controls, Graphics, StdCtrls, ExtCtrls, ComCtrls, Dialogs, LMessages, LCLIntf, fpjson, jsonparser,
+  {$IFDEF MSWINDOWS}, Windows, ActiveX, Forms, Controls, Graphics, StdCtrls, ExtCtrls, ComCtrls, Dialogs, LMessages, fpjson, jsonparser,
   uWVBrowser, uWVBrowserBase, uWVWindowParent, uWVLoader, uWVTypes, uWVTypeLibrary, uWVEvents, uWVCoreWebView2Args,
   uWVCoreWebView2CookieList, uWVCoreWebView2Cookie, uWVCoreWebView2Delegates, uWVCoreWebView2WebResourceRequest,
   uWVCoreWebView2WebResourceResponseView, uWVCoreWebView2HttpResponseHeaders, uWVInterfaces,
@@ -86,11 +83,6 @@ end;
 
 procedure OpenAppBrowser(const Url: string; OnSource: TPageSourceEvent; OnUrl: TUrlEvent; OnRestart: TNotifyEvent);
 begin
-end;
-
-function OpenGuideWindow(const FileName: string): Boolean;
-begin
-  Result := False;
 end;
 
 {$ELSE}
@@ -172,32 +164,8 @@ type
     Err: string;
   end;
 
-  { cửa sổ Hướng dẫn sử dụng }
-  TGuideForm = class(TForm)
-  private
-    FBrowser: TWVBrowser;
-    FView: TWVWindowParent;
-    FTimer: TTimer;
-    FUrl: string;
-    FCreated, FFallback: Boolean;
-    procedure Tick(Sender: TObject);
-    procedure FormClosed(Sender: TObject; var CloseAction: TCloseAction);
-    procedure BrAfterCreated(Sender: TObject);
-    procedure BrNavStarting(Sender: TObject; const aWebView: ICoreWebView2;
-      const aArgs: ICoreWebView2NavigationStartingEventArgs);
-    procedure BrNewWindow(Sender: TObject; const aWebView: ICoreWebView2;
-      const aArgs: ICoreWebView2NewWindowRequestedEventArgs);
-    procedure BrTitle(Sender: TObject);
-    procedure Fallback;
-  public
-    constructor CreateGuide(const AUrl: string);
-    destructor Destroy; override;
-    procedure Open(const AUrl: string);
-  end;
-
 var
   Win: TBrowserForm = nil;
-  GuideWin: TGuideForm = nil;
 
 function BrowserSupported: Boolean;
 begin
@@ -890,170 +858,6 @@ begin
   Win.OnSource := OnSource;
   Win.OnUrl := OnUrl;
   Win.Show;
-end;
-
-{ ---------- cửa sổ Hướng dẫn sử dụng ---------- }
-
-function FileUrl(const FileName: string): string;
-var
-  i: Integer;
-  b: string;
-begin
-  // C:\a b\x.html → file:///C:/a%20b/x.html (UTF-8 giữ nguyên – WebView2 nhận được)
-  b := StringReplace(FileName, '\', '/', [rfReplaceAll]);
-  Result := '';
-  for i := 1 to Length(b) do
-    case b[i] of
-      ' ': Result := Result + '%20';
-      '#': Result := Result + '%23';
-      '%': Result := Result + '%25';
-    else
-      Result := Result + b[i];
-    end;
-  Result := 'file:///' + Result;
-end;
-
-constructor TGuideForm.CreateGuide(const AUrl: string);
-begin
-  inherited CreateNew(nil, 1);
-  FUrl := AUrl;
-  Caption := _('Hướng dẫn sử dụng') + ' – ' + AppName;
-  Position := poScreenCenter;
-  Color := clWhite;
-  Width := Min(S(1240), Screen.WorkAreaWidth - S(40));
-  Height := Min(S(860), Screen.WorkAreaHeight - S(40));
-  ShowInTaskBar := stAlways;
-  OnClose := @FormClosed;
-  FView := TWVWindowParent.Create(Self);
-  FView.Parent := Self;
-  FView.Align := alClient;
-  FView.Color := clWhite;
-  FBrowser := TWVBrowser.Create(Self);
-  FView.Browser := FBrowser;
-  FBrowser.OnAfterCreated := @BrAfterCreated;
-  FBrowser.OnNavigationStarting := @BrNavStarting;
-  FBrowser.OnNewWindowRequested := @BrNewWindow;
-  FBrowser.OnDocumentTitleChanged := @BrTitle;
-  FTimer := TTimer.Create(Self);
-  FTimer.Interval := 100;
-  FTimer.OnTimer := @Tick;
-  FTimer.Enabled := True;
-end;
-
-destructor TGuideForm.Destroy;
-begin
-  if GuideWin = Self then
-    GuideWin := nil;
-  inherited Destroy;
-end;
-
-procedure TGuideForm.Open(const AUrl: string);
-begin
-  Show;
-  if WindowState = wsMinimized then
-    WindowState := wsNormal;
-  BringToFront;
-  if FCreated and (AUrl <> FUrl) then
-  begin
-    FUrl := AUrl;
-    FBrowser.Navigate(U2W(FUrl));
-  end;
-end;
-
-{ WebView2 không khởi động được → mở cùng trang bằng trình duyệt mặc định rồi đóng cửa sổ này }
-procedure TGuideForm.Fallback;
-begin
-  if FFallback then
-    Exit;
-  FFallback := True;
-  FTimer.Enabled := False;
-  OpenURL(FUrl);
-  Close;
-end;
-
-procedure TGuideForm.Tick(Sender: TObject);
-begin
-  if FCreated then
-  begin
-    FTimer.Enabled := False;
-    Exit;
-  end;
-  if GlobalWebView2Loader.InitializationError then
-    Fallback
-  else if GlobalWebView2Loader.Initialized and FView.HandleAllocated then
-  begin
-    FCreated := True;
-    if not FBrowser.CreateBrowser(FView.Handle) then
-      Fallback;
-  end;
-end;
-
-procedure TGuideForm.FormClosed(Sender: TObject; var CloseAction: TCloseAction);
-begin
-  CloseAction := caFree;
-end;
-
-procedure TGuideForm.BrAfterCreated(Sender: TObject);
-begin
-  FView.UpdateSize;
-  FBrowser.Navigate(U2W(FUrl));
-end;
-
-procedure TGuideForm.BrNavStarting(Sender: TObject; const aWebView: ICoreWebView2;
-  const aArgs: ICoreWebView2NavigationStartingEventArgs);
-var
-  a: TCoreWebView2NavigationStartingEventArgs;
-  u: string;
-begin
-  // chỉ hiện trang hướng dẫn trên máy; link web (tinsoftware.net, Google Cloud…) mở ở trình duyệt mặc định
-  a := TCoreWebView2NavigationStartingEventArgs.Create(aArgs);
-  try
-    u := W2U(a.URI);
-    if not AnsiStartsText('file:', u) and not AnsiStartsText('about:', u) then
-    begin
-      a.Cancel := True;
-      OpenURL(u);
-    end;
-  finally
-    a.Free;
-  end;
-end;
-
-procedure TGuideForm.BrNewWindow(Sender: TObject; const aWebView: ICoreWebView2;
-  const aArgs: ICoreWebView2NewWindowRequestedEventArgs);
-var
-  a: TCoreWebView2NewWindowRequestedEventArgs;
-begin
-  a := TCoreWebView2NewWindowRequestedEventArgs.Create(aArgs);
-  try
-    a.Handled := True;
-    if a.URI <> '' then
-      OpenURL(W2U(a.URI));
-  finally
-    a.Free;
-  end;
-end;
-
-procedure TGuideForm.BrTitle(Sender: TObject);
-begin
-  if FBrowser.DocumentTitle <> '' then
-    Caption := W2U(FBrowser.DocumentTitle) + ' – ' + AppName;
-end;
-
-function OpenGuideWindow(const FileName: string): Boolean;
-begin
-  Result := False;
-  if (FileName = '') or (RuntimeVersion = '') then
-    Exit;   // máy chưa có WebView2: không hỏi cài – mở bằng trình duyệt mặc định là đủ
-  if GuideWin <> nil then
-  begin
-    GuideWin.Open(FileUrl(FileName));
-    Exit(True);
-  end;
-  StartLoader;
-  GuideWin := TGuideForm.CreateGuide(FileUrl(FileName));
-  GuideWin.Show;
-  Result := True;
 end;
 
 {$ENDIF}

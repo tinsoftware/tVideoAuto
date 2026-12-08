@@ -10,12 +10,18 @@ tiêu đề, đoạn, danh sách (lồng nhau, dòng nối tiếp), bảng, kh�
 Id tiêu đề theo kiểu GitHub để link mục lục (#…) trong file .md dùng được nguyên.
 Phông (Chakra Petch, Exo 2) không nhúng vào HTML: app giải nén phông cạnh file HTML (tva_guide.pas).
 
-Cách chạy: scripts/build-guide.sh (sinh HTML + assets/tva_guide.res).  --check: chỉ so HTML đã commit (CI)."""
+Thêm bản "khối" (assets/guide/*.txt – GDOC_VI / GDOC_EN / GDOC_YT) cho cửa sổ Hướng dẫn tự vẽ trong app (tva_guideform, kiểu
+tFolderAudit): mỗi dòng một khối, các trường cách nhau bằng TAB –
+  H1 chữ · H2 neo chữ · H3 neo chữ · P chữ · LI chữ · LI2 chữ (mục con) · OL số chữ · Q w|i chữ (khung ghi chú, w = cảnh báo)
+  C dòng-mã … /C · TR ô ô … /T (dòng TR đầu = tiêu đề bảng).  Chữ giữ **đậm**, *nghiêng*, `mã`, [nhãn](đích).
+Bản HTML vẫn dùng cho nút "Mở trong trình duyệt (in)".
+
+Cách chạy: scripts/build-guide.sh (sinh HTML + khối + assets/tva_guide.res).  --check: chỉ so HTML đã commit (CI)."""
 import html, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'assets', 'guide')
-PAGES = [  # (md, html, lang, tên tài nguyên)
+PAGES = [  # (md, html, lang, tên tài nguyên) – bản khối: .txt cùng tên, tài nguyên GDOC_…
     ('huong-dan-su-dung.md', 'huong-dan-su-dung.html', 'vi', 'GUIDE_VI'),
     ('user-guide.md', 'user-guide.html', 'en', 'GUIDE_EN'),
     ('huong-dan-youtube.md', 'huong-dan-youtube.html', 'vi', 'GUIDE_YT'),
@@ -184,6 +190,104 @@ def convert(md):
     return title, toc, '\n'.join(out)
 
 
+def convert_doc(md):
+    """bản khối cho cửa sổ hướng dẫn tự vẽ (xem đầu file). Bỏ mục "Mục lục / Contents" (đã có mục lục bên trái),
+    dòng "English: …" / "Tiếng Việt: …" đầu bài và đường kẻ ---."""
+    lines = md.replace('\r\n', '\n').split('\n')
+    out = []
+    T = lambda x: x.replace('\t', '    ')
+    i = 0
+    while i < len(lines):
+        ln = lines[i]
+        s = ln.strip()
+        if not s or re.match(r'^-{3,}$', s) or re.match(r'^\*(English|Tiếng Việt): \[[^\]]*\]\([^)]*\)\*$', s):
+            i += 1
+            continue
+        if s.startswith('```'):
+            j = i + 1
+            while j < len(lines) and not lines[j].strip().startswith('```'):
+                out.append('C\t' + T(lines[j]))
+                j += 1
+            out.append('/C')
+            i = j + 1
+            continue
+        m = re.match(r'^(#{1,4}) +(.*)$', s)
+        if m:
+            lvl, text = len(m.group(1)), m.group(2)
+            hid = slug(strip_md(text))
+            if lvl == 2 and hid in ('mục-lục', 'contents'):
+                i += 1
+                while i < len(lines) and not lines[i].startswith('#'):
+                    i += 1
+                continue
+            if lvl == 1:
+                out.append('H1\t' + T(text))
+            elif lvl == 2:
+                out.append('H2\t%s\t%s' % (hid, T(text)))
+            elif lvl == 3:
+                out.append('H3\t%s\t%s' % (hid, T(text)))
+            else:
+                out.append('P\t**%s**' % T(strip_md(text)))
+            i += 1
+            continue
+        if s.startswith('|') and i + 1 < len(lines) and re.match(r'^\|[\s:|-]+\|$', lines[i + 1].strip()):
+            n = 0
+            while i < len(lines) and lines[i].strip().startswith('|'):
+                r = lines[i].strip()[1:]
+                r = r[:-1] if r.endswith('|') else r
+                if n != 1:
+                    out.append('TR\t' + '\t'.join(T(c.strip().replace('\\|', '|')) for c in re.split(r'(?<!\\)\|', r)))
+                n += 1
+                i += 1
+            out.append('/T')
+            continue
+        if s.startswith('>'):
+            buf = []
+            while i < len(lines) and lines[i].strip().startswith('>'):
+                buf.append(lines[i].strip()[1:].strip())
+                i += 1
+            kind = 'w' if buf and buf[0].startswith('⚠') else 'i'
+            for p in '\n'.join(buf).split('\n\n'):
+                # bỏ biểu tượng ⚠️ đầu dòng (app vẽ khung cảnh báo riêng – phông giao diện không có emoji)
+                out.append('Q\t%s\t%s' % (kind, T(re.sub(r'^⚠\ufe0f?\s*', '', ' '.join(p.split('\n'))))))
+            continue
+        m = LIST_RE.match(ln)
+        if m:
+            # danh sách (lồng 1 cấp): dòng nối tiếp thụt vào → nối vào mục trước
+            base = indent_of(ln)
+            items = []   # [kiểu, số, chữ]
+            while i < len(lines):
+                ln = lines[i]
+                if not ln.strip():
+                    # dòng trống giữa các mục cùng danh sách
+                    if i + 1 < len(lines) and LIST_RE.match(lines[i + 1]) and indent_of(lines[i + 1]) >= base:
+                        i += 1
+                        continue
+                    break
+                mm = LIST_RE.match(ln)
+                if mm and indent_of(ln) >= base:
+                    sub = indent_of(ln) > base
+                    num = mm.group(2)
+                    items.append(['LI2' if sub else ('OL' if num[0].isdigit() else 'LI'), num, mm.group(3)])
+                elif items and (ln.startswith(' ') or not re.match(r'^(#{1,4} |```|\||>)', ln.strip())):
+                    if indent_of(ln) <= base and not ln.startswith(' '):
+                        break
+                    items[-1][2] += ' ' + ln.strip()
+                else:
+                    break
+                i += 1
+            for k, num, text in items:
+                out.append('OL\t%s\t%s' % (num, T(text)) if k == 'OL' else '%s\t%s' % (k, T(text)))
+            continue
+        buf = []
+        while i < len(lines) and lines[i].strip() and not LIST_RE.match(lines[i]) \
+                and not re.match(r'^(#{1,4} |```|\||>|-{3,}$)', lines[i].strip()):
+            buf.append(lines[i].strip())
+            i += 1
+        out.append('P\t' + T(' '.join(buf)))
+    return '\n'.join(out) + '\n'
+
+
 CSS = """
 @font-face{font-family:'Exo 2';src:url('Exo2-Regular.ttf');font-weight:400}
 @font-face{font-family:'Exo 2';src:url('Exo2-Bold.ttf');font-weight:700}
@@ -311,14 +415,15 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     bad = []
     for md, out, lang, _ in PAGES:
-        h = page(md, lang)
-        fn = os.path.join(OUT, out)
-        if check:
-            if not os.path.exists(fn) or open(fn, encoding='utf-8').read() != h:
-                bad.append(out)
-        else:
-            open(fn, 'w', encoding='utf-8', newline='\n').write(h)
-            print(fn, len(h.encode()), 'byte')
+        src = open(os.path.join(ROOT, 'docs', md), encoding='utf-8').read()
+        for name, h in ((out, page(md, lang)), (out[:-5] + '.txt', convert_doc(src))):
+            fn = os.path.join(OUT, name)
+            if check:
+                if not os.path.exists(fn) or open(fn, encoding='utf-8').read() != h:
+                    bad.append(name)
+            else:
+                open(fn, 'w', encoding='utf-8', newline='\n').write(h)
+                print(fn, len(h.encode()), 'byte')
     if check:
         if bad:
             sys.exit('Hướng dẫn trong app chưa khớp docs/*.md: %s – chạy scripts/build-guide.sh rồi commit.' % ', '.join(bad))
@@ -327,6 +432,7 @@ def main():
         with open(os.path.join(OUT, 'reslist.txt'), 'w') as f:
             for md, out, lang, res in PAGES:
                 f.write('assets/guide/%s=%s\n' % (out, res))
+                f.write('assets/guide/%s=%s\n' % (out[:-5] + '.txt', res.replace('GUIDE_', 'GDOC_')))
 
 
 if __name__ == '__main__':
