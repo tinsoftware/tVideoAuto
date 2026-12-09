@@ -125,7 +125,8 @@ Shows every job that is downloading, recording a live, processing or uploading t
 - **Start now:** starts the selected job without waiting for its turn (exceeds the simultaneous-download limit).
 - Buttons on each card depend on its state: **Stop · Download again · Open file · Open folder · Log**.
 - **Stop while recording a live:** the part already recorded still follows the rule – state *Processing* → *Uploading to YouTube*
-  (with %) → *Done* with the **YouTube link** (double-click opens it; also in the **History** tab). Press **Stop** again while
+  (with %) → *Done* with the **YouTube link** and an **On YouTube** badge; the small **Open on YouTube** button on the card (if the
+  file was deleted after upload the main button becomes **YouTube**), also in the right-click menu and the **History** tab. Press **Stop** again while
   processing / uploading to cancel that step.
 - **Stop while downloading a normal video:** the unfinished file is dropped and not uploaded; videos already finished (playlist)
   are still processed and uploaded.
@@ -141,8 +142,10 @@ Shows every job that is downloading, recording a live, processing or uploading t
 
 Every video downloaded / recorded / processed: time, platform, channel, size, location.
 
-- **Open file · Open folder · Open on YouTube** (uploaded videos) · **Refresh** · **Clear history** (clears the list only,
-  files stay).
+- **Open file · Open folder · Open on YouTube** (uploaded videos; also in the right-click menu) · **Refresh** · **Clear history**
+  (clears the list only, files stay).
+- The **File** column says when the file is gone: *Deleted after uploading to YouTube – old path* (rule option *Delete the local file
+  after a successful upload*) or *No longer on this computer – old path* (deleted / moved some other way).
 - **Video tools:** sends the selected videos to the *Video tools* tab.
 - **Watch channels:** select one or more videos → adds **their channels** to *Watched channels* (auto-download new videos,
   auto-record lives where the platform has lives). Channels already there are skipped.

@@ -188,6 +188,7 @@ type
     procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure QCopyLink(Sender: TObject);
     procedure QBrowser(Sender: TObject);
+    procedure QYouTube(Sender: TObject);
     procedure QPauseAll(Sender: TObject);
     procedure QResumeAll(Sender: TObject);
     procedure QDelete(Sender: TObject);
@@ -279,6 +280,7 @@ type
     procedure HOpenFile(Sender: TObject);
     procedure HOpenDir(Sender: TObject);
     procedure HOpenYt(Sender: TObject);
+    function HistPath: string;
     procedure HRefresh(Sender: TObject);
     procedure HClear(Sender: TObject);
     procedure HProcess(Sender: TObject);
@@ -857,13 +859,13 @@ begin
   SetLength(FQColW, LvQueue.Columns.Count);
   for i := 0 to LvQueue.Columns.Count - 1 do
     FQColW[i] := LvQueue.Columns[i].Width;
-  QueueMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), '-',
+  QueueMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Mở trên YouTube'), '-',
     _('Tải ngay (không chờ lượt)'), _('Tải lại'), _('Dừng'), _('Cắt – ghi tiếp sang file mới'), _('Tiếp tục theo dõi live kênh này'),
     _('Theo dõi kênh này'), '-', _('Dừng tất cả'), _('Chạy lại tất cả (đã dừng / lỗi)'), '-', _('Nhật ký'), _('Xóa khỏi danh sách'),
     _('Xóa mục đã xong')],
-    [@QOpenFile, @QOpenDir, nil, @QCopyLink, @QBrowser, nil, @QPrio, @QRetry, @QStop, @QCut, @QResume, @QWatch, nil, @QPauseAll, @QResumeAll, nil, @QLog,
+    [@QOpenFile, @QOpenDir, nil, @QCopyLink, @QBrowser, @QYouTube, nil, @QPrio, @QRetry, @QStop, @QCut, @QResume, @QWatch, nil, @QPauseAll, @QResumeAll, nil, @QLog,
     @QDelete, @QClear]);
-  MenuIcons(QueueMenu, ['play', 'folder-open', '', 'copy', 'external-link', '', 'zap', 'refresh-cw', 'square', 'scissors', 'radio', 'radio', '',
+  MenuIcons(QueueMenu, ['play', 'folder-open', '', 'copy', 'external-link', 'square-play', '', 'zap', 'refresh-cw', 'square', 'scissors', 'radio', 'radio', '',
     'pause', 'rotate-ccw', '', 'file-text', 'trash-2', 'list-x']);
   QueueMenu.OnPopup := @QueuePopup;
   LvQueue.PopupMenu := QueueMenu;
@@ -906,7 +908,7 @@ begin
   bar := MkBar(TsHistory);
   MkBtn(bar, _('Mở file'), 'play', bkLight, @HOpenFile);
   MkBtn(bar, _('Mở thư mục'), 'folder-open', bkLight, @HOpenDir);
-  MkBtn(bar, _('Mở trên YouTube'), 'external-link', bkLight, @HOpenYt);
+  MkBtn(bar, _('Mở trên YouTube'), 'square-play', bkLight, @HOpenYt);
   MkBtn(bar, _('Xử lý video'), 'wand-sparkles', bkLight, @HProcess);
   with MkBtn(bar, _('Theo dõi kênh'), 'radio', bkPrimary, @HWatch) do
   begin
@@ -919,10 +921,10 @@ begin
     _('YouTube'), _('File')], [140, 70, 140, 300, 90, 80, 180, 400]);
   LvHistory.MultiSelect := True;
   LvHistory.OnDblClick := @HOpenFile;
-  HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Tải lại'), '-',
-    _('Theo dõi kênh'), _('Xử lý video')], [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HBrowser, @HRedownload, nil, @HWatch,
+  HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Mở trên YouTube'), _('Tải lại'), '-',
+    _('Theo dõi kênh'), _('Xử lý video')], [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HBrowser, @HOpenYt, @HRedownload, nil, @HWatch,
     @HProcess]);
-  MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'external-link', 'refresh-cw', '', 'radio', 'wand-sparkles']);
+  MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'external-link', 'square-play', 'refresh-cw', '', 'radio', 'wand-sparkles']);
   LvHistory.PopupMenu := HistMenu;
   LvHistory.OnMouseDown := @ListMouseDown;
 
@@ -2033,7 +2035,13 @@ begin
       it.SubItems.Add(HumanBytes(h[i].Size));
       it.SubItems.Add(IfThen(h[i].Duration > 0, HumanDuration(h[i].Duration), ''));
       it.SubItems.Add(IfThen(h[i].Upload <> '', h[i].Upload, FriendlyErr(h[i].Error)));
-      it.SubItems.Add(h[i].FilePath);
+      // file đã xóa sau khi tải lên / không còn trên máy → ghi rõ, kèm đường dẫn cũ
+      if h[i].Deleted then
+        it.SubItems.Add(Format(_('Đã xóa sau khi tải lên YouTube – %s'), [h[i].FilePath]))
+      else if (h[i].FilePath <> '') and not FileExists(h[i].FilePath) then
+        it.SubItems.Add(Format(_('Không còn trên máy – %s'), [h[i].FilePath]))
+      else
+        it.SubItems.Add(h[i].FilePath);
     end;
   finally
     LvHistory.Items.EndUpdate;
@@ -2796,6 +2804,7 @@ begin
     raWatch: QWatch(nil);
     raCut: QCut(nil);
     raResume: QResume(nil);
+    raYouTube: QYouTube(nil);
   end;
   RefreshQueue;
 end;
@@ -2858,10 +2867,11 @@ begin
     j := SelJob;
     JobMgr.Lock;
     try
-      // 9 Cắt (live đang ghi) · 10 Tiếp tục theo dõi (kênh đang tạm hoãn) · 11 Theo dõi kênh này
-      QueueMenu.Items[9].Visible := (j <> nil) and (j.Kind = jkLive) and (j.State in [jsRunning, jsWaiting]) and not j.StopReq;
-      QueueMenu.Items[10].Visible := (j <> nil) and IsHeldJob(j, h);
-      QueueMenu.Items[11].Visible := (j = nil) or CanWatchJob(j, k);
+      // 5 Mở video trên YouTube (đã tải lên) · 10 Cắt (live đang ghi) · 11 Tiếp tục theo dõi (kênh đang tạm hoãn) · 12 Theo dõi kênh này
+      QueueMenu.Items[5].Visible := (j <> nil) and (j.Upload <> '');
+      QueueMenu.Items[10].Visible := (j <> nil) and (j.Kind = jkLive) and (j.State in [jsRunning, jsWaiting]) and not j.StopReq;
+      QueueMenu.Items[11].Visible := (j <> nil) and IsHeldJob(j, h);
+      QueueMenu.Items[12].Visible := (j = nil) or CanWatchJob(j, k);
     finally
       JobMgr.Unlock;
     end;
@@ -2915,6 +2925,8 @@ begin
       r.CanWatch := CanWatchJob(j, wk);
       r.CanCut := (j.Kind = jkLive) and (j.State in [jsRunning, jsWaiting]) and not j.StopReq;
       r.Held := IsHeldJob(j, held);
+      r.YouTube := j.Upload <> '';
+      r.NoFile := (j.Files.Count = 0) or not FileExists(j.Files[j.Files.Count - 1]);
       // nhãn: định dạng · dung lượng · tự động
       b := JobFormat(j);
       // live đang ghi: dung lượng hiện ở dòng thông tin, cạnh thời lượng
@@ -2925,6 +2937,8 @@ begin
         b := b + '|' + HumanBytes(j.Total);
       if j.Auto then
         b := b + '|' + _('tự động');
+      if j.Upload <> '' then
+        b := b + '|' + _('Đã lên YouTube');
       r.Badges := b;
       // dòng thông tin
       info := '';
@@ -3093,6 +3107,26 @@ begin
     OpenURL(j.Url);
 end;
 
+procedure TMainForm.QYouTube(Sender: TObject);
+var
+  j: TJob;
+  u: string;
+begin
+  j := SelJob;
+  u := '';
+  if j <> nil then
+  begin
+    JobMgr.Lock;
+    try
+      u := j.Upload;
+    finally
+      JobMgr.Unlock;
+    end;
+  end;
+  if u <> '' then
+    OpenURL(u);
+end;
+
 procedure TMainForm.QPauseAll(Sender: TObject);
 begin
   JobMgr.PauseAll;
@@ -3119,6 +3153,19 @@ begin
     for id in busy do
       JobMgr.Stop(id);
   RefreshQueue;
+end;
+
+{ đường dẫn file của dòng Lịch sử đang chọn (cột hiển thị có thể kèm "Đã xóa…") }
+function TMainForm.HistPath: string;
+var
+  k: PtrInt;
+begin
+  Result := '';
+  if (LvHistory.Selected = nil) or (LvHistory.Selected.Data = nil) then
+    Exit;
+  k := PtrInt(LvHistory.Selected.Data) - 1;
+  if (k >= 0) and (k <= High(FHist)) then
+    Result := FHist[k].FilePath;
 end;
 
 function HistSel(Lv: TListView; const H: THistItems; out Item: THistItem): Boolean;
@@ -3214,6 +3261,8 @@ begin
     j.Started := Now - (i + 1) * 7 / MinsPerDay;
     if St[i] in [jsDone, jsFailed] then
       j.Finished := Now;     // vừa xong – không bị tự dọn khỏi danh sách
+    if St[i] = jsDone then
+      j.Upload := 'https://youtu.be/demo';   // đã tải lên YouTube, file đã xóa → nút chính "YouTube"   {noi18n}
     if St[i] = jsFailed then
       j.Error := 'ERROR: [youtube] demo: Video unavailable. This video has been removed by the uploader';   {noi18n}
     j.ThumbFile := DataDir + 'demo-thumbs' + PathDelim + IntToStr(i) + '.png';
@@ -4201,14 +4250,14 @@ end;
 
 procedure TMainForm.HOpenFile(Sender: TObject);
 begin
-  if (LvHistory.Selected <> nil) and FileExists(LvHistory.Selected.SubItems[6]) then
-    OpenDocument(LvHistory.Selected.SubItems[6]);
+  if FileExists(HistPath) then
+    OpenDocument(HistPath);
 end;
 
 procedure TMainForm.HOpenDir(Sender: TObject);
 begin
   if LvHistory.Selected <> nil then
-    OpenDocument(ExtractFilePath(LvHistory.Selected.SubItems[6]))
+    OpenDocument(ExtractFilePath(HistPath))
   else
     OpenDocument(Store.Settings.OutputDir);
 end;
@@ -4236,8 +4285,8 @@ end;
 
 procedure TMainForm.HProcess(Sender: TObject);
 begin
-  if (LvHistory.Selected <> nil) and FileExists(LvHistory.Selected.SubItems[6]) then
-    ProcAddFiles([LvHistory.Selected.SubItems[6]]);
+  if FileExists(HistPath) then
+    ProcAddFiles([HistPath]);
   Pages.ActivePage := TsProc;
 end;
 

@@ -119,7 +119,8 @@ Nơi hiện mọi việc đang tải, đang ghi live, đang xử lý, đang tả
 - **Tải ngay:** bắt đầu mục đang chọn không chờ lượt (vượt giới hạn tải cùng lúc).
 - Nút trên thẻ theo trạng thái: **Dừng · Tải lại · Mở file · Mở thư mục · Nhật ký**.
 - **Dừng lúc đang ghi live:** phần đã ghi vẫn chạy tiếp theo quy tắc – trạng thái đổi *Đang xử lý* → *Đang tải lên YouTube* (có %) →
-  *Xong* kèm **link YouTube** (bấm đúp mở link; cũng có ở thẻ **Lịch sử**). Bấm **Dừng** lần nữa khi đang xử lý / tải lên = hủy bước đó.
+  *Xong* kèm **link YouTube** và nhãn **Đã lên YouTube**; nút nhỏ **Mở trên YouTube** trên thẻ (file đã xóa sau khi tải lên thì nút
+  chính đổi thành **YouTube**), cũng có ở menu chuột phải và thẻ **Lịch sử**. Bấm **Dừng** lần nữa khi đang xử lý / tải lên = hủy bước đó.
 - **Dừng lúc đang tải video thường:** file tải dở bị bỏ, không tải lên; video đã tải xong trước đó (playlist) vẫn xử lý + tải lên.
 - **Menu chuột phải:** Mở file · Mở thư mục · Sao chép link · Mở trong trình duyệt · Tải ngay · Tải lại · Dừng ·
   *Cắt – ghi tiếp sang file mới* (live) · *Tiếp tục theo dõi live kênh này* · **Theo dõi kênh này** · Dừng tất cả ·
@@ -133,7 +134,9 @@ Nơi hiện mọi việc đang tải, đang ghi live, đang xử lý, đang tả
 
 Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, kênh, dung lượng, nơi lưu.
 
-- **Mở file · Mở thư mục · Mở trên YouTube** (video đã tải lên) · **Làm mới** · **Xóa lịch sử** (chỉ xóa danh sách, không xóa file).
+- **Mở file · Mở thư mục · Mở trên YouTube** (video đã tải lên; cũng có ở menu chuột phải) · **Làm mới** · **Xóa lịch sử** (chỉ xóa danh sách, không xóa file).
+- Cột **File** ghi rõ khi file không còn: *Đã xóa sau khi tải lên YouTube – đường dẫn cũ* (quy tắc bật *Xóa file trên máy sau khi tải lên thành công*)
+  hoặc *Không còn trên máy – đường dẫn cũ* (file bị xóa / chuyển đi bằng cách khác).
 - **Xử lý video:** gửi các video đang chọn sang thẻ *Xử lý video*.
 - **Theo dõi kênh:** chọn một hay nhiều video → đưa **kênh của chúng** vào *Kênh theo dõi* (tự tải video mới, tự ghi live nếu
   nền tảng có live). Kênh đã có thì bỏ qua.

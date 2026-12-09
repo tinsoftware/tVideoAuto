@@ -22,6 +22,7 @@ type
     Duration: Integer;
     Status: string;      // done | failed | skipped | stopped
     Upload: string;      // link YouTube sau khi tải lên
+    Deleted: Boolean;    // file đã xóa khỏi máy sau khi tải lên (quy tắc "Xóa file sau khi tải lên")
     Error: string;
   end;
   THistItems = array of THistItem;
@@ -62,6 +63,8 @@ begin
     o.Add('duration', H.Duration);
     o.Add('status', H.Status);
     o.Add('upload', H.Upload);
+    if H.Deleted then
+      o.Add('deleted', True);
     if H.ChannelUrl <> '' then
       o.Add('channelUrl', H.ChannelUrl);
     o.Add('error', H.Error);
@@ -127,6 +130,7 @@ begin
           Duration := o.Get('duration', 0);
           Status := o.Get('status', '');
           Upload := o.Get('upload', '');
+          Deleted := o.Get('deleted', False);
           ChannelUrl := o.Get('channelUrl', '');
           Error := o.Get('error', '');
         end;

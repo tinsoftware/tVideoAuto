@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1837] of string = (
+  EMB_EN: array[0..1843] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '   Phần %d: %s – %s (gốc %s – %s)',
@@ -558,6 +558,8 @@ const
     'Restore the built-in profiles (shown again, original order and options)? Profiles you created are kept.',
     'Khôi phục mặc định',
     'Restore default',
+    'Không còn trên máy – %s',
+    'No longer on this computer – %s',
     'Không có bản cũ / file tạm của lần cập nhật trước.',
     'No old versions or temporary files from previous updates.',
     'Không có hồ sơ: ',
@@ -1676,6 +1678,8 @@ const
     'Connected to tVideoAuto.',
     'Đã kết nối: ',
     'Connected: ',
+    'Đã lên YouTube',
+    'On YouTube',
     'Đã lưu %d cookie cho yt-dlp · %s',
     'Saved %d cookies for yt-dlp · %s',
     'Đã lưu cài đặt.',
@@ -1724,6 +1728,8 @@ const
     'Channel watching is off',
     'Đã xuất: ',
     'Exported: ',
+    'Đã xóa sau khi tải lên YouTube – %s',
+    'Deleted after uploading to YouTube – %s',
     'Đã đánh dấu %d video có sẵn – sẽ tải video mới',
     'Marked %d existing videos – new videos will be downloaded',
     'Đã đọc trang (%s) – đang tìm video…',

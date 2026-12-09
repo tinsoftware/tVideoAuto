@@ -2073,7 +2073,7 @@ begin
           JobMgr.Unlock;
           JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [h.Upload]));
           if rule.DeleteAfterUpload then
-            DeleteFile(outs[i]);
+            h.Deleted := DeleteFile(outs[i]);
         end
         else
         begin

@@ -12,7 +12,7 @@ uses
   Classes, SysUtils, StrUtils, Math, Controls, Graphics, StdCtrls, Forms, ImgList, LCLType, LCLIntf, Types, tva_jobs;
 
 type
-  TRowAction = (raNone, raStop, raRetry, raOpen, raPrio, raDir, raLog, raBrowser, raCopy, raDelete, raWatch, raCut, raResume);
+  TRowAction = (raNone, raStop, raRetry, raOpen, raPrio, raDir, raLog, raBrowser, raCopy, raDelete, raWatch, raCut, raResume, raYouTube);
   TRowActions = array of TRowAction;
 
   TJobRow = record
@@ -33,6 +33,8 @@ type
     CanWatch: Boolean;     // kênh của video chưa có trong Kênh theo dõi → hiện nút "Theo dõi kênh này"
     CanCut: Boolean;       // live đang ghi → nút nhỏ "Cắt" (ghi tiếp sang file mới)
     Held: Boolean;         // live đã dừng, kênh đang tạm hoãn ghi live → nút chính "Tiếp tục theo dõi"
+    YouTube: Boolean;      // đã tải lên YouTube → nút nhỏ "Mở trên YouTube"
+    NoFile: Boolean;       // file trên máy không còn (VD đã xóa sau khi tải lên) → nút chính mở YouTube
   end;
   TJobRows = array of TJobRow;
   TRowActionEvent = procedure(Sender: TObject; AId: Integer; Act: TRowAction) of object;
@@ -268,7 +270,7 @@ begin
   case R.State of
     jsQueued, jsRunning, jsWaiting, jsProcessing, jsUploading: Result := raStop;
     jsFailed, jsStopped, jsSkipped: Result := raRetry;
-    jsDone: Result := raOpen;
+    jsDone: if R.YouTube and R.NoFile then Result := raYouTube else Result := raOpen;
   else
     Result := raNone;
   end;
@@ -287,6 +289,8 @@ begin
     Insert(raWatch, Result, Length(Result) - 3);
   if R.CanCut then
     Insert(raCut, Result, 0);
+  if R.YouTube and (ActOf(R) <> raYouTube) then
+    Insert(raYouTube, Result, 0);
 end;
 
 function MiniIcon(A: TRowAction): string;
@@ -300,6 +304,7 @@ begin
     raDelete: Result := 'trash-2';
     raWatch: Result := 'radio';
     raCut: Result := 'scissors';
+    raYouTube: Result := 'square-play';
   else
     Result := '';
   end;
@@ -316,6 +321,7 @@ begin
     raDelete: Result := _('Xóa khỏi danh sách');
     raWatch: Result := _('Theo dõi kênh này');
     raCut: Result := _('Cắt: kết thúc file đang ghi và ghi tiếp ngay sang file mới');
+    raYouTube: Result := _('Mở trên YouTube');
   else
     Result := '';
   end;
@@ -561,6 +567,7 @@ begin
       raStop: begin cap := _('Dừng'); ic := 'square'; end;
       raRetry: begin cap := _('Tải lại'); ic := 'refresh-cw'; end;
       raResume: begin cap := _('Tiếp tục theo dõi'); ic := 'radio'; end;
+      raYouTube: begin cap := 'YouTube'; ic := 'square-play'; end;
     else
       begin cap := _('Mở file'); ic := 'play'; end;
     end;

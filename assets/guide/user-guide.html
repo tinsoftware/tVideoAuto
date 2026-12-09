@@ -132,7 +132,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Select several</strong> (Ctrl / Shift + click), then Stop / Download again / Remove them together.</li>
 <li><strong>Start now:</strong> starts the selected job without waiting for its turn (exceeds the simultaneous-download limit).</li>
 <li>Buttons on each card depend on its state: <strong>Stop · Download again · Open file · Open folder · Log</strong>.</li>
-<li><strong>Stop while recording a live:</strong> the part already recorded still follows the rule – state <em>Processing</em> → <em>Uploading to YouTube</em> (with %) → <em>Done</em> with the <strong>YouTube link</strong> (double-click opens it; also in the <strong>History</strong> tab). Press <strong>Stop</strong> again while processing / uploading to cancel that step.</li>
+<li><strong>Stop while recording a live:</strong> the part already recorded still follows the rule – state <em>Processing</em> → <em>Uploading to YouTube</em> (with %) → <em>Done</em> with the <strong>YouTube link</strong> and an <strong>On YouTube</strong> badge; the small <strong>Open on YouTube</strong> button on the card (if the file was deleted after upload the main button becomes <strong>YouTube</strong>), also in the right-click menu and the <strong>History</strong> tab. Press <strong>Stop</strong> again while processing / uploading to cancel that step.</li>
 <li><strong>Stop while downloading a normal video:</strong> the unfinished file is dropped and not uploaded; videos already finished (playlist) are still processed and uploaded.</li>
 <li><strong>Right-click menu:</strong> Open file · Open folder · Copy link · Open in browser · Start now (skip the queue) · Download again · Stop · <em>Split recording – continue in a new file</em> (lives) · <em>Resume live watching for this channel</em> · <strong>Watch this channel</strong> · Stop all · Restart all (stopped / failed) · Log · Remove from list · Clear finished.</li>
 <li><strong>Errors:</strong> select a failed job → the red strip under the list explains the reason <strong>in plain words with what to do</strong> (private / deleted video, age restriction, sign-in required, temporarily rate-limited 429…), with <strong>Download again · Log · Copy error</strong>. A live link whose channel is not live → state <em>Skipped</em> (not counted as an error).</li>
@@ -141,7 +141,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h2 id="5-history">5. History</h2>
 <p>Every video downloaded / recorded / processed: time, platform, channel, size, location.</p>
 <ul>
-<li><strong>Open file · Open folder · Open on YouTube</strong> (uploaded videos) · <strong>Refresh</strong> · <strong>Clear history</strong> (clears the list only, files stay).</li>
+<li><strong>Open file · Open folder · Open on YouTube</strong> (uploaded videos; also in the right-click menu) · <strong>Refresh</strong> · <strong>Clear history</strong> (clears the list only, files stay).</li>
+<li>The <strong>File</strong> column says when the file is gone: <em>Deleted after uploading to YouTube – old path</em> (rule option <em>Delete the local file after a successful upload</em>) or <em>No longer on this computer – old path</em> (deleted / moved some other way).</li>
 <li><strong>Video tools:</strong> sends the selected videos to the <em>Video tools</em> tab.</li>
 <li><strong>Watch channels:</strong> select one or more videos → adds <strong>their channels</strong> to <em>Watched channels</em> (auto-download new videos, auto-record lives where the platform has lives). Channels already there are skipped.</li>
 </ul>
