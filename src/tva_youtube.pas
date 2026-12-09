@@ -578,7 +578,7 @@ begin
     state := RandomToken(16);
     redirect := 'http://127.0.0.1:' + IntToStr(port);
     url := AUTH_URL + '?client_id=' + UrlEnc(Store.Settings.GoogleClientId) + '&redirect_uri=' + UrlEnc(redirect) +
-      '&response_type=code&scope=' + UrlEnc(SCOPES) + '&access_type=offline&prompt=consent' +
+      '&response_type=code&scope=' + UrlEnc(SCOPES) + '&access_type=offline&prompt=select_account%20consent' +
       '&code_challenge=' + PkceS256(verifier) + '&code_challenge_method=S256&state=' + state;
     OpenInShell(url);
     lb.Srv.StartAccepting;
