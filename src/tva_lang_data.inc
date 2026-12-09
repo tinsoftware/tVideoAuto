@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1833] of string = (
+  EMB_EN: array[0..1835] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '   Phần %d: %s – %s (gốc %s – %s)',
@@ -486,6 +486,8 @@ const
     'Remove account number:',
     'Gợi ý tải từ bảng tạm',
     'Clipboard download suggestions',
+    'Gợi ý: dùng khóa loại "Desktop app" và thêm tài khoản Google vào Test users (Audience). Nếu vẫn lỗi, tạo khóa Desktop app mới rồi nhập lại file JSON.',
+    'Tip: use a "Desktop app" client and add your Google account to Test users (Audience). If it still fails, create a new Desktop app client and import its JSON file again.',
     'Gửi kèm file về Telegram (tối đa 50 MB – giới hạn của Telegram)',
     'Send the file back to Telegram (up to 50 MB – Telegram''s limit)',
     'Gửi link cho bot → máy tính này tự tải. Máy chỉ gọi ra Telegram (không mở cổng). Dùng được cả với bản dòng lệnh --watch.',

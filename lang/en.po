@@ -1485,7 +1485,7 @@ msgstr " - part %d"
 msgid "Đã tải lên YouTube: %s"
 msgstr "Uploaded to YouTube: %s"
 
-#: src/tva_jobs.pas:2079 src/tva_youtube.pas:711
+#: src/tva_jobs.pas:2079 src/tva_youtube.pas:787
 msgid "Tải lên YouTube lỗi: "
 msgstr "YouTube upload error: "
 
@@ -3533,47 +3533,51 @@ msgstr "Another tinsoftware app – click to open its page"
 msgid "chưa có bản phát hành công khai trên GitHub"
 msgstr "no public release on GitHub yet"
 
-#: src/tva_youtube.pas:366
+#: src/tva_youtube.pas:318
+msgid "Gợi ý: dùng khóa loại \"Desktop app\" và thêm tài khoản Google vào Test users (Audience). Nếu vẫn lỗi, tạo khóa Desktop app mới rồi nhập lại file JSON."
+msgstr "Tip: use a \"Desktop app\" client and add your Google account to Test users (Audience). If it still fails, create a new Desktop app client and import its JSON file again."
+
+#: src/tva_youtube.pas:442
 msgid "Chưa kết nối tài khoản YouTube này (Cài đặt › YouTube)."
 msgstr "This YouTube account is not connected (Settings › YouTube)."
 
-#: src/tva_youtube.pas:375
+#: src/tva_youtube.pas:451
 msgid "Không làm mới được phiên đăng nhập YouTube – "
 msgstr "Could not refresh the YouTube sign-in – "
 
-#: src/tva_youtube.pas:436
+#: src/tva_youtube.pas:512
 msgid "Đã kết nối YouTube. Bạn có thể đóng thẻ này."
 msgstr "YouTube connected. You can close this tab."
 
-#: src/tva_youtube.pas:438
+#: src/tva_youtube.pas:514
 msgid "Chưa kết nối được"
 msgstr "Not connected"
 
-#: src/tva_youtube.pas:473
+#: src/tva_youtube.pas:549
 msgid "Chưa nhập Google OAuth Client ID / Secret (Cài đặt › YouTube)."
 msgstr "Google OAuth Client ID / Secret not entered (Settings › YouTube)."
 
-#: src/tva_youtube.pas:492
+#: src/tva_youtube.pas:568
 msgid "Không mở được cổng nhận kết quả đăng nhập."
 msgstr "Could not open a port to receive the sign-in result."
 
-#: src/tva_youtube.pas:509
+#: src/tva_youtube.pas:585
 msgid "Đăng nhập bị hủy hoặc quá thời gian."
 msgstr "Sign-in cancelled or timed out."
 
-#: src/tva_youtube.pas:528
+#: src/tva_youtube.pas:604
 msgid "Google không trả về refresh token – thử lại."
 msgstr "Google did not return a refresh token – try again."
 
-#: src/tva_youtube.pas:556
+#: src/tva_youtube.pas:632
 msgid "Tài khoản Google này chưa có kênh YouTube."
 msgstr "This Google account has no YouTube channel."
 
-#: src/tva_youtube.pas:668
+#: src/tva_youtube.pas:744
 msgid "YouTube từ chối mở phiên tải lên: "
 msgstr "YouTube refused to start the upload session: "
 
-#: src/tva_youtube.pas:670
+#: src/tva_youtube.pas:746
 msgid "Đã hết hạn mức tải lên YouTube hôm nay (quota) – thử lại ngày mai."
 msgstr "Today's YouTube upload quota is used up – try again tomorrow."
 

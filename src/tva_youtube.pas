@@ -90,6 +90,68 @@ begin
     Result[i] := Chars[Random(Length(Chars)) + 1];
 end;
 
+{ SHA-256 (FIPS 180-4) – cho PKCE S256; FPC 3.2.2 chưa có sẵn }
+function Sha256Raw(const Msg: RawByteString): RawByteString;
+const
+  K: array[0..63] of LongWord = (
+    $428a2f98, $71374491, $b5c0fbcf, $e9b5dba5, $3956c25b, $59f111f1, $923f82a4, $ab1c5ed5,
+    $d807aa98, $12835b01, $243185be, $550c7dc3, $72be5d74, $80deb1fe, $9bdc06a7, $c19bf174,
+    $e49b69c1, $efbe4786, $0fc19dc6, $240ca1cc, $2de92c6f, $4a7484aa, $5cb0a9dc, $76f988da,
+    $983e5152, $a831c66d, $b00327c8, $bf597fc7, $c6e00bf3, $d5a79147, $06ca6351, $14292967,
+    $27b70a85, $2e1b2138, $4d2c6dfc, $53380d13, $650a7354, $766a0abb, $81c2c92e, $92722c85,
+    $a2bfe8a1, $a81a664b, $c24b8b70, $c76c51a3, $d192e819, $d6990624, $f40e3585, $106aa070,
+    $19a4c116, $1e376c08, $2748774c, $34b0bcb5, $391c0cb3, $4ed8aa4a, $5b9cca4f, $682e6ff3,
+    $748f82ee, $78a5636f, $84c87814, $8cc70208, $90befffa, $a4506ceb, $bef9a3f7, $c67178f2);
+var
+  H: array[0..7] of LongWord;
+  W: array[0..63] of LongWord;
+  m: RawByteString;
+  a, b, c, d, e, f, g, hh, t1, t2: LongWord;
+  bits: QWord;
+  i, j, blk: Integer;
+begin
+  H[0] := $6a09e667; H[1] := $bb67ae85; H[2] := $3c6ef372; H[3] := $a54ff53a;
+  H[4] := $510e527f; H[5] := $9b05688c; H[6] := $1f83d9ab; H[7] := $5be0cd19;
+  bits := QWord(Length(Msg)) * 8;
+  m := Msg + #$80;
+  while Length(m) mod 64 <> 56 do
+    m := m + #0;
+  for i := 7 downto 0 do
+    m := m + Chr((bits shr (i * 8)) and $FF);
+  for blk := 0 to Length(m) div 64 - 1 do
+  begin
+    for i := 0 to 15 do
+    begin
+      j := blk * 64 + i * 4 + 1;
+      W[i] := (LongWord(Ord(m[j])) shl 24) or (LongWord(Ord(m[j + 1])) shl 16) or
+        (LongWord(Ord(m[j + 2])) shl 8) or LongWord(Ord(m[j + 3]));
+    end;
+    for i := 16 to 63 do
+      W[i] := W[i - 16] + (RorDWord(W[i - 15], 7) xor RorDWord(W[i - 15], 18) xor (W[i - 15] shr 3)) +
+        W[i - 7] + (RorDWord(W[i - 2], 17) xor RorDWord(W[i - 2], 19) xor (W[i - 2] shr 10));
+    a := H[0]; b := H[1]; c := H[2]; d := H[3]; e := H[4]; f := H[5]; g := H[6]; hh := H[7];
+    for i := 0 to 63 do
+    begin
+      t1 := hh + (RorDWord(e, 6) xor RorDWord(e, 11) xor RorDWord(e, 25)) + ((e and f) xor ((not e) and g)) + K[i] + W[i];
+      t2 := (RorDWord(a, 2) xor RorDWord(a, 13) xor RorDWord(a, 22)) + ((a and b) xor (a and c) xor (b and c));
+      hh := g; g := f; f := e; e := d + t1; d := c; c := b; b := a; a := t1 + t2;
+    end;
+    H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += hh;
+  end;
+  SetLength(Result, 32);
+  for i := 0 to 7 do
+    for j := 0 to 3 do
+      Result[i * 4 + j + 1] := Chr((H[i] shr (24 - j * 8)) and $FF);
+end;
+
+{ code_challenge = BASE64URL(SHA256(verifier)) không có dấu = (RFC 7636 §4.2) }
+function PkceS256(const Verifier: string): string;
+begin
+  Result := EncodeStringBase64(Sha256Raw(Verifier));
+  Result := StringReplace(StringReplace(Result, '+', '-', [rfReplaceAll]), '/', '_', [rfReplaceAll]);
+  Result := StringReplace(Result, '=', '', [rfReplaceAll]);
+end;
+
 { ---------- lưu bí mật ---------- }
 
 {$IFDEF WINDOWS}
@@ -229,6 +291,15 @@ begin
   end;
 end;
 
+function HtmlUnesc(const S: string): string;
+begin
+  Result := StringReplace(S, '&#39;', '''', [rfReplaceAll]);
+  Result := StringReplace(Result, '&quot;', '"', [rfReplaceAll]);
+  Result := StringReplace(Result, '&lt;', '<', [rfReplaceAll]);
+  Result := StringReplace(Result, '&gt;', '>', [rfReplaceAll]);
+  Result := StringReplace(Result, '&amp;', '&', [rfReplaceAll]);
+end;
+
 function ApiError(D: TJSONData; Code: Integer): string;
 var
   e: TJSONData;
@@ -240,7 +311,12 @@ begin
     if e is TJSONObject then
       Result := Result + ': ' + TJSONObject(e).Get('message', '')
     else if e <> nil then
-      Result := Result + ': ' + e.AsString + ' ' + TJSONObject(D).Get('error_description', '');
+    begin
+      Result := Result + ': ' + e.AsString + ' ' + HtmlUnesc(TJSONObject(D).Get('error_description', ''));
+      if Pos('OAuth 2.0 policy', Result) > 0 then
+        Result := Result + LineEnding + LineEnding +
+          _('Gợi ý: dùng khóa loại "Desktop app" và thêm tài khoản Google vào Test users (Audience). Nếu vẫn lỗi, tạo khóa Desktop app mới rồi nhập lại file JSON.');
+    end;
   end;
 end;
 
@@ -265,7 +341,7 @@ begin
       if TJSONObject(d).Find('installed') is TJSONObject then
         o := TJSONObject(TJSONObject(d).Find('installed'))
       else if TJSONObject(d).Find('web') is TJSONObject then
-        o := TJSONObject(TJSONObject(d).Find('web'))
+        Exit(False) // khóa "Web application" không dùng được địa chỉ vòng lặp – phải là "Desktop app"
       else
         o := TJSONObject(d);
       ClientId := Trim(o.Get('client_id', ''));
@@ -501,7 +577,7 @@ begin
     redirect := 'http://127.0.0.1:' + IntToStr(port);
     url := AUTH_URL + '?client_id=' + UrlEnc(Store.Settings.GoogleClientId) + '&redirect_uri=' + UrlEnc(redirect) +
       '&response_type=code&scope=' + UrlEnc(SCOPES) + '&access_type=offline&prompt=consent' +
-      '&code_challenge=' + verifier + '&code_challenge_method=plain&state=' + state;
+      '&code_challenge=' + PkceS256(verifier) + '&code_challenge_method=S256&state=' + state;
     OpenInShell(url);
     lb.Srv.StartAccepting;
     if (lb.Code = '') or (lb.State <> state) then

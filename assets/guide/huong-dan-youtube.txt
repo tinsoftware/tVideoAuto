@@ -30,10 +30,11 @@ LI	Chỉ tải lên nội dung bạn sở hữu hoặc được phép, theo đi�
 H2	lỗi-thường-gặp	Lỗi thường gặp
 TR	Hiện tượng	Cách xử lý
 TR	*Tệp này không có Client ID / Client secret*	Tải lại JSON của khóa loại **Desktop app** (không phải Web application / API key).
+TR	*invalid_request … doesn't comply with Google's OAuth 2.0 policy*	Cập nhật tVideoAuto bản mới nhất (đăng nhập theo chuẩn PKCE S256). Kiểm tra khóa là **Desktop app**; nếu vẫn lỗi, tạo khóa Desktop app mới, nhập lại file JSON rồi kết nối lại.
 TR	*access_denied* / *Ứng dụng đang thử nghiệm*	Khóa còn *Testing* mà tài khoản chưa có trong *Test users* → thêm vào, hoặc *Publish app*.
 TR	Kết nối được nhưng sau 7 ngày báo hết hạn	Khóa còn *Testing* → *Publish app* rồi kết nối lại.
 TR	*quotaExceeded*	Hết hạn mức ngày của dự án → chờ Google làm mới (nửa đêm giờ Thái Bình Dương) hoặc gửi đơn audit xin thêm.
 TR	Video lên kênh nhưng luôn ở Riêng tư	Dự án chưa audit (xem trên).
 /T
 H2	english-summary	English summary
-P	Every user creates their **own Google OAuth key** once (free): 1) create a Google Cloud project, 2) enable *YouTube Data API v3*, 3) *Google Auth Platform › Get started* (External), 4) *Audience › Publish app* (or add every channel's Google account to *Test users*), 5) *Clients › Create client › Desktop app › Download JSON*, 6) in tVideoAuto: *Settings › YouTube › Guide › Import JSON file*, 7) *Connect account* for **each channel** (other Google accounts or brand channels – one key serves them all). Pick the target channel per video with a **rule** (*Upload to YouTube* + account). Quota is per project; unaudited projects upload as Private until the YouTube API audit is passed.
+P	Every user creates their **own Google OAuth key** once (free): 1) create a Google Cloud project, 2) enable *YouTube Data API v3*, 3) *Google Auth Platform › Get started* (External), 4) *Audience › Publish app* (or add every channel's Google account to *Test users*), 5) *Clients › Create client › Desktop app › Download JSON*, 6) in tVideoAuto: *Settings › YouTube › Guide › Import JSON file*, 7) *Connect account* for **each channel** (other Google accounts or brand channels – one key serves them all). Pick the target channel per video with a **rule** (*Upload to YouTube* + account). Quota is per project; unaudited projects upload as Private until the YouTube API audit is passed. If connecting fails with *invalid_request … doesn't comply with Google's OAuth 2.0 policy*, update tVideoAuto, make sure the key is a **Desktop app** client, or create a new Desktop app client and import its JSON again.
