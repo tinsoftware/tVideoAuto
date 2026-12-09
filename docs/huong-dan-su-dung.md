@@ -340,7 +340,7 @@ Nhớ bấm **LƯU CÀI ĐẶT** (góc trên trái thẻ Cài đặt) sau khi đ
 | Mục | Nội dung chính |
 |---|---|
 | **Lưu trữ** | Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) |
-| **Khởi động & lịch theo dõi** | **Khởi động cùng máy tính** (chạy ẩn ở khay) · Bật theo dõi kênh khi mở app · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh live / có video mới · Lịch theo dõi kênh · Chờ ngẫu nhiên trước khi ghi live |
+| **Khởi động & lịch theo dõi** | **Khởi động cùng máy tính** (chạy ẩn ở khay) · Bật theo dõi kênh khi mở app · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube · Lịch theo dõi kênh · Chờ ngẫu nhiên trước khi ghi live |
 | **Tải xuống** | Số video tải cùng lúc · Số livestream ghi cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Giới hạn tốc độ · Proxy · Lập lịch tải video mới · Video tải xong tự chuyển sang Lịch sử · Ưu tiên H.264 + AAC |
 | **Đăng nhập nền tảng (cookies)** | Xem [mục 10](#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
 | **Công cụ tải (yt-dlp, ffmpeg)** | **Cài / cài lại** · **Cập nhật yt-dlp** |
