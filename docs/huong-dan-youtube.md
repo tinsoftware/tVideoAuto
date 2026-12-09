@@ -56,7 +56,7 @@ và *Credentials*).
 | Hiện tượng | Cách xử lý |
 |---|---|
 | *Tệp này không có Client ID / Client secret* | Tải lại JSON của khóa loại **Desktop app** (không phải Web application / API key). |
-| *invalid_request … doesn't comply with Google's OAuth 2.0 policy* | Cập nhật tVideoAuto bản mới nhất (đăng nhập theo chuẩn PKCE S256). Kiểm tra khóa là **Desktop app**; nếu vẫn lỗi, tạo khóa Desktop app mới, nhập lại file JSON rồi kết nối lại. |
+| *invalid_request … doesn't comply with Google's OAuth 2.0 policy* | Cập nhật tVideoAuto bản mới nhất (từ 1.0.10 đã sửa lỗi này). Kiểm tra khóa là **Desktop app**; nếu vẫn lỗi, tạo khóa Desktop app mới, nhập lại file JSON rồi kết nối lại. |
 | *access_denied* / *Ứng dụng đang thử nghiệm* | Khóa còn *Testing* mà tài khoản chưa có trong *Test users* → thêm vào, hoặc *Publish app*. |
 | Kết nối được nhưng sau 7 ngày báo hết hạn | Khóa còn *Testing* → *Publish app* rồi kết nối lại. |
 | *quotaExceeded* | Hết hạn mức ngày của dự án → chờ Google làm mới (nửa đêm giờ Thái Bình Dương) hoặc gửi đơn audit xin thêm. |
@@ -72,5 +72,5 @@ Every user creates their **own Google OAuth key** once (free): 1) create a Googl
 7) *Connect account* for **each channel** (other Google accounts or brand channels – one key serves them all). Pick the target channel per
 video with a **rule** (*Upload to YouTube* + account). Quota is per project; unaudited projects upload as Private until the YouTube
 API audit is passed.
-If connecting fails with *invalid_request … doesn't comply with Google's OAuth 2.0 policy*, update tVideoAuto, make sure the key is a
+If connecting fails with *invalid_request … doesn't comply with Google's OAuth 2.0 policy*, update tVideoAuto (fixed in 1.0.10); also make sure the key is a
 **Desktop app** client, or create a new Desktop app client and import its JSON again.

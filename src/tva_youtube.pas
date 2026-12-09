@@ -219,17 +219,19 @@ begin
   {$ENDIF}
 end;
 
+{ ghi đúng từng byte – KHÔNG dùng TStringList.SaveToFile: nó thêm xuống dòng cuối tệp, curl --data-binary gửi nguyên
+  → redirect_uri bị dính CRLF và Google từ chối "invalid_request … doesn't comply with Google's OAuth 2.0 policy" }
 procedure WriteSecretFile(const FN, Content: string);
 var
-  sl: TStringList;
+  fs: TFileStream;
   o: string;
 begin
-  sl := TStringList.Create;
+  fs := TFileStream.Create(FN, fmCreate);
   try
-    sl.Text := Content;
-    sl.SaveToFile(FN);
+    if Content <> '' then
+      fs.WriteBuffer(Content[1], Length(Content));
   finally
-    sl.Free;
+    fs.Free;
   end;
   {$IFDEF UNIX}
   RunCapture('chmod', ['600', FN], o, 5000);
