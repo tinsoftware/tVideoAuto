@@ -52,6 +52,8 @@ LI	**Lọc** bằng các chip có số đếm: *Tất cả · Đang chạy · Ch
 LI	**Chọn nhiều** (Ctrl / Shift + bấm) rồi Dừng / Tải lại / Xóa cùng lúc.
 LI	**Tải ngay:** bắt đầu mục đang chọn không chờ lượt (vượt giới hạn tải cùng lúc).
 LI	Nút trên thẻ theo trạng thái: **Dừng · Tải lại · Mở file · Mở thư mục · Nhật ký**.
+LI	**Dừng lúc đang ghi live:** phần đã ghi vẫn chạy tiếp theo quy tắc – trạng thái đổi *Đang xử lý* → *Đang tải lên YouTube* (có %) → *Xong* kèm **link YouTube** (bấm đúp mở link; cũng có ở thẻ **Lịch sử**). Bấm **Dừng** lần nữa khi đang xử lý / tải lên = hủy bước đó.
+LI	**Dừng lúc đang tải video thường:** file tải dở bị bỏ, không tải lên; video đã tải xong trước đó (playlist) vẫn xử lý + tải lên.
 LI	**Menu chuột phải:** Mở file · Mở thư mục · Sao chép link · Mở trong trình duyệt · Tải ngay · Tải lại · Dừng · *Cắt – ghi tiếp sang file mới* (live) · *Tiếp tục theo dõi live kênh này* · **Theo dõi kênh này** · Dừng tất cả · Chạy lại tất cả (đã dừng / lỗi) · Nhật ký · Xóa khỏi danh sách · Xóa mục đã xong.
 LI	**Lỗi:** chọn mục lỗi → dải đỏ dưới bảng ghi lý do **bằng tiếng Việt kèm cách xử lý** (video riêng tư / bị xóa, giới hạn tuổi, cần đăng nhập, bị giới hạn tạm thời 429…), nút **Tải lại · Nhật ký · Sao chép lỗi**. Link live mà kênh không live → trạng thái *Bỏ qua* (không tính là lỗi).
 LI	Video tải xong **tự chuyển sang Lịch sử** sau 30 giây (tắt ở *Cài đặt › Tải xuống*).

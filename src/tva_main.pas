@@ -1176,7 +1176,7 @@ begin
     _('Chỉ kiểm tra live & video mới trong lịch này, VD T2-T6 18:00-23:59; T7+CN (cả ngày) · Mon-Fri 19:00-23:00. Trống = luôn theo dõi. Từng kênh còn có khung giờ riêng.'));
   XTray := Cb(_('Đóng cửa sổ = thu xuống khay hệ thống (vẫn theo dõi & ghi live)'));
   XStartMin := Cb(_('Mở app ở dạng thu nhỏ'));
-  XNotify := Cb(_('Thông báo khi kênh bắt đầu live / có video mới'));
+  XNotify := Cb(_('Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube'));
   ELiveDelay := Ed(_('Chờ ngẫu nhiên trước khi ghi live (giây)'),
     _('Khi tự phát hiện live: chờ ngẫu nhiên trong khoảng này rồi mới ghi (giống người thật, ít bị chặn). VD 3-9 · 0 = ghi ngay.'));
 

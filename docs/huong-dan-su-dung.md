@@ -118,6 +118,9 @@ Nơi hiện mọi việc đang tải, đang ghi live, đang xử lý, đang tả
 - **Chọn nhiều** (Ctrl / Shift + bấm) rồi Dừng / Tải lại / Xóa cùng lúc.
 - **Tải ngay:** bắt đầu mục đang chọn không chờ lượt (vượt giới hạn tải cùng lúc).
 - Nút trên thẻ theo trạng thái: **Dừng · Tải lại · Mở file · Mở thư mục · Nhật ký**.
+- **Dừng lúc đang ghi live:** phần đã ghi vẫn chạy tiếp theo quy tắc – trạng thái đổi *Đang xử lý* → *Đang tải lên YouTube* (có %) →
+  *Xong* kèm **link YouTube** (bấm đúp mở link; cũng có ở thẻ **Lịch sử**). Bấm **Dừng** lần nữa khi đang xử lý / tải lên = hủy bước đó.
+- **Dừng lúc đang tải video thường:** file tải dở bị bỏ, không tải lên; video đã tải xong trước đó (playlist) vẫn xử lý + tải lên.
 - **Menu chuột phải:** Mở file · Mở thư mục · Sao chép link · Mở trong trình duyệt · Tải ngay · Tải lại · Dừng ·
   *Cắt – ghi tiếp sang file mới* (live) · *Tiếp tục theo dõi live kênh này* · **Theo dõi kênh này** · Dừng tất cả ·
   Chạy lại tất cả (đã dừng / lỗi) · Nhật ký · Xóa khỏi danh sách · Xóa mục đã xong.

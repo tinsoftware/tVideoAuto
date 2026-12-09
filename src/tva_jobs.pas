@@ -89,6 +89,8 @@ type
     Spec: string;             // việc xử lý video: chuỗi xử lý (tva_proc)
     OutDir: string;           // việc xử lý video: thư mục lưu ('' = cạnh file gốc)
     StopReq: Boolean;
+    AbortReq: Boolean;        // bấm Dừng khi đang xử lý / tải lên: hủy luôn bước đó (Dừng lúc đang tải / ghi chỉ dừng tải,
+                              // phần đã có vẫn xử lý + tải lên theo quy tắc)
     CutReq: Boolean;          // live: "Cắt" – kết thúc file đang ghi, việc mới ghi tiếp ngay
     Continued: Boolean;       // live: việc nối tiếp sau khi Cắt (không chờ ngẫu nhiên, không báo "bắt đầu ghi")
     Thread: TJobThread;
@@ -739,6 +741,8 @@ begin
     if (j.Kind = jkLive) and (j.ChannelId <> '') and not j.Finished_ and not j.CutReq then
       ch := j.ChannelId;
     j.StopReq := True;
+    if (j.Kind = jkProcess) or (j.State in [jsProcessing, jsUploading]) then
+      j.AbortReq := True;
     if j.State = jsQueued then
       j.State := jsStopped;
   finally
@@ -798,6 +802,7 @@ begin
     end;
     j.State := jsQueued;
     j.StopReq := False;
+    j.AbortReq := False;
     j.CutReq := False;
     j.Priority := False;
     j.Finished := 0;
@@ -2052,7 +2057,7 @@ begin
       h.Size := FileSizeOf(outs[i]);
       h.Duration := Round(FFDuration(outs[i]));
       h.Status := 'done';
-      if (i < nUp) and rule.Upload and (rule.UploadAccount <> '') and not JobMgr.Shutdown then
+      if (i < nUp) and rule.Upload and (rule.UploadAccount <> '') and not JobMgr.Shutdown and not FJob.AbortReq then
       begin
         SetState(FJob, jsUploading);
         SetMsg(FJob, ExtractFileName(outs[i]));
@@ -2080,7 +2085,9 @@ begin
         end;
       end
       else if (i < nUp) and rule.Upload and JobMgr.Shutdown then
-        h.Error := _('Chưa tải lên YouTube (đã thoát app).');
+        h.Error := _('Chưa tải lên YouTube (đã thoát app).')
+      else if (i < nUp) and rule.Upload and FJob.AbortReq then
+        h.Error := _('Chưa tải lên YouTube (bạn đã dừng).');
       HistAdd(h);
     end;
     // kênh theo dõi: ghi lại lần tải thành công gần nhất (hiện ở thẻ Kênh theo dõi)
@@ -2122,7 +2129,8 @@ end;
 
 function TJobThread.ProcStop: Boolean;
 begin
-  Result := FJob.StopReq or JobMgr.Shutdown;
+  // chỉ hủy khi bấm Dừng lúc đang xử lý (hoặc việc xử lý video riêng) – Dừng lúc đang tải / ghi live vẫn xử lý phần đã có
+  Result := FJob.AbortReq or JobMgr.Shutdown;
 end;
 
 procedure TJobThread.RunProcess;

@@ -124,6 +124,11 @@ Shows every job that is downloading, recording a live, processing or uploading t
 - **Select several** (Ctrl / Shift + click), then Stop / Download again / Remove them together.
 - **Start now:** starts the selected job without waiting for its turn (exceeds the simultaneous-download limit).
 - Buttons on each card depend on its state: **Stop · Download again · Open file · Open folder · Log**.
+- **Stop while recording a live:** the part already recorded still follows the rule – state *Processing* → *Uploading to YouTube*
+  (with %) → *Done* with the **YouTube link** (double-click opens it; also in the **History** tab). Press **Stop** again while
+  processing / uploading to cancel that step.
+- **Stop while downloading a normal video:** the unfinished file is dropped and not uploaded; videos already finished (playlist)
+  are still processed and uploaded.
 - **Right-click menu:** Open file · Open folder · Copy link · Open in browser · Start now (skip the queue) · Download again ·
   Stop · *Split recording – continue in a new file* (lives) · *Resume live watching for this channel* · **Watch this channel** ·
   Stop all · Restart all (stopped / failed) · Log · Remove from list · Clear finished.
@@ -350,7 +355,7 @@ Remember to click **SAVE SETTINGS** (top left of the Settings tab) after making 
 | Section | Main options |
 |---|---|
 | **Storage** | Save folder · **Keep at least free (MB)** – below this, no new job starts and running jobs stop safely (default 2048, 0 = off) |
-| **Startup & watch schedule** | **Start with the computer** (hidden in the tray) · Start channel watching when the app opens · Closing the window = minimize to the system tray · Start minimized · Notify when a channel goes live / posts a new video · Channel watch schedule · Random wait before recording a live |
+| **Startup & watch schedule** | **Start with the computer** (hidden in the tray) · Start channel watching when the app opens · Closing the window = minimize to the system tray · Start minimized · Notify when a channel goes live, has a new video, or a video is uploaded to YouTube · Channel watch schedule · Random wait before recording a live |
 | **Download** | Videos downloaded at once · Livestreams recorded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Speed limit · Proxy · Schedule new-video downloads · Move finished videos to the History tab · Prefer H.264 + AAC |
 | **Platform sign-in (cookies)** | See [section 10](#10-videos-that-need-sign-in-facebook-instagram-private) |
 | **Download tools (yt-dlp, ffmpeg)** | **Install / reinstall** · **Update yt-dlp** |

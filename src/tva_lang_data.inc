@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..1835] of string = (
+  EMB_EN: array[0..1837] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '   Phần %d: %s – %s (gốc %s – %s)',
@@ -252,6 +252,8 @@ const
     'Google OAuth Client ID / Secret not entered (Settings › YouTube).',
     'Chưa thấy video cần lấy? Mở thêm bình luận / bấm phát video trong trình duyệt rồi bấm Tìm video trên trang lần nữa.',
     'Don''t see the video you want? Expand more comments / play the video in the browser, then click Find videos on page again.',
+    'Chưa tải lên YouTube (bạn đã dừng).',
+    'Not uploaded to YouTube (you stopped it).',
     'Chưa tải lên YouTube (đã thoát app).',
     'Not uploaded to YouTube (app was closed).',
     'Chưa được phép dùng bot này. Nhắn "/start <mã ghép>" – mã ở tVideoAuto › Cài đặt › Telegram.',
@@ -1096,8 +1098,8 @@ const
     'Add processing rule',
     'Thêm vào Hàng đợi với tùy chọn tải đang chọn',
     'Add to the Queue with the current download options',
-    'Thông báo khi kênh bắt đầu live / có video mới',
-    'Notify when a channel goes live / posts a new video',
+    'Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube',
+    'Notify when a channel goes live, has a new video, or a video is uploaded to YouTube',
     'Thông tin',
     'Information',
     'Thư mục',
