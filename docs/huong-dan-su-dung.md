@@ -134,7 +134,15 @@ Nơi hiện mọi việc đang tải, đang ghi live, đang xử lý, đang tả
 
 Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, kênh, dung lượng, nơi lưu.
 
+- **Kiểu xem:** *Thẻ (ảnh bìa)* – mặc định, mỗi video một thẻ có ảnh bìa, tiêu đề, kênh, dung lượng, thời lượng, nơi lưu và
+  nút thao tác – hoặc *Bảng* (nhiều cột, gọn).
+- **Nhóm theo:** *Không nhóm · Ngày* (mặc định – *Hôm nay*, *Hôm qua*, rồi từng ngày) *· Kênh · Nhóm kênh* (ô *Nhóm* của kênh
+  theo dõi) *· Nền tảng · Loại* (Video / Livestream / Kênh – playlist / Xử lý video). Mỗi nhóm có dòng tiêu đề kèm số video;
+  bấm dòng tiêu đề để chọn cả nhóm.
 - **Mở file · Mở thư mục · Mở trên YouTube** (video đã tải lên; cũng có ở menu chuột phải) · **Làm mới** · **Xóa lịch sử** (chỉ xóa danh sách, không xóa file).
+- **Tải lên YouTube:** chọn một hay nhiều video **chưa tải lên** (file còn trên máy) → chọn **quy tắc** có *Tự tải lên YouTube*
+  → mỗi video thành một việc *Tải lên YouTube* ở Hàng đợi. Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist, tài khoản và
+  *xóa file sau khi tải lên* lấy theo quy tắc. Trên thẻ còn có nút nhỏ *Tải lên YouTube* cho từng video. Xong, Lịch sử ghi link YouTube.
 - Cột **File** ghi rõ khi file không còn: *Đã xóa sau khi tải lên YouTube – đường dẫn cũ* (quy tắc bật *Xóa file trên máy sau khi tải lên thành công*)
   hoặc *Không còn trên máy – đường dẫn cũ* (file bị xóa / chuyển đi bằng cách khác).
 - **Xử lý video:** gửi các video đang chọn sang thẻ *Xử lý video*.
@@ -175,6 +183,9 @@ Cách thêm nhanh khác: menu chuột phải *Theo dõi kênh này* ở Hàng đ
   **Xóa tất cả kênh…**.
 - **Nhập CSV / Xuất CSV:** soạn danh sách kênh bằng Excel – mẫu `docs/kenh-mau.csv`.
 - Cột *Tải thành công gần nhất* cho biết kênh còn hoạt động hay không.
+- **Kiểu xem:** *Thẻ (ảnh bìa)* – mặc định: ảnh bìa video tải xong gần nhất, tên kênh, nhãn (nhóm, nền tảng, Live, Video mới),
+  lần tải gần nhất, trạng thái (*Đang theo dõi · ĐANG LIVE · Đang kiểm tra · ĐÃ TẮT*); nút *Kiểm tra* (kênh tắt: *Bật lại*) và
+  nút nhỏ Sửa · Mở trong trình duyệt · Bật / tắt · Xóa. Hoặc *Bảng* (nhiều cột).
 
 ### Lịch theo dõi chung
 

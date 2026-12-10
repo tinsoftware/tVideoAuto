@@ -141,7 +141,10 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h2 id="5-history">5. History</h2>
 <p>Every video downloaded / recorded / processed: time, platform, channel, size, location.</p>
 <ul>
+<li><strong>View:</strong> <em>Cards (thumbnails)</em> – the default, one card per video with thumbnail, title, channel, size, duration, location and action buttons – or <em>Table</em> (compact columns).</li>
+<li><strong>Group by:</strong> <em>None · Day</em> (default – <em>Today</em>, <em>Yesterday</em>, then each date) <em>· Channel · Channel group</em> (the watched channel's <em>Group</em>) <em>· Platform · Type</em> (Video / Livestream / Channel – playlist / Video tools). Each group has a header line with the number of videos; click it to select the whole group.</li>
 <li><strong>Open file · Open folder · Open on YouTube</strong> (uploaded videos; also in the right-click menu) · <strong>Refresh</strong> · <strong>Clear history</strong> (clears the list only, files stay).</li>
+<li><strong>Upload to YouTube:</strong> select one or more videos <strong>not uploaded yet</strong> (file still on disk) → pick a <strong>rule</strong> with <em>Automatically upload to YouTube</em> → each video becomes an <em>Upload to YouTube</em> job in the Queue. Title, description, tags, visibility, playlist, account and <em>delete file after upload</em> come from the rule. Cards also have a small <em>Upload to YouTube</em> button per video. When done, History records the YouTube link.</li>
 <li>The <strong>File</strong> column says when the file is gone: <em>Deleted after uploading to YouTube – old path</em> (rule option <em>Delete the local file after a successful upload</em>) or <em>No longer on this computer – old path</em> (deleted / moved some other way).</li>
 <li><strong>Video tools:</strong> sends the selected videos to the <em>Video tools</em> tab.</li>
 <li><strong>Watch channels:</strong> select one or more videos → adds <strong>their channels</strong> to <em>Watched channels</em> (auto-download new videos, auto-record lives where the platform has lives). Channels already there are skipped.</li>
@@ -170,6 +173,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Select several channels</strong> (Ctrl / Shift, <strong>Ctrl+A</strong> selects all), then On / off or press <strong>Delete</strong>. The right-click menu has <strong>Delete all channels…</strong>.</li>
 <li><strong>Import CSV / Export CSV:</strong> edit the channel list in Excel – sample file <code>docs/kenh-mau.csv</code>.</li>
 <li><em>Last successful download</em> tells you whether a channel is still active.</li>
+<li><strong>View:</strong> <em>Cards (thumbnails)</em> – the default: thumbnail of the latest downloaded video, channel name, labels (group, platform, Live, New videos), latest download, status (<em>Watching · LIVE · Checking · OFF</em>); a <em>Check</em> button (paused channel: <em>Turn on</em>) and small buttons Edit · Open in browser · On / off · Delete. Or <em>Table</em> (columns).</li>
 </ul>
 <h3 id="global-watch-schedule">Global watch schedule</h3>
 <p><em>Settings › Startup &amp; watch schedule › Channel watch schedule</em> – e.g. <code>Mon-Fri 19:00-23:00; Sat+Sun</code>. Outside the schedule the app rests and checks no channel. <em>Schedule new-video downloads</em> (e.g. <code>01:00-06:00</code>) downloads new videos at night.</p>

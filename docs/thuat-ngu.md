@@ -29,6 +29,10 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Quy tắc xử lý | Processing rule | |
 | Cài đặt | Settings | |
 | Nhóm | Group | |
+| Nhóm kênh | Channel group | "Nhóm theo" ở Lịch sử – tránh trùng ô "Nhóm" của kênh |
+| Nhóm theo: Không nhóm · Ngày · Kênh · Nhóm kênh · Nền tảng · Loại | Group by: None · Day · Channel · Channel group · Platform · Type | Lịch sử |
+| Kiểu xem: Thẻ (ảnh bìa) · Bảng | View: Cards (thumbnails) · Table | Lịch sử, Kênh theo dõi |
+| Hôm nay · Hôm qua | Today · Yesterday | tiêu đề nhóm theo ngày |
 | Khung giờ theo dõi | Watch hours | |
 | Lập lịch tải video mới | Schedule new-video downloads | |
 | Chất lượng / Tốt nhất | Quality / Best | 4K = 2160p, 2K = 1440p, Full HD = 1080p |

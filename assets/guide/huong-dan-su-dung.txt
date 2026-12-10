@@ -59,7 +59,10 @@ LI	**Lỗi:** chọn mục lỗi → dải đỏ dưới bảng ghi lý do **b�
 LI	Video tải xong **tự chuyển sang Lịch sử** sau 30 giây (tắt ở *Cài đặt › Tải xuống*).
 H2	5-lịch-sử	5. Lịch sử
 P	Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, kênh, dung lượng, nơi lưu.
+LI	**Kiểu xem:** *Thẻ (ảnh bìa)* – mặc định, mỗi video một thẻ có ảnh bìa, tiêu đề, kênh, dung lượng, thời lượng, nơi lưu và nút thao tác – hoặc *Bảng* (nhiều cột, gọn).
+LI	**Nhóm theo:** *Không nhóm · Ngày* (mặc định – *Hôm nay*, *Hôm qua*, rồi từng ngày) *· Kênh · Nhóm kênh* (ô *Nhóm* của kênh theo dõi) *· Nền tảng · Loại* (Video / Livestream / Kênh – playlist / Xử lý video). Mỗi nhóm có dòng tiêu đề kèm số video; bấm dòng tiêu đề để chọn cả nhóm.
 LI	**Mở file · Mở thư mục · Mở trên YouTube** (video đã tải lên; cũng có ở menu chuột phải) · **Làm mới** · **Xóa lịch sử** (chỉ xóa danh sách, không xóa file).
+LI	**Tải lên YouTube:** chọn một hay nhiều video **chưa tải lên** (file còn trên máy) → chọn **quy tắc** có *Tự tải lên YouTube* → mỗi video thành một việc *Tải lên YouTube* ở Hàng đợi. Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist, tài khoản và *xóa file sau khi tải lên* lấy theo quy tắc. Trên thẻ còn có nút nhỏ *Tải lên YouTube* cho từng video. Xong, Lịch sử ghi link YouTube.
 LI	Cột **File** ghi rõ khi file không còn: *Đã xóa sau khi tải lên YouTube – đường dẫn cũ* (quy tắc bật *Xóa file trên máy sau khi tải lên thành công*) hoặc *Không còn trên máy – đường dẫn cũ* (file bị xóa / chuyển đi bằng cách khác).
 LI	**Xử lý video:** gửi các video đang chọn sang thẻ *Xử lý video*.
 LI	**Theo dõi kênh:** chọn một hay nhiều video → đưa **kênh của chúng** vào *Kênh theo dõi* (tự tải video mới, tự ghi live nếu nền tảng có live). Kênh đã có thì bỏ qua.
@@ -86,6 +89,7 @@ LI	**Sửa · Nhân bản** (thêm kênh khác với cấu hình kênh đang ch�
 LI	**Chọn nhiều kênh** (Ctrl / Shift, **Ctrl+A** chọn hết) rồi Bật / tắt hoặc **Delete** để xóa. Menu chuột phải có **Xóa tất cả kênh…**.
 LI	**Nhập CSV / Xuất CSV:** soạn danh sách kênh bằng Excel – mẫu `docs/kenh-mau.csv`.
 LI	Cột *Tải thành công gần nhất* cho biết kênh còn hoạt động hay không.
+LI	**Kiểu xem:** *Thẻ (ảnh bìa)* – mặc định: ảnh bìa video tải xong gần nhất, tên kênh, nhãn (nhóm, nền tảng, Live, Video mới), lần tải gần nhất, trạng thái (*Đang theo dõi · ĐANG LIVE · Đang kiểm tra · ĐÃ TẮT*); nút *Kiểm tra* (kênh tắt: *Bật lại*) và nút nhỏ Sửa · Mở trong trình duyệt · Bật / tắt · Xóa. Hoặc *Bảng* (nhiều cột).
 H3	lịch-theo-dõi-chung	Lịch theo dõi chung
 P	*Cài đặt › Khởi động & lịch theo dõi › Lịch theo dõi kênh* – VD `T2-T6 18:00-23:59; T7+CN` hoặc `Mon-Fri 19:00-23:00`. Ngoài lịch app tạm nghỉ, không kiểm tra kênh nào. *Lập lịch tải video mới* (VD `01:00-06:00`) để tải video mới vào ban đêm.
 H2	7-ghi-livestream	7. Ghi livestream

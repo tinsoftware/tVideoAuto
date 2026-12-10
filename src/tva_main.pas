@@ -8,7 +8,7 @@ unit tva_main;
 interface
 
 uses
-  Classes, SysUtils, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
+  Classes, SysUtils, Types, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
   LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform;
 
 const
@@ -77,6 +77,7 @@ type
     TsQueue, TsChannels, TsHistory, TsRules, TsProc, TsSettings: TTabSheet;
     LvQueue, LvChannels, LvHistory, LvRules: TListView;
     FHist: THistItems;
+    FUpRule: string;          // quy tắc chọn lần trước ở Lịch sử › Tải lên YouTube
     FHistStamp: string;
     StatusBar: TPanel;
     LblStatus: TLabel;
@@ -99,6 +100,11 @@ type
     ErrBar: TPanel;
     LblErr: TLabel;
     FJobList: TJobList;              // kiểu xem "Thẻ": ảnh bìa, tiêu đề đậm, thanh tiến độ, dòng lỗi, nút thao tác
+    // Lịch sử / Kênh theo dõi: kiểu xem thẻ (mặc định) hoặc bảng; Lịch sử nhóm theo ngày / kênh…
+    FHistList, FChanList: TJobList;
+    HViewMenu, HGroupMenu, CViewMenu: TPopupMenu;
+    BtnHView, BtnHGroup, BtnCView: TTvaButton;
+    FChanKeys: TStringList;          // id thẻ kênh − 1 → TChannel.Id (ổn định khi thêm / xóa kênh)
     FErrBtns: array[0..2] of TTvaButton;
     MiMonitor: TMenuItem;
     FLastVer, FTick: Integer;
@@ -151,6 +157,7 @@ type
     function ProcTrySpec(const Spec: string): Boolean;
     function PresetSpec(I: Integer): string;
     function MkBar(AParent: TWinControl): TPanel;
+    procedure BarResize(Sender: TObject);
     function MkBtn(AParent: TWinControl; const Cap, AIcon: string; K: TBtnKind; Ev: TNotifyEvent): TTvaButton;
     function MkList(AParent: TWinControl; const Cols: array of string; const Widths: array of Integer): TListView;
     procedure BuildSettings;
@@ -201,6 +208,21 @@ type
     function ThumbIndex(const FN: string): Integer;
     procedure ViewClick(Sender: TObject);
     procedure ViewPick(Sender: TObject);
+    procedure ApplyHistView;
+    procedure ApplyChanView;
+    procedure HViewClick(Sender: TObject);
+    procedure HViewPick(Sender: TObject);
+    procedure HGroupClick(Sender: TObject);
+    procedure HGroupPick(Sender: TObject);
+    procedure CViewClick(Sender: TObject);
+    procedure CViewPick(Sender: TObject);
+    procedure HistRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
+    procedure ChanRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
+    procedure FillChanCards;
+    function HistSelIdx: TIntegerDynArray;
+    function HistCur: Integer;
+    function HistSelItem(out Item: THistItem): Boolean;
+    function HistGroupOf(const H: THistItem): string;
     procedure ShotQueue;
     function CurQuality: TQuality;
     function CurRuleName: string;
@@ -280,6 +302,7 @@ type
     procedure HOpenFile(Sender: TObject);
     procedure HOpenDir(Sender: TObject);
     procedure HOpenYt(Sender: TObject);
+    procedure HUpload(Sender: TObject);
     function HistPath: string;
     procedure HRefresh(Sender: TObject);
     procedure HClear(Sender: TObject);
@@ -322,6 +345,8 @@ type
     procedure TrayShow(Sender: TObject);
     procedure TrayQuit(Sender: TObject);
     procedure QueueCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
+      State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure HistCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
     procedure ChanCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
@@ -474,6 +499,58 @@ begin
   Result.BevelOuter := bvNone;
   Result.Color := clWhite;
   Result.Tag := S(10);     // vị trí x của nút kế tiếp (xếp nút từ trái sang)
+  Result.OnResize := @BarResize;
+end;
+
+{ thanh nút: thiếu chỗ → nút (không phải nút chính, không phải nút hiện trạng thái như Kiểu xem) thu về chỉ còn
+  biểu tượng, từ phải sang; chữ đầy đủ chuyển thành chú thích. }
+procedure TMainForm.BarResize(Sender: TObject);
+var
+  bar: TWinControl;
+  btns: array of TTvaButton;
+  i, x, total: Integer;
+  b: TTvaButton;
+begin
+  bar := Sender as TWinControl;
+  btns := nil;
+  for i := 0 to bar.ControlCount - 1 do
+    if bar.Controls[i] is TTvaButton then
+      Insert(TTvaButton(bar.Controls[i]), btns, Length(btns))
+    else
+      Exit;   // thanh có ô nhập / hộp chọn – giữ bố cục riêng
+  if Length(btns) = 0 then
+    Exit;
+  total := 0;
+  for b in btns do
+  begin
+    if b.IconOnly and (b.Hint = b.Caption) then
+      b.Hint := '';
+    b.IconOnly := False;
+    b.FitWidth;
+    Inc(total, b.Width + S(6));
+  end;
+  for i := High(btns) downto 0 do
+  begin
+    if total <= bar.ClientWidth - S(16) then
+      Break;
+    b := btns[i];
+    if (b.Kind = bkPrimary) or (b.Tag = 1) or (b.Icon = '') then
+      Continue;
+    Dec(total, b.Width);
+    b.IconOnly := True;
+    if b.Hint = '' then
+      b.Hint := b.Caption;
+    b.ShowHint := True;
+    b.FitWidth;
+    Inc(total, b.Width);
+  end;
+  x := S(10);
+  for b in btns do
+  begin
+    b.SetBounds(x, b.Top, b.Width, b.Height);
+    b.Invalidate;
+    Inc(x, b.Width + S(6));
+  end;
 end;
 
 function TMainForm.MkBtn(AParent: TWinControl; const Cap, AIcon: string; K: TBtnKind; Ev: TNotifyEvent): TTvaButton;
@@ -797,6 +874,7 @@ begin
   MkBtn(bar, _('Nhật ký'), 'file-text', bkLight, @QLog);
   MkBtn(bar, _('Xóa mục đã xong'), 'list-x', bkLight, @QClear);
   BtnView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @ViewClick);
+  BtnView.Tag := 1;
   ViewMenu := MkMenu([_('Thẻ (ảnh bìa + tiến độ)'), _('Bảng rút gọn'), _('Bảng chi tiết'), '-', _('Cột: Định dạng'), _('Cột: Lưu tại'),
     _('Cột: Thêm lúc'), _('Cột: Xong lúc')], [@ViewPick, @ViewPick, @ViewPick, nil, @ColToggle, @ColToggle, @ColToggle,
     @ColToggle]);
@@ -901,6 +979,20 @@ begin
   LvChannels.OnMouseDown := @ListMouseDown;
   LvChannels.MultiSelect := True;   // chọn nhiều (Ctrl / Shift, Ctrl+A) → Xóa / Bật / tắt cùng lúc
   LvChannels.OnKeyDown := @ChanKeyDown;
+  BtnCView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @CViewClick);
+  BtnCView.Tag := 1;   // nút hiện trạng thái – không thu gọn
+  CViewMenu := MkMenu([_('Thẻ (ảnh bìa)'), _('Bảng')], [@CViewPick, @CViewPick]);
+  FChanList := TJobList.Create(Self);
+  FChanList.Parent := TsChannels;
+  FChanList.Align := alClient;
+  FChanList.Thumbs := ThumbImages;
+  FChanList.EmptyText := _('Chưa có kênh nào – bấm Thêm kênh.');
+  FChanList.OnAction := @ChanRowAction;
+  FChanList.OnDblClick := @CEdit;
+  FChanList.OnKeyDown := @ChanKeyDown;
+  FChanList.PopupMenu := ChanMenu;
+  FChanKeys := TStringList.Create;
+  ApplyChanView;
 
   // ---- Lịch sử
   TsHistory := Pages.AddTabSheet;
@@ -909,6 +1001,12 @@ begin
   MkBtn(bar, _('Mở file'), 'play', bkLight, @HOpenFile);
   MkBtn(bar, _('Mở thư mục'), 'folder-open', bkLight, @HOpenDir);
   MkBtn(bar, _('Mở trên YouTube'), 'square-play', bkLight, @HOpenYt);
+  with MkBtn(bar, _('Tải lên YouTube'), 'file-up', bkLight, @HUpload) do
+  begin
+    Tag := 1;   // giữ chữ khi thanh hẹp
+    Hint := _('Tải các video đang chọn (chưa tải lên, file còn trên máy) lên YouTube theo một quy tắc');
+    ShowHint := True;
+  end;
   MkBtn(bar, _('Xử lý video'), 'wand-sparkles', bkLight, @HProcess);
   with MkBtn(bar, _('Theo dõi kênh'), 'radio', bkPrimary, @HWatch) do
   begin
@@ -921,12 +1019,41 @@ begin
     _('YouTube'), _('File')], [140, 70, 140, 300, 90, 80, 180, 400]);
   LvHistory.MultiSelect := True;
   LvHistory.OnDblClick := @HOpenFile;
-  HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Mở trên YouTube'), _('Tải lại'), '-',
-    _('Theo dõi kênh'), _('Xử lý video')], [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HBrowser, @HOpenYt, @HRedownload, nil, @HWatch,
+  LvHistory.OnCustomDrawSubItem := @HistCustomDraw;
+  HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Mở trên YouTube'), _('Tải lên YouTube'), _('Tải lại'), '-',
+    _('Theo dõi kênh'), _('Xử lý video')], [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch,
     @HProcess]);
-  MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'external-link', 'square-play', 'refresh-cw', '', 'radio', 'wand-sparkles']);
+  MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'external-link', 'square-play', 'file-up', 'refresh-cw', '', 'radio', 'wand-sparkles']);
   LvHistory.PopupMenu := HistMenu;
   LvHistory.OnMouseDown := @ListMouseDown;
+  BtnHGroup := MkBtn(bar, _('Nhóm theo'), 'layers', bkLight, @HGroupClick);
+  HGroupMenu := MkMenu([_('Không nhóm'), _('Ngày'), _('Kênh'), _('Nhóm kênh'), _('Nền tảng'), _('Loại')],
+    [@HGroupPick, @HGroupPick, @HGroupPick, @HGroupPick, @HGroupPick, @HGroupPick]);
+  BtnHView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @HViewClick);
+  BtnHGroup.Tag := 1;
+  BtnHView.Tag := 1;
+  HViewMenu := MkMenu([_('Thẻ (ảnh bìa)'), _('Bảng')], [@HViewPick, @HViewPick]);
+  FHistList := TJobList.Create(Self);
+  FHistList.Parent := TsHistory;
+  FHistList.Align := alClient;
+  FHistList.Thumbs := ThumbImages;
+  FHistList.EmptyText := _('Chưa có video nào tải xong.');
+  FHistList.OnAction := @HistRowAction;
+  FHistList.OnDblClick := @HOpenFile;
+  FHistList.PopupMenu := HistMenu;
+  for i := 0 to 1 do
+  begin
+    HViewMenu.Items[i].Tag := i;
+    HViewMenu.Items[i].RadioItem := True;
+    CViewMenu.Items[i].Tag := i;
+    CViewMenu.Items[i].RadioItem := True;
+  end;
+  for i := 0 to 5 do
+  begin
+    HGroupMenu.Items[i].Tag := i;
+    HGroupMenu.Items[i].RadioItem := True;
+  end;
+  ApplyHistView;
 
   // ---- Quy tắc
   // Lịch sử nằm ngay sau Hàng đợi (video tải xong chuyển sang đây)
@@ -965,6 +1092,8 @@ begin
     Application.QueueAsyncCall(@ShotDialog, 0)
   else if GetEnvironmentVariable('TVA_DLG') = 'watch' then
     Application.QueueAsyncCall(@ShotDialog, 1)
+  else if GetEnvironmentVariable('TVA_DLG') = 'hupload' then
+    Application.QueueAsyncCall(@ShotDialog, 21)
   else if GetEnvironmentVariable('TVA_DLG') = 'channel' then
     Application.QueueAsyncCall(@ShotDialog, 2)
   else if GetEnvironmentVariable('TVA_DLG') = 'queue' then
@@ -1701,7 +1830,7 @@ begin
   e := '';
   if j.Files.Count > 0 then
     e := UpperCase(Copy(ExtractFileExt(j.Files[j.Files.Count - 1]), 2, 8));
-  if j.Kind = jkProcess then
+  if j.Kind in [jkProcess, jkUpload] then
     Result := e
   else
   begin
@@ -1941,6 +2070,11 @@ var
   end;
 
 begin
+  if FChanList.Visible then
+  begin
+    FillChanCards;
+    Exit;
+  end;
   structural := (LvChannels.Items.Count <> Store.Channels.Count);
   if structural then
     LvChannels.Items.BeginUpdate;
@@ -2009,11 +2143,80 @@ begin
     RefreshHistory;
 end;
 
+{ khóa + tên nhóm của một bản ghi Lịch sử theo "Nhóm theo" đang chọn (khóa = tên hiển thị) }
+function TMainForm.HistGroupOf(const H: THistItem): string;
+var
+  d: TDateTime;
+  i: Integer;
+  c: TChannel;
+begin
+  Result := '';
+  case Store.Settings.HistGroup of
+    1:
+      begin
+        if not TryStrToDate(Copy(H.Time, 1, 10), d, 'yyyy-mm-dd', '-') then
+          Exit(_('Không rõ ngày'));
+        if Trunc(d) = Date then
+          Result := _('Hôm nay')
+        else if Trunc(d) = Date - 1 then
+          Result := _('Hôm qua')
+        else
+          Result := FormatDateTime('dd"/"mm"/"yyyy', d);
+      end;
+    2: Result := IfThen(Trim(H.Channel) <> '', Trim(H.Channel), _('(Không rõ kênh)'));
+    3:
+      begin
+        Result := Trim(H.Group);
+        if Result = '' then
+        begin
+          // bản ghi cũ chưa lưu nhóm → tra theo tên kênh đang theo dõi
+          Store.Lock;
+          try
+            for i := 0 to Store.Channels.Count - 1 do
+            begin
+              c := Store.Channel(i);
+              if (H.Channel <> '') and SameText(c.DisplayName, H.Channel) then
+              begin
+                Result := Trim(c.Group);
+                Break;
+              end;
+            end;
+          finally
+            Store.Unlock;
+          end;
+        end;
+        if Result = '' then
+          Result := _('(Chưa có nhóm)');
+      end;
+    4:
+      if H.Platform <> '' then
+        Result := _(PlatformNames[PlatformFromKey(H.Platform)])
+      else
+        Result := _(PlatformNames[DetectPlatform(H.Url)]);
+    5:
+      if H.Kind = 'live' then
+        Result := _('Livestream')
+      else if H.Kind = 'playlist' then
+        Result := _('Kênh / playlist')
+      else if H.Kind = 'process' then
+        Result := _('Xử lý video')
+      else
+        Result := _('Video');
+  end;
+end;
+
 procedure TMainForm.RefreshHistory;
 var
   h: THistItems;
-  i: Integer;
+  i, j, n: Integer;
   it: TListItem;
+  order: array of Integer;
+  keys: TStringList;
+  grp: array of string;
+  rows: TJobRows;
+  r: TJobRow;
+  fileOk, cards: Boolean;
+  st: string;
 begin
   h := HistLoad(2000);
   FHist := h;
@@ -2021,31 +2224,383 @@ begin
     FHistStamp := IntToStr(FileAge(HistFile)) + ':' + IntToStr(FileSizeOf(HistFile))
   else
     FHistStamp := '';
-  LvHistory.Items.BeginUpdate;
+  // thứ tự hiển thị: mới nhất trước; có nhóm → gom theo nhóm (nhóm có video mới nhất lên đầu), -1-k = tiêu đề nhóm k
+  keys := TStringList.Create;
   try
-    LvHistory.Items.Clear;
-    for i := 0 to High(h) do
+    SetLength(grp, Length(h));
+    order := nil;
+    if Store.Settings.HistGroup = 0 then
     begin
-      it := LvHistory.Items.Add;
-      it.Caption := h[i].Time;
-      it.Data := Pointer(PtrInt(i + 1));   // vị trí trong FHist (+1 để khác nil)
-      it.SubItems.Add(h[i].Kind);
-      it.SubItems.Add(h[i].Channel);
-      it.SubItems.Add(h[i].Title);
-      it.SubItems.Add(HumanBytes(h[i].Size));
-      it.SubItems.Add(IfThen(h[i].Duration > 0, HumanDuration(h[i].Duration), ''));
-      it.SubItems.Add(IfThen(h[i].Upload <> '', h[i].Upload, FriendlyErr(h[i].Error)));
-      // file đã xóa sau khi tải lên / không còn trên máy → ghi rõ, kèm đường dẫn cũ
-      if h[i].Deleted then
-        it.SubItems.Add(Format(_('Đã xóa sau khi tải lên YouTube – %s'), [h[i].FilePath]))
-      else if (h[i].FilePath <> '') and not FileExists(h[i].FilePath) then
-        it.SubItems.Add(Format(_('Không còn trên máy – %s'), [h[i].FilePath]))
+      SetLength(order, Length(h));
+      for i := 0 to High(h) do
+        order[i] := i;
+    end
+    else
+    begin
+      for i := 0 to High(h) do
+      begin
+        grp[i] := HistGroupOf(h[i]);
+        if keys.IndexOf(grp[i]) < 0 then
+          keys.AddObject(grp[i], TObject(PtrInt(0)));
+        j := keys.IndexOf(grp[i]);
+        keys.Objects[j] := TObject(PtrInt(keys.Objects[j]) + 1);
+      end;
+      for j := 0 to keys.Count - 1 do
+      begin
+        Insert(-1 - j, order, Length(order));
+        for i := 0 to High(h) do
+          if grp[i] = keys[j] then
+            Insert(i, order, Length(order));
+      end;
+    end;
+    cards := Store.Settings.HistView = 0;
+    rows := nil;
+    if not cards then
+      LvHistory.Items.BeginUpdate;
+    try
+      if not cards then
+        LvHistory.Items.Clear;
+      for n := 0 to High(order) do
+      begin
+        i := order[n];
+        if i < 0 then
+        begin
+          // tiêu đề nhóm
+          st := Format(_('%d video'), [PtrInt(keys.Objects[-1 - i])]);
+          if cards then
+          begin
+            r := Default(TJobRow);
+            r.Id := -1000 - n;   // không trùng id của video (≥ 1) và giá trị -1 (= chưa chọn)
+            r.Header := True;
+            r.Title := keys[-1 - i];
+            r.Info := st;
+            Insert(r, rows, Length(rows));
+          end
+          else
+          begin
+            it := LvHistory.Items.Add;
+            it.Caption := keys[-1 - i];
+            it.Data := nil;
+            it.SubItems.Add('');
+            it.SubItems.Add('');
+            it.SubItems.Add('—  ' + st);
+          end;
+          Continue;
+        end;
+        fileOk := (h[i].FilePath <> '') and not h[i].Deleted and FileExists(h[i].FilePath);
+        // file đã xóa sau khi tải lên / không còn trên máy → ghi rõ, kèm đường dẫn cũ
+        if h[i].Deleted then
+          st := Format(_('Đã xóa sau khi tải lên YouTube – %s'), [h[i].FilePath])
+        else if (h[i].FilePath <> '') and not fileOk then
+          st := Format(_('Không còn trên máy – %s'), [h[i].FilePath])
+        else
+          st := h[i].FilePath;
+        if not cards then
+        begin
+          it := LvHistory.Items.Add;
+          it.Caption := h[i].Time;
+          it.Data := Pointer(PtrInt(i + 1));   // vị trí trong FHist (+1 để khác nil)
+          it.SubItems.Add(h[i].Kind);
+          it.SubItems.Add(h[i].Channel);
+          it.SubItems.Add(h[i].Title);
+          it.SubItems.Add(HumanBytes(h[i].Size));
+          it.SubItems.Add(IfThen(h[i].Duration > 0, HumanDuration(h[i].Duration), ''));
+          it.SubItems.Add(IfThen(h[i].Upload <> '', h[i].Upload, FriendlyErr(h[i].Error)));
+          it.SubItems.Add(st);
+          Continue;
+        end;
+        r := Default(TJobRow);
+        r.Id := i + 1;
+        r.Custom := True;
+        r.NoBar := True;
+        r.Sub := st;
+        if h[i].Kind = 'live' then
+          r.Kind := jkLive
+        else if h[i].Kind = 'playlist' then
+          r.Kind := jkPlaylist
+        else if h[i].Kind = 'process' then
+          r.Kind := jkProcess
+        else
+          r.Kind := jkVideo;
+        case r.Kind of
+          jkLive: r.KindHint := _('Livestream');
+          jkPlaylist: r.KindHint := _('Kênh / playlist');
+          jkProcess: r.KindHint := _('Xử lý video');
+        else
+          r.KindHint := _('Video');
+        end;
+        r.Title := IfThen(h[i].Title <> '', h[i].Title, ExtractFileName(h[i].FilePath));
+        if h[i].Status = 'failed' then
+        begin
+          r.State := jsFailed;
+          r.StateText := _('Lỗi');
+          r.Err := FriendlyErr(h[i].Error);
+          r.ErrHint := h[i].Error;
+        end
+        else if h[i].Upload <> '' then
+        begin
+          r.State := jsDone;
+          r.StateText := _('Đã lên YouTube');
+        end
+        else
+        begin
+          r.State := jsDone;
+          r.StateText := IfThen(r.Kind = jkProcess, _('Đã xử lý'), _('Đã tải'));
+          if (h[i].Error <> '') and (r.Err = '') then
+          begin
+            r.Err := FriendlyErr(h[i].Error);   // VD tải lên YouTube lỗi
+            r.ErrHint := h[i].Error;
+          end;
+        end;
+        st := Copy(h[i].Time, 12, 5) + ' ' + Copy(h[i].Time, 9, 2) + '/' + Copy(h[i].Time, 6, 2);
+        if h[i].Channel <> '' then
+          st := st + '  ·  ' + h[i].Channel;
+        if h[i].Size > 0 then
+          st := st + '  ·  ' + HumanBytes(h[i].Size);
+        if h[i].Duration > 0 then
+          st := st + '  ·  ' + HumanDuration(h[i].Duration);
+        r.Info := st;
+        if h[i].Platform <> '' then
+          r.Badges := _(PlatformNames[PlatformFromKey(h[i].Platform)])
+        else if Pos('://', h[i].Url) > 0 then
+          r.Badges := _(PlatformNames[DetectPlatform(h[i].Url)]);
+        if (Store.Settings.HistGroup <> 3) and (h[i].Group <> '') then
+          r.Badges := h[i].Group + '|' + r.Badges;
+        r.Thumb := ThumbIndex(h[i].Thumb);
+        r.YouTube := h[i].Upload <> '';
+        r.NoFile := not fileOk;
+        if fileOk then
+          r.Main := raOpen
+        else if r.YouTube then
+          r.Main := raYouTube
+        else if Pos('://', h[i].Url) > 0 then
+          r.Main := raRetry
+        else
+          r.Main := raNone;
+        r.Minis := nil;
+        if fileOk and not r.YouTube then
+          Insert(raUpload, r.Minis, Length(r.Minis));
+        if r.YouTube and (r.Main <> raYouTube) then
+          Insert(raYouTube, r.Minis, Length(r.Minis));
+        if fileOk then
+          Insert(raDir, r.Minis, Length(r.Minis));
+        if Pos('://', h[i].Url) > 0 then
+        begin
+          Insert(raBrowser, r.Minis, Length(r.Minis));
+          Insert(raCopy, r.Minis, Length(r.Minis));
+        end;
+        Insert(r, rows, Length(rows));
+      end;
+    finally
+      if not cards then
+        LvHistory.Items.EndUpdate;
+    end;
+    if cards then
+      FHistList.SetRows(rows);
+  finally
+    keys.Free;
+  end;
+end;
+
+{ kiểu xem Lịch sử: 0 thẻ (ảnh bìa, mặc định) · 1 bảng }
+procedure TMainForm.ApplyHistView;
+var
+  v, i: Integer;
+begin
+  v := EnsureRange(Store.Settings.HistView, 0, 1);
+  FHistList.Visible := v = 0;
+  LvHistory.Visible := v <> 0;
+  LvHistory.Parent.Visible := v <> 0;   // khung bọc bảng
+  for i := 0 to 1 do
+    HViewMenu.Items[i].Checked := i = v;
+  for i := 0 to 5 do
+    HGroupMenu.Items[i].Checked := i = Store.Settings.HistGroup;
+  BtnHView.Caption := _('Kiểu xem') + ': ' + StripHotkey(HViewMenu.Items[v].Caption);
+  BtnHGroup.Caption := _('Nhóm theo') + ': ' + StripHotkey(HGroupMenu.Items[EnsureRange(Store.Settings.HistGroup, 0, 5)].Caption);
+  BarResize(BtnHView.Parent);
+  if v = 0 then
+    LvHistory.Items.Clear
+  else
+    FHistList.SetRows(nil);
+  RefreshHistory;
+end;
+
+procedure TMainForm.HViewClick(Sender: TObject);
+var
+  p: TPoint;
+begin
+  p := BtnHView.ClientToScreen(Point(0, BtnHView.Height));
+  HViewMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.HViewPick(Sender: TObject);
+begin
+  Store.Lock;
+  Store.Settings.HistView := (Sender as TMenuItem).Tag;
+  Store.Unlock;
+  Store.Save;
+  ApplyHistView;
+end;
+
+procedure TMainForm.HGroupClick(Sender: TObject);
+var
+  p: TPoint;
+begin
+  p := BtnHGroup.ClientToScreen(Point(0, BtnHGroup.Height));
+  HGroupMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.HGroupPick(Sender: TObject);
+begin
+  Store.Lock;
+  Store.Settings.HistGroup := (Sender as TMenuItem).Tag;
+  Store.Unlock;
+  Store.Save;
+  ApplyHistView;
+end;
+
+{ kiểu xem Kênh theo dõi: 0 thẻ (ảnh bìa video tải xong gần nhất, mặc định) · 1 bảng }
+procedure TMainForm.ApplyChanView;
+var
+  v, i: Integer;
+begin
+  v := EnsureRange(Store.Settings.ChanView, 0, 1);
+  FChanList.Visible := v = 0;
+  LvChannels.Visible := v <> 0;
+  LvChannels.Parent.Visible := v <> 0;
+  for i := 0 to 1 do
+    CViewMenu.Items[i].Checked := i = v;
+  BtnCView.Caption := _('Kiểu xem') + ': ' + StripHotkey(CViewMenu.Items[v].Caption);
+  BarResize(BtnCView.Parent);
+  RefreshChannels;
+end;
+
+procedure TMainForm.CViewClick(Sender: TObject);
+var
+  p: TPoint;
+begin
+  p := BtnCView.ClientToScreen(Point(0, BtnCView.Height));
+  CViewMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.CViewPick(Sender: TObject);
+begin
+  Store.Lock;
+  Store.Settings.ChanView := (Sender as TMenuItem).Tag;
+  Store.Unlock;
+  Store.Save;
+  ApplyChanView;
+end;
+
+procedure TMainForm.HistRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
+begin
+  case Act of
+    raOpen: HOpenFile(nil);
+    raYouTube: HOpenYt(nil);
+    raRetry: HRedownload(nil);
+    raUpload: HUpload(nil);
+    raDir: HOpenDir(nil);
+    raBrowser: HBrowser(nil);
+    raCopy: HCopyLink(nil);
+  end;
+end;
+
+procedure TMainForm.ChanRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
+begin
+  case Act of
+    raCheck: CCheck(nil);
+    raToggle: CToggle(nil);
+    raResume: CResume(nil);
+    raEdit: CEdit(nil);
+    raBrowser: CBrowser(nil);
+    raDelete: CDelete(nil);
+  end;
+end;
+
+{ thẻ Kênh theo dõi: ảnh bìa video tải xong gần nhất · tên kênh + nhãn · dòng tải gần nhất · trạng thái theo dõi }
+procedure TMainForm.FillChanCards;
+var
+  i, k: Integer;
+  c: TChannel;
+  r: TJobRow;
+  rows: TJobRows;
+  st: string;
+begin
+  rows := nil;
+  Store.Lock;
+  try
+    for i := 0 to Store.Channels.Count - 1 do
+    begin
+      c := Store.Channel(i);
+      k := FChanKeys.IndexOf(c.Id);
+      if k < 0 then
+        k := FChanKeys.Add(c.Id);
+      r := Default(TJobRow);
+      r.Id := k + 1;
+      r.Custom := True;
+      r.NoBar := True;
+      r.Kind := jkVideo;
+      r.Icon := IfThen(c.WatchLive, 'radio', 'list-video');
+      r.KindHint := _(PlatformNames[c.Platform]);
+      r.Title := c.DisplayName;
+      r.Badges := _(PlatformNames[c.Platform]);
+      if c.Group <> '' then
+        r.Badges := c.Group + '|' + r.Badges;
+      if c.WatchLive then
+        r.Badges := r.Badges + '|Live';
+      if c.WatchNew then
+        r.Badges := r.Badges + '|' + _('Video mới');
+      if not c.Enabled then
+      begin
+        r.State := jsStopped;
+        r.StateText := _('ĐÃ TẮT – không theo dõi');
+      end
+      else if c.Checking then
+      begin
+        r.State := jsProcessing;
+        r.StateText := _('Đang kiểm tra…');
+      end
+      else if c.IsLive then
+      begin
+        r.State := jsRunning;
+        r.Live := True;
+        r.StateText := _('ĐANG LIVE');
+      end
       else
-        it.SubItems.Add(h[i].FilePath);
+      begin
+        r.State := jsQueued;
+        r.StateText := _('Đang theo dõi');
+      end;
+      if c.IsLive and (c.LiveTitle <> '') then
+        st := c.LiveTitle
+      else
+        st := c.StatusText;
+      if c.Hours <> '' then
+        st := st + IfThen(st <> '', '  ·  ', '') + c.Hours;
+      r.Info := st;
+      if c.LastOk <= 0 then
+        r.Sub := _('Chưa tải video nào')
+      else if Trunc(c.LastOk) = Trunc(Now) then
+        r.Sub := FormatDateTime('hh:nn', c.LastOk) + ' ' + _('hôm nay') + IfThen(c.LastOkTitle <> '', '  ·  ' + c.LastOkTitle, '')
+      else
+        r.Sub := FormatDateTime('dd"/"mm hh:nn', c.LastOk) + IfThen(c.LastOkTitle <> '', '  ·  ' + c.LastOkTitle, '');
+      r.Thumb := ThumbIndex(c.LastThumb);
+      if not c.Enabled then
+        r.Main := raToggle
+      else if c.LiveHold then
+        r.Main := raResume
+      else
+        r.Main := raCheck;
+      r.Minis := [raEdit, raBrowser];
+      if c.Enabled then
+        Insert(raToggle, r.Minis, Length(r.Minis));
+      Insert(raDelete, r.Minis, Length(r.Minis));
+      Insert(r, rows, Length(rows));
     end;
   finally
-    LvHistory.Items.EndUpdate;
+    Store.Unlock;
   end;
+  FChanList.SetRows(rows);
 end;
 
 procedure TMainForm.RefreshRules;
@@ -2211,10 +2766,25 @@ begin
     Result := TJob(LvQueue.Selected.Data);
 end;
 
+{ kênh theo id thẻ (FChanKeys) – nil nếu kênh đã bị xóa }
+function ChanById(Keys: TStringList; AId: Integer): TChannel;
+var
+  i: Integer;
+begin
+  Result := nil;
+  if (AId < 1) or (AId > Keys.Count) then
+    Exit;
+  for i := 0 to Store.Channels.Count - 1 do
+    if Store.Channel(i).Id = Keys[AId - 1] then
+      Exit(Store.Channel(i));
+end;
+
 function TMainForm.SelChannel: TChannel;
 begin
   Result := nil;
-  if LvChannels.Selected <> nil then
+  if FChanList.Visible then
+    Result := ChanById(FChanKeys, FChanList.FirstSelected)
+  else if LvChannels.Selected <> nil then
     Result := TChannel(LvChannels.Selected.Data);
 end;
 
@@ -2222,8 +2792,19 @@ end;
 function TMainForm.SelChannels: TList;
 var
   i: Integer;
+  c: TChannel;
 begin
   Result := TList.Create;
+  if FChanList.Visible then
+  begin
+    for i in FChanList.SelectedIds do
+    begin
+      c := ChanById(FChanKeys, i);
+      if c <> nil then
+        Result.Add(c);
+    end;
+    Exit;
+  end;
   for i := 0 to LvChannels.Items.Count - 1 do
     if LvChannels.Items[i].Selected and (LvChannels.Items[i].Data <> nil) then
       Result.Add(LvChannels.Items[i].Data);
@@ -2645,7 +3226,7 @@ begin
   for i := 0 to High(QExtraCols) do
     ViewMenu.Items[4 + i].Checked := Pos(',' + QExtraCols[i] + ',', ',' + Store.Settings.QueueCols + ',') > 0;
   BtnView.Caption := _('Kiểu xem') + ': ' + StripHotkey(ViewMenu.Items[v].Caption);
-  BtnView.FitWidth;
+  BarResize(BtnView.Parent);
   RefreshQueue;
 end;
 
@@ -2842,7 +3423,7 @@ var
   u, hk, uk: string;
 begin
   Result := False;
-  if (j.Kind = jkProcess) or (Pos('://', j.Url) = 0) then
+  if (j.Kind in [jkProcess, jkUpload]) or (Pos('://', j.Url) = 0) then
     Exit;
   if (j.ChannelId <> '') and (K.IndexOf('id:' + j.ChannelId) >= 0) then
     Exit;
@@ -3155,30 +3736,67 @@ begin
   RefreshQueue;
 end;
 
+{ các bản ghi Lịch sử đang chọn (vị trí trong FHist) – từ kiểu xem thẻ hoặc bảng }
+function TMainForm.HistSelIdx: TIntegerDynArray;
+var
+  i, k: Integer;
+begin
+  Result := nil;
+  if FHistList.Visible then
+  begin
+    for k in FHistList.SelectedIds do
+      if (k >= 1) and (k - 1 <= High(FHist)) then
+        Result := Concat(Result, [k - 1]);
+    Exit;
+  end;
+  for i := 0 to LvHistory.Items.Count - 1 do
+    if LvHistory.Items[i].Selected and (LvHistory.Items[i].Data <> nil) then
+    begin
+      k := PtrInt(LvHistory.Items[i].Data) - 1;
+      if (k >= 0) and (k <= High(FHist)) then
+        Result := Concat(Result, [k]);
+    end;
+end;
+
+function TMainForm.HistCur: Integer;
+var
+  a: TIntegerDynArray;
+begin
+  Result := -1;
+  if FHistList.Visible then
+  begin
+    a := HistSelIdx;
+    if Length(a) > 0 then
+      Result := a[0];
+  end
+  else if (LvHistory.Selected <> nil) and (LvHistory.Selected.Data <> nil) then
+  begin
+    Result := PtrInt(LvHistory.Selected.Data) - 1;
+    if Result > High(FHist) then
+      Result := -1;
+  end;
+end;
+
 { đường dẫn file của dòng Lịch sử đang chọn (cột hiển thị có thể kèm "Đã xóa…") }
 function TMainForm.HistPath: string;
 var
-  k: PtrInt;
+  k: Integer;
 begin
   Result := '';
-  if (LvHistory.Selected = nil) or (LvHistory.Selected.Data = nil) then
-    Exit;
-  k := PtrInt(LvHistory.Selected.Data) - 1;
-  if (k >= 0) and (k <= High(FHist)) then
+  k := HistCur;
+  if k >= 0 then
     Result := FHist[k].FilePath;
 end;
 
-function HistSel(Lv: TListView; const H: THistItems; out Item: THistItem): Boolean;
+function TMainForm.HistSelItem(out Item: THistItem): Boolean;
 var
-  k: PtrInt;
+  k: Integer;
 begin
   Result := False;
-  if (Lv.Selected = nil) or (Lv.Selected.Data = nil) then
+  k := HistCur;
+  if k < 0 then
     Exit;
-  k := PtrInt(Lv.Selected.Data) - 1;
-  if (k < 0) or (k > High(H)) then
-    Exit;
-  Item := H[k];
+  Item := FHist[k];
   Result := Pos('://', Item.Url) > 0;
 end;
 
@@ -3186,7 +3804,7 @@ procedure TMainForm.HCopyLink(Sender: TObject);
 var
   h: THistItem;
 begin
-  if HistSel(LvHistory, FHist, h) then
+  if HistSelItem(h) then
     Clipboard.AsText := h.Url;
 end;
 
@@ -3194,7 +3812,7 @@ procedure TMainForm.HBrowser(Sender: TObject);
 var
   h: THistItem;
 begin
-  if HistSel(LvHistory, FHist, h) then
+  if HistSelItem(h) then
     OpenURL(h.Url);
 end;
 
@@ -3202,7 +3820,7 @@ procedure TMainForm.HRedownload(Sender: TObject);
 var
   h: THistItem;
 begin
-  if not HistSel(LvHistory, FHist, h) then
+  if not HistSelItem(h) then
     Exit;
   if h.Kind = 'playlist' then
     JobMgr.AddUrl(h.Url, jkPlaylist, CurQuality, CurRuleName)
@@ -3409,9 +4027,19 @@ begin
   begin
     // TVA_DLG=watch: chọn hết Lịch sử rồi bấm "Theo dõi kênh" (kiểm thử / ảnh chụp)
     Pages.ActivePage := TsHistory;
-    for i := 0 to LvHistory.Items.Count - 1 do
-      LvHistory.Items[i].Selected := True;
+    if FHistList.Visible then
+      FHistList.SelectAll
+    else
+      for i := 0 to LvHistory.Items.Count - 1 do
+        LvHistory.Items[i].Selected := True;
     HWatch(nil);
+  end
+  else if Data = 21 then
+  begin
+    // TVA_DLG=hupload: chọn hết Lịch sử (kiểu thẻ) rồi bấm "Tải lên YouTube"
+    Pages.ActivePage := TsHistory;
+    FHistList.SelectAll;
+    HUpload(nil);
   end
   else if Data = 2 then
   begin
@@ -4112,7 +4740,10 @@ begin
   else if (Key = VK_A) and (ssCtrl in Shift) then
   begin
     Key := 0;
-    LvChannels.SelectAll;
+    if FChanList.Visible then
+      FChanList.SelectAll
+    else
+      LvChannels.SelectAll;
   end;
 end;
 
@@ -4256,16 +4887,51 @@ end;
 
 procedure TMainForm.HOpenDir(Sender: TObject);
 begin
-  if LvHistory.Selected <> nil then
+  if HistCur >= 0 then
     OpenDocument(ExtractFilePath(HistPath))
   else
     OpenDocument(Store.Settings.OutputDir);
 end;
 
 procedure TMainForm.HOpenYt(Sender: TObject);
+var
+  k: Integer;
 begin
-  if (LvHistory.Selected <> nil) and StartsText('https://', LvHistory.Selected.SubItems[5]) then
-    OpenURL(LvHistory.Selected.SubItems[5]);
+  k := HistCur;
+  if (k >= 0) and StartsText('https://', FHist[k].Upload) then
+    OpenURL(FHist[k].Upload);
+end;
+
+{ Lịch sử › Tải lên YouTube: các video đang chọn chưa tải lên + file còn trên máy → việc "Tải lên YouTube" ở Hàng đợi }
+procedure TMainForm.HUpload(Sender: TObject);
+var
+  i: Integer;
+  k: PtrInt;
+  pick: array of THistItem;
+  skipped: Integer;
+begin
+  pick := nil;
+  skipped := 0;
+  for k in HistSelIdx do
+    if (FHist[k].Upload = '') and (FHist[k].FilePath <> '') and not FHist[k].Deleted and FileExists(FHist[k].FilePath) then
+      Insert(FHist[k], pick, Length(pick))
+    else
+      Inc(skipped);
+  if Length(pick) = 0 then
+  begin
+    MessageDlg(AppName, _('Chọn video chưa tải lên YouTube và file còn trên máy (Ctrl / Shift + bấm để chọn nhiều).'),
+      mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if not PickUploadRule(Self, Length(pick), FUpRule) then
+    Exit;
+  for i := 0 to High(pick) do
+    JobMgr.AddUpload(pick[i], FUpRule);
+  if skipped > 0 then
+    JobMgr.Event(Format(_('Bỏ qua %d video đã tải lên hoặc không còn file trên máy.'), [skipped]));
+  JobMgr.Tick;
+  Pages.ActivePage := TsQueue;
+  RefreshQueue;
 end;
 
 procedure TMainForm.HRefresh(Sender: TObject);
@@ -4297,12 +4963,8 @@ var
   i, k: Integer;
 begin
   src := nil;
-  for i := 0 to LvHistory.Items.Count - 1 do
-    if LvHistory.Items[i].Selected and (LvHistory.Items[i].Data <> nil) then
+  for k in HistSelIdx do
     begin
-      k := PtrInt(LvHistory.Items[i].Data) - 1;
-      if (k < 0) or (k > High(FHist)) then
-        Continue;
       SetLength(src, Length(src) + 1);
       src[High(src)].Url := FHist[k].Url;
       src[High(src)].ChannelUrl := FHist[k].ChannelUrl;
@@ -5497,6 +6159,25 @@ begin
     Sender.Canvas.Font.Color := ClrDanger
   else
     Sender.Canvas.Font.Color := ClrText;
+end;
+
+{ Lịch sử dạng bảng: dòng tiêu đề nhóm (Data = nil) chữ đậm, nền xám nhạt }
+procedure TMainForm.HistCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
+  State: TCustomDrawState; var DefaultDraw: Boolean);
+begin
+  DefaultDraw := True;
+  if Item.Data = nil then
+  begin
+    Sender.Canvas.Font.Style := [fsBold];
+    if not (cdsSelected in State) then
+      Sender.Canvas.Brush.Color := HexToColor('#F1F5F9');
+  end
+  else
+  begin
+    Sender.Canvas.Font.Style := [];
+    if not (cdsSelected in State) then
+      Sender.Canvas.Brush.Color := clWhite;
+  end;
 end;
 
 procedure TMainForm.ChanCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
