@@ -100,6 +100,8 @@ function GrabFrame(const Src: string; T: Double; const VF: string; MaxW, MaxH: I
   out Err: string): Boolean;
 { 75.5 → "1:15.500"; 3725 → "1:02:05.000" }
 function TimeCode(Sec: Double): string;
+{ thời lượng gọn: 75.4 → "1:15"; 3725 → "1:02:05"; dưới 10 giây giữ 1 số lẻ: 4.25 → "0:04.3" }
+function ShortDur(Sec: Double): string;
 { số thứ tự khung hình (đếm từ 0) tại T giây }
 function FrameAt(T, Fps: Double): Int64;
 
@@ -1042,6 +1044,20 @@ end;
 
 
 { ───────── xem trước kết quả ───────── }
+
+function ShortDur(Sec: Double): string;
+var
+  n: Int64;
+begin
+  Sec := Max(0, Sec);
+  if Sec < 10 then
+    Exit('0:' + FormatFloat('00.0', Sec, FS));
+  n := Round(Sec);
+  if n >= 3600 then
+    Result := Format('%d:%.2d:%.2d', [n div 3600, (n div 60) mod 60, n mod 60])
+  else
+    Result := Format('%d:%.2d', [n div 60, n mod 60]);
+end;
 
 function TimeCode(Sec: Double): string;
 var

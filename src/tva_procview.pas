@@ -445,6 +445,7 @@ var
   k: Double;
   cr: TRect;
   ts: TTextStyle;
+  tt: string;
 begin
   // tiêu đề nhỏ phía trên
   Canvas.Brush.Style := bsClear;
@@ -452,7 +453,10 @@ begin
   Canvas.Font.Style := [fsBold];
   Canvas.Font.Size := FS(8);
   Canvas.Font.Color := ClrMuted;
-  Canvas.TextOut(R.Left, R.Top, Title);
+  tt := Title;   // hẹp → bỏ bớt phần cuối (sau dấu " · ") để không đè sang khung bên cạnh
+  while (Canvas.TextWidth(tt) > R.Right - R.Left) and (RPos(' · ', tt) > 0) do
+    tt := TrimRight(Copy(tt, 1, RPos(' · ', tt) - 1));
+  Canvas.TextOut(R.Left, R.Top, tt);
   // khung ảnh (nền tối như trình phát video)
   bh := R.Bottom - R.Top - S(18) - S(20);
   img := Types.Rect(R.Left, R.Top + S(18), R.Right, R.Top + S(18) + Max(S(20), bh));
@@ -644,7 +648,7 @@ end;
 
 procedure TProcPreview.Paint;
 var
-  t, sub, outSub, empty: string;
+  t, sub, outSub, empty, rt: string;
   part: Integer;
   ot: Double;
   keptHere: Boolean;
@@ -679,7 +683,7 @@ begin
     sub := Format('%d×%d · %s · #%d', [FInfo.W, FInfo.H, TimeCode(FImgT), FrameAt(FImgT, FInfo.Fps)])
   else
     sub := Format('%d×%d', [FInfo.W, FInfo.H]);
-  DrawBox(FRSrc, FImgSrc, _('GỐC') + IfThen(FPlan.Ok and FPlan.HasCrop, '  ·  ' + _('khung xanh = vùng giữ lại'), ''),
+  DrawBox(FRSrc, FImgSrc, _('GỐC') + ' · ' + ShortDur(FInfo.Dur) + IfThen(FPlan.Ok and FPlan.HasCrop, '  ·  ' + _('khung xanh = vùng giữ lại'), ''),
     sub, True, IfThen(FInfo.HasV, _('Đang lấy khung hình…'), _('File chỉ có tiếng')));
   // mũi tên
   DrawIcon(Canvas, 'arrow-right', 'D', FRSrc.Right + S(5), (FRSrc.Top + FRSrc.Bottom) div 2 - S(9), S(18));
@@ -707,14 +711,24 @@ begin
     if FPlan.OutW > 0 then
       outSub := Format('%d×%d · ', [FPlan.OutW, FPlan.OutH]) + outSub;
   end;
+  // tiêu đề kết quả kèm thời lượng sau khi cắt đoạn / đổi tốc độ / chia phần
+  rt := _('KẾT QUẢ');
+  if FPlan.Ok then
+  begin
+    rt := rt + ' · ' + ShortDur(FPlan.OutDur);
+    if Length(FPlan.Parts) > 1 then
+      rt := rt + ' · ' + Format(_('%d phần × ~%s'), [Length(FPlan.Parts), ShortDur(FPlan.OutDur / Length(FPlan.Parts))]);
+    if Abs(FPlan.Speed - 1) > 0.001 then
+      rt := rt + ' · ' + Format(_('tốc độ ×%s'), [FormatFloat('0.##', FPlan.Speed)]);
+  end;
   if (FImgVF = '') and keptHere and (FPlan.AudioOnly = '') then
-    DrawBox(FROut, FImgSrc, _('KẾT QUẢ'), outSub, False, empty)   // không đổi hình → giống khung gốc
+    DrawBox(FROut, FImgSrc, rt, outSub, False, empty)   // không đổi hình → giống khung gốc
   else if keptHere and (FPlan.AudioOnly = '') then
-    DrawBox(FROut, FImgOut, _('KẾT QUẢ'), outSub, False, empty)
+    DrawBox(FROut, FImgOut, rt, outSub, False, empty)
   else
   begin
     FImgOut.Clear;
-    DrawBox(FROut, FImgOut, _('KẾT QUẢ'), outSub, False, empty);
+    DrawBox(FROut, FImgOut, rt, outSub, False, empty);
   end;
   DrawTimeline;
 end;

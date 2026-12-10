@@ -213,6 +213,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Save to:</strong> empty = next to the original file.</li>
 <li>Click <strong>PROCESS</strong> – processing goes to the Queue like a download.</li>
 </ol>
+<p><strong>Each file has its own chain:</strong> the processing chain belongs to the <strong>selected file</strong> in the list – click another file and the right-hand panel shows that file's chain. Newly added files start with <strong>no steps</strong> (they don't take the previous file's chain); only when the list is empty does the new file get the chain you already built. To give several files the same chain, select them together (Ctrl / Shift + click, or files added in one go – the app selects them for you) and then pick a preset / add steps – the line under the chain says <em>Applies to the N selected files</em>. The file table has a <strong>Duration</strong> column (source → result, e.g. <code>1:35 → 0:30</code> after trimming 0:10–1:10 and speeding up ×2; splitting shows <code>2:30 → 3 parts × ~0:50</code>) and an <strong>Own processing chain</strong> column. When you click PROCESS, files with <em>(no steps yet)</em> are skipped (the app asks first).</p>
 <h3 id="steps">Steps</h3>
 <div class="tbl"><table><thead><tr><th>Step</th><th>Value</th><th>Chain example</th></tr></thead><tbody>
 <tr><td>Convert to audio</td><td>MP3 · M4A · WAV</td><td><code>audio=mp3</code></td></tr>
@@ -233,7 +234,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p>The <strong>Result preview</strong> panel under the file list (drag the splitter to resize) shows exactly what the video will look like <strong>before processing</strong>:</p>
 <ul>
 <li><strong>SOURCE</strong> box: the original frame; the <strong>green box is the kept area</strong>, cropped-away parts are hatched red.</li>
-<li><strong>RESULT</strong> box: the frame after the real steps (crop, resize, rotate, flip), with the output size, which <em>Part</em> it belongs to and its time in the output video.</li>
+<li><strong>RESULT</strong> box: the frame after the real steps (crop, resize, rotate, flip), with the output size, which <em>Part</em> it belongs to and its time in the output video. The box title shows the <strong>output duration</strong> (after trim, speed and splitting), e.g. <code>RESULT · 0:30 · speed ×2</code>; the SOURCE box shows the source duration.</li>
 <li><strong>Timeline:</strong> removed parts hatched grey, the kept segment / parts P1…Pn in blue; start – end marks show time and frame number (e.g. <code>▲ 0:30.000 #900</code>). Drag the <strong>red playhead</strong> to see any frame; <strong>First frame · ← · → · Last frame</strong> buttons, ← / → keys step one frame.</li>
 <li><strong>Detailed notes:</strong> source file info, what each step does (pixels removed on each side, upscale / downscale, duration after a speed change), whether it re-encodes, and every part with its times in the source file.</li>
 </ul>

@@ -254,6 +254,14 @@ Use `/` for nested folders.
 3. **Save to:** empty = next to the original file.
 4. Click **PROCESS** – processing goes to the Queue like a download.
 
+**Each file has its own chain:** the processing chain belongs to the **selected file** in the list – click another file and the
+right-hand panel shows that file's chain. Newly added files start with **no steps** (they don't take the previous file's
+chain); only when the list is empty does the new file get the chain you already built. To give several files the same chain,
+select them together (Ctrl / Shift + click, or files added in one go – the app selects them for you) and then pick a preset /
+add steps – the line under the chain says *Applies to the N selected files*. The file table has a **Duration** column
+(source → result, e.g. `1:35 → 0:30` after trimming 0:10–1:10 and speeding up ×2; splitting shows `2:30 → 3 parts × ~0:50`)
+and an **Own processing chain** column. When you click PROCESS, files with *(no steps yet)* are skipped (the app asks first).
+
 ### Steps
 
 | Step | Value | Chain example |
@@ -282,7 +290,8 @@ The **Result preview** panel under the file list (drag the splitter to resize) s
 
 - **SOURCE** box: the original frame; the **green box is the kept area**, cropped-away parts are hatched red.
 - **RESULT** box: the frame after the real steps (crop, resize, rotate, flip), with the output size, which *Part* it belongs to and
-  its time in the output video.
+  its time in the output video. The box title shows the **output duration** (after trim, speed and splitting), e.g.
+  `RESULT · 0:30 · speed ×2`; the SOURCE box shows the source duration.
 - **Timeline:** removed parts hatched grey, the kept segment / parts P1…Pn in blue; start – end marks show time and frame
   number (e.g. `▲ 0:30.000 #900`). Drag the **red playhead** to see any frame; **First frame · ← · → · Last frame** buttons,
   ← / → keys step one frame.

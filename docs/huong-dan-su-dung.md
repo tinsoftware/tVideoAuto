@@ -242,6 +242,13 @@ Thẻ **Xử lý video** – xử lý file có sẵn trên máy (hoặc tự đ�
 3. **Lưu tại:** để trống = lưu cạnh file gốc.
 4. Bấm **XỬ LÝ** – việc xử lý vào Hàng đợi như một việc tải.
 
+**Mỗi file một chuỗi riêng:** chuỗi xử lý gắn với **file đang chọn** trong danh sách – bấm sang file khác thì khung bên phải
+hiện chuỗi của file đó. File mới thêm bắt đầu **chưa có bước** (không lấy chuỗi của file trước), riêng khi danh sách đang trống
+thì file được nhận chuỗi đã soạn sẵn. Muốn nhiều file dùng chung một chuỗi: chọn cùng lúc (Ctrl / Shift + bấm, hoặc các file vừa
+thêm cùng lượt – app tự chọn sẵn) rồi chọn mẫu / thêm bước – dòng dưới chuỗi ghi *Áp dụng cho N file đang chọn*.
+Bảng file có cột **Thời lượng** (gốc → kết quả, VD `1:35 → 0:30` khi cắt đoạn 0:10–1:10 rồi tua nhanh ×2; chia phần ghi
+`2:30 → 3 phần × ~0:50`) và cột **Chuỗi xử lý riêng**. Khi bấm XỬ LÝ, file *(chưa có bước)* được bỏ qua (app hỏi trước).
+
 ### Các bước
 
 | Bước | Giá trị | Ví dụ chuỗi |
@@ -270,7 +277,8 @@ Khung **Xem trước kết quả** dưới danh sách file (kéo thanh chia đ�
 
 - Ô **GỐC**: khung hình gốc; **khung xanh = vùng giữ lại**, phần bị cắt khung gạch chéo đỏ.
 - Ô **KẾT QUẢ**: khung hình đã qua đúng các bước (cắt khung, đổi độ phân giải, xoay, lật), kèm kích thước, thuộc *Phần* nào,
-  ở thời điểm nào trong video kết quả.
+  ở thời điểm nào trong video kết quả. Tiêu đề ô ghi **thời lượng video kết quả** (đã tính cắt đoạn, tốc độ, số phần),
+  VD `KẾT QUẢ · 0:30 · tốc độ ×2`; ô GỐC ghi thời lượng gốc.
 - **Dòng thời gian:** đoạn bị cắt bỏ gạch xám, đoạn giữ lại / các phần P1…Pn màu xanh; mốc đầu – cuối ghi thời gian và số
   khung (VD `▲ 0:30.000 #900`). Kéo **đầu phát đỏ** để xem khung bất kỳ; nút **Khung đầu · ← · → · Khung cuối**, phím ← / →
   đi từng khung.

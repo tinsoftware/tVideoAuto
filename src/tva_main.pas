@@ -53,6 +53,22 @@ type
     procedure Execute; override;
   end;
 
+  { một file trong thẻ Xử lý video – mỗi file giữ chuỗi xử lý riêng (LvProc.Items[i].Data) }
+  TProcItem = class
+    Path, Spec: string;
+    Info: TMediaInfo;
+    Probed: Boolean;
+  end;
+
+  { đọc thông tin file (thời lượng…) ở luồng nền để tính thời lượng kết quả trong danh sách }
+  TProbeThread = class(TThread)
+  public
+    Src: string;
+    Info: TMediaInfo;
+  protected
+    procedure Execute; override;
+  end;
+
   { TMainForm }
 
   TMainForm = class(TForm)
@@ -151,6 +167,8 @@ type
     ESpec, EProcOut: TEdit;
     LblSpec: TLabel;
     FSteps: TProcSteps;
+    FProcLoading: Boolean;     // đang nạp chuỗi của file vừa chọn – không ghi ngược
+    FProbe: TProbeThread;
     procedure BuildUI;
     procedure BuildProc;
     procedure FillPresets;
@@ -248,6 +266,10 @@ type
     procedure ClipDownload(const Url: string);
     procedure ClipLayout(Sender: TObject);
     procedure UpdateProcPreview;
+    procedure ProcRowUpdate(It: TListItem);
+    procedure ProcLoadSelected;
+    procedure ProcProbeTick;
+    procedure ProcDeletion(Sender: TObject; Item: TListItem);
     procedure ProcTestSetup(const V: string);
     procedure ProcSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
     procedure ShowLeftovers;
@@ -1088,7 +1110,11 @@ begin
   Pages.ActivePage := TsQueue;
   // chụp ảnh / kiểm thử thẻ Xử lý video: TVA_PROC="<chuỗi xử lý>|<file>[|giây đang xem]"
   if GetEnvironmentVariable('TVA_PROC') <> '' then
+  begin
     ProcTestSetup(GetEnvironmentVariable('TVA_PROC'));
+    if GetEnvironmentVariable('TVA_PROC2') <> '' then   // file thứ 2 với chuỗi riêng (thử mỗi file một chuỗi)
+      ProcTestSetup(GetEnvironmentVariable('TVA_PROC2'));
+  end;
   // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..5
   if GetEnvironmentVariable('TVA_TAB') <> '' then
     Pages.ActivePageIndex := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_TAB'), 0), 0, Pages.PageCount - 1);
@@ -1633,9 +1659,11 @@ begin
     Top := ProcPreview.Top - S(6);
     MinSize := S(90);
   end;
-  LvProc := MkList(lft, [_('Tên file'), _('Thư mục'), _('Dung lượng')], [280, 320, 90]);
+  LvProc := MkList(lft, [_('Tên file'), _('Thư mục'), _('Dung lượng'), _('Thời lượng'), _('Chuỗi xử lý riêng')],
+    [190, 120, 76, 150, 260]);
   LvProc.MultiSelect := True;
   LvProc.OnSelectItem := @ProcSelect;
+  LvProc.OnDeletion := @ProcDeletion;
   FillPresets;
   ProcSetSteps(nil);
 end;
@@ -1677,6 +1705,21 @@ begin
     LblSpec.Caption := _('Chưa có bước nào – chọn mẫu có sẵn hoặc thêm bước.')
   else
     LblSpec.Caption := SpecSummary(ESpec.Text);
+  // mỗi file giữ chuỗi riêng: sửa chuỗi → chỉ ghi vào file đang chọn (chọn nhiều file = áp dụng cho cả nhóm)
+  if (LvProc <> nil) and (LvProc.SelCount > 1) then
+    LblSpec.Caption := Format(_('Áp dụng cho %d file đang chọn.'), [LvProc.SelCount]) + ' ' + LblSpec.Caption;
+  if (LvProc <> nil) and not FProcLoading and (LvProc.Items.Count > 0) and (LvProc.SelCount = 0) then
+  begin
+    LblSpec.Font.Color := ClrDanger;
+    LblSpec.Caption := _('Chưa chọn file nào – chọn file trong danh sách để áp dụng chuỗi này.');
+  end;
+  if (LvProc <> nil) and not FProcLoading then
+    for i := 0 to LvProc.Items.Count - 1 do
+      if LvProc.Items[i].Selected and (LvProc.Items[i].Data <> nil) then
+      begin
+        TProcItem(LvProc.Items[i].Data).Spec := ESpec.Text;
+        ProcRowUpdate(LvProc.Items[i]);
+      end;
   // chuỗi đã khác mẫu đang hiện → bỏ chọn mẫu (tránh tưởng đang dùng mẫu, lưu đè nhầm)
   if (CPreset <> nil) and (CPreset.ItemIndex > 0) and (PresetSpec(CPreset.ItemIndex - 1) <> ESpec.Text) then
     CPreset.ItemIndex := 0;
@@ -1714,29 +1757,179 @@ begin
   end;
 end;
 
+{ file mới bắt đầu với chuỗi trống (không lấy chuỗi của file khác) – trừ khi danh sách đang trống:
+  khi đó giữ chuỗi đã soạn sẵn. Các file vừa thêm được chọn để chọn mẫu / thêm bước cho cả nhóm. }
 procedure TMainForm.ProcAddFiles(const Files: array of string);
 var
-  f: string;
+  f, spec: string;
   i: Integer;
   dup: Boolean;
   it: TListItem;
+  added: TList;
+  pi: TProcItem;
 begin
-  for f in Files do
-  begin
-    if not FileExists(f) then
-      Continue;
-    dup := False;
-    for i := 0 to LvProc.Items.Count - 1 do
-      if LvProc.Items[i].SubItems[0] + LvProc.Items[i].Caption = f then
-        dup := True;
-    if dup then
-      Continue;
-    it := LvProc.Items.Add;
-    it.Caption := ExtractFileName(f);
-    it.SubItems.Add(ExtractFilePath(f));
-    it.SubItems.Add(HumanBytes(FileSizeOf(f)));
+  spec := '';
+  if LvProc.Items.Count = 0 then
+    spec := StepsToSpec(FSteps);
+  added := TList.Create;
+  try
+    for f in Files do
+    begin
+      if not FileExists(f) then
+        Continue;
+      dup := False;
+      for i := 0 to LvProc.Items.Count - 1 do
+        if TProcItem(LvProc.Items[i].Data).Path = f then
+          dup := True;
+      if dup then
+        Continue;
+      pi := TProcItem.Create;
+      pi.Path := f;
+      pi.Spec := spec;
+      it := LvProc.Items.Add;
+      it.Data := pi;
+      it.Caption := ExtractFileName(f);
+      it.SubItems.Add(ExtractFilePath(f));
+      it.SubItems.Add(HumanBytes(FileSizeOf(f)));
+      it.SubItems.Add('');
+      it.SubItems.Add('');
+      ProcRowUpdate(it);
+      added.Add(it);
+    end;
+    if added.Count > 0 then
+    begin
+      FProcLoading := True;
+      try
+        LvProc.ClearSelection;
+        for i := 0 to added.Count - 1 do
+          TListItem(added[i]).Selected := True;
+        LvProc.ItemFocused := TListItem(added[0]);
+        TListItem(added[0]).MakeVisible(False);
+      finally
+        FProcLoading := False;
+      end;
+      ProcLoadSelected;
+    end;
+  finally
+    added.Free;
   end;
   UpdateProcPreview;
+end;
+
+procedure TProbeThread.Execute;
+begin
+  try
+    Info := ProbeMedia(Src);
+  except
+    on e: Exception do
+    begin
+      Info := Default(TMediaInfo);
+      Info.Err := e.Message;
+    end;
+  end;
+end;
+
+procedure TMainForm.ProcDeletion(Sender: TObject; Item: TListItem);
+begin
+  TObject(Item.Data).Free;
+  Item.Data := nil;
+end;
+
+{ cột "Thời lượng" (gốc → kết quả, tính cả cắt đoạn / đổi tốc độ / chia phần) + "Chuỗi xử lý riêng" }
+procedure TMainForm.ProcRowUpdate(It: TListItem);
+var
+  pi: TProcItem;
+  st: TProcSteps;
+  e, d: string;
+  plan: TProcPlan;
+begin
+  pi := TProcItem(It.Data);
+  if pi = nil then
+    Exit;
+  if pi.Spec = '' then
+    It.SubItems[3] := _('(chưa có bước)')
+  else
+    It.SubItems[3] := SpecSummary(pi.Spec);
+  if not pi.Probed then
+    d := '…'
+  else if not pi.Info.Ok then
+    d := '?'
+  else
+  begin
+    d := ShortDur(pi.Info.Dur);
+    if (pi.Spec <> '') and ParseSpec(pi.Spec, st, e) then
+    begin
+      plan := PlanProcess(pi.Info, st, ExtractFileExt(pi.Path));
+      if not plan.Ok then
+        d := d + ' → ' + _('lỗi')
+      else if Length(plan.Parts) > 1 then
+        d := d + ' → ' + Format(_('%d phần × ~%s'), [Length(plan.Parts), ShortDur(plan.OutDur / Length(plan.Parts))])
+      else if Abs(plan.OutDur - pi.Info.Dur) >= 0.05 then
+        d := d + ' → ' + ShortDur(plan.OutDur);
+    end;
+  end;
+  It.SubItems[2] := d;
+end;
+
+{ nạp chuỗi của file đang chọn vào khung bên phải (không ghi ngược vào các file khác) }
+procedure TMainForm.ProcLoadSelected;
+var
+  it: TListItem;
+  st: TProcSteps;
+  e: string;
+begin
+  it := LvProc.ItemFocused;
+  if (it = nil) or not it.Selected then
+    it := LvProc.Selected;
+  if (it = nil) or (it.Data = nil) then
+    Exit;
+  st := nil;
+  if not ParseSpec(TProcItem(it.Data).Spec, st, e) then
+    st := nil;
+  FProcLoading := True;
+  try
+    ProcSetSteps(st);
+  finally
+    FProcLoading := False;
+  end;
+end;
+
+{ đọc thời lượng từng file ở nền (mỗi lần một file) → cập nhật cột Thời lượng }
+procedure TMainForm.ProcProbeTick;
+var
+  i: Integer;
+  pi: TProcItem;
+begin
+  if LvProc = nil then
+    Exit;
+  if FProbe <> nil then
+  begin
+    if not FProbe.Finished then
+      Exit;
+    for i := 0 to LvProc.Items.Count - 1 do
+    begin
+      pi := TProcItem(LvProc.Items[i].Data);
+      if (pi <> nil) and (pi.Path = FProbe.Src) and not pi.Probed then
+      begin
+        pi.Info := FProbe.Info;
+        pi.Probed := True;
+        ProcRowUpdate(LvProc.Items[i]);
+      end;
+    end;
+    FreeAndNil(FProbe);
+  end;
+  for i := 0 to LvProc.Items.Count - 1 do
+  begin
+    pi := TProcItem(LvProc.Items[i].Data);
+    if (pi <> nil) and not pi.Probed then
+    begin
+      FProbe := TProbeThread.Create(True);
+      FProbe.FreeOnTerminate := False;
+      FProbe.Src := pi.Path;
+      FProbe.Start;
+      Exit;
+    end;
+  end;
 end;
 
 procedure TMainForm.LoadSettingsUI;
@@ -2998,6 +3191,7 @@ var
 begin
   Inc(FTick);
   TabBar.Sync;
+  ProcProbeTick;
   if Store.Settings.ClipWatch and (FTick mod 2 = 0) then
     CheckClipboard;
   v := JobMgr.Version;
@@ -3146,6 +3340,11 @@ end;
 
 procedure TMainForm.FormDestroy(Sender: TObject);
 begin
+  if FProbe <> nil then
+  begin
+    FProbe.WaitFor;
+    FreeAndNil(FProbe);
+  end;
   if FBg <> nil then
   begin
     FBg.WaitFor;
@@ -5263,8 +5462,7 @@ begin
     if (LvProc.Items.Count = 0) and DirectoryExists(Store.Settings.OutputDir) then
       od.InitialDir := Store.Settings.OutputDir;
     if od.Execute then
-      for i := 0 to od.Files.Count - 1 do
-        ProcAddFiles([od.Files[i]]);
+      ProcAddFiles(od.Files.ToStringArray);
   finally
     od.Free;
   end;
@@ -5272,11 +5470,20 @@ end;
 
 procedure TMainForm.PRemove(Sender: TObject);
 var
-  i: Integer;
+  i, last: Integer;
 begin
+  last := -1;
   for i := LvProc.Items.Count - 1 downto 0 do
     if LvProc.Items[i].Selected then
+    begin
       LvProc.Items.Delete(i);
+      last := i;
+    end;
+  if (last >= 0) and (LvProc.Items.Count > 0) then
+  begin
+    LvProc.Items[Min(last, LvProc.Items.Count - 1)].Selected := True;   // chọn file kế tiếp → hiện chuỗi của file đó
+    LvProc.ItemFocused := LvProc.Selected;
+  end;
   UpdateProcPreview;
 end;
 
@@ -5289,22 +5496,29 @@ end;
 procedure TMainForm.PRun(Sender: TObject);
 var
   files: TStringList;
-  i, n: Integer;
-  spec, outDir: string;
+  i, n, empty: Integer;
+  outDir: string;
+  pi: TProcItem;
 begin
-  if not ProcTrySpec(ESpec.Text) then
+  if (Trim(ESpec.Text) <> StepsToSpec(FSteps)) and not ProcTrySpec(ESpec.Text) then
     Exit;
   if LvProc.Items.Count = 0 then
   begin
     MessageDlg(AppName, _('Thêm file video cần xử lý trước (nút Thêm file hoặc kéo thả vào cửa sổ).'), mtInformation, [mbOK], 0);
     Exit;
   end;
-  if Length(FSteps) = 0 then
+  empty := 0;
+  for i := 0 to LvProc.Items.Count - 1 do
+    if TProcItem(LvProc.Items[i].Data).Spec = '' then
+      Inc(empty);
+  if empty = LvProc.Items.Count then
   begin
     MessageDlg(AppName, _('Chưa có bước xử lý nào – chọn mẫu có sẵn hoặc thêm bước.'), mtInformation, [mbOK], 0);
     Exit;
   end;
-  spec := StepsToSpec(FSteps);
+  if (empty > 0) and (MessageDlg(AppName, Format(_('%d file chưa có bước xử lý nào sẽ được bỏ qua. Tiếp tục?'), [empty]),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
+    Exit;
   outDir := Trim(EProcOut.Text);
   if (outDir <> '') and not ForceDirectories(outDir) then
   begin
@@ -5321,11 +5535,18 @@ begin
     end;
     Store.Save;
   end;
+  n := 0;
   files := TStringList.Create;
   try
-    for i := 0 to LvProc.Items.Count - 1 do
-      files.Add(LvProc.Items[i].SubItems[0] + LvProc.Items[i].Caption);
-    n := JobMgr.AddProcess(files, spec, outDir);
+    for i := 0 to LvProc.Items.Count - 1 do   // mỗi file chạy theo chuỗi riêng của nó
+    begin
+      pi := TProcItem(LvProc.Items[i].Data);
+      if pi.Spec = '' then
+        Continue;
+      files.Clear;
+      files.Add(pi.Path);
+      Inc(n, JobMgr.AddProcess(files, pi.Spec, outDir));
+    end;
   finally
     files.Free;
   end;
@@ -6032,24 +6253,28 @@ begin
     ProcPreview.TestTime := StrToFloatDef(p[2], 0, DefaultFormatSettings);
 end;
 
-{ xem trước: file đang chọn, không chọn thì file đầu danh sách }
+{ xem trước: file đang chọn (chuỗi riêng của file đó) }
 procedure TMainForm.UpdateProcPreview;
 var
   it: TListItem;
 begin
   if ProcPreview = nil then
     Exit;
-  it := LvProc.Selected;
-  if (it = nil) and (LvProc.Items.Count > 0) then
-    it := LvProc.Items[0];
-  if it = nil then
+  it := LvProc.ItemFocused;
+  if (it = nil) or not it.Selected then
+    it := LvProc.Selected;
+  if (it = nil) or (it.Data = nil) then
     ProcPreview.SetFile('')
   else
-    ProcPreview.SetFile(it.SubItems[0] + it.Caption);
+    ProcPreview.SetFile(TProcItem(it.Data).Path);
 end;
 
 procedure TMainForm.ProcSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
 begin
+  if FProcLoading then
+    Exit;
+  if LvProc.SelCount > 0 then
+    ProcLoadSelected;   // hiện chuỗi riêng của file vừa chọn (cập nhật cả dòng "Áp dụng cho N file")
   UpdateProcPreview;
 end;
 

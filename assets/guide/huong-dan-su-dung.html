@@ -212,6 +212,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Lưu tại:</strong> để trống = lưu cạnh file gốc.</li>
 <li>Bấm <strong>XỬ LÝ</strong> – việc xử lý vào Hàng đợi như một việc tải.</li>
 </ol>
+<p><strong>Mỗi file một chuỗi riêng:</strong> chuỗi xử lý gắn với <strong>file đang chọn</strong> trong danh sách – bấm sang file khác thì khung bên phải hiện chuỗi của file đó. File mới thêm bắt đầu <strong>chưa có bước</strong> (không lấy chuỗi của file trước), riêng khi danh sách đang trống thì file được nhận chuỗi đã soạn sẵn. Muốn nhiều file dùng chung một chuỗi: chọn cùng lúc (Ctrl / Shift + bấm, hoặc các file vừa thêm cùng lượt – app tự chọn sẵn) rồi chọn mẫu / thêm bước – dòng dưới chuỗi ghi <em>Áp dụng cho N file đang chọn</em>. Bảng file có cột <strong>Thời lượng</strong> (gốc → kết quả, VD <code>1:35 → 0:30</code> khi cắt đoạn 0:10–1:10 rồi tua nhanh ×2; chia phần ghi <code>2:30 → 3 phần × ~0:50</code>) và cột <strong>Chuỗi xử lý riêng</strong>. Khi bấm XỬ LÝ, file <em>(chưa có bước)</em> được bỏ qua (app hỏi trước).</p>
 <h3 id="các-bước">Các bước</h3>
 <div class="tbl"><table><thead><tr><th>Bước</th><th>Giá trị</th><th>Ví dụ chuỗi</th></tr></thead><tbody>
 <tr><td>Chuyển thành âm thanh</td><td>MP3 · M4A · WAV</td><td><code>audio=mp3</code></td></tr>
@@ -232,7 +233,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p>Khung <strong>Xem trước kết quả</strong> dưới danh sách file (kéo thanh chia để đổi chiều cao) cho biết chính xác video sẽ ra sao <strong>trước khi xử lý</strong>:</p>
 <ul>
 <li>Ô <strong>GỐC</strong>: khung hình gốc; <strong>khung xanh = vùng giữ lại</strong>, phần bị cắt khung gạch chéo đỏ.</li>
-<li>Ô <strong>KẾT QUẢ</strong>: khung hình đã qua đúng các bước (cắt khung, đổi độ phân giải, xoay, lật), kèm kích thước, thuộc <em>Phần</em> nào, ở thời điểm nào trong video kết quả.</li>
+<li>Ô <strong>KẾT QUẢ</strong>: khung hình đã qua đúng các bước (cắt khung, đổi độ phân giải, xoay, lật), kèm kích thước, thuộc <em>Phần</em> nào, ở thời điểm nào trong video kết quả. Tiêu đề ô ghi <strong>thời lượng video kết quả</strong> (đã tính cắt đoạn, tốc độ, số phần), VD <code>KẾT QUẢ · 0:30 · tốc độ ×2</code>; ô GỐC ghi thời lượng gốc.</li>
 <li><strong>Dòng thời gian:</strong> đoạn bị cắt bỏ gạch xám, đoạn giữ lại / các phần P1…Pn màu xanh; mốc đầu – cuối ghi thời gian và số khung (VD <code>▲ 0:30.000 #900</code>). Kéo <strong>đầu phát đỏ</strong> để xem khung bất kỳ; nút <strong>Khung đầu · ← · → · Khung cuối</strong>, phím ← / → đi từng khung.</li>
 <li><strong>Ghi chú chi tiết:</strong> thông tin file gốc, từng bước làm gì (bỏ bao nhiêu px mỗi bên, phóng to / thu nhỏ, thời lượng sau đổi tốc độ), có nén lại hay không, từng phần với mốc thời gian ở file gốc.</li>
 </ul>
