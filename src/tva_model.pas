@@ -103,10 +103,12 @@ type
     UploadPrivacy: string;  // private | unlisted | public
     UploadPlaylist: string; // ID playlist YouTube (tùy chọn)
     DeleteAfterUpload: Boolean;
+    Dests: string;          // đăng thêm lên nền tảng khác: ID tài khoản (tva_uploaders) cách nhau dấu phẩy
     ProcSpec: string;       // chuỗi xử lý video sau khi tải (tva_proc): VD crop=9:16;scale=1080 – trống = không
     ProcKeep: Boolean;      // giữ cả file gốc bên cạnh file đã xử lý
     constructor Create;
     procedure Assign(Src: TRule);
+    function HasUpload: Boolean;   // tải lên YouTube (đã chọn tài khoản) hoặc có đích khác
     function ToJson: TJSONObject;
     procedure FromJson(O: TJSONObject);
   end;
@@ -979,6 +981,11 @@ begin
   UploadTags := '';
 end;
 
+function TRule.HasUpload: Boolean;
+begin
+  Result := (Upload and (UploadAccount <> '')) or (Trim(Dests) <> '');
+end;
+
 procedure TRule.Assign(Src: TRule);
 begin
   Name := Src.Name;
@@ -996,6 +1003,7 @@ begin
   UploadPrivacy := Src.UploadPrivacy;
   UploadPlaylist := Src.UploadPlaylist;
   DeleteAfterUpload := Src.DeleteAfterUpload;
+  Dests := Src.Dests;
   ProcSpec := Src.ProcSpec;
   ProcKeep := Src.ProcKeep;
 end;
@@ -1018,6 +1026,8 @@ begin
   Result.Add('uploadPrivacy', UploadPrivacy);
   Result.Add('uploadPlaylist', UploadPlaylist);
   Result.Add('deleteAfterUpload', DeleteAfterUpload);
+  if Dests <> '' then
+    Result.Add('dests', Dests);
   Result.Add('process', ProcSpec);
   Result.Add('processKeep', ProcKeep);
 end;
@@ -1039,6 +1049,7 @@ begin
   UploadPrivacy := JStr(O, 'uploadPrivacy', 'private');
   UploadPlaylist := JStr(O, 'uploadPlaylist', '');
   DeleteAfterUpload := JBool(O, 'deleteAfterUpload', False);
+  Dests := JStr(O, 'dests', '');
   ProcSpec := JStr(O, 'process', '');
   ProcKeep := JBool(O, 'processKeep', False);
 end;

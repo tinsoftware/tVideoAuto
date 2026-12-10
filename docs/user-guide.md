@@ -29,7 +29,7 @@ English interface names.
 10. [Videos that need sign-in (Facebook, Instagram, private…)](#10-videos-that-need-sign-in-facebook-instagram-private)
 11. [Sending links from your phone via Telegram](#11-sending-links-from-your-phone-via-telegram)
 12. [Clipboard download suggestions](#12-clipboard-download-suggestions)
-13. [Uploading to YouTube](#13-uploading-to-youtube)
+13. [Uploading to YouTube & other platforms](#13-uploading-to-youtube--other-platforms)
 14. [Settings](#14-settings)
 15. [Updating the app](#15-updating-the-app)
 16. [Data, backup, moving to another computer](#16-data-backup-moving-to-another-computer)
@@ -147,13 +147,14 @@ Every video downloaded / recorded / processed: time, platform, channel, size, lo
 - **Group by:** *None · Day* (default – *Today*, *Yesterday*, then each date) *· Channel · Channel group* (the watched channel's
   *Group*) *· Platform · Type* (Video / Livestream / Channel – playlist / Video tools). Each group has a header line with the number
   of videos; click it to select the whole group.
-- **Open file · Open folder · Open on YouTube** (uploaded videos; also in the right-click menu) · **Refresh** · **Clear history**
+- **Open file · Open folder · Open published link** (YouTube or another platform; also in the right-click menu) · **Refresh** · **Clear history**
   (clears the list only, files stay).
-- **Upload to YouTube:** select one or more videos **not uploaded yet** (file still on disk) → pick a **rule** with *Automatically
-  upload to YouTube* → each video becomes an *Upload to YouTube* job in the Queue. Title, description, tags, visibility, playlist
-  and account come from the rule. *Delete the local file after a successful upload* is ticked when the rule has it on – untick
-  it to keep the files this time. Cards also have a small *Upload to YouTube* button per video. When
-  done, History records the YouTube link.
+- **Upload / publish:** select one or more videos (file still on disk) → pick a **rule** with destinations (YouTube and / or Vimeo,
+  Dailymotion, PeerTube, Telegram – section 13) → each video becomes an *Upload / publish* job in the Queue. Title, description,
+  tags, visibility, playlist and account come from the rule. *Delete the local file after a successful upload* is ticked when the
+  rule has it on – untick it to keep the files this time. Videos published before can still be picked (the dialog says they will be
+  published again). Cards also have a small *Upload / publish* button per video. When done, History records each link
+  (*On YouTube, Vimeo…*).
 - The **File** column says when the file is gone: *Deleted after uploading to YouTube – old path* (rule option *Delete the local file
   after a successful upload*) or *No longer on this computer – old path* (deleted / moved some other way).
 - **Video tools:** sends the selected videos to the *Video tools* tab.
@@ -350,7 +351,7 @@ anywhere → a *New link on the clipboard* card appears in the bottom-right corn
 the Queue with the current options) and **×** (dismiss). The app never downloads by itself, does not touch the link box and does
 not steal focus. **Suggestions shown at once:** 1–5 (default 3, the newest links are kept).
 
-## 13. Uploading to YouTube
+## 13. Uploading to YouTube & other platforms
 
 Everyone creates **their own Google key** (free, done once) and can then connect as many channels as they like. Step-by-step
 guide inside the app: *Settings › YouTube › Guide*.
@@ -364,6 +365,22 @@ guide inside the app: *Settings › YouTube › Guide*.
 **Google's limits:** a project not yet audited by YouTube can only upload **Private** videos; the upload quota is shared by all
 channels of one project.
 
+### Publish to other platforms (Vimeo, Dailymotion, PeerTube, Telegram)
+
+*Settings › Publish to other platforms › Add account* → pick the platform → fill in → **CONNECT** (the app checks right away):
+
+| Platform | What you need |
+|---|---|
+| **Vimeo** | developer.vimeo.com › *Create an app* › *Generate an access token*: choose *Authenticated (you)*, tick the **Upload** + **Edit** scopes → paste the token. Free plans have storage limits; *Unlisted* may need a paid plan. |
+| **Dailymotion** (experimental) | Dailymotion Studio › *Organization settings › API keys* › create a **Private API key** with all *Manage videos* permissions → paste key + secret, channel ID, pick a category. Dailymotion is moving to a new API – report failures to tinsoftware. |
+| **PeerTube** | Server address (e.g. `https://peertube.example.org`) + username + password – the password is used once and not stored. |
+| **Telegram channel / group** | Add the bot (from *Settings › Telegram* or your own) to the channel as an **admin allowed to post** → enter `@channelname` or the `-100…` ID. Telegram bots can only send files **up to 50 MB**. |
+
+Then *Rules › Edit › Publish to other platforms* → tick the accounts. They share the title, description, tags and visibility with
+YouTube (YouTube doesn't need to be on). With *Delete the local file after upload*, the file is deleted only after publishing
+succeeded **everywhere**. If one destination fails → *Retry* in the Queue publishes only where it failed, no duplicates. Secrets are
+stored encrypted on this computer.
+
 ## 14. Settings
 
 Remember to click **SAVE SETTINGS** (top left of the Settings tab) after making changes.
@@ -375,7 +392,7 @@ Remember to click **SAVE SETTINGS** (top left of the Settings tab) after making 
 | **Download** | Videos downloaded at once · Livestreams recorded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Speed limit · Proxy · Schedule new-video downloads · Move finished videos to the History tab · Prefer H.264 + AAC |
 | **Platform sign-in (cookies)** | See [section 10](#10-videos-that-need-sign-in-facebook-instagram-private) |
 | **Download tools (yt-dlp, ffmpeg)** | **Install / reinstall** · **Update yt-dlp** |
-| **YouTube** | See [section 13](#13-uploading-to-youtube) |
+| **YouTube** | See [section 13](#13-uploading-to-youtube--other-platforms) |
 | **Telegram** | See [section 11](#11-sending-links-from-your-phone-via-telegram) |
 | **Clipboard download suggestions** | See [section 12](#12-clipboard-download-suggestions) |
 | **Appearance** | Language, text size |

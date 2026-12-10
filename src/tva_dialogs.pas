@@ -61,12 +61,16 @@ function EditTelegramHelp(AOwner: TComponent): Boolean;
   True khi người dùng đã nhập tệp → ClientId / ClientSecret có giá trị. }
 function ShowYtGuide(AOwner: TComponent; out ClientId, ClientSecret: string): Boolean;
 { Lịch sử › Tải lên YouTube: chọn quy tắc (đã bật Tải lên YouTube + chọn tài khoản); False = hủy / chưa có quy tắc }
-function PickUploadRule(AOwner: TComponent; Count: Integer; var RuleName: string; out DelAfter: Boolean): Boolean;
+function PickUploadRule(AOwner: TComponent; Count, Again: Integer; var RuleName: string; out DelAfter: Boolean): Boolean;
+{ Cài đặt › Đăng lên nền tảng khác › Thêm: nhập thông tin rồi kiểm tra đăng nhập (Kind: vimeo | dailymotion | peertube | telegram) }
+function AddUploadAccount(AOwner: TComponent; const Kind: string): Boolean;
+{ tên các nơi đăng của quy tắc, VD "YouTube, Vimeo – Tên" }
+function RuleDestText(R: TRule): string;
 
 implementation
 
 uses
-  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_proc, tva_telegram, LazUTF8;
+  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_uploaders, tva_proc, tva_telegram, LazUTF8;
 
 { TFieldForm }
 
@@ -858,8 +862,12 @@ var
   accs: TYtAccounts;
   names: array of string;
   i, ai, pi: Integer;
+  ups: TUpAccounts;
+  xDest: array of TCheckBox;
+  dl: string;
 begin
   accs := YtAccounts;
+  ups := UpAccounts;
   SetLength(names, Length(accs) + 1);
   names[0] := _('(chưa chọn)');
   ai := 0;
@@ -942,7 +950,16 @@ begin
     cPriv := f.AddCombo(_('Chế độ hiển thị'), [_('Riêng tư'), _('Không công khai'), _('Công khai')], pi,
       _('Dự án Google Cloud chưa được YouTube duyệt (audit) thì video luôn bị khóa ở Riêng tư.'));
     ePl := f.AddEdit(_('Playlist ID'), R.UploadPlaylist, _('Tùy chọn – VD PLxxxx… (lấy từ link playlist).'));
-    xDel := f.AddCheck(_('Xóa file trên máy sau khi tải lên thành công'), R.DeleteAfterUpload);
+    f.Section(_('Đăng lên nền tảng khác'));
+    SetLength(xDest, Length(ups));
+    for i := 0 to High(ups) do
+      xDest[i] := f.AddCheck(UpAccountLabel(ups[i]), Pos(',' + ups[i].Id + ',', ',' + StringReplace(R.Dests, ' ', '', [rfReplaceAll]) + ',') > 0);
+    if Length(ups) = 0 then
+      f.AddNote(_('Chưa có tài khoản Vimeo / Dailymotion / PeerTube / Telegram – thêm ở Cài đặt › Đăng lên nền tảng khác.'), ClrMuted)
+    else
+      f.AddNote(_('Dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị ở trên. Tích chọn là tự đăng sau khi xử lý xong (không cần bật YouTube).'), ClrMuted);
+    xDel := f.AddCheck(_('Xóa file trên máy sau khi tải lên thành công'), R.DeleteAfterUpload,
+      _('Chỉ xóa khi đã đăng xong ở mọi nơi đã chọn.'));
     f.AddNote(_(RightsNote), ClrWarn);
     f.Finish;
     Result := f.ShowModal = mrOk;
@@ -969,6 +986,11 @@ begin
       R.UploadPrivacy := PrivKeys[Max(0, cPriv.ItemIndex)];
       R.UploadPlaylist := Trim(ePl.Text);
       R.DeleteAfterUpload := xDel.Checked;
+      dl := '';
+      for i := 0 to High(ups) do
+        if xDest[i].Checked then
+          dl := dl + IfThen(dl <> '', ',', '') + ups[i].Id;
+      R.Dests := dl;
       R.ProcSpec := NormalizeSpec(f.EProc.Text);
       R.ProcKeep := xKeep.Checked;
     end;
@@ -2183,6 +2205,131 @@ begin
     Result := _('Riêng tư');
 end;
 
+function RuleDestText(R: TRule): string;
+var
+  id: string;
+  a: TUpAccount;
+begin
+  Result := '';
+  if R.Upload and (R.UploadAccount <> '') then
+    Result := 'YouTube – ' + IfThen(YtAccountTitle(R.UploadAccount) <> '', YtAccountTitle(R.UploadAccount), R.UploadAccount);
+  for id in R.Dests.Split([',']) do
+    if (Trim(id) <> '') and UpAccountById(Trim(id), a) then
+      Result := Result + IfThen(Result <> '', ', ', '') + UpAccountLabel(a);
+end;
+
+const
+  DM_CATS: array[0..16] of string = ('news', 'lifestyle', 'fun', 'music', 'shortfilms', 'sport', 'tech', 'travel', 'videogames',
+    'people', 'creation', 'school', 'kids', 'animals', 'auto', 'tv', 'webcam');
+
+function AddUploadAccount(AOwner: TComponent; const Kind: string): Boolean;
+var
+  f: TFieldForm;
+  e1, e2, e3: TEdit;
+  cCat: TTvaCombo;
+  a: TUpAccount;
+  v1, v2, v3, err: string;
+  cat: Integer;
+begin
+  Result := False;
+  v1 := '';
+  v2 := '';
+  v3 := '';
+  cat := 0;
+  repeat
+    a := Default(TUpAccount);
+    a.Kind := Kind;
+    e1 := nil;
+    e2 := nil;
+    e3 := nil;
+    cCat := nil;
+    f := TFieldForm.CreateDlg(AOwner, Format(_('Thêm tài khoản %s'), [UpKindName(Kind)]), 720);
+    try
+      f.Section(UpKindName(Kind));
+      case Kind of
+        'vimeo':
+          begin
+            e1 := f.AddEdit(_('Token (mã truy cập)'), v1,
+              _('developer.vimeo.com › Create an app › Generate an access token: chọn Authenticated (you), tích quyền Upload + Edit.'));
+            e1.PasswordChar := '*';
+            f.AddNote(_('Gói Vimeo miễn phí giới hạn dung lượng; chế độ Không công khai có thể cần gói trả phí.'), ClrMuted);
+          end;
+        'dailymotion':
+          begin
+            e1 := f.AddEdit(_('Khóa API (API key)'), v1,
+              _('Dailymotion Studio › Organization settings › API keys › tạo Private API key, bật hết quyền Manage videos.'));
+            e2 := f.AddEdit(_('Bí mật (API secret)'), v2);
+            e2.PasswordChar := '*';
+            e3 := f.AddEdit(_('ID kênh'), v3, _('Mã kênh Dailymotion (VD x2abcd) – thấy trong Studio hoặc link kênh.'));
+            cCat := f.AddCombo(_('Danh mục'), DM_CATS, cat, _('Dailymotion bắt buộc chọn danh mục khi đăng.'));
+            f.AddNote(_('Thử nghiệm: Dailymotion đang chuyển sang API mới – báo tinsoftware nếu đăng lỗi.'), ClrWarn);
+          end;
+        'peertube':
+          begin
+            e1 := f.AddEdit(_('Máy chủ PeerTube'), v1, _('VD https://peertube.example.org – máy chủ bạn có tài khoản.'));
+            e2 := f.AddEdit(_('Tên đăng nhập'), v2);
+            e3 := f.AddEdit(_('Mật khẩu'), '', _('Chỉ dùng một lần để kết nối – app không lưu mật khẩu.'));
+            e3.PasswordChar := '*';
+          end;
+        'telegram':
+          begin
+            e1 := f.AddEdit(_('Kênh / nhóm'), v1, _('@tenkenh (kênh công khai) hoặc ID dạng -100… (kênh riêng tư).'));
+            e2 := f.AddEdit(_('Mã bot riêng'), v2, _('Để trống = dùng bot ở Cài đặt › Telegram. Thêm bot vào kênh làm quản trị viên có quyền đăng bài.'));
+            e2.PasswordChar := '*';
+            f.AddNote(_('Telegram chỉ cho bot gửi file tối đa 50 MB – hợp với video ngắn hoặc chia phần.'), ClrMuted);
+          end;
+      end;
+      f.AddNote(_(RightsNote), ClrWarn);
+      if f.OkButton is TTvaButton then
+      begin
+        TTvaButton(f.OkButton).Caption := _('Kết nối');
+        TTvaButton(f.OkButton).Icon := 'link';
+      end;
+      f.Finish;
+      if f.ShowModal <> mrOk then
+        Exit;
+      if e1 <> nil then v1 := Trim(e1.Text);
+      if e2 <> nil then v2 := Trim(e2.Text);
+      if (e3 <> nil) and (Kind <> 'peertube') then v3 := Trim(e3.Text);
+      if cCat <> nil then cat := Max(0, cCat.ItemIndex);
+      case Kind of
+        'vimeo': a.Secret := v1;
+        'dailymotion':
+          begin
+            a.Secret := v1 + ':' + v2;
+            a.Server := v3;
+            a.Extra := DM_CATS[cat];
+          end;
+        'peertube': a.Server := v1;
+        'telegram':
+          begin
+            a.Server := v1;
+            a.Secret := v2;
+          end;
+      end;
+      Screen.Cursor := crHourGlass;
+      try
+        if Kind = 'peertube' then
+          Result := UpConnect(a, v2, Trim(e3.Text), err)
+        else
+          Result := UpConnect(a, '', '', err);
+      finally
+        Screen.Cursor := crDefault;
+      end;
+    finally
+      f.Free;
+    end;
+    if Result then
+    begin
+      UpSaveAccount(a);
+      MessageDlg(AppName, Format(_('Đã kết nối %s. Chọn tài khoản này trong quy tắc (Quy tắc › Sửa › Đăng lên nền tảng khác).'),
+        [UpAccountLabel(a)]), mtInformation, [mbOK], 0);
+    end
+    else
+      MessageDlg(AppName, err, mtWarning, [mbOK], 0);
+  until Result;
+end;
+
 type
   { ô "Xóa file sau khi tải lên" đi theo quy tắc đang chọn (người dùng vẫn bỏ / chọn được) }
   TUpPick = class
@@ -2198,7 +2345,7 @@ begin
     Chk.Checked := Dels[Cb.ItemIndex];
 end;
 
-function PickUploadRule(AOwner: TComponent; Count: Integer; var RuleName: string; out DelAfter: Boolean): Boolean;
+function PickUploadRule(AOwner: TComponent; Count, Again: Integer; var RuleName: string; out DelAfter: Boolean): Boolean;
 var
   pk: TUpPick;
   f: TFieldForm;
@@ -2219,10 +2366,10 @@ begin
       for i := 0 to Store.Rules.Count - 1 do
       begin
         r := Store.Rule(i);
-        if r.Upload and (r.UploadAccount <> '') then
+        if r.HasUpload then
         begin
           names.Add(r.Name);
-          info.Add(IfThen(YtAccountTitle(r.UploadAccount) <> '', YtAccountTitle(r.UploadAccount), r.UploadAccount) + ' · ' + PrivacyText(r.UploadPrivacy));
+          info.Add(RuleDestText(r) + ' · ' + PrivacyText(r.UploadPrivacy));
           Insert(r.DeleteAfterUpload, pk.Dels, Length(pk.Dels));
         end;
       end;
@@ -2231,7 +2378,7 @@ begin
     end;
     if names.Count = 0 then
     begin
-      MessageDlg(AppName, _('Chưa có quy tắc nào bật "Tự tải lên YouTube" và chọn tài khoản. Vào thẻ Quy tắc › Sửa › Tải lên YouTube.'),
+      MessageDlg(AppName, _('Chưa có quy tắc nào có nơi đăng. Vào thẻ Quy tắc › Sửa › Tải lên YouTube / Đăng lên nền tảng khác.'),
         mtInformation, [mbOK], 0);
       Exit;
     end;
@@ -2239,15 +2386,17 @@ begin
     SetLength(arr, names.Count);
     for i := 0 to names.Count - 1 do
       arr[i] := SafeSym(_(names[i])) + '  –  ' + info[i];
-    f := TFieldForm.CreateDlg(AOwner, _('Tải lên YouTube'), 760);
+    f := TFieldForm.CreateDlg(AOwner, _('Tải lên / đăng video'), 760);
     try
-      f.Section(Format(_('Tải %d video lên YouTube'), [Count]));
+      f.Section(Format(_('Tải lên %d video'), [Count]));
       cb := f.AddCombo(_('Theo quy tắc'), arr, k,
         _('Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist và tài khoản lấy theo quy tắc (sửa ở thẻ Quy tắc). Việc tải lên chạy ở Hàng đợi.'));
       pk.Cb := cb;
       pk.Chk := f.AddCheck(_('Xóa file trên máy sau khi tải lên thành công'), pk.Dels[k],
         _('Mặc định theo quy tắc đang chọn. Bỏ chọn để giữ file lần này. Lịch sử vẫn ghi đường dẫn cũ và link YouTube.'));
       cb.OnChange := @pk.RuleChange;
+      if Again > 0 then
+        f.AddNote(Format(_('%d video đã đăng trước đó – sẽ đăng thêm lần nữa lên các nơi của quy tắc.'), [Again]), ClrWarn);
       if f.OkButton is TTvaButton then
       begin
         TTvaButton(f.OkButton).Caption := _('Tải lên');

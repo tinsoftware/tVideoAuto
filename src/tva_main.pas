@@ -139,7 +139,9 @@ type
     EMonWin, ELiveDelay: TEdit;
     SMinFree: TTvaSpin;
     CCookie, CLang, CZoom: TTvaCombo;
-    LblTools, LblAccounts: TLabel;
+    LblTools, LblAccounts, LblUpAcc: TLabel;
+    BtnUpAdd: TTvaButton;
+    UpKindMenu: TPopupMenu;
     MemoLog: TMemo;
     // xử lý video
     LvProc: TListView;
@@ -175,6 +177,9 @@ type
     procedure RefreshStatus;
     procedure RefreshTools;
     procedure RefreshAccounts;
+    procedure SUpAdd(Sender: TObject);
+    procedure SUpKind(Sender: TObject);
+    procedure SUpRemove(Sender: TObject);
     procedure StartBg(Kind: Integer);
     function SelJob: TJob;
     function SelChannel: TChannel;
@@ -362,7 +367,7 @@ var
 implementation
 
 uses
-  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_dialogs, tva_assets,
+  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_uploaders, tva_dialogs, tva_assets,
   tva_telegram;
 
 {$IFDEF WINDOWS}
@@ -1000,11 +1005,11 @@ begin
   bar := MkBar(TsHistory);
   MkBtn(bar, _('Mở file'), 'play', bkLight, @HOpenFile);
   MkBtn(bar, _('Mở thư mục'), 'folder-open', bkLight, @HOpenDir);
-  MkBtn(bar, _('Mở trên YouTube'), 'square-play', bkLight, @HOpenYt);
-  with MkBtn(bar, _('Tải lên YouTube'), 'file-up', bkLight, @HUpload) do
+  MkBtn(bar, _('Mở link đã đăng'), 'square-play', bkLight, @HOpenYt);
+  with MkBtn(bar, _('Tải lên / đăng'), 'file-up', bkLight, @HUpload) do
   begin
     Tag := 1;   // giữ chữ khi thanh hẹp
-    Hint := _('Tải các video đang chọn (chưa tải lên, file còn trên máy) lên YouTube theo một quy tắc');
+    Hint := _('Tải các video đang chọn (file còn trên máy) lên YouTube và nền tảng khác theo một quy tắc');
     ShowHint := True;
   end;
   MkBtn(bar, _('Xử lý video'), 'wand-sparkles', bkLight, @HProcess);
@@ -1016,11 +1021,11 @@ begin
   MkBtn(bar, _('Làm mới'), 'refresh-cw', bkLight, @HRefresh);
   MkBtn(bar, _('Xóa lịch sử'), 'trash-2', bkLight, @HClear);
   LvHistory := MkList(TsHistory, [_('Thời gian'), _('Loại'), _('Kênh'), _('Tiêu đề'), _('Dung lượng'), _('Thời lượng'),
-    _('YouTube'), _('File')], [140, 70, 140, 300, 90, 80, 180, 400]);
+    _('Đã đăng'), _('File')], [140, 70, 140, 300, 90, 80, 180, 400]);
   LvHistory.MultiSelect := True;
   LvHistory.OnDblClick := @HOpenFile;
   LvHistory.OnCustomDrawSubItem := @HistCustomDraw;
-  HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Mở trên YouTube'), _('Tải lên YouTube'), _('Tải lại'), '-',
+  HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-',
     _('Theo dõi kênh'), _('Xử lý video')], [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch,
     @HProcess]);
   MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'external-link', 'square-play', 'file-up', 'refresh-cw', '', 'radio', 'wand-sparkles']);
@@ -1066,7 +1071,7 @@ begin
   MkBtn(bar, _('Nhân bản'), 'copy', bkLight, @RCopy);
   MkBtn(bar, _('Xóa'), 'trash-2', bkLight, @RDelete);
   LvRules := MkList(TsRules, [_('Tên'), _('Thư mục con'), _('Tên file'), _('MP4'), _('Nối live'), _('Chia phần'),
-    _('Xử lý thêm'), _('YouTube')], [180, 220, 240, 50, 95, 115, 200, 200]);
+    _('Xử lý thêm'), _('Nơi đăng')], [180, 220, 240, 50, 95, 115, 200, 260]);
   LvRules.OnDblClick := @REdit;
   LvRules.OnCustomDrawSubItem := @RulesCustomDraw;
 
@@ -1380,6 +1385,24 @@ begin
   Inc(y, S(44));
   Note(_('Một khóa kết nối được nhiều kênh / tài khoản – bấm "Kết nối tài khoản" cho từng kênh. Hạn mức tải lên tính chung theo dự án Google;') + ' ' +
     _('dự án chưa được YouTube duyệt (audit) chỉ đăng được ở chế độ Riêng tư.'));
+
+  Sec(_('Đăng lên nền tảng khác'));
+  LblUpAcc := TLabel.Create(Self);
+  LblUpAcc.Parent := SetBox;
+  LblUpAcc.ShowAccelChar := False;
+  LblUpAcc.AutoSize := False;
+  LblUpAcc.WordWrap := True;
+  LblUpAcc.Font.Color := HexToColor(HexMy);
+  LblUpAcc.SetBounds(fx, y, fw, S(40));
+  Inc(y, S(44));
+  BtnUpAdd := Bt(_('Thêm tài khoản'), 'plus', bkPrimary, @SUpAdd, fx);
+  Bt(_('Gỡ tài khoản'), 'x', bkLight, @SUpRemove, fx + S(180));
+  Inc(y, S(44));
+  Note(_('Vimeo, Dailymotion, PeerTube, kênh / nhóm Telegram. Chọn nơi đăng trong quy tắc (Quy tắc › Sửa › Đăng lên nền tảng khác);') + ' ' +
+    _('dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị với YouTube. Mã bí mật lưu mã hóa trên máy.'));
+  UpKindMenu := MkMenu(['Vimeo', 'Dailymotion', 'PeerTube', _('Kênh / nhóm Telegram')], [@SUpKind, @SUpKind, @SUpKind, @SUpKind]); {noi18n}
+  for i := 0 to 3 do
+    UpKindMenu.Items[i].Tag := i;
 
   Sec(_('Telegram – gửi link từ điện thoại'));
   XTg := Cb(_('Nhận link qua bot Telegram'),
@@ -2143,6 +2166,28 @@ begin
     RefreshHistory;
 end;
 
+{ link đầu tiên trong danh sách "Tên|link" }
+function FirstLink(const Links: string): string;
+var
+  l: string;
+begin
+  Result := '';
+  for l in Links.Split([#10]) do
+    if Pos('|', l) > 0 then
+      Exit(Trim(Copy(l, Pos('|', l) + 1, MaxInt)));
+end;
+
+{ tên các nơi đã đăng: "YouTube, Vimeo" (WithYt = False: bỏ YouTube) }
+function HistDestNames(const H: THistItem; WithYt: Boolean): string;
+var
+  l: string;
+begin
+  Result := IfThen(WithYt and (H.Upload <> ''), 'YouTube', '');
+  for l in H.Links.Split([#10]) do
+    if Pos('|', l) > 1 then
+      Result := Result + IfThen(Result <> '', ', ', '') + Copy(l, 1, Pos('|', l) - 1);
+end;
+
 { khóa + tên nhóm của một bản ghi Lịch sử theo "Nhóm theo" đang chọn (khóa = tên hiển thị) }
 function TMainForm.HistGroupOf(const H: THistItem): string;
 var
@@ -2305,7 +2350,11 @@ begin
           it.SubItems.Add(h[i].Title);
           it.SubItems.Add(HumanBytes(h[i].Size));
           it.SubItems.Add(IfThen(h[i].Duration > 0, HumanDuration(h[i].Duration), ''));
-          it.SubItems.Add(IfThen(h[i].Upload <> '', h[i].Upload, FriendlyErr(h[i].Error)));
+          if (h[i].Upload <> '') or (h[i].Links <> '') then
+            it.SubItems.Add(IfThen(h[i].Upload <> '', h[i].Upload, FirstLink(h[i].Links)) +
+              IfThen(HistDestNames(h[i], False) <> '', '  (+ ' + HistDestNames(h[i], False) + ')', ''))
+          else
+            it.SubItems.Add(FriendlyErr(h[i].Error));
           it.SubItems.Add(st);
           Continue;
         end;
@@ -2337,10 +2386,15 @@ begin
           r.Err := FriendlyErr(h[i].Error);
           r.ErrHint := h[i].Error;
         end
-        else if h[i].Upload <> '' then
+        else if (h[i].Upload <> '') or (h[i].Links <> '') then
         begin
           r.State := jsDone;
-          r.StateText := _('Đã lên YouTube');
+          r.StateText := Format(_('Đã lên %s'), [HistDestNames(h[i], True)]);
+          if h[i].Error <> '' then
+          begin
+            r.Err := FriendlyErr(h[i].Error);   // đăng được một phần
+            r.ErrHint := h[i].Error;
+          end;
         end
         else
         begin
@@ -2367,7 +2421,7 @@ begin
         if (Store.Settings.HistGroup <> 3) and (h[i].Group <> '') then
           r.Badges := h[i].Group + '|' + r.Badges;
         r.Thumb := ThumbIndex(h[i].Thumb);
-        r.YouTube := h[i].Upload <> '';
+        r.YouTube := (h[i].Upload <> '') or (h[i].Links <> '');
         r.NoFile := not fileOk;
         if fileOk then
           r.Main := raOpen
@@ -2624,9 +2678,10 @@ begin
       it.SubItems.Add(IfThen(r.MergeGapMin > 0, Format(_('%d phút'), [r.MergeGapMin]), ''));
       it.SubItems.Add(IfThen(r.SplitMin > 0, Format(_('%d phút'), [r.SplitMin]), ''));
       it.SubItems.Add(SpecSummary(r.ProcSpec));
-      if r.Upload then
-        it.SubItems.Add(IfThen(r.UploadAccount <> '', YtAccountTitle(r.UploadAccount), _('(chưa chọn tài khoản)')) +
-          ' · ' + r.UploadPrivacy)
+      if r.Upload and (r.UploadAccount = '') then
+        it.SubItems.Add(_('(chưa chọn tài khoản)'))
+      else if r.HasUpload then
+        it.SubItems.Add(RuleDestText(r) + ' · ' + r.UploadPrivacy)
       else
         it.SubItems.Add('');
     end;
@@ -2711,6 +2766,7 @@ end;
 
 procedure TMainForm.RefreshAccounts;
 var
+  ua: TUpAccount;
   a: TYtAccounts;
   s: string;
   i: Integer;
@@ -2725,6 +2781,51 @@ begin
       s := s + IfThen(i > 0, ', ', '') + a[i].Title;
   end;
   LblAccounts.Caption := s;
+  s := '';
+  for ua in UpAccounts do
+    s := s + IfThen(s <> '', ', ', '') + UpAccountLabel(ua);
+  LblUpAcc.Caption := IfThen(s = '', _('Chưa có tài khoản nào.'), _('Đã kết nối: ') + s);
+end;
+
+procedure TMainForm.SUpAdd(Sender: TObject);
+var
+  p: TPoint;
+begin
+  p := BtnUpAdd.ClientToScreen(Point(0, BtnUpAdd.Height));
+  UpKindMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.SUpKind(Sender: TObject);
+begin
+  if AddUploadAccount(Self, UP_KINDS[EnsureRange((Sender as TMenuItem).Tag, 0, High(UP_KINDS))]) then
+  begin
+    RefreshAccounts;
+    RefreshRules;
+  end;
+end;
+
+procedure TMainForm.SUpRemove(Sender: TObject);
+var
+  a: TUpAccounts;
+  i: Integer;
+  names, pick: string;
+begin
+  a := UpAccounts;
+  if Length(a) = 0 then
+    Exit;
+  names := '';
+  for i := 0 to High(a) do
+    names := names + IntToStr(i + 1) + '. ' + UpAccountLabel(a[i]) + LineEnding;
+  pick := '1';
+  if not InputQuery(AppName, _('Gỡ tài khoản số:') + LineEnding + names, pick) then
+    Exit;
+  i := StrToIntDef(pick, 0) - 1;
+  if (i >= 0) and (i <= High(a)) then
+  begin
+    UpRemoveAccount(a[i].Id);
+    RefreshAccounts;
+    RefreshRules;
+  end;
 end;
 
 procedure TMainForm.StartBg(Kind: Integer);
@@ -4899,7 +5000,9 @@ var
 begin
   k := HistCur;
   if (k >= 0) and StartsText('https://', FHist[k].Upload) then
-    OpenURL(FHist[k].Upload);
+    OpenURL(FHist[k].Upload)
+  else if (k >= 0) and StartsText('https://', FirstLink(FHist[k].Links)) then
+    OpenURL(FirstLink(FHist[k].Links));
 end;
 
 { Lịch sử › Tải lên YouTube: các video đang chọn chưa tải lên + file còn trên máy → việc "Tải lên YouTube" ở Hàng đợi }
@@ -4908,28 +5011,32 @@ var
   i: Integer;
   k: PtrInt;
   pick: array of THistItem;
-  skipped: Integer;
+  skipped, again: Integer;
   del: Boolean;
 begin
   pick := nil;
   skipped := 0;
+  again := 0;
   for k in HistSelIdx do
-    if (FHist[k].Upload = '') and (FHist[k].FilePath <> '') and not FHist[k].Deleted and FileExists(FHist[k].FilePath) then
-      Insert(FHist[k], pick, Length(pick))
+    if (FHist[k].FilePath <> '') and not FHist[k].Deleted and FileExists(FHist[k].FilePath) then
+    begin
+      Insert(FHist[k], pick, Length(pick));
+      if (FHist[k].Upload <> '') or (FHist[k].Links <> '') then
+        Inc(again);
+    end
     else
       Inc(skipped);
   if Length(pick) = 0 then
   begin
-    MessageDlg(AppName, _('Chọn video chưa tải lên YouTube và file còn trên máy (Ctrl / Shift + bấm để chọn nhiều).'),
-      mtInformation, [mbOK], 0);
+    MessageDlg(AppName, _('Chọn video có file còn trên máy (Ctrl / Shift + bấm để chọn nhiều).'), mtInformation, [mbOK], 0);
     Exit;
   end;
-  if not PickUploadRule(Self, Length(pick), FUpRule, del) then
+  if not PickUploadRule(Self, Length(pick), again, FUpRule, del) then
     Exit;
   for i := 0 to High(pick) do
     JobMgr.AddUpload(pick[i], FUpRule, del);
   if skipped > 0 then
-    JobMgr.Event(Format(_('Bỏ qua %d video đã tải lên hoặc không còn file trên máy.'), [skipped]));
+    JobMgr.Event(Format(_('Bỏ qua %d video không còn file trên máy.'), [skipped]));
   JobMgr.Tick;
   Pages.ActivePage := TsQueue;
   RefreshQueue;

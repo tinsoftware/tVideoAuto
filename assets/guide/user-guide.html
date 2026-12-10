@@ -65,7 +65,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <a href="#10-videos-that-need-sign-in-facebook-instagram-private">10. Videos that need sign-in (Facebook, Instagram, private…)</a>
 <a href="#11-sending-links-from-your-phone-via-telegram">11. Sending links from your phone via Telegram</a>
 <a href="#12-clipboard-download-suggestions">12. Clipboard download suggestions</a>
-<a href="#13-uploading-to-youtube">13. Uploading to YouTube</a>
+<a href="#13-uploading-to-youtube--other-platforms">13. Uploading to YouTube &amp; other platforms</a>
 <a href="#14-settings">14. Settings</a>
 <a href="#15-updating-the-app">15. Updating the app</a>
 <a href="#16-data-backup-moving-to-another-computer">16. Data, backup, moving to another computer</a>
@@ -143,8 +143,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <ul>
 <li><strong>View:</strong> <em>Cards (thumbnails)</em> – the default, one card per video with thumbnail, title, channel, size, duration, location and action buttons – or <em>Table</em> (compact columns).</li>
 <li><strong>Group by:</strong> <em>None · Day</em> (default – <em>Today</em>, <em>Yesterday</em>, then each date) <em>· Channel · Channel group</em> (the watched channel's <em>Group</em>) <em>· Platform · Type</em> (Video / Livestream / Channel – playlist / Video tools). Each group has a header line with the number of videos; click it to select the whole group.</li>
-<li><strong>Open file · Open folder · Open on YouTube</strong> (uploaded videos; also in the right-click menu) · <strong>Refresh</strong> · <strong>Clear history</strong> (clears the list only, files stay).</li>
-<li><strong>Upload to YouTube:</strong> select one or more videos <strong>not uploaded yet</strong> (file still on disk) → pick a <strong>rule</strong> with <em>Automatically upload to YouTube</em> → each video becomes an <em>Upload to YouTube</em> job in the Queue. Title, description, tags, visibility, playlist and account come from the rule. <em>Delete the local file after a successful upload</em> is ticked when the rule has it on – untick it to keep the files this time. Cards also have a small <em>Upload to YouTube</em> button per video. When done, History records the YouTube link.</li>
+<li><strong>Open file · Open folder · Open published link</strong> (YouTube or another platform; also in the right-click menu) · <strong>Refresh</strong> · <strong>Clear history</strong> (clears the list only, files stay).</li>
+<li><strong>Upload / publish:</strong> select one or more videos (file still on disk) → pick a <strong>rule</strong> with destinations (YouTube and / or Vimeo, Dailymotion, PeerTube, Telegram – section 13) → each video becomes an <em>Upload / publish</em> job in the Queue. Title, description, tags, visibility, playlist and account come from the rule. <em>Delete the local file after a successful upload</em> is ticked when the rule has it on – untick it to keep the files this time. Videos published before can still be picked (the dialog says they will be published again). Cards also have a small <em>Upload / publish</em> button per video. When done, History records each link (<em>On YouTube, Vimeo…</em>).</li>
 <li>The <strong>File</strong> column says when the file is gone: <em>Deleted after uploading to YouTube – old path</em> (rule option <em>Delete the local file after a successful upload</em>) or <em>No longer on this computer – old path</em> (deleted / moved some other way).</li>
 <li><strong>Video tools:</strong> sends the selected videos to the <em>Video tools</em> tab.</li>
 <li><strong>Watch channels:</strong> select one or more videos → adds <strong>their channels</strong> to <em>Watched channels</em> (auto-download new videos, auto-record lives where the platform has lives). Channels already there are skipped.</li>
@@ -276,7 +276,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ul>
 <h2 id="12-clipboard-download-suggestions">12. Clipboard download suggestions</h2>
 <p><em>Settings › Clipboard download suggestions</em> › tick <strong>Clipboard monitoring</strong> (off by default). From then on, copying a link anywhere → a <em>New link on the clipboard</em> card appears in the bottom-right corner of the app window with <strong>DOWNLOAD</strong> (adds it to the Queue with the current options) and <strong>×</strong> (dismiss). The app never downloads by itself, does not touch the link box and does not steal focus. <strong>Suggestions shown at once:</strong> 1–5 (default 3, the newest links are kept).</p>
-<h2 id="13-uploading-to-youtube">13. Uploading to YouTube</h2>
+<h2 id="13-uploading-to-youtube--other-platforms">13. Uploading to YouTube &amp; other platforms</h2>
 <p>Everyone creates <strong>their own Google key</strong> (free, done once) and can then connect as many channels as they like. Step-by-step guide inside the app: <em>Settings › YouTube › Guide</em>.</p>
 <ol>
 <li>Google Cloud: create a project → enable <strong>YouTube Data API v3</strong> → <em>Google Auth Platform</em> (External) → create a client of type <strong>Desktop app</strong> → <strong>Download JSON</strong>.</li>
@@ -284,6 +284,15 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Create a rule with <em>Automatically upload to YouTube</em> + the account, title (variables allowed), description, tags, visibility (Private / Unlisted / Public), Playlist ID → assign the rule to watched channels or pick it when downloading by hand.</li>
 </ol>
 <p><strong>Google's limits:</strong> a project not yet audited by YouTube can only upload <strong>Private</strong> videos; the upload quota is shared by all channels of one project.</p>
+<h3 id="publish-to-other-platforms-vimeo-dailymotion-peertube-telegram">Publish to other platforms (Vimeo, Dailymotion, PeerTube, Telegram)</h3>
+<p><em>Settings › Publish to other platforms › Add account</em> → pick the platform → fill in → <strong>CONNECT</strong> (the app checks right away):</p>
+<div class="tbl"><table><thead><tr><th>Platform</th><th>What you need</th></tr></thead><tbody>
+<tr><td><strong>Vimeo</strong></td><td>developer.vimeo.com › <em>Create an app</em> › <em>Generate an access token</em>: choose <em>Authenticated (you)</em>, tick the <strong>Upload</strong> + <strong>Edit</strong> scopes → paste the token. Free plans have storage limits; <em>Unlisted</em> may need a paid plan.</td></tr>
+<tr><td><strong>Dailymotion</strong> (experimental)</td><td>Dailymotion Studio › <em>Organization settings › API keys</em> › create a <strong>Private API key</strong> with all <em>Manage videos</em> permissions → paste key + secret, channel ID, pick a category. Dailymotion is moving to a new API – report failures to tinsoftware.</td></tr>
+<tr><td><strong>PeerTube</strong></td><td>Server address (e.g. <code>https://peertube.example.org</code>) + username + password – the password is used once and not stored.</td></tr>
+<tr><td><strong>Telegram channel / group</strong></td><td>Add the bot (from <em>Settings › Telegram</em> or your own) to the channel as an <strong>admin allowed to post</strong> → enter <code>@channelname</code> or the <code>-100…</code> ID. Telegram bots can only send files <strong>up to 50 MB</strong>.</td></tr>
+</tbody></table></div>
+<p>Then <em>Rules › Edit › Publish to other platforms</em> → tick the accounts. They share the title, description, tags and visibility with YouTube (YouTube doesn't need to be on). With <em>Delete the local file after upload</em>, the file is deleted only after publishing succeeded <strong>everywhere</strong>. If one destination fails → <em>Retry</em> in the Queue publishes only where it failed, no duplicates. Secrets are stored encrypted on this computer.</p>
 <h2 id="14-settings">14. Settings</h2>
 <p>Remember to click <strong>SAVE SETTINGS</strong> (top left of the Settings tab) after making changes.</p>
 <div class="tbl"><table><thead><tr><th>Section</th><th>Main options</th></tr></thead><tbody>
@@ -292,7 +301,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><strong>Download</strong></td><td>Videos downloaded at once · Livestreams recorded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Speed limit · Proxy · Schedule new-video downloads · Move finished videos to the History tab · Prefer H.264 + AAC</td></tr>
 <tr><td><strong>Platform sign-in (cookies)</strong></td><td>See <a href="#10-videos-that-need-sign-in-facebook-instagram-private">section 10</a></td></tr>
 <tr><td><strong>Download tools (yt-dlp, ffmpeg)</strong></td><td><strong>Install / reinstall</strong> · <strong>Update yt-dlp</strong></td></tr>
-<tr><td><strong>YouTube</strong></td><td>See <a href="#13-uploading-to-youtube">section 13</a></td></tr>
+<tr><td><strong>YouTube</strong></td><td>See <a href="#13-uploading-to-youtube--other-platforms">section 13</a></td></tr>
 <tr><td><strong>Telegram</strong></td><td>See <a href="#11-sending-links-from-your-phone-via-telegram">section 11</a></td></tr>
 <tr><td><strong>Clipboard download suggestions</strong></td><td>See <a href="#12-clipboard-download-suggestions">section 12</a></td></tr>
 <tr><td><strong>Appearance</strong></td><td>Language, text size</td></tr>

@@ -22,6 +22,7 @@ type
     Duration: Integer;
     Status: string;      // done | failed | skipped | stopped
     Upload: string;      // link YouTube sau khi tải lên
+    Links: string;       // link trên nền tảng khác: mỗi dòng "Tên|link" (VD "Vimeo|https://vimeo.com/…")
     Deleted: Boolean;    // file đã xóa khỏi máy sau khi tải lên (quy tắc "Xóa file sau khi tải lên")
     Group: string;       // nhóm kênh (Kênh theo dõi) lúc tải
     Thumb: string;       // ảnh bìa lưu lâu dài (PNG 192×108 trong DataDir/history-thumbs) – kiểu xem thẻ
@@ -36,12 +37,14 @@ function HistFile: string;
 { ảnh bìa lâu dài cho Lịch sử / Kênh theo dõi: chép ảnh bìa của việc tải (Src) hoặc cắt một khung từ file video }
 function HistMakeThumb(const Src, VideoFile: string): string;
 { ghi link YouTube (+ đã xóa file) vào bản ghi có sẵn – khớp theo thời gian + đường dẫn file }
-function HistSetUpload(const ATime, AFile, AUpload: string; ADeleted: Boolean): Boolean;
+function HistSetUpload(const ATime, AFile, AUpload, ALinks, AErr: string; ADeleted: Boolean): Boolean;
+{ gộp danh sách link "Tên|link" (cùng tên → thay link mới) }
+function HistMergeLinks(const Old, New_: string): string;
 
 implementation
 
 uses
-  tva_sys;
+  StrUtils, tva_sys;
 
 var
   HLock: TRTLCriticalSection;
@@ -69,6 +72,8 @@ begin
     o.Add('duration', H.Duration);
     o.Add('status', H.Status);
     o.Add('upload', H.Upload);
+    if H.Links <> '' then
+      o.Add('links', H.Links);
     if H.Deleted then
       o.Add('deleted', True);
     if H.Group <> '' then
@@ -140,6 +145,7 @@ begin
           Duration := o.Get('duration', 0);
           Status := o.Get('status', '');
           Upload := o.Get('upload', '');
+          Links := o.Get('links', '');
           Deleted := o.Get('deleted', False);
           Group := o.Get('group', '');
           Thumb := o.Get('thumb', '');
@@ -236,12 +242,48 @@ begin
   end;
 end;
 
-function HistSetUpload(const ATime, AFile, AUpload: string; ADeleted: Boolean): Boolean;
+function HistMergeLinks(const Old, New_: string): string;
+var
+  l, x: string;
+  sl: TStringList;
+  i: Integer;
+  found: Boolean;
+begin
+  sl := TStringList.Create;
+  try
+    for l in Old.Split([#10]) do
+      if Trim(l) <> '' then
+        sl.Add(Trim(l));
+    for l in New_.Split([#10]) do
+    begin
+      x := Trim(l);
+      if x = '' then
+        Continue;
+      found := False;
+      for i := 0 to sl.Count - 1 do
+        if SameText(Copy(sl[i], 1, Pos('|', sl[i])), Copy(x, 1, Pos('|', x))) then
+        begin
+          sl[i] := x;
+          found := True;
+        end;
+      if not found then
+        sl.Add(x);
+    end;
+    Result := '';
+    for i := 0 to sl.Count - 1 do
+      Result := Result + IfThen(i > 0, #10, '') + sl[i];
+  finally
+    sl.Free;
+  end;
+end;
+
+function HistSetUpload(const ATime, AFile, AUpload, ALinks, AErr: string; ADeleted: Boolean): Boolean;
 var
   sl: TStringList;
   i: Integer;
   d: TJSONData;
   o: TJSONObject;
+  lk: string;
 begin
   Result := False;
   EnterCriticalSection(HLock);
@@ -263,12 +305,22 @@ begin
         o := TJSONObject(d);
         if (o.Get('time', '') <> ATime) or (o.Get('file', '') <> AFile) then
           Continue;
-        if o.Find('upload') <> nil then
-          o.Delete('upload');
-        o.Add('upload', AUpload);
+        if AUpload <> '' then
+        begin
+          if o.Find('upload') <> nil then
+            o.Delete('upload');
+          o.Add('upload', AUpload);
+        end;
+        if ALinks <> '' then
+        begin
+          lk := HistMergeLinks(o.Get('links', ''), ALinks);
+          if o.Find('links') <> nil then
+            o.Delete('links');
+          o.Add('links', lk);
+        end;
         if o.Find('error') <> nil then
           o.Delete('error');
-        o.Add('error', '');
+        o.Add('error', AErr);
         if ADeleted then
         begin
           if o.Find('deleted') <> nil then

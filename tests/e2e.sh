@@ -4,7 +4,8 @@
 #  1b. Quy tắc có "xử lý thêm sau khi tải" (crop 9:16 + 360p, giữ file gốc); 1c. bộ xử lý --process (tốc độ + lật, chia phần, nối).
 #  2. Livestream HLS giả: phát 20 giây, ngắt 10 giây, phát lại 35 giây → --watch phải ghi và nối thành 1 file MP4.
 #  3. Bot Telegram (máy chủ Bot API giả): ghép /start, từ chối chat lạ, nhận link → tải → gửi file về.
-# Cần: bin/tvacli, ffmpeg, ffprobe, yt-dlp, python3.
+#  5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram (tests/fake_upload.py + tests/uptest.lpr).
+# Cần: bin/tvacli, fpc, ffmpeg, ffprobe, yt-dlp, python3.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CLI=$ROOT/bin/tvacli
@@ -313,3 +314,14 @@ done
 "$CLI" --add-channel "https://www.facebook.com/profile.php?id=222" >/dev/null || fail "Facebook id khác bị coi là trùng"
 if "$CLI" --add-channel https://www.facebook.com/111 >/dev/null 2>&1; then fail "thêm trùng Facebook id=111"; fi
 echo "✅ Chống trùng kênh OK"
+
+echo "== 5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram (máy chủ giả) =="
+UPP=$((PORT + 9))
+mkdir -p "$W/ut/lib" "$W/ut/data"
+fpc -O1 -dTVA_CONSOLE -Fu"$ROOT/src" -FU"$W/ut/lib" -o"$W/ut/uptest" "$ROOT/tests/uptest.lpr" >/dev/null || fail "không biên dịch được uptest"
+python3 "$ROOT/tests/fake_upload.py" "$UPP" "$W/ut/log.jsonl" &
+sleep 1
+TVA_DATA=$W/ut/data TVA_VIMEO_API=http://127.0.0.1:$UPP/vimeo TVA_DM_API=http://127.0.0.1:$UPP/dm TVA_TG_API=http://127.0.0.1:$UPP \
+  "$W/ut/uptest" "$UPP" "$W/srv/clip.mp4" || fail "đăng video lên nền tảng khác"
+grep -q '"svc": "vimeo", "step": "patch"' "$W/ut/log.jsonl" || fail "Vimeo chưa nhận file"
+echo "✅ Đăng lên nền tảng khác OK"

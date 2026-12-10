@@ -46,6 +46,7 @@
 | `tva_telegram` | bot Telegram (long polling bằng curl): ghép `/start <mã>`, nhận link / lệnh, báo xong / live, gửi file ≤ 50 MB | không |
 | `tva_startup` | khởi động cùng máy (Run / LaunchAgent / autostart), tham số `--tray` | không |
 | `tva_youtube` | OAuth Desktop (loopback 127.0.0.1 + PKCE), tải lên resumable qua curl, DPAPI | không |
+| `tva_uploaders` | đăng lên Vimeo (tus) / Dailymotion (private API key – thử nghiệm) / PeerTube / kênh Telegram qua curl; tài khoản `DataDir/upload-accounts/*.json` (mã bí mật `Protect`), quy tắc chọn ở `TRule.Dests`; Lịch sử lưu `links` ("Tên\|link" mỗi dòng). Kiểm thử: `tests/fake_upload.py` + `tests/uptest.lpr` (e2e mục 5), `TVA_VIMEO_API` / `TVA_DM_API` / `TVA_TG_API` | không |
 | `tva_jobs` | `TJobMgr` (hàng đợi, khóa, `Version`) + `TJobThread` (tải / ghi live / xử lý / tải lên) | không |
 | `tva_monitor` | luồng theo dõi kênh (live + video mới), tối đa 4 kiểm tra song song | không |
 | `tva_history` | `history.jsonl` | không |

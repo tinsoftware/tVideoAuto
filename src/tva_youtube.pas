@@ -38,6 +38,13 @@ function YtAuthorize(out Acc: TYtAccount; out Err: string): Boolean;
 function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string;
   OnPct: TPctEvent; out VideoId, Err: string): Boolean;
 
+{ dùng chung cho các nền tảng khác (tva_uploaders) }
+function Curl: string;
+function UrlEnc(const S: string): string;
+function RandomToken(Len: Integer): string;
+procedure WriteSecretFile(const FN, Content: string);
+function CurlJson(const Args: array of string; out Code: Integer; out Body: string): TJSONData;
+
 implementation
 
 uses

@@ -40,6 +40,9 @@ type
     procedure SetThumb(const Url: string);
     procedure ProcessFile(const Src: string; Meta: TJSONObject; IsLive: Boolean);
     procedure UploadPct(Pct: Double);
+    function UpAbort: Boolean;
+    function UploadAll(const F, Title, Desc, Tags: string; DelAfter: Boolean; out YtUrl, Links, Errs: string;
+      out Deleted: Boolean): Boolean;
     procedure RunProcess;
     procedure RunUpload;
     procedure ProcProg(Pct: Double; const M: string);
@@ -84,7 +87,8 @@ type
     Files: TStringList;       // file kết quả
     Upload: string;           // link YouTube
     HistTime: string;         // jkUpload: thời gian của bản ghi Lịch sử (để ghi link YouTube vào đúng dòng)
-    DelAfter: Boolean;        // jkUpload: xóa file trên máy sau khi tải lên (mặc định theo quy tắc, người dùng bỏ chọn được)
+    DelAfter: Boolean;
+    DoneDests: string;        // jkUpload: nơi đã đăng xong (",yt,<id tài khoản>,") – Tải lại chỉ đăng nơi còn lỗi, không đăng trùng        // jkUpload: xóa file trên máy sau khi tải lên (mặc định theo quy tắc, người dùng bỏ chọn được)
     Msg: string;              // dòng trạng thái chi tiết
     Error: string;
     Log: TStringList;         // 200 dòng cuối của yt-dlp
@@ -176,7 +180,7 @@ function StateColorKey(S: TJobState): Char;
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_proc, tva_tiktok, tva_i18n, tva_polite;
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_uploaders, tva_proc, tva_tiktok, tva_i18n, tva_polite;
 
 type
   { tải ảnh bìa & thu nhỏ (curl + ffmpeg, đọc được cả .webp) – chạy riêng để không chặn luồng tải }
@@ -320,7 +324,7 @@ begin
     jkPlaylist: Result := _('Kênh / playlist');
     jkLive: Result := _('Livestream');
     jkProcess: Result := _('Xử lý video');
-    jkUpload: Result := _('Tải lên YouTube');
+    jkUpload: Result := _('Tải lên / đăng');
   end;
 end;
 
@@ -1289,6 +1293,85 @@ begin
   JobMgr.Changed;
 end;
 
+function TJobThread.UpAbort: Boolean;
+begin
+  Result := FJob.AbortReq or JobMgr.Shutdown;
+end;
+
+{ tải một file lên YouTube (nếu quy tắc bật) và mọi đích khác của quy tắc (Vimeo, Dailymotion, PeerTube, Telegram).
+  True = mọi nơi đều xong. Xóa file (DelAfter) chỉ khi tất cả thành công. Links: mỗi dòng "Tên|link". }
+function TJobThread.UploadAll(const F, Title, Desc, Tags: string; DelAfter: Boolean; out YtUrl, Links, Errs: string;
+  out Deleted: Boolean): Boolean;
+var
+  vid, err, url, id: string;
+  acc: TUpAccount;
+  n, ok: Integer;
+begin
+  YtUrl := '';
+  Links := '';
+  Errs := '';
+  Deleted := False;
+  n := 0;
+  ok := 0;
+  if FRule.Upload and (FRule.UploadAccount <> '') and not UpAbort and (Pos(',yt,', FJob.DoneDests) = 0) then
+  begin
+    Inc(n);
+    SetMsg(FJob, 'YouTube: ' + ExtractFileName(F));
+    UploadPct(0);
+    if YtUpload(FRule.UploadAccount, F, Title, Desc, Tags, FRule.UploadPrivacy, FRule.UploadPlaylist, @UploadPct, vid, err) then
+    begin
+      Inc(ok);
+      YtUrl := 'https://youtu.be/' + vid;
+      if FJob.Kind = jkUpload then
+        FJob.DoneDests := FJob.DoneDests + ',yt,';
+      JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [YtUrl]));
+    end
+    else
+    begin
+      Errs := Errs + IfThen(Errs <> '', LineEnding, '') + 'YouTube: ' + err;
+      JobMgr.Event(_('Tải lên YouTube lỗi: ') + err);
+    end;
+  end;
+  for id in FRule.Dests.Split([',']) do
+  begin
+    if (Trim(id) = '') or UpAbort or (Pos(',' + Trim(id) + ',', FJob.DoneDests) > 0) then
+      Continue;
+    Inc(n);
+    if not UpAccountById(Trim(id), acc) then
+    begin
+      Errs := Errs + IfThen(Errs <> '', LineEnding, '') + _('Tài khoản đăng đã bị gỡ – sửa lại quy tắc.');
+      Continue;
+    end;
+    SetMsg(FJob, UpKindName(acc.Kind) + ': ' + ExtractFileName(F));
+    UploadPct(0);
+    if UpUpload(acc, F, Title, Desc, Tags, FRule.UploadPrivacy, @UploadPct, @UpAbort, url, err) then
+    begin
+      Inc(ok);
+      if FJob.Kind = jkUpload then
+        FJob.DoneDests := FJob.DoneDests + ',' + Trim(id) + ',';
+      Links := Links + IfThen(Links <> '', #10, '') + UpKindName(acc.Kind) + '|' + url;
+      JobMgr.Event(Format(_('Đã đăng lên %s: %s'), [UpKindName(acc.Kind), url]));
+    end
+    else
+    begin
+      Errs := Errs + IfThen(Errs <> '', LineEnding, '') + UpKindName(acc.Kind) + ': ' + err;
+      JobMgr.Event(Format(_('Đăng lên %s lỗi: '), [UpKindName(acc.Kind)]) + err);
+    end;
+  end;
+  Result := (ok = n) and ((n > 0) or (FJob.DoneDests <> ''));
+  JobMgr.Lock;
+  try
+    if YtUrl <> '' then
+      FJob.Upload := YtUrl
+    else if Links <> '' then
+      FJob.Upload := Copy(Links, Pos('|', Links) + 1, Pos(#10, Links + #10) - Pos('|', Links) - 1);
+  finally
+    JobMgr.Unlock;
+  end;
+  if Result and DelAfter then
+    Deleted := DeleteFile(F);
+end;
+
 procedure TJobThread.UploadPct(Pct: Double);
 begin
   JobMgr.Lock;
@@ -2105,37 +2188,27 @@ begin
       h.Thumb := HistMakeThumb(FJob.ThumbFile, outs[i]);   // trước khi tải lên (có thể xóa file sau đó)
       if h.Thumb <> '' then
         lastThumb := h.Thumb;
-      if (i < nUp) and rule.Upload and (rule.UploadAccount <> '') and not JobMgr.Shutdown and not FJob.AbortReq then
+      if (i < nUp) and rule.HasUpload and not JobMgr.Shutdown and not FJob.AbortReq then
       begin
         SetState(FJob, jsUploading);
-        SetMsg(FJob, ExtractFileName(outs[i]));
         utitle := ExpandTpl(rule.UploadTitle, vars);
+        if Trim(utitle) = '' then
+          utitle := title;
         if nUp > 1 then
           utitle := utitle + Format(' (%d/%d)', [i + 1, nUp]);
-        if YtUpload(rule.UploadAccount, outs[i], utitle, ExpandTpl(rule.UploadDesc, vars), ExpandTpl(rule.UploadTags, vars),
-          rule.UploadPrivacy, rule.UploadPlaylist, @UploadPct, vid, err) then
-        begin
-          h.Upload := 'https://youtu.be/' + vid;
-          JobMgr.Lock;
-          FJob.Upload := h.Upload;
-          JobMgr.Unlock;
-          JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [h.Upload]));
-          if rule.DeleteAfterUpload then
-            h.Deleted := DeleteFile(outs[i]);
-        end
-        else
+        if not UploadAll(outs[i], utitle, ExpandTpl(rule.UploadDesc, vars), ExpandTpl(rule.UploadTags, vars),
+          rule.DeleteAfterUpload, h.Upload, h.Links, err, h.Deleted) and (err <> '') then
         begin
           h.Error := err;
           JobMgr.Lock;
           FJob.Error := err;
           JobMgr.Unlock;
-          JobMgr.Event(_('Tải lên YouTube lỗi: ') + err);
         end;
       end
-      else if (i < nUp) and rule.Upload and JobMgr.Shutdown then
-        h.Error := _('Chưa tải lên YouTube (đã thoát app).')
-      else if (i < nUp) and rule.Upload and FJob.AbortReq then
-        h.Error := _('Chưa tải lên YouTube (bạn đã dừng).');
+      else if (i < nUp) and rule.HasUpload and JobMgr.Shutdown then
+        h.Error := _('Chưa tải lên (đã thoát app).')
+      else if (i < nUp) and rule.HasUpload and FJob.AbortReq then
+        h.Error := _('Chưa tải lên (bạn đã dừng).');
       HistAdd(h);
     end;
     // kênh theo dõi: ghi lại lần tải thành công gần nhất (hiện ở thẻ Kênh theo dõi)
@@ -2187,9 +2260,9 @@ end;
 procedure TJobThread.RunUpload;
 var
   vars: TStringList;
-  f, vid, err, utitle: string;
+  f, err, utitle, yt, links: string;
   dt: TDateTime;
-  del: Boolean;
+  del, ok: Boolean;
 begin
   f := FJob.Inputs[0];
   if not FileExists(f) then
@@ -2197,9 +2270,9 @@ begin
     SetState(FJob, jsFailed, _('Không tìm thấy file: ') + f);
     Exit;
   end;
-  if FRule.UploadAccount = '' then
+  if not FRule.HasUpload then
   begin
-    SetState(FJob, jsFailed, Format(_('Quy tắc "%s" chưa chọn tài khoản YouTube (Quy tắc › Sửa › Tải lên YouTube).'), [FRule.Name]));
+    SetState(FJob, jsFailed, Format(_('Quy tắc "%s" chưa chọn nơi đăng (Quy tắc › Sửa › Tải lên YouTube / Đăng lên nền tảng khác).'), [FRule.Name]));
     Exit;
   end;
   vars := TStringList.Create;
@@ -2227,30 +2300,25 @@ begin
     utitle := ExpandTpl(FRule.UploadTitle, vars);
     if Trim(utitle) = '' then
       utitle := FJob.Title;
-    if YtUpload(FRule.UploadAccount, f, utitle, ExpandTpl(FRule.UploadDesc, vars), ExpandTpl(FRule.UploadTags, vars),
-      FRule.UploadPrivacy, FRule.UploadPlaylist, @UploadPct, vid, err) then
-    begin
-      JobMgr.Lock;
-      try
-        FJob.Upload := 'https://youtu.be/' + vid;
-        FJob.Files.Add(f);
+    ok := UploadAll(f, utitle, ExpandTpl(FRule.UploadDesc, vars), ExpandTpl(FRule.UploadTags, vars), FJob.DelAfter,
+      yt, links, err, del);
+    if (yt <> '') or (links <> '') then
+      HistSetUpload(FJob.HistTime, f, yt, links, err, del);
+    JobMgr.Lock;
+    try
+      FJob.Files.Add(f);
+      if ok then
         FJob.Pct := 100;
-      finally
-        JobMgr.Unlock;
-      end;
-      JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [FJob.Upload]));
-      del := FJob.DelAfter and DeleteFile(f);
-      HistSetUpload(FJob.HistTime, f, FJob.Upload, del);
-      SetMsg(FJob, '');
-      SetState(FJob, jsDone);
-    end
+    finally
+      JobMgr.Unlock;
+    end;
+    SetMsg(FJob, '');
+    if ok then
+      SetState(FJob, jsDone)
     else if FJob.AbortReq then
       SetState(FJob, jsStopped)
     else
-    begin
-      JobMgr.Event(_('Tải lên YouTube lỗi: ') + err);
       SetState(FJob, jsFailed, err);
-    end;
   finally
     vars.Free;
   end;

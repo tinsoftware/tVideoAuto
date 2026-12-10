@@ -349,8 +349,8 @@ begin
     raDelete: Result := _('Xóa khỏi danh sách');
     raWatch: Result := _('Theo dõi kênh này');
     raCut: Result := _('Cắt: kết thúc file đang ghi và ghi tiếp ngay sang file mới');
-    raYouTube: Result := _('Mở trên YouTube');
-    raUpload: Result := _('Tải lên YouTube');
+    raYouTube: Result := _('Mở link đã đăng');
+    raUpload: Result := _('Tải lên / đăng (YouTube, Vimeo, Telegram…)');
     raEdit: Result := _('Sửa');
     raCheck: Result := _('Kiểm tra ngay');
     raToggle: Result := _('Bật / tắt');

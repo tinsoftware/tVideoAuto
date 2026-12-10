@@ -25,7 +25,7 @@ Trang sản phẩm: https://tinsoftware.net/app/tvideoauto · Hỗ trợ: tinsof
 10. [Video cần đăng nhập (Facebook, Instagram, riêng tư…)](#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư)
 11. [Gửi link từ điện thoại qua Telegram](#11-gửi-link-từ-điện-thoại-qua-telegram)
 12. [Gợi ý tải từ bảng tạm](#12-gợi-ý-tải-từ-bảng-tạm)
-13. [Tải lên YouTube](#13-tải-lên-youtube)
+13. [Tải lên YouTube & nền tảng khác](#13-tải-lên-youtube--nền-tảng-khác)
 14. [Cài đặt](#14-cài-đặt)
 15. [Cập nhật app](#15-cập-nhật-app)
 16. [Dữ liệu, sao lưu, mang sang máy khác](#16-dữ-liệu-sao-lưu-mang-sang-máy-khác)
@@ -139,10 +139,12 @@ Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, k
 - **Nhóm theo:** *Không nhóm · Ngày* (mặc định – *Hôm nay*, *Hôm qua*, rồi từng ngày) *· Kênh · Nhóm kênh* (ô *Nhóm* của kênh
   theo dõi) *· Nền tảng · Loại* (Video / Livestream / Kênh – playlist / Xử lý video). Mỗi nhóm có dòng tiêu đề kèm số video;
   bấm dòng tiêu đề để chọn cả nhóm.
-- **Mở file · Mở thư mục · Mở trên YouTube** (video đã tải lên; cũng có ở menu chuột phải) · **Làm mới** · **Xóa lịch sử** (chỉ xóa danh sách, không xóa file).
-- **Tải lên YouTube:** chọn một hay nhiều video **chưa tải lên** (file còn trên máy) → chọn **quy tắc** có *Tự tải lên YouTube*
-  → mỗi video thành một việc *Tải lên YouTube* ở Hàng đợi. Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist và tài khoản
-  lấy theo quy tắc. Ô *Xóa file trên máy sau khi tải lên thành công* tự tick nếu quy tắc có bật – bỏ tick để giữ file lần này. Trên thẻ còn có nút nhỏ *Tải lên YouTube* cho từng video. Xong, Lịch sử ghi link YouTube.
+- **Mở file · Mở thư mục · Mở link đã đăng** (YouTube hoặc nền tảng khác; cũng có ở menu chuột phải) · **Làm mới** · **Xóa lịch sử** (chỉ xóa danh sách, không xóa file).
+- **Tải lên / đăng:** chọn một hay nhiều video (file còn trên máy) → chọn **quy tắc** có nơi đăng (YouTube và / hoặc Vimeo,
+  Dailymotion, PeerTube, Telegram – mục 13) → mỗi video thành một việc *Tải lên / đăng* ở Hàng đợi. Tiêu đề, mô tả, thẻ, chế độ
+  hiển thị, playlist và tài khoản lấy theo quy tắc. Ô *Xóa file trên máy sau khi tải lên thành công* tự tick nếu quy tắc có bật –
+  bỏ tick để giữ file lần này. Video đã đăng trước đó vẫn chọn được (hộp thoại báo sẽ đăng thêm lần nữa). Trên thẻ còn có nút nhỏ
+  *Tải lên / đăng* cho từng video. Xong, Lịch sử ghi link từng nơi (*Đã lên YouTube, Vimeo…*).
 - Cột **File** ghi rõ khi file không còn: *Đã xóa sau khi tải lên YouTube – đường dẫn cũ* (quy tắc bật *Xóa file trên máy sau khi tải lên thành công*)
   hoặc *Không còn trên máy – đường dẫn cũ* (file bị xóa / chuyển đi bằng cách khác).
 - **Xử lý video:** gửi các video đang chọn sang thẻ *Xử lý video*.
@@ -334,7 +336,7 @@ App tự cài **menu lệnh** (gõ `/` trong Telegram là thấy) – không c�
 phải cửa sổ app hiện thẻ *Link mới trong bảng tạm* với nút **TẢI** (thêm vào Hàng đợi với tùy chọn đang chọn) và **×** (bỏ qua).
 App không tự tải, không đổi ô dán link, không cướp con trỏ. **Số gợi ý hiện cùng lúc:** 1–5 (mặc định 3, giữ các link mới nhất).
 
-## 13. Tải lên YouTube
+## 13. Tải lên YouTube & nền tảng khác
 
 Mỗi người tự tạo **khóa Google riêng** (miễn phí, làm một lần) rồi kết nối bao nhiêu kênh cũng được. Hướng dẫn từng bước: [`huong-dan-youtube.md`](huong-dan-youtube.md), trong app: *Cài đặt › YouTube › Hướng dẫn*.
 
@@ -347,6 +349,21 @@ Mỗi người tự tạo **khóa Google riêng** (miễn phí, làm một lần
 **Giới hạn của Google:** dự án chưa được YouTube duyệt (audit) chỉ đăng được video **Riêng tư**; hạn mức tải lên tính chung cho
 mọi kênh của một dự án.
 
+### Đăng lên nền tảng khác (Vimeo, Dailymotion, PeerTube, Telegram)
+
+*Cài đặt › Đăng lên nền tảng khác › Thêm tài khoản* → chọn nền tảng → điền thông tin → **KẾT NỐI** (app kiểm tra ngay):
+
+| Nền tảng | Cần chuẩn bị |
+|---|---|
+| **Vimeo** | developer.vimeo.com › *Create an app* › *Generate an access token*: chọn *Authenticated (you)*, tích quyền **Upload** + **Edit** → dán token. Gói miễn phí giới hạn dung lượng; *Không công khai* có thể cần gói trả phí. |
+| **Dailymotion** (thử nghiệm) | Dailymotion Studio › *Organization settings › API keys* › tạo **Private API key**, bật hết quyền *Manage videos* → dán khóa + bí mật, ID kênh, chọn danh mục. Dailymotion đang chuyển sang API mới – đăng lỗi hãy báo tinsoftware. |
+| **PeerTube** | Địa chỉ máy chủ (VD `https://peertube.example.org`) + tên đăng nhập + mật khẩu – mật khẩu chỉ dùng một lần, app không lưu. |
+| **Kênh / nhóm Telegram** | Thêm bot (ở *Cài đặt › Telegram* hoặc bot riêng) vào kênh làm **quản trị viên có quyền đăng bài** → điền `@tenkenh` hoặc ID `-100…`. Telegram chỉ cho bot gửi file **tối đa 50 MB**. |
+
+Rồi *Quy tắc › Sửa › Đăng lên nền tảng khác* → tích các tài khoản. Dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị với YouTube
+(không cần bật YouTube). Có *Xóa file sau khi tải lên* thì chỉ xóa khi đăng xong **ở mọi nơi**. Đăng lỗi ở một nơi → bấm *Tải lại*
+ở Hàng đợi: chỉ đăng lại nơi còn lỗi, không đăng trùng nơi đã xong. Mã bí mật lưu mã hóa trên máy.
+
 ## 14. Cài đặt
 
 Nhớ bấm **LƯU CÀI ĐẶT** (góc trên trái thẻ Cài đặt) sau khi đổi.
@@ -358,7 +375,7 @@ Nhớ bấm **LƯU CÀI ĐẶT** (góc trên trái thẻ Cài đặt) sau khi đ
 | **Tải xuống** | Số video tải cùng lúc · Số livestream ghi cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Giới hạn tốc độ · Proxy · Lập lịch tải video mới · Video tải xong tự chuyển sang Lịch sử · Ưu tiên H.264 + AAC |
 | **Đăng nhập nền tảng (cookies)** | Xem [mục 10](#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
 | **Công cụ tải (yt-dlp, ffmpeg)** | **Cài / cài lại** · **Cập nhật yt-dlp** |
-| **YouTube** | Xem [mục 13](#13-tải-lên-youtube) |
+| **YouTube** | Xem [mục 13](#13-tải-lên-youtube--nền-tảng-khác) |
 | **Telegram** | Xem [mục 11](#11-gửi-link-từ-điện-thoại-qua-telegram) |
 | **Gợi ý tải từ bảng tạm** | Xem [mục 12](#12-gợi-ý-tải-từ-bảng-tạm) |
 | **Giao diện** | Ngôn ngữ, cỡ chữ |
