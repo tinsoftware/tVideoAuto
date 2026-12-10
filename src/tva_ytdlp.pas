@@ -69,6 +69,9 @@ function ToolInfo(WithVersions: Boolean): TToolInfo;
 function ToolsReady: Boolean;
 { tải yt-dlp, ffmpeg, deno về ToolsDir (dùng curl có sẵn trong Windows 10+ / macOS) }
 function InstallTools(Force: Boolean; Log: TProgressText): Boolean;
+{ rclone – chép video lên Google Drive / OneDrive / Dropbox / FTP / SFTP (tải về tools/ khi thêm tài khoản đầu tiên) }
+function RcloneExe: string;
+function InstallRclone(Log: TProgressText): Boolean;
 function UpdateYtDlp(Log: TProgressText): string;
 
 implementation
@@ -832,6 +835,36 @@ begin
   end;
   if Assigned(Log) then
     Log(IfThen(Result, _('Đã cài đủ công cụ.'), _('Chưa cài đủ công cụ – xem thông báo lỗi phía trên.')));
+end;
+
+function RcloneExe: string;
+begin
+  Result := GetEnvironmentVariable('TVA_RCLONE');   // kiểm thử: rclone giả (tests/fake_rclone.py)
+  if Result = '' then
+    Result := FindTool('rclone');
+end;
+
+function InstallRclone(Log: TProgressText): Boolean;
+var
+  d, url: string;
+begin
+  if RcloneExe <> '' then
+    Exit(True);
+  d := ToolsDir;
+  {$IF defined(WINDOWS)}
+  url := 'https://downloads.rclone.org/rclone-current-windows-amd64.zip';
+  {$ELSEIF defined(DARWIN)}
+  {$IFDEF CPUAARCH64}
+  url := 'https://downloads.rclone.org/rclone-current-osx-arm64.zip';
+  {$ELSE}
+  url := 'https://downloads.rclone.org/rclone-current-osx-amd64.zip';
+  {$ENDIF}
+  {$ELSE}
+  url := 'https://downloads.rclone.org/rclone-current-linux-amd64.zip';
+  {$ENDIF}
+  Result := Fetch(url, d + 'rclone.zip', Log) and UnzipPick(d + 'rclone.zip', [ExeName('rclone')], Log);
+  if Result then
+    MakeExec(d + ExeName('rclone'));
 end;
 
 function UpdateYtDlp(Log: TProgressText): string;

@@ -1,5 +1,7 @@
-{ Kiểm thử đăng video lên Vimeo / Dailymotion / PeerTube / Telegram bằng máy chủ giả (tests/fake_upload.py).
-  Chạy trong tests/e2e.sh: TVA_DATA, TVA_VIMEO_API, TVA_DM_API, TVA_TG_API trỏ tới máy chủ giả. Tham số: <cổng> <file video>. }
+{ Kiểm thử đăng video lên Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page bằng máy chủ giả (tests/fake_upload.py)
+  và chép lên Google Drive / FTP bằng rclone giả (tests/fake_rclone.py).
+  Chạy trong tests/e2e.sh: TVA_DATA, TVA_VIMEO_API, TVA_DM_API, TVA_TG_API, TVA_FB_API, TVA_RCLONE trỏ tới bản giả.
+  Tham số: <cổng> <file video ngang> <file video dọc>. }
 program uptest;
 
 {$mode objfpc}{$H+}
@@ -34,7 +36,7 @@ begin
 end;
 
 var
-  a: TUpAccount;
+  a, b: TUpAccount;
 begin
   bad := 0;
   base := 'http://127.0.0.1:' + ParamStr(1);
@@ -62,7 +64,40 @@ begin
   a.Server := '@kenhmau';
   a.Secret := '111:tok';
   Run(a, '', '', 'https://t.me/kenhmau/42');
-  Check('accounts listed', Length(UpAccounts) = 4, IntToStr(Length(UpAccounts)));
+  // Facebook Page: đổi mã dài hạn → chọn Page theo tên → video thường (tải theo phần) / Reels
+  a := Default(TUpAccount);
+  a.Kind := 'facebook';
+  a.Secret := 'fb-short';
+  a.Server := 'Page Mẫu';
+  a.Extra := 'auto';
+  Run(a, 'fbapp', 'fbsec', 'https://www.facebook.com/555/videos/v99');
+  Check('facebook page token stored', a.Secret = 'fb-page', a.Secret);
+  Check('facebook auto vertical → reels', UpUpload(a, ParamStr(3), 'Reel thử', '', '', 'public', nil, nil, url, err) and
+    (url = 'https://www.facebook.com/reel/r77'), url + ' ' + err);
+  a.Extra := 'reels';
+  Check('facebook forced reels (landscape 4 s)', UpUpload(a, ParamStr(2), 'x', '', '', 'unlisted', nil, nil, url, err) and
+    (url = 'https://www.facebook.com/reel/r77'), url + ' ' + err);
+  b := Default(TUpAccount);
+  b.Kind := 'facebook';
+  b.Secret := 'fb-short';
+  Check('facebook many pages needs name', not UpConnect(b, 'fbapp', 'fbsec', err) and (Pos('Page Khác', err) > 0), err);
+  b := Default(TUpAccount);
+  b.Kind := 'facebook';
+  b.Secret := 'fb-short';
+  Check('facebook bad secret', not UpConnect(b, 'fbapp', 'sai', err) and (err <> ''), err);
+  // rclone: Google Drive (đăng nhập giả, link chia sẻ, token làm mới được lưu lại) + FTP (mật khẩu che, không link)
+  a := Default(TUpAccount);
+  a.Kind := 'gdrive';
+  a.Extra := 'tVideoAuto/2026|1';
+  Run(a, '', '', 'https://drive.example/share/' + ExtractFileName(ParamStr(2)));
+  Check('gdrive token refreshed saved', UpAccountById(a.Id, b) and (Pos('a2', b.Secret) > 0), b.Secret);
+  a := Default(TUpAccount);
+  a.Kind := 'ftp';
+  a.Server := '127.0.0.1:2121';
+  a.Extra := 'video';
+  Run(a, 'nguoi', 'mk-ftp', 'FTP: video/' + ExtractFileName(ParamStr(2)));
+  Check('ftp password not plain', (Pos('mk-ftp', a.Secret) = 0) and (Pos('pass = obsc-', a.Secret) > 0), a.Secret);
+  Check('accounts listed', Length(UpAccounts) = 7, IntToStr(Length(UpAccounts)));
   if bad > 0 then
     Halt(1);
 end.

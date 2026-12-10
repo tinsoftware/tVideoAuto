@@ -1131,6 +1131,8 @@ begin
     Application.QueueAsyncCall(@ShotDialog, 1)
   else if GetEnvironmentVariable('TVA_DLG') = 'hupload' then
     Application.QueueAsyncCall(@ShotDialog, 21)
+  else if GetEnvironmentVariable('TVA_DLG') = 'upacc' then
+    Application.QueueAsyncCall(@ShotDialog, 22)
   else if GetEnvironmentVariable('TVA_DLG') = 'channel' then
     Application.QueueAsyncCall(@ShotDialog, 2)
   else if GetEnvironmentVariable('TVA_DLG') = 'queue' then
@@ -1474,11 +1476,15 @@ begin
   BtnUpAdd := Bt(_('Thêm tài khoản'), 'plus', bkPrimary, @SUpAdd, fx);
   Bt(_('Gỡ tài khoản'), 'x', bkLight, @SUpRemove, fx + S(180));
   Inc(y, S(44));
-  Note(_('Vimeo, Dailymotion, PeerTube, kênh / nhóm Telegram. Chọn nơi đăng trong quy tắc (Quy tắc › Sửa › Đăng lên nền tảng khác);') + ' ' +
-    _('dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị với YouTube. Mã bí mật lưu mã hóa trên máy.'));
-  UpKindMenu := MkMenu(['Vimeo', 'Dailymotion', 'PeerTube', _('Kênh / nhóm Telegram')], [@SUpKind, @SUpKind, @SUpKind, @SUpKind]); {noi18n}
-  for i := 0 to 3 do
-    UpKindMenu.Items[i].Tag := i;
+  Note(_('Vimeo, Dailymotion, PeerTube, kênh / nhóm Telegram, Facebook Page; chép file lên Google Drive, OneDrive, Dropbox, FTP / SFTP.') + ' ' +
+    _('Chọn nơi đăng trong quy tắc (Quy tắc › Sửa › Đăng lên nền tảng khác); dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị với YouTube.') + ' ' +
+    _('Mã bí mật lưu mã hóa trên máy.'));
+  // menu chọn loại: nền tảng video · (vạch) · lưu file (rclone); Tag = vị trí trong UP_KINDS
+  UpKindMenu := MkMenu(['Vimeo', 'Dailymotion', 'PeerTube', _('Kênh / nhóm Telegram'), 'Facebook Page', '-', {noi18n}
+    'Google Drive', 'OneDrive', 'Dropbox', 'FTP', 'SFTP'], {noi18n}
+    [@SUpKind, @SUpKind, @SUpKind, @SUpKind, @SUpKind, nil, @SUpKind, @SUpKind, @SUpKind, @SUpKind, @SUpKind]);
+  for i := 0 to UpKindMenu.Items.Count - 1 do
+    UpKindMenu.Items[i].Tag := IfThen(i < 5, i, i - 1);
 
 
   Page(_('Telegram'), 'send');
@@ -2413,14 +2419,19 @@ begin
 end;
 
 { link đầu tiên trong danh sách "Tên|link" }
+{ link web đầu tiên (bỏ qua chỗ lưu kiểu "Google Drive: thư mục/file" khi không bật link chia sẻ) }
 function FirstLink(const Links: string): string;
 var
-  l: string;
+  l, u: string;
 begin
   Result := '';
   for l in Links.Split([#10]) do
     if Pos('|', l) > 0 then
-      Exit(Trim(Copy(l, Pos('|', l) + 1, MaxInt)));
+    begin
+      u := Trim(Copy(l, Pos('|', l) + 1, MaxInt));
+      if Pos('://', u) > 0 then
+        Exit(u);
+    end;
 end;
 
 { tên các nơi đã đăng: "YouTube, Vimeo" (WithYt = False: bỏ YouTube) }
@@ -4354,6 +4365,12 @@ begin
   if Data = 9 then
   begin
     STgCustom(nil);
+    Exit;
+  end;
+  if Data = 22 then
+  begin
+    // TVA_DLG=upacc: hộp Thêm tài khoản đăng; TVA_UPKIND=facebook | gdrive | ftp…
+    AddUploadAccount(Self, GetEnvironmentVariable('TVA_UPKIND'));
     Exit;
   end;
   if Data = 11 then

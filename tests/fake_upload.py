@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Máy chủ giả cho kiểm thử đăng video (tests/uptest.lpr): Vimeo (tus), Dailymotion (partner API), PeerTube, Telegram Bot API.
+"""Máy chủ giả cho kiểm thử đăng video (tests/uptest.lpr): Vimeo (tus), Dailymotion (partner API), PeerTube, Telegram Bot API,
+Facebook Graph API (/fb: đổi mã dài hạn, /me/accounts, video tải theo phần, Reels + /rupload).
 Không phải bản sao API thật – chỉ đủ để kiểm tra app gửi đúng trình tự. Ghi các yêu cầu vào <log>.jsonl.
 Cách chạy: fake_upload.py <cổng> <log>"""
 import json, sys, re
@@ -9,6 +10,13 @@ PORT = int(sys.argv[1])
 LOG = sys.argv[2]
 BASE = f"http://127.0.0.1:{PORT}"
 TUS = {}   # id -> số byte đã nhận
+FB = {}    # phiên tải video Facebook: số byte đã nhận
+FB_CHUNK = 16384   # nhỏ để file thử đi qua nhiều phần
+
+
+def field(t, name):
+    m = re.search(r'name="%s"\r\n\r\n([^\r]*)' % re.escape(name), t)
+    return m.group(1) if m else None
 
 
 def log(**kw):
@@ -53,6 +61,11 @@ class H(BaseHTTPRequestHandler):
             if self.auth() != "Bearer pt-at":
                 return self.send(401, {"detail": "no"})
             return self.send(200, {"username": "nguoidung", "videoChannels": [{"id": 7}]})
+        if p.startswith("/fb/me/accounts"):
+            if self.auth() != "OAuth fb-long":
+                return self.send(400, {"error": {"message": "Invalid OAuth access token", "code": 190}})
+            return self.send(200, {"data": [{"id": "555", "name": "Page Mẫu", "access_token": "fb-page"},
+                                            {"id": "556", "name": "Page Khác", "access_token": "fb-page2"}]})
         self.send(404, {"error": "not found " + p})
 
     def do_HEAD(self):
@@ -120,6 +133,52 @@ class H(BaseHTTPRequestHandler):
             log(svc="peertube", step="upload", channel="name=\"channelId\"\r\n\r\n7" in t,
                 privacy3="name=\"privacy\"\r\n\r\n3" in t, bytes=len(b))
             return self.send(200, {"video": {"id": 5, "uuid": "u-u-i-d", "shortUUID": "abc123"}})
+        if p == "/fb/oauth/access_token":
+            f = b.decode()
+            if "grant_type=fb_exchange_token" in f and "client_id=fbapp" in f and "client_secret=fbsec" in f \
+                    and "fb_exchange_token=fb-short" in f:
+                return self.send(200, {"access_token": "fb-long", "token_type": "bearer"})
+            return self.send(400, {"error": {"message": "Error validating client secret.", "code": 1}})
+        if p == "/fb/555/videos":
+            if self.auth() != "OAuth fb-page":
+                return self.send(400, {"error": {"message": "Invalid OAuth access token", "code": 190}})
+            t = b.decode("latin-1")
+            ph = field(t, "upload_phase")
+            if ph == "start":
+                size = int(field(t, "file_size"))
+                FB["s1"] = {"size": size, "got": 0}
+                log(svc="facebook", step="start", size=size)
+                return self.send(200, {"upload_session_id": "s1", "video_id": "v99", "start_offset": "0",
+                                       "end_offset": str(min(FB_CHUNK, size))})
+            if ph == "transfer":
+                s = FB[field(t, "upload_session_id")]
+                st = int(field(t, "start_offset"))
+                if st != s["got"]:
+                    return self.send(400, {"error": {"message": "bad offset", "code": 6000}})
+                n = min(FB_CHUNK, s["size"] - st)
+                s["got"] = st + n
+                log(svc="facebook", step="transfer", start=st)
+                return self.send(200, {"start_offset": str(s["got"]), "end_offset": str(min(s["got"] + FB_CHUNK, s["size"]))})
+            if ph == "finish":
+                s = FB[field(t, "upload_session_id")]
+                log(svc="facebook", step="finish", complete=s["got"] == s["size"], published=field(t, "published"),
+                    title=field(t, "title"))
+                return self.send(200, {"success": s["got"] == s["size"]})
+        if p == "/fb/555/video_reels":
+            if self.auth() != "OAuth fb-page":
+                return self.send(400, {"error": {"message": "Invalid OAuth access token", "code": 190}})
+            t = b.decode("latin-1")
+            ph = field(t, "upload_phase")
+            if ph == "start":
+                return self.send(200, {"video_id": "r77", "upload_url": BASE + "/rupload/r77"})
+            if ph == "finish":
+                log(svc="facebook", step="reel-finish", state=field(t, "video_state"), video=field(t, "video_id"))
+                return self.send(200, {"success": True})
+        if p == "/rupload/r77":
+            ok = self.auth() == "OAuth fb-page" and self.headers.get("offset") == "0" \
+                and self.headers.get("file_size") == str(len(b))
+            log(svc="facebook", step="reel-upload", ok=ok, bytes=len(b))
+            return self.send(200 if ok else 400, {"success": ok})
         m = re.match(r"/bot([^/]+)/(\w+)", p)
         if m:
             tok, meth = m.groups()

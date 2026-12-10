@@ -4,7 +4,7 @@
 #  1b. Quy tắc có "xử lý thêm sau khi tải" (crop 9:16 + 360p, giữ file gốc); 1c. bộ xử lý --process (tốc độ + lật, chia phần, nối).
 #  2. Livestream HLS giả: phát 20 giây, ngắt 10 giây, phát lại 35 giây → --watch phải ghi và nối thành 1 file MP4.
 #  3. Bot Telegram (máy chủ Bot API giả): ghép /start, từ chối chat lạ, nhận link → tải → gửi file về.
-#  5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram (tests/fake_upload.py + tests/uptest.lpr).
+#  5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, chép lên Drive / FTP (tests/fake_upload.py, tests/fake_rclone.py + tests/uptest.lpr).
 # Cần: bin/tvacli, fpc, ffmpeg, ffprobe, yt-dlp, python3.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -315,13 +315,22 @@ done
 if "$CLI" --add-channel https://www.facebook.com/111 >/dev/null 2>&1; then fail "thêm trùng Facebook id=111"; fi
 echo "✅ Chống trùng kênh OK"
 
-echo "== 5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram (máy chủ giả) =="
+echo "== 5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram / Facebook, chép lên Drive / FTP (máy chủ + rclone giả) =="
 UPP=$((PORT + 9))
 mkdir -p "$W/ut/lib" "$W/ut/data"
 fpc -O1 -dTVA_CONSOLE -Fu"$ROOT/src" -FU"$W/ut/lib" -o"$W/ut/uptest" "$ROOT/tests/uptest.lpr" >/dev/null || fail "không biên dịch được uptest"
 python3 "$ROOT/tests/fake_upload.py" "$UPP" "$W/ut/log.jsonl" &
 sleep 1
+ffmpeg -loglevel error -f lavfi -i testsrc=size=360x640:rate=25 -f lavfi -i sine=frequency=330 -t 5 \
+  -c:v libx264 -c:a aac "$W/ut/reel.mp4"
 TVA_DATA=$W/ut/data TVA_VIMEO_API=http://127.0.0.1:$UPP/vimeo TVA_DM_API=http://127.0.0.1:$UPP/dm TVA_TG_API=http://127.0.0.1:$UPP \
-  "$W/ut/uptest" "$UPP" "$W/srv/clip.mp4" || fail "đăng video lên nền tảng khác"
+  TVA_FB_API=http://127.0.0.1:$UPP/fb TVA_RCLONE="$ROOT/tests/fake_rclone.py" FAKE_RCLONE_ROOT=$W/ut/remote \
+  FAKE_RCLONE_LOG=$W/ut/rclone.jsonl "$W/ut/uptest" "$UPP" "$W/srv/clip.mp4" "$W/ut/reel.mp4" || fail "đăng video lên nền tảng khác"
 grep -q '"svc": "vimeo", "step": "patch"' "$W/ut/log.jsonl" || fail "Vimeo chưa nhận file"
+grep -q '"step": "finish", "complete": true, "published": "false"' "$W/ut/log.jsonl" || fail "Facebook video chưa nhận đủ / sai chế độ"
+grep -q '"step": "reel-upload", "ok": true' "$W/ut/log.jsonl" || fail "Facebook Reels chưa nhận file"
+grep -q '"step": "reel-finish", "state": "DRAFT"' "$W/ut/log.jsonl" || fail "Facebook Reels không công khai phải là bản nháp"
+[ "$(grep -c '"step": "transfer"' "$W/ut/log.jsonl")" -ge 3 ] || fail "Facebook video phải gửi nhiều phần"
+[ -f "$W/ut/remote/drive/tVideoAuto/2026/clip.mp4" ] || fail "Google Drive (rclone) chưa có file"
+[ -f "$W/ut/remote/ftp/video/clip.mp4" ] || fail "FTP (rclone) chưa có file"
 echo "✅ Đăng lên nền tảng khác OK"

@@ -285,15 +285,41 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Create a rule with <em>Automatically upload to YouTube</em> + the account, title (variables allowed), description, tags, visibility (Private / Unlisted / Public), Playlist ID → assign the rule to watched channels or pick it when downloading by hand.</li>
 </ol>
 <p><strong>Google's limits:</strong> a project not yet audited by YouTube can only upload <strong>Private</strong> videos; the upload quota is shared by all channels of one project.</p>
-<h3 id="publish-to-other-platforms-vimeo-dailymotion-peertube-telegram">Publish to other platforms (Vimeo, Dailymotion, PeerTube, Telegram)</h3>
+<h3 id="publish-to-other-platforms-vimeo-dailymotion-peertube-telegram-facebook-drive">Publish to other platforms (Vimeo, Dailymotion, PeerTube, Telegram, Facebook, Drive…)</h3>
 <p><em>Settings › Upload &amp; publish › Add account</em> → pick the platform → fill in → <strong>CONNECT</strong> (the app checks right away):</p>
 <div class="tbl"><table><thead><tr><th>Platform</th><th>What you need</th></tr></thead><tbody>
 <tr><td><strong>Vimeo</strong></td><td>developer.vimeo.com › <em>Create an app</em> › <em>Generate an access token</em>: choose <em>Authenticated (you)</em>, tick the <strong>Upload</strong> + <strong>Edit</strong> scopes → paste the token. Free plans have storage limits; <em>Unlisted</em> may need a paid plan.</td></tr>
 <tr><td><strong>Dailymotion</strong> (experimental)</td><td>Dailymotion Studio › <em>Organization settings › API keys</em> › create a <strong>Private API key</strong> with all <em>Manage videos</em> permissions → paste key + secret, channel ID, pick a category. Dailymotion is moving to a new API – report failures to tinsoftware.</td></tr>
 <tr><td><strong>PeerTube</strong></td><td>Server address (e.g. <code>https://peertube.example.org</code>) + username + password – the password is used once and not stored.</td></tr>
 <tr><td><strong>Telegram channel / group</strong></td><td>Add the bot (from <em>Settings › Telegram</em> or your own) to the channel as an <strong>admin allowed to post</strong> → enter <code>@channelname</code> or the <code>-100…</code> ID. Telegram bots can only send files <strong>up to 50 MB</strong>.</td></tr>
+<tr><td><strong>Facebook Page</strong></td><td>Your own Meta app – see <a href="#facebook-page-videos--reels">Facebook Page</a> below.</td></tr>
+<tr><td><strong>Google Drive · OneDrive · Dropbox</strong></td><td>Save folder → <strong>CONNECT</strong> → the browser opens the sign-in page → <strong>Allow</strong> → back to the app. See <a href="#saving-to-google-drive-onedrive-dropbox-ftp--sftp-rclone">Saving to cloud drives</a>.</td></tr>
+<tr><td><strong>FTP · SFTP</strong></td><td>Server (<code>host:port</code>), username, password, save folder – e.g. a NAS at home.</td></tr>
 </tbody></table></div>
 <p>Then <em>Rules › Edit › Publish to other platforms</em> → tick the accounts. They share the title, description, tags and visibility with YouTube (YouTube doesn't need to be on). With <em>Delete the local file after upload</em>, the file is deleted only after publishing succeeded <strong>everywhere</strong>. If one destination fails → <em>Retry</em> in the Queue publishes only where it failed, no duplicates. Secrets are stored encrypted on this computer.</p>
+<h3 id="facebook-page-videos--reels">Facebook Page (videos &amp; Reels)</h3>
+<p>Facebook doesn't let outside apps publish without review, so each user uses <strong>their own Meta app</strong> in Development mode – no review is needed when you are both the app admin and the Page admin:</p>
+<ol>
+<li><strong>developers.facebook.com</strong> › <em>My Apps</em> › <strong>Create App</strong> → pick the Page management use case (<em>Manage everything on your Page</em>) → name the app → create. Keep the app in <strong>Development</strong> mode.</li>
+<li><em>App settings › Basic</em>: copy the <strong>App ID</strong> and <strong>App Secret</strong>.</li>
+<li><strong>Graph API Explorer</strong> (developers.facebook.com/tools/explorer) › pick your app › <em>User or Page</em> = <strong>Get User Access Token</strong> → tick <strong>pages_show_list</strong>, <strong>pages_read_engagement</strong>, <strong>pages_manage_posts</strong> → <em>Generate Access Token</em> → sign in, allow the Page → copy the token.</li>
+<li>tVideoAuto: <em>Settings › Upload &amp; publish › Add account › Facebook Page</em> → paste the <strong>App ID</strong>, <strong>App Secret</strong>, <strong>access token</strong>; in <em>Page</em> enter the Page name or ID (leave empty if you manage only one Page) → <strong>CONNECT</strong>.</li>
+</ol>
+<p>The app exchanges the short-lived token (1–2 hours) for a long-lived one and gets a <strong>Page token that doesn't expire</strong>; only the Page token is stored (encrypted on this computer), <strong>the App Secret is not stored</strong>. Changing your Facebook password or removing the app's permission invalidates it – connect again.</p>
+<ul>
+<li><strong>Publish as:</strong> <em>Automatic</em> (vertical 9:16 videos of 3–90 seconds → <strong>Reels</strong>, everything else → <strong>Video</strong>) · <em>Video</em> · <em>Reels</em>. Facebook allows <strong>30 Reels</strong> published through the API per 24 hours.</li>
+<li><em>Private / Unlisted</em> in the rule → the video is uploaded to the Page but <strong>not published</strong> (draft) – publish it later in Meta Business Suite. <em>Public</em> → published right away.</li>
+<li>Title and description come from the rule; Reels use title + description as the caption.</li>
+</ul>
+<h3 id="saving-to-google-drive-onedrive-dropbox-ftp--sftp-rclone">Saving to Google Drive, OneDrive, Dropbox, FTP / SFTP (rclone)</h3>
+<p>Copies downloaded videos to a cloud drive / NAS using <strong>rclone</strong> (open source); the app downloads it into the <code>tools</code> folder when you add the first account.</p>
+<ul>
+<li><strong>Google Drive / OneDrive / Dropbox:</strong> enter a <em>Save folder</em> (e.g. <code>tVideoAuto/2026</code>, created automatically) → <strong>CONNECT</strong> → the browser opens the sign-in page → <strong>Allow</strong> → back to the app (the waiting window has a <em>Cancel</em> button). Google Drive only grants access <strong>to files the app creates</strong> (<code>drive.file</code>) – the app can't read your other files. OneDrive uses the account's default drive.</li>
+<li><strong>FTP / SFTP:</strong> server (<code>192.168.1.10:21</code>), username, password, save folder – the password is obscured the rclone way and stored encrypted.</li>
+<li><strong>Create a share link</strong> (Drive / OneDrive / Dropbox): on → after copying, the app creates an <em>anyone with the link can view</em> link and saves it to History. Off → History shows where the file was saved (e.g. <code>Google Drive: tVideoAuto/2026/clip.mp4</code>), visible only to you.</li>
+<li>rclone's sign-in keys are stored <strong>encrypted in the account</strong> (not in a shared <code>rclone.conf</code>); rclone refreshes them when they expire.</li>
+<li>Proxy: rclone uses the system proxy (<code>HTTPS_PROXY</code> variable).</li>
+</ul>
 <h2 id="14-settings">14. Settings</h2>
 <p>The left column picks a settings group; each group has its own page (long pages scroll inside). Remember to click <strong>SAVE SETTINGS</strong> (top left of the Settings tab) after making changes – it saves every page at once.</p>
 <div class="tbl"><table><thead><tr><th>Page</th><th>Main options</th></tr></thead><tbody>
@@ -301,7 +327,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><strong>Download</strong></td><td>Save folder · <strong>Keep at least free (MB)</strong> – below this, no new job starts and running jobs stop safely (default 2048, 0 = off) · Download options · Move finished videos to the History tab · Videos downloaded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Prefer H.264 + AAC · Speed limit · Proxy · Clipboard download suggestions (<a href="#12-clipboard-download-suggestions">section 12</a>)</td></tr>
 <tr><td><strong>Channel watch &amp; live</strong></td><td>Start channel watching when the app opens · Channel watch schedule · Schedule new-video downloads · Livestreams recorded at once · Random wait before recording a live</td></tr>
 <tr><td><strong>Sign-in &amp; cookies</strong></td><td>See <a href="#10-videos-that-need-sign-in-facebook-instagram-private">section 10</a></td></tr>
-<tr><td><strong>Upload &amp; publish</strong></td><td>YouTube and Vimeo / Dailymotion / PeerTube / Telegram – see <a href="#13-uploading-to-youtube--other-platforms">section 13</a></td></tr>
+<tr><td><strong>Upload &amp; publish</strong></td><td>YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – see <a href="#13-uploading-to-youtube--other-platforms">section 13</a></td></tr>
 <tr><td><strong>Telegram</strong></td><td>Sending links from your phone – see <a href="#11-sending-links-from-your-phone-via-telegram">section 11</a></td></tr>
 <tr><td><strong>Tools &amp; updates</strong></td><td>yt-dlp, ffmpeg: <strong>Install / reinstall</strong> · <strong>Update yt-dlp</strong> · Check for updates on startup · <strong>Check for updates</strong> · <strong>Clean up old versions</strong> (old update files &amp; temp files)</td></tr>
 </tbody></table></div>

@@ -1,11 +1,14 @@
-{ tVideoAuto – đăng video lên nền tảng khác ngoài YouTube: Vimeo, Dailymotion, PeerTube, kênh / nhóm Telegram.
+{ tVideoAuto – đăng video lên nền tảng khác ngoài YouTube: Vimeo, Dailymotion, PeerTube, kênh / nhóm Telegram, Facebook Page;
+  chép file lên Google Drive / OneDrive / Dropbox / FTP / SFTP qua rclone.
   - Mỗi tài khoản lưu ở DataDir/upload-accounts/<id>.json; mã bí mật (token, khóa API, refresh token) mã hóa bằng Protect
     (Windows: DPAPI). Mật khẩu PeerTube KHÔNG lưu – chỉ dùng một lần để lấy refresh token.
   - Gọi HTTP bằng curl như tva_youtube (không cần kèm OpenSSL). Không phụ thuộc LCL (dùng được ở bản dòng lệnh).
   - Vimeo: token cá nhân (quyền Upload) · tải lên kiểu tus (gửi tiếp được khi đứt mạng).
   - Dailymotion: khóa API riêng (private API key) của Dailymotion Studio + ID kênh – API đang chuyển sang v2 (thử nghiệm).
   - PeerTube: máy chủ + tài khoản; đăng bằng API chuẩn /api/v1/videos/upload.
-  - Telegram: bot (mã ở Cài đặt › Telegram hoặc bot riêng) gửi video vào kênh / nhóm – Telegram giới hạn 50 MB / file. }
+  - Telegram: bot (mã ở Cài đặt › Telegram hoặc bot riêng) gửi video vào kênh / nhóm – Telegram giới hạn 50 MB / file.
+  - Facebook Page: Graph API bằng Meta app của người dùng (mã Page dài hạn); video thường (tải theo phần) hoặc Reels.
+  - rclone (tự tải về tools/): cấu hình remote lưu mã hóa trong tài khoản, ghi ra file tạm mỗi lần chạy. }
 unit tva_uploaders;
 
 {$mode objfpc}{$H+}
@@ -18,17 +21,18 @@ uses
 type
   TUpAccount = record
     Id: string;
-    Kind: string;        // vimeo | dailymotion | peertube | telegram
+    Kind: string;        // vimeo | dailymotion | peertube | telegram | facebook | gdrive | onedrive | dropbox | ftp | sftp
     Title: string;       // tên hiển thị (tên tài khoản / kênh)
-    Server: string;      // PeerTube: https://máy-chủ · Dailymotion: ID kênh · Telegram: chat (@kenh hoặc -100…)
-    Extra: string;       // PeerTube: ID kênh đăng · Dailymotion: danh mục · Telegram: @username kênh (để tạo link)
-    Secret: string;      // đã giải mã: Vimeo token · Dailymotion "key:secret" · PeerTube "clientId:clientSecret:refresh" · Telegram mã bot ('' = bot ở Cài đặt)
+    Server: string;      // PeerTube: https://máy-chủ · Dailymotion: ID kênh · Telegram: chat (@kenh hoặc -100…) · Facebook: ID Page · FTP/SFTP: máy:cổng
+    Extra: string;       // PeerTube: ID kênh đăng · Dailymotion: danh mục · Telegram: @username kênh · Facebook: auto|video|reels · rclone: "thư mục|1" (1 = link chia sẻ)
+    Secret: string;      // đã giải mã: Vimeo token · Dailymotion "key:secret" · PeerTube "clientId:clientSecret:refresh" · Telegram mã bot ('' = bot ở Cài đặt) · Facebook mã Page · rclone: thân mục cấu hình [tva]
   end;
   TUpAccounts = array of TUpAccount;
   TAbortFunc = function: Boolean of object;
 
 const
-  UP_KINDS: array[0..3] of string = ('vimeo', 'dailymotion', 'peertube', 'telegram');
+  UP_KINDS: array[0..9] of string = ('vimeo', 'dailymotion', 'peertube', 'telegram', 'facebook',
+    'gdrive', 'onedrive', 'dropbox', 'ftp', 'sftp');
   TG_MAX_BYTES = 50 * 1024 * 1024;
 
 function UpKindName(const Kind: string): string;
@@ -38,7 +42,10 @@ function UpAccountLabel(const A: TUpAccount): string;   // "Vimeo – Tên"
 procedure UpSaveAccount(var A: TUpAccount);
 procedure UpRemoveAccount(const Id: string);
 { kiểm tra thông tin đăng nhập, điền Title / Extra / Secret. PeerTube: User + Pass (không lưu mật khẩu). }
-function UpConnect(var A: TUpAccount; const User, Pass: string; out Err: string): Boolean;
+function UpConnect(var A: TUpAccount; const User, Pass: string; out Err: string; Abort: TAbortFunc = nil): Boolean;
+{ loại chép file qua rclone (Drive / OneDrive / Dropbox / FTP / SFTP) – link đăng là chỗ lưu, chỉ là link web khi bật chia sẻ }
+function IsRcloneKind(const Kind: string): Boolean;
+function IsCloudKind(const Kind: string): Boolean;
 { đăng một file; Url = link video trên nền tảng }
 function UpUpload(const A: TUpAccount; const FileName, Title, Desc, Tags, Privacy: string; OnPct: TPctEvent;
   Abort: TAbortFunc; out Url, Err: string): Boolean;
@@ -46,7 +53,7 @@ function UpUpload(const A: TUpAccount; const FileName, Title, Desc, Tags, Privac
 implementation
 
 uses
-  StrUtils, tva_sys, tva_model, tva_i18n;
+  StrUtils, Math, tva_sys, tva_model, tva_i18n, tva_ytdlp, tva_proc;
 
 { kiểm thử: TVA_VIMEO_API / TVA_DM_API = máy chủ giả (tests/fake_upload.py) }
 function VIMEO_API: string;
@@ -93,6 +100,12 @@ begin
     'dailymotion': Result := 'Dailymotion';
     'peertube': Result := 'PeerTube';
     'telegram': Result := 'Telegram';
+    'facebook': Result := 'Facebook';
+    'gdrive': Result := 'Google Drive';
+    'onedrive': Result := 'OneDrive';
+    'dropbox': Result := 'Dropbox';
+    'ftp': Result := 'FTP';
+    'sftp': Result := 'SFTP';
   else
     Result := Kind;
   end;
@@ -884,17 +897,634 @@ begin
   Result := True;
 end;
 
-{ ---------- chung ---------- }
+{ ---------- rclone: Google Drive / OneDrive / Dropbox / FTP / SFTP ----------
+  Cấu hình remote (token OAuth, mật khẩu đã che) KHÔNG để trong rclone.conf chung: lưu trong A.Secret (mã hóa Protect);
+  mỗi lần chạy ghi ra file tạm, chạy xong đọc lại (rclone tự làm mới token) rồi xóa. Remote luôn tên "tva". }
 
-function UpConnect(var A: TUpAccount; const User, Pass: string; out Err: string): Boolean;
+const
+  RC_REMOTE = 'tva';
+
+function RcBackend(const Kind: string): string;
+begin
+  case Kind of
+    'gdrive': Result := 'drive';
+    'onedrive': Result := 'onedrive';
+    'dropbox': Result := 'dropbox';
+    'ftp': Result := 'ftp';
+    'sftp': Result := 'sftp';
+  else
+    Result := '';
+  end;
+end;
+
+function IsRcloneKind(const Kind: string): Boolean;
+begin
+  Result := RcBackend(Kind) <> '';
+end;
+
+function IsCloudKind(const Kind: string): Boolean;
+begin
+  Result := (Kind = 'gdrive') or (Kind = 'onedrive') or (Kind = 'dropbox');
+end;
+
+{ Extra = "thư mục|1" (1 = tạo link chia sẻ) }
+function RcFolder(const A: TUpAccount): string;
+begin
+  Result := A.Extra;
+  if Pos('|', Result) > 0 then
+    Result := Copy(Result, 1, Pos('|', Result) - 1);
+  Result := Trim(StringReplace(Result, '\', '/', [rfReplaceAll]));
+  while (Result <> '') and (Result[1] = '/') do
+    Delete(Result, 1, 1);
+  while (Result <> '') and (Result[Length(Result)] = '/') do
+    SetLength(Result, Length(Result) - 1);
+end;
+
+function RcShare(const A: TUpAccount): Boolean;
+begin
+  Result := EndsStr('|1', A.Extra);
+end;
+
+function RcWriteConf(const Body: string): string;
+begin
+  Result := TmpName('rclone', '.conf');
+  WriteSecretFile(Result, '[' + RC_REMOTE + ']' + LineEnding + Body + LineEnding);
+end;
+
+{ phần thân mục [tva] trong file cấu hình (bỏ dòng tiêu đề, dòng trống) }
+function RcReadConf(const FN: string): string;
+var
+  sl: TStringList;
+  i: Integer;
+  inSec: Boolean;
+begin
+  Result := '';
+  if not FileExists(FN) then
+    Exit;
+  sl := TStringList.Create;
+  try
+    sl.LoadFromFile(FN);
+    inSec := False;
+    for i := 0 to sl.Count - 1 do
+    begin
+      if StartsStr('[', Trim(sl[i])) then
+        inSec := Trim(sl[i]) = '[' + RC_REMOTE + ']'
+      else if inSec and (Trim(sl[i]) <> '') then
+        Result := Result + Trim(sl[i]) + LineEnding;
+    end;
+  finally
+    sl.Free;
+  end;
+  Result := Trim(Result);
+end;
+
+type
+  { gom đầu ra của rclone; dòng có "%" → OnPct (--stats-one-line) }
+  TRcRun = class
+    OnPct: TPctEvent;
+    Output: string;
+    procedure Line(const S: string);
+  end;
+
+procedure TRcRun.Line(const S: string);
+var
+  p, b: Integer;
+  num: string;
+begin
+  Output := Output + S + LineEnding;
+  if Length(Output) > 20000 then
+    Delete(Output, 1, Length(Output) - 20000);
+  p := Pos('%,', S);
+  if p = 0 then
+    Exit;
+  b := p - 1;
+  while (b > 0) and (S[b] in ['0'..'9', '.']) do
+    Dec(b);
+  num := Copy(S, b + 1, p - b - 1);
+  if (num <> '') and Assigned(OnPct) then
+    OnPct(StrToFloatDef(num, 0, DefaultFormatSettings));
+end;
+
+{ chạy rclone; Input = chữ gửi vào đầu vào chuẩn (VD Enter để nhận mặc định); TimeoutMs = 0 → không giới hạn }
+function RcRun(const Args: array of string; const Input: string; OnPct: TPctEvent; Abort: TAbortFunc;
+  TimeoutMs: Integer; out Output: string): Integer;
+var
+  sl: TStringList;
+  lp: TLineProcess;
+  rr: TRcRun;
+  i: Integer;
+  t0: QWord;
+begin
+  Result := -1;
+  Output := '';
+  sl := TStringList.Create;
+  rr := TRcRun.Create;
+  try
+    rr.OnPct := OnPct;
+    for i := 0 to High(Args) do
+      sl.Add(Args[i]);
+    // proxy: rclone đọc biến môi trường HTTPS_PROXY của hệ thống (không có tham số riêng)
+    lp := TLineProcess.Create(RcloneExe, sl);
+    try
+      lp.OnLine := @rr.Line;
+      try
+        lp.Start;
+      except
+        on e: Exception do
+        begin
+          Output := e.Message;
+          Exit(-1);
+        end;
+      end;
+      if Input <> '' then
+        lp.SendInput(Input);
+      lp.CloseInput;
+      t0 := GetTickCount64;
+      while lp.Pump do
+      begin
+        if (Assigned(Abort) and Abort()) or ((TimeoutMs > 0) and (GetTickCount64 - t0 > QWord(TimeoutMs))) then
+        begin
+          lp.Stop(1500);
+          Output := rr.Output;
+          Exit(-2);
+        end;
+        Sleep(100);
+      end;
+      Result := lp.ExitCode;
+    finally
+      lp.Free;
+    end;
+    Output := rr.Output;
+  finally
+    rr.Free;
+    sl.Free;
+  end;
+end;
+
+{ dòng lỗi có ích nhất trong đầu ra của rclone }
+function RcErr(const Output: string): string;
+var
+  l: string;
+begin
+  Result := '';
+  for l in Output.Split([#10, #13]) do
+    if (Pos('ERROR', l) > 0) or (Pos('Failed', l) > 0) or (Pos('CRITICAL', l) > 0) then
+      Result := Trim(l);
+  if Result = '' then
+    Result := Trim(Copy(Trim(Output), Max(1, Length(Trim(Output)) - 300), 301));
+end;
+
+function RcConnect(var A: TUpAccount; const User, Pass: string; Abort: TAbortFunc; out Err: string): Boolean;
+var
+  conf, o, host, port, ob: string;
+  args: TStringArray;
+  rc: Integer;
+begin
+  Result := False;
+  if RcloneExe = '' then
+    InstallRclone(nil);
+  if RcloneExe = '' then
+  begin
+    Err := _('Chưa có rclone và không tải được (downloads.rclone.org) – kiểm tra mạng / proxy rồi thử lại.');
+    Exit;
+  end;
+  conf := TmpName('rclone', '.conf');
+  try
+    if IsCloudKind(A.Kind) then
+    begin
+      // mở trình duyệt đăng nhập Google / Microsoft / Dropbox (rclone tự chờ ở 127.0.0.1:53682)
+      args := ['config', 'create', RC_REMOTE, RcBackend(A.Kind)];
+      if A.Kind = 'gdrive' then
+        args := Concat(args, ['scope=drive.file']);   // chỉ thấy file do app tạo – không đọc được file khác trong Drive
+      args := Concat(args, ['--config', conf]);
+      // OneDrive hỏi thêm loại ổ / ổ nào: Enter = mặc định (OneDrive cá nhân, ổ đầu tiên)
+      rc := RcRun(args, LineEnding + LineEnding + LineEnding + LineEnding, nil, Abort, 10 * 60 * 1000, o);
+      if rc = -2 then
+      begin
+        Err := _('Đã hủy kết nối.');
+        Exit;
+      end;
+      if (rc <> 0) or (Pos('token', RcReadConf(conf)) = 0) then
+      begin
+        Err := _('Chưa đăng nhập được – ') + RcErr(o);
+        Exit;
+      end;
+    end
+    else
+    begin
+      host := Trim(A.Server);
+      port := '';
+      if (Pos(':', host) > 0) and (Pos(']', host) = 0) then
+      begin
+        port := Copy(host, Pos(':', host) + 1, 10);
+        host := Copy(host, 1, Pos(':', host) - 1);
+      end;
+      if (host = '') or (User = '') then
+      begin
+        Err := _('Điền máy chủ và tên đăng nhập.');
+        Exit;
+      end;
+      ob := '';
+      if Pass <> '' then
+      begin
+        // che mật khẩu theo cách của rclone (đọc từ đầu vào chuẩn – không lộ trên dòng lệnh)
+        if RcRun(['obscure', '-'], Pass + LineEnding, nil, Abort, 30000, o) <> 0 then
+        begin
+          Err := RcErr(o);
+          Exit;
+        end;
+        ob := Trim(o);
+        if Pos(LineEnding, ob) > 0 then
+          ob := Trim(Copy(ob, ob.LastIndexOf(LineEnding) + 1 + Length(LineEnding), MaxInt));
+      end;
+      WriteSecretFile(conf, '[' + RC_REMOTE + ']' + LineEnding + 'type = ' + RcBackend(A.Kind) + LineEnding +
+        'host = ' + host + LineEnding + 'user = ' + User + LineEnding + IfThen(port <> '', 'port = ' + port + LineEnding, '') +
+        IfThen(ob <> '', 'pass = ' + ob + LineEnding, ''));
+    end;
+    // thử tạo thư mục đích = kiểm tra quyền ghi
+    if RcRun(['mkdir', RC_REMOTE + ':' + RcFolder(A), '--config', conf, '--retries', '1'], '', nil, Abort, 120000, o) <> 0 then
+    begin
+      Err := _('Kết nối được nhưng không tạo được thư mục – ') + RcErr(o);
+      Exit;
+    end;
+    A.Secret := RcReadConf(conf);
+    if A.Title = '' then
+      A.Title := IfThen(IsCloudKind(A.Kind), UpKindName(A.Kind), A.Server) + IfThen(RcFolder(A) <> '', ' › ' + RcFolder(A), '');
+    Result := A.Secret <> '';
+  finally
+    DeleteFile(conf);
+  end;
+end;
+
+function RcUpload(const A: TUpAccount; const FileName: string; OnPct: TPctEvent; Abort: TAbortFunc;
+  out Url, Err: string): Boolean;
+var
+  conf, dst, o, body: string;
+  rc: Integer;
+  b: TUpAccount;
+begin
+  Result := False;
+  if RcloneExe = '' then
+    InstallRclone(nil);
+  if RcloneExe = '' then
+  begin
+    Err := _('Chưa có rclone và không tải được (downloads.rclone.org) – kiểm tra mạng / proxy rồi thử lại.');
+    Exit;
+  end;
+  dst := RcFolder(A);
+  dst := RC_REMOTE + ':' + IfThen(dst <> '', dst + '/', '') + ExtractFileName(FileName);
+  conf := RcWriteConf(A.Secret);
+  try
+    rc := RcRun(['copyto', FileName, dst, '--config', conf, '--stats', '1s', '--stats-one-line', '--stats-log-level',
+      'NOTICE', '--retries', '3', '--low-level-retries', '10'], '', OnPct, Abort, 0, o);
+    // token có thể đã được làm mới → lưu lại cho lần sau
+    body := RcReadConf(conf);
+    if (body <> '') and (body <> A.Secret) then
+    begin
+      b := A;
+      b.Secret := body;
+      UpSaveAccount(b);
+    end;
+    if rc = -2 then
+    begin
+      Err := _('Đã dừng.');
+      Exit;
+    end;
+    if rc <> 0 then
+    begin
+      Err := RcErr(o);
+      Exit;
+    end;
+    Url := UpKindName(A.Kind) + ': ' + Copy(dst, Length(RC_REMOTE) + 2, MaxInt);   // chỗ lưu (không phải link web)
+    if RcShare(A) then
+      if (RcRun(['link', dst, '--config', conf], '', nil, Abort, 120000, o) = 0) and (Pos('://', o) > 0) then
+        Url := Trim(Copy(o, Pos('http', o), MaxInt).Split([#10, #13])[0]);
+    Result := True;
+  finally
+    DeleteFile(conf);
+  end;
+end;
+
+{ ---------- Facebook Page (video + Reels) qua Graph API ----------
+  Dùng Meta app của chính người dùng: App ID + App Secret + mã người dùng ngắn hạn (Graph API Explorer) → đổi mã dài hạn →
+  mã Page (không hết hạn). Chỉ lưu mã Page (Protect); App Secret không lưu. }
+
+const
+  FB_VER = 'v26.0';
+
+function FbApi: string;
+begin
+  Result := GetEnvironmentVariable('TVA_FB_API');   // kiểm thử: tests/fake_upload.py
+  if Result = '' then
+    Result := 'https://graph.facebook.com/' + FB_VER;
+end;
+
+function FbErr(D: TJSONData; Code: Integer; const Body: string): string;
+var
+  m: string;
+begin
+  m := JStrPath(D, 'error.message');
+  if m <> '' then
+    Result := 'HTTP ' + IntToStr(Code) + ': ' + m + IfThen(JStrPath(D, 'error.code') <> '', ' (#' + JStrPath(D, 'error.code') + ')', '')
+  else
+    Result := ErrText(D, Code, Body);
+end;
+
+function FbConnect(var A: TUpAccount; const AppId, AppSecret: string; out Err: string): Boolean;
+var
+  d: TJSONData;
+  code, i, hit: Integer;
+  body, tok, hint, names: string;
+  arr: TJSONArray;
+  o: TJSONObject;
+begin
+  Result := False;
+  tok := Trim(A.Secret);
+  if tok = '' then
+  begin
+    Err := _('Dán mã truy cập (access token) lấy từ Graph API Explorer.');
+    Exit;
+  end;
+  // 1. đổi mã người dùng ngắn hạn (1–2 giờ) → dài hạn (~60 ngày) – mã Page lấy từ mã dài hạn thì không hết hạn
+  if (AppId <> '') and (AppSecret <> '') then
+  begin
+    d := PostFormSecret(FbApi + '/oauth/access_token', 'grant_type=fb_exchange_token&client_id=' + UrlEnc(AppId) +
+      '&client_secret=' + UrlEnc(AppSecret) + '&fb_exchange_token=' + UrlEnc(tok), code, body);
+    try
+      if (code <> 200) or (JStrPath(d, 'access_token') = '') then
+      begin
+        Err := _('Không đổi được mã dài hạn – kiểm tra App ID / App Secret: ') + FbErr(d, code, body);
+        Exit;
+      end;
+      tok := JStrPath(d, 'access_token');
+    finally
+      d.Free;
+    end;
+  end;
+  // 2. các Page người này quản lý (kèm mã Page)
+  hint := Trim(A.Server);
+  d := Api('GET', FbApi + '/me/accounts?fields=id,name,access_token&limit=100', 'Authorization: OAuth ' + tok, [], code, body);
+  try
+    if code <> 200 then
+    begin
+      Err := FbErr(d, code, body);
+      Exit;
+    end;
+    arr := nil;
+    if (d is TJSONObject) and (TJSONObject(d).Find('data') is TJSONArray) then
+      arr := TJSONArray(TJSONObject(d).Find('data'));
+    hit := -1;
+    names := '';
+    if arr <> nil then
+      for i := 0 to arr.Count - 1 do
+        if arr[i] is TJSONObject then
+        begin
+          o := TJSONObject(arr[i]);
+          names := names + IfThen(names <> '', ', ', '') + o.Get('name', '');
+          if (hint = '') and (arr.Count = 1) then
+            hit := i
+          else if (hint <> '') and (SameText(o.Get('id', ''), hint) or SameText(o.Get('name', ''), hint)) then
+            hit := i;
+        end;
+    if hit >= 0 then
+    begin
+      o := TJSONObject(arr[hit]);
+      A.Server := o.Get('id', '');
+      A.Title := o.Get('name', '');
+      A.Secret := o.Get('access_token', '');
+      Result := (A.Server <> '') and (A.Secret <> '');
+      if not Result then
+        Err := _('Không lấy được mã Page – cấp quyền pages_show_list, pages_manage_posts, pages_read_engagement.');
+      Exit;
+    end;
+    if names <> '' then
+    begin
+      Err := Format(_('Tài khoản quản lý nhiều Page: %s – điền tên hoặc ID Page cần đăng.'), [names]);
+      Exit;
+    end;
+  finally
+    d.Free;
+  end;
+  // 3. không có Page nào trong danh sách: có thể mã dán vào đã là mã Page
+  d := Api('GET', FbApi + '/me?fields=id,name', 'Authorization: OAuth ' + tok, [], code, body);
+  try
+    if (code = 200) and (JStrPath(d, 'id') <> '') and ((hint = '') or SameText(hint, JStrPath(d, 'id')) or
+      SameText(hint, JStrPath(d, 'name'))) and (AppSecret = '') then
+    begin
+      A.Server := JStrPath(d, 'id');
+      A.Title := JStrPath(d, 'name');
+      A.Secret := tok;
+      Result := True;
+    end
+    else
+      Err := _('Không thấy Page nào – mã cần quyền pages_show_list, pages_manage_posts, pages_read_engagement và bạn phải là quản trị Page.');
+  finally
+    d.Free;
+  end;
+end;
+
+{ Extra: auto | video | reels. auto = video dọc 9:16, 3–90 giây → Reels; còn lại → video thường }
+function FbUseReels(const A: TUpAccount; const FileName: string; out Err: string): Boolean;
+var
+  mi: TMediaInfo;
 begin
   Err := '';
+  Result := A.Extra = 'reels';
+  if A.Extra = 'video' then
+    Exit;
+  mi := ProbeMedia(FileName);
+  if A.Extra = 'reels' then
+  begin
+    if mi.Ok and ((mi.Dur > 90.5) or (mi.Dur < 3)) then
+      Err := Format(_('Reels chỉ nhận video 3–90 giây – file này %s. Đổi "Đăng dạng" sang Video hoặc Tự động.'),
+        [HumanDuration(Round(mi.Dur))]);
+    Exit;
+  end;
+  Result := mi.Ok and mi.HasV and (mi.H > mi.W) and (mi.Dur >= 3) and (mi.Dur <= 90.5);
+end;
+
+function FbVideoUpload(const A: TUpAccount; const FileName, Title, Desc, Privacy: string; OnPct: TPctEvent;
+  Abort: TAbortFunc; out Url, Err: string): Boolean;
+var
+  d: TJSONData;
+  code, tries: Integer;
+  body, sess, vid, chunk, auth: string;
+  size, st, en: Int64;
+  src, dst: TFileStream;
+begin
+  Result := False;
+  auth := 'Authorization: OAuth ' + A.Secret;
+  size := FileSizeOf(FileName);
+  // 1. mở phiên tải lên theo phần (mã Page)
+  d := Api('POST', FbApi + '/' + A.Server + '/videos', auth, ['-F', 'upload_phase=start', '-F', 'file_size=' + IntToStr(size)],
+    code, body);
+  try
+    sess := JStrPath(d, 'upload_session_id');
+    vid := JStrPath(d, 'video_id');
+    st := StrToInt64Def(JStrPath(d, 'start_offset'), 0);
+    en := StrToInt64Def(JStrPath(d, 'end_offset'), 0);
+    if (code <> 200) or (sess = '') then
+    begin
+      Err := FbErr(d, code, body);
+      Exit;
+    end;
+  finally
+    d.Free;
+  end;
+  // 2. gửi từng phần theo khoảng Facebook yêu cầu (start_offset … end_offset)
+  chunk := TmpName('fbchunk', '.bin');
+  try
+    tries := 0;
+    while st < en do
+    begin
+      if Assigned(Abort) and Abort() then
+      begin
+        Err := _('Đã dừng.');
+        Exit;
+      end;
+      src := TFileStream.Create(FileName, fmOpenRead or fmShareDenyWrite);
+      try
+        dst := TFileStream.Create(chunk, fmCreate);
+        try
+          src.Position := st;
+          dst.CopyFrom(src, en - st);
+        finally
+          dst.Free;
+        end;
+      finally
+        src.Free;
+      end;
+      d := Api('POST', FbApi + '/' + A.Server + '/videos', auth, ['-F', 'upload_phase=transfer', '-F',
+        'upload_session_id=' + sess, '-F', 'start_offset=' + IntToStr(st), '-F', 'video_file_chunk=@"' + chunk + '"'], code, body);
+      try
+        if (code <> 200) or (JStrPath(d, 'start_offset') = '') then
+        begin
+          Inc(tries);
+          if tries > 3 then
+          begin
+            Err := FbErr(d, code, body);
+            Exit;
+          end;
+          Sleep(2000 * tries);
+          Continue;
+        end;
+        tries := 0;
+        st := StrToInt64Def(JStrPath(d, 'start_offset'), en);
+        en := StrToInt64Def(JStrPath(d, 'end_offset'), st);
+      finally
+        d.Free;
+      end;
+      if Assigned(OnPct) and (size > 0) then
+        OnPct(100 * st / size);
+    end;
+  finally
+    DeleteFile(chunk);
+  end;
+  // 3. kết thúc: tiêu đề, mô tả; Riêng tư / Không công khai → chưa đăng (bản nháp trên Page)
+  d := Api('POST', FbApi + '/' + A.Server + '/videos', auth, ['-F', 'upload_phase=finish', '-F', 'upload_session_id=' + sess,
+    '--form-string', 'title=' + Cut(Title, 250), '--form-string', 'description=' + Desc,
+    '-F', 'published=' + IfThen(Privacy = 'public', 'true', 'false')], code, body);
+  try
+    if (code <> 200) or not ((d is TJSONObject) and TJSONObject(d).Get('success', False)) then
+    begin
+      Err := FbErr(d, code, body);
+      Exit;
+    end;
+  finally
+    d.Free;
+  end;
+  Url := 'https://www.facebook.com/' + A.Server + '/videos/' + vid;
+  Result := True;
+end;
+
+function FbReelsUpload(const A: TUpAccount; const FileName, Title, Desc, Privacy: string; OnPct: TPctEvent;
+  Abort: TAbortFunc; out Url, Err: string): Boolean;
+var
+  d: TJSONData;
+  code: Integer;
+  body, vid, upUrl, hdr, resp, auth: string;
+begin
+  Result := False;
+  auth := 'Authorization: OAuth ' + A.Secret;
+  // 1. mở phiên → video_id + upload_url (rupload.facebook.com)
+  d := Api('POST', FbApi + '/' + A.Server + '/video_reels', auth, ['-F', 'upload_phase=start'], code, body);
+  try
+    vid := JStrPath(d, 'video_id');
+    upUrl := JStrPath(d, 'upload_url');
+    if (code <> 200) or (vid = '') or (upUrl = '') then
+    begin
+      Err := FbErr(d, code, body);
+      Exit;
+    end;
+  finally
+    d.Free;
+  end;
+  // 2. gửi nguyên file (header offset / file_size; mã trong file header tạm)
+  hdr := TmpName('fbhdr', '.txt');
+  resp := TmpName('fbreel', '.json');
+  WriteSecretFile(hdr, auth + LineEnding + 'offset: 0' + LineEnding + 'file_size: ' + IntToStr(FileSizeOf(FileName)) + LineEnding);
+  try
+    CurlProgress(Concat(ProxyArgs, ['-X', 'POST', '-H', '@' + hdr, '--data-binary', '@' + FileName, '-o', resp, upUrl]),
+      OnPct, Abort);
+    if Assigned(Abort) and Abort() then
+    begin
+      Err := _('Đã dừng.');
+      Exit;
+    end;
+    d := LoadJsonFile(resp, body);
+    try
+      if not ((d is TJSONObject) and TJSONObject(d).Get('success', False)) then
+      begin
+        Err := FbErr(d, 0, body);
+        Exit;
+      end;
+    finally
+      d.Free;
+    end;
+  finally
+    DeleteFile(hdr);
+    DeleteFile(resp);
+  end;
+  // 3. đăng (Riêng tư / Không công khai → bản nháp)
+  d := Api('POST', FbApi + '/' + A.Server + '/video_reels', auth, ['-F', 'upload_phase=finish', '-F', 'video_id=' + vid,
+    '-F', 'video_state=' + IfThen(Privacy = 'public', 'PUBLISHED', 'DRAFT'),
+    '--form-string', 'description=' + Trim(Title + IfThen(Desc <> '', LineEnding + LineEnding + Desc, ''))], code, body);
+  try
+    if (code <> 200) or not ((d is TJSONObject) and TJSONObject(d).Get('success', False)) then
+    begin
+      Err := FbErr(d, code, body);
+      Exit;
+    end;
+  finally
+    d.Free;
+  end;
+  Url := 'https://www.facebook.com/reel/' + vid;
+  Result := True;
+end;
+
+function FbUpload(const A: TUpAccount; const FileName, Title, Desc, Privacy: string; OnPct: TPctEvent;
+  Abort: TAbortFunc; out Url, Err: string): Boolean;
+begin
+  if FbUseReels(A, FileName, Err) then
+    Result := (Err = '') and FbReelsUpload(A, FileName, Title, Desc, Privacy, OnPct, Abort, Url, Err)
+  else
+    Result := (Err = '') and FbVideoUpload(A, FileName, Title, Desc, Privacy, OnPct, Abort, Url, Err);
+end;
+
+{ ---------- chung ---------- }
+
+function UpConnect(var A: TUpAccount; const User, Pass: string; out Err: string; Abort: TAbortFunc): Boolean;
+begin
+  Err := '';
+  if IsRcloneKind(A.Kind) then
+    Exit(RcConnect(A, User, Pass, Abort, Err));
   if Curl = '' then
   begin
     Err := _('Máy này không có curl.');
     Exit(False);
   end;
   case A.Kind of
+    'facebook': Result := FbConnect(A, User, Pass, Err);
     'vimeo': Result := VimeoConnect(A, Err);
     'dailymotion': Result := DmConnect(A, Err);
     'peertube': Result := PtConnect(A, User, Pass, Err);
@@ -922,6 +1552,8 @@ begin
     'dailymotion': Result := DmUpload(A, FileName, Title, Desc, Tags, Privacy, OnPct, Abort, Url, Err);
     'peertube': Result := PtUpload(A, FileName, Title, Desc, Tags, Privacy, OnPct, Abort, Url, Err);
     'telegram': Result := TgUpload(A, FileName, Title, Desc, OnPct, Abort, Url, Err);
+    'facebook': Result := FbUpload(A, FileName, Title, Desc, Privacy, OnPct, Abort, Url, Err);
+    'gdrive', 'onedrive', 'dropbox', 'ftp', 'sftp': Result := RcUpload(A, FileName, OnPct, Abort, Url, Err);
   else
     begin
       Err := 'kind?';

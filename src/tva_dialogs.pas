@@ -2222,27 +2222,156 @@ const
   DM_CATS: array[0..16] of string = ('news', 'lifestyle', 'fun', 'music', 'shortfilms', 'sport', 'tech', 'travel', 'videogames',
     'people', 'creation', 'school', 'kids', 'animals', 'auto', 'tv', 'webcam');
 
+type
+  { kết nối tài khoản ở luồng nền: đăng nhập Drive / OneDrive / Dropbox phải chờ người dùng xong ở trình duyệt }
+  TConnThread = class(TThread)
+  public
+    A: TUpAccount;
+    User, Pass, Err: string;
+    Ok, Cancel: Boolean;
+    function IsCancel: Boolean;
+  protected
+    procedure Execute; override;
+  end;
+
+  TConnWait = class
+    Th: TConnThread;
+    procedure CancelClick(Sender: TObject);
+  end;
+
+function TConnThread.IsCancel: Boolean;
+begin
+  Result := Cancel;
+end;
+
+procedure TConnThread.Execute;
+begin
+  try
+    Ok := UpConnect(A, User, Pass, Err, @IsCancel);
+  except
+    on e: Exception do
+    begin
+      Ok := False;
+      Err := e.Message;
+    end;
+  end;
+end;
+
+procedure TConnWait.CancelClick(Sender: TObject);
+begin
+  Th.Cancel := True;
+  (Sender as TControl).Enabled := False;
+end;
+
+{ chạy UpConnect ở nền, hiện cửa sổ chờ có nút Hủy; trả về kết quả + tài khoản đã điền }
+function ConnectWithWait(AOwner: TComponent; var A: TUpAccount; const User, Pass: string; out Err: string): Boolean;
+var
+  th: TConnThread;
+  cw: TConnWait;
+  f: TForm;
+  lb: TLabel;
+  b: TTvaButton;
+  msg: string;
+  mf: TCustomForm;
+begin
+  th := TConnThread.Create(True);
+  th.FreeOnTerminate := False;
+  th.A := A;
+  th.User := User;
+  th.Pass := Pass;
+  cw := TConnWait.Create;
+  cw.Th := th;
+  f := TForm.CreateNew(AOwner, 1);
+  mf := Application.MainForm;
+  try
+    f.Caption := AppName;
+    f.BorderStyle := bsDialog;
+    f.Position := poMainFormCenter;
+    f.FormStyle := fsStayOnTop;
+    f.Color := clWhite;
+    f.Font.Name := UIFontBody;
+    f.Font.Size := FS(9);
+    f.ClientWidth := S(480);
+    f.ClientHeight := S(170);
+    if IsCloudKind(A.Kind) then
+      msg := Format(_('Trình duyệt sẽ mở trang đăng nhập %s – đăng nhập, bấm Cho phép (rclone) rồi quay lại đây.'), [UpKindName(A.Kind)]) +
+        LineEnding + _('Lần đầu app tải rclone về (khoảng 25 MB).')
+    else
+      msg := Format(_('Đang kết nối %s…'), [UpKindName(A.Kind)]);
+    lb := TLabel.Create(f);
+    lb.Parent := f;
+    lb.AutoSize := False;
+    lb.WordWrap := True;
+    lb.ShowAccelChar := False;
+    lb.Caption := msg;
+    lb.Font.Color := ClrText;
+    lb.SetBounds(S(20), S(18), S(440), S(90));
+    b := TTvaButton.Create(f);
+    b.Parent := f;
+    b.Kind := bkLight;
+    b.Caption := _('Hủy');
+    b.SetBounds(S(360), S(118), S(100), S(36));
+    b.OnClick := @cw.CancelClick;
+    f.Show;
+    if mf <> nil then
+      mf.Enabled := False;
+    Screen.Cursor := crHourGlass;
+    th.Start;
+    while not th.Finished do
+    begin
+      Application.ProcessMessages;
+      Sleep(30);
+    end;
+    th.WaitFor;
+    Result := th.Ok;
+    Err := th.Err;
+    if Result then
+      A := th.A;
+  finally
+    Screen.Cursor := crDefault;
+    if mf <> nil then
+      mf.Enabled := True;
+    f.Free;
+    cw.Free;
+    th.Free;
+  end;
+end;
+
 function AddUploadAccount(AOwner: TComponent; const Kind: string): Boolean;
+const
+  FB_MODES: array[0..2] of string = ('auto', 'video', 'reels');
 var
   f: TFieldForm;
-  e1, e2, e3: TEdit;
-  cCat: TTvaCombo;
+  e1, e2, e3, e4: TEdit;
+  cCat, cMode: TTvaCombo;
+  xShare: TCheckBox;
   a: TUpAccount;
-  v1, v2, v3, err: string;
-  cat: Integer;
+  v1, v2, v3, v4, err, user, pass: string;
+  cat, mode: Integer;
+  share: Boolean;
 begin
   Result := False;
   v1 := '';
   v2 := '';
   v3 := '';
+  v4 := '';
   cat := 0;
+  mode := 0;
+  share := False;
+  if IsCloudKind(Kind) then
+    v1 := 'tVideoAuto'
+  else if (Kind = 'ftp') or (Kind = 'sftp') then
+    v4 := 'tVideoAuto';
   repeat
     a := Default(TUpAccount);
     a.Kind := Kind;
     e1 := nil;
     e2 := nil;
     e3 := nil;
+    e4 := nil;
     cCat := nil;
+    cMode := nil;
+    xShare := nil;
     f := TFieldForm.CreateDlg(AOwner, Format(_('Thêm tài khoản %s'), [UpKindName(Kind)]), 720);
     try
       f.Section(UpKindName(Kind));
@@ -2278,6 +2407,44 @@ begin
             e2.PasswordChar := '*';
             f.AddNote(_('Telegram chỉ cho bot gửi file tối đa 50 MB – hợp với video ngắn hoặc chia phần.'), ClrMuted);
           end;
+        'facebook':
+          begin
+            f.AddNote(_('Cần Meta app của riêng bạn – làm theo Hướng dẫn (F1) mục 13 › Facebook Page: tạo app, lấy mã ở Graph API Explorer.'), ClrMuted);
+            e1 := f.AddEdit(_('App ID'), v1, _('developers.facebook.com › My Apps › app của bạn › App settings › Basic.'));
+            e2 := f.AddEdit(_('App Secret'), '', _('Chỉ dùng một lần để đổi sang mã dài hạn – app không lưu.'));
+            e2.PasswordChar := '*';
+            e3 := f.AddEdit(_('Mã truy cập'), '',
+              _('User access token: Graph API Explorer › chọn app › Get User Access Token với quyền pages_show_list, pages_read_engagement, pages_manage_posts.'));
+            e3.PasswordChar := '*';
+            e4 := f.AddEdit(_('Page'), v4, _('Tên hoặc ID Page cần đăng – để trống nếu bạn chỉ quản lý 1 Page.'));
+            cMode := f.AddCombo(_('Đăng dạng'), [_('Tự động: video dọc 3–90 giây → Reels, còn lại → Video'), _('Video'), _('Reels')], mode,
+              _('Reels: video dọc 9:16, 3–90 giây; Facebook giới hạn 30 Reels đăng qua API mỗi 24 giờ.'));
+            f.AddNote(_('Riêng tư / Không công khai trong quy tắc → lưu bản nháp trên Page (chưa đăng).'), ClrMuted);
+          end;
+        'gdrive', 'onedrive', 'dropbox':
+          begin
+            e1 := f.AddEdit(_('Thư mục lưu'), v1, Format(_('Thư mục trong %s (tự tạo). Dùng / cho nhiều cấp, VD tVideoAuto/2026.'),
+              [UpKindName(Kind)]));
+            xShare := f.AddCheck(_('Tạo link chia sẻ sau khi chép (ai có link đều xem được)'), share,
+              _('Bỏ chọn = file chỉ mình bạn xem; Lịch sử ghi chỗ lưu thay cho link.'));
+            if Kind = 'gdrive' then
+              f.AddNote(_('Bấm Kết nối → trình duyệt mở trang đăng nhập Google. App chỉ được quyền với file do chính nó tạo (drive.file).'),
+                ClrMuted)
+            else
+              f.AddNote(Format(_('Bấm Kết nối → trình duyệt mở trang đăng nhập %s, bấm Cho phép rồi quay lại app.'), [UpKindName(Kind)]),
+                ClrMuted);
+            f.AddNote(_('Chép bằng rclone (mã nguồn mở, tự tải về thư mục tools lần đầu). Khóa đăng nhập lưu mã hóa trên máy.'), ClrMuted);
+          end;
+        'ftp', 'sftp':
+          begin
+            e1 := f.AddEdit(_('Máy chủ'), v1, IfThen(Kind = 'ftp', _('VD ftp.example.com hoặc 192.168.1.10:21'),
+              _('VD nas.local hoặc 192.168.1.10:22')));
+            e2 := f.AddEdit(_('Tên đăng nhập'), v2);
+            e3 := f.AddEdit(_('Mật khẩu'), '', _('Lưu mã hóa trên máy.'));
+            e3.PasswordChar := '*';
+            e4 := f.AddEdit(_('Thư mục lưu'), v4, _('Đường dẫn trên máy chủ (tự tạo), VD tVideoAuto hoặc /volume1/video.'));
+            f.AddNote(_('Chép bằng rclone (mã nguồn mở, tự tải về thư mục tools lần đầu).'), ClrMuted);
+          end;
       end;
       f.AddNote(_(RightsNote), ClrWarn);
       if f.OkButton is TTvaButton then
@@ -2290,8 +2457,13 @@ begin
         Exit;
       if e1 <> nil then v1 := Trim(e1.Text);
       if e2 <> nil then v2 := Trim(e2.Text);
-      if (e3 <> nil) and (Kind <> 'peertube') then v3 := Trim(e3.Text);
+      if (e3 <> nil) and (Kind = 'dailymotion') then v3 := Trim(e3.Text);
+      if e4 <> nil then v4 := Trim(e4.Text);
       if cCat <> nil then cat := Max(0, cCat.ItemIndex);
+      if cMode <> nil then mode := EnsureRange(cMode.ItemIndex, 0, 2);
+      if xShare <> nil then share := xShare.Checked;
+      user := '';
+      pass := '';
       case Kind of
         'vimeo': a.Secret := v1;
         'dailymotion':
@@ -2300,25 +2472,39 @@ begin
             a.Server := v3;
             a.Extra := DM_CATS[cat];
           end;
-        'peertube': a.Server := v1;
+        'peertube':
+          begin
+            a.Server := v1;
+            user := v2;
+            pass := Trim(e3.Text);
+          end;
         'telegram':
           begin
             a.Server := v1;
             a.Secret := v2;
           end;
-      end;
-      Screen.Cursor := crHourGlass;
-      try
-        if Kind = 'peertube' then
-          Result := UpConnect(a, v2, Trim(e3.Text), err)
-        else
-          Result := UpConnect(a, '', '', err);
-      finally
-        Screen.Cursor := crDefault;
+        'facebook':
+          begin
+            user := v1;
+            pass := Trim(e2.Text);
+            a.Secret := Trim(e3.Text);
+            a.Server := v4;
+            a.Extra := FB_MODES[mode];
+          end;
+        'gdrive', 'onedrive', 'dropbox':
+          a.Extra := v1 + IfThen(share, '|1', '');
+        'ftp', 'sftp':
+          begin
+            a.Server := v1;
+            user := v2;
+            pass := e3.Text;
+            a.Extra := v4;
+          end;
       end;
     finally
       f.Free;
     end;
+    Result := ConnectWithWait(AOwner, a, user, pass, err);
     if Result then
     begin
       UpSaveAccount(a);
@@ -2326,7 +2512,11 @@ begin
         [UpAccountLabel(a)]), mtInformation, [mbOK], 0);
     end
     else
+    begin
+      if err = _('Đã hủy kết nối.') then
+        Exit;
       MessageDlg(AppName, err, mtWarning, [mbOK], 0);
+    end;
   until Result;
 end;
 

@@ -1303,7 +1303,7 @@ end;
 function TJobThread.UploadAll(const F, Title, Desc, Tags: string; DelAfter: Boolean; out YtUrl, Links, Errs: string;
   out Deleted: Boolean): Boolean;
 var
-  vid, err, url, id: string;
+  vid, err, url, id, ln: string;
   acc: TUpAccount;
   n, ok: Integer;
 begin
@@ -1363,8 +1363,13 @@ begin
   try
     if YtUrl <> '' then
       FJob.Upload := YtUrl
-    else if Links <> '' then
-      FJob.Upload := Copy(Links, Pos('|', Links) + 1, Pos(#10, Links + #10) - Pos('|', Links) - 1);
+    else
+      for ln in Links.Split([#10]) do   // link web đầu tiên (chỗ lưu Drive / FTP không mở bằng trình duyệt được)
+        if (Pos('|', ln) > 0) and (Pos('://', ln) > 0) then
+        begin
+          FJob.Upload := Copy(ln, Pos('|', ln) + 1, MaxInt);
+          Break;
+        end;
   finally
     JobMgr.Unlock;
   end;

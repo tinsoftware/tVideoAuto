@@ -32,6 +32,9 @@ type
     procedure Stop(GraceMs: Integer = 4000);
     function ExitCode: Integer;
     function Pid: Integer;
+    { gửi chữ vào đầu vào chuẩn (VD trả lời câu hỏi của rclone) / đóng đầu vào }
+    procedure SendInput(const S: string);
+    procedure CloseInput;
     property OnLine: TLineEvent read FOnLine write FOnLine;
     property Aborted: Boolean read FAborted;
   end;
@@ -123,6 +126,23 @@ procedure TLineProcess.Start;
 begin
   CopyEnvUtf8(FProc.Environment);
   FProc.Execute;
+end;
+
+procedure TLineProcess.SendInput(const S: string);
+begin
+  if (S <> '') and FProc.Running then
+  try
+    FProc.Input.Write(S[1], Length(S));
+  except
+  end;
+end;
+
+procedure TLineProcess.CloseInput;
+begin
+  try
+    FProc.CloseInput;
+  except
+  end;
 end;
 
 procedure TLineProcess.Emit(const S: string);
