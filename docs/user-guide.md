@@ -147,7 +147,7 @@ Every video downloaded / recorded / processed: time, platform, channel, size, lo
 - **Group by:** *None · Day* (default – *Today*, *Yesterday*, then each date) *· Channel · Channel group* (the watched channel's
   *Group*) *· Platform · Type* (Video / Livestream / Channel – playlist / Video tools). Each group has a header line with the number
   of videos; click it to select the whole group.
-- **Open file · Open folder · Open published link** (YouTube or another platform; also in the right-click menu) · **Refresh** · **Clear history**
+- **Open file · Open folder · Open published link** (YouTube or another platform; posted to several places → a list to pick each link + *Copy all links*; also in the right-click menu) · **Refresh** · **Clear history**
   (clears the list only, files stay).
 - **Upload / publish:** select one or more videos (file still on disk) → pick a **rule** with destinations (YouTube and / or Vimeo,
   Dailymotion, PeerTube, Telegram – section 13) → each video becomes an *Upload / publish* job in the Queue. Title, description,

@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2183] of string = (
+  EMB_EN: array[0..2187] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '   Phần %d: %s – %s (gốc %s – %s)',
@@ -860,6 +860,8 @@ const
     'This link is not supported yet.',
     'Link trang kênh – đang kiểm tra kênh có live không…',
     'Channel link – checking whether the channel is live…',
+    'Link đã đăng',
+    'Posted links',
     'Linux: cài ffmpeg bằng trình quản lý gói (VD: sudo apt install ffmpeg).',
     'Linux: install ffmpeg with your package manager (e.g. sudo apt install ffmpeg).',
     'Live',
@@ -1068,8 +1070,6 @@ const
     'Open in browser',
     'Mở trong trình duyệt (in)',
     'Open in browser (print)',
-    'Mở trên YouTube',
-    'Open on YouTube',
     'Mở được trên mọi máy / TV, đăng lại không lỗi. Bỏ chọn để lấy bản AV1/VP9 nhẹ hơn.',
     'Plays on every computer / TV and re-uploads without errors. Clear to get lighter AV1/VP9 versions.',
     'Mục lục',
@@ -1238,6 +1238,8 @@ const
     'Copy error',
     'Sao chép nhiều link: giữ các gợi ý mới nhất (1–5).',
     'When you copy several links, the newest suggestions are kept (1–5).',
+    'Sao chép tất cả link',
+    'Copy all links',
     'Sau 30 giây (kịp thấy dấu xong) việc đã xong rời Hàng đợi, chỉ còn ở Lịch sử. Việc lỗi / dừng vẫn ở lại để thử lại.',
     'After 30 seconds (so you still see the done mark) finished items leave the Queue and stay in History. Failed / stopped items remain for retry.',
     'Story',
@@ -1812,6 +1814,8 @@ const
     'import / export watched channels (CSV)',
     'phụ đề',
     'subtitles',
+    'sao chép',
+    'copy',
     'tVideoAuto chạy hoàn toàn trên máy này. Danh sách kênh, lịch sử và tài khoản YouTube chỉ lưu trên máy, không gửi về tinsoftware.',
     'tVideoAuto runs entirely on this computer. Your channel list, history and YouTube accounts stay on this computer and are never sent to tinsoftware.',
     'tVideoAuto sẽ mở lại bản đang dùng. Bạn có thể tải bản mới từ trang phát hành.',

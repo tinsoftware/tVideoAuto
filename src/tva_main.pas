@@ -93,6 +93,8 @@ type
     TsQueue, TsChannels, TsHistory, TsRules, TsProc, TsSettings: TTabSheet;
     LvQueue, LvChannels, LvHistory, LvRules: TListView;
     FHist: THistItems;
+    FLinkMenu: TTvaPopup;          // menu chọn link đã đăng (YouTube + nền tảng khác)
+    FLinkUrls, FLinkNames: array of string;
     FUpRule: string;          // quy tắc chọn lần trước ở Lịch sử › Tải lên YouTube
     FHistStamp: string;
     StatusBar: TPanel;
@@ -331,6 +333,8 @@ type
     procedure HOpenFile(Sender: TObject);
     procedure HOpenDir(Sender: TObject);
     procedure HOpenYt(Sender: TObject);
+    procedure ShowPostedLinks(const Yt, Links: string);
+    procedure PostedLinkPick(Sender: TObject);
     procedure HUpload(Sender: TObject);
     function HistPath: string;
     procedure HRefresh(Sender: TObject);
@@ -967,7 +971,7 @@ begin
   SetLength(FQColW, LvQueue.Columns.Count);
   for i := 0 to LvQueue.Columns.Count - 1 do
     FQColW[i] := LvQueue.Columns[i].Width;
-  QueueMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Mở trên YouTube'), '-',
+  QueueMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Mở link đã đăng'), '-',
     _('Tải ngay (không chờ lượt)'), _('Tải lại'), _('Dừng'), _('Cắt – ghi tiếp sang file mới'), _('Tiếp tục theo dõi live kênh này'),
     _('Theo dõi kênh này'), '-', _('Dừng tất cả'), _('Chạy lại tất cả (đã dừng / lỗi)'), '-', _('Nhật ký'), _('Xóa khỏi danh sách'),
     _('Xóa mục đã xong')],
@@ -1133,6 +1137,8 @@ begin
     Application.QueueAsyncCall(@ShotDialog, 21)
   else if GetEnvironmentVariable('TVA_DLG') = 'upacc' then
     Application.QueueAsyncCall(@ShotDialog, 22)
+  else if GetEnvironmentVariable('TVA_DLG') = 'links' then
+    Application.QueueAsyncCall(@ShotDialog, 23)
   else if GetEnvironmentVariable('TVA_DLG') = 'channel' then
     Application.QueueAsyncCall(@ShotDialog, 2)
   else if GetEnvironmentVariable('TVA_DLG') = 'queue' then
@@ -2434,6 +2440,27 @@ begin
     end;
 end;
 
+{ chữ trên nút mở link đã đăng của thẻ: một nơi → tên nơi đó, nhiều nơi → "Link đã đăng" }
+function PostedCap(const Yt, Links: string): string; forward;
+
+{ tên các nơi đã đăng: "YouTube, Dailymotion" }
+function PostedNames(const Yt, Links: string): string;
+var
+  l: string;
+begin
+  Result := IfThen(Yt <> '', 'YouTube', '');
+  for l in Links.Split([#10]) do
+    if Pos('|', l) > 1 then
+      Result := Result + IfThen(Result <> '', ', ', '') + Copy(l, 1, Pos('|', l) - 1);
+end;
+
+function PostedCap(const Yt, Links: string): string;
+begin
+  Result := PostedNames(Yt, Links);
+  if Pos(', ', Result) > 0 then
+    Result := _('Link đã đăng');
+end;
+
 { tên các nơi đã đăng: "YouTube, Vimeo" (WithYt = False: bỏ YouTube) }
 function HistDestNames(const H: THistItem; WithYt: Boolean): string;
 var
@@ -2679,6 +2706,7 @@ begin
           r.Badges := h[i].Group + '|' + r.Badges;
         r.Thumb := ThumbIndex(h[i].Thumb);
         r.YouTube := (h[i].Upload <> '') or (h[i].Links <> '');
+        r.UpCap := PostedCap(h[i].Upload, h[i].Links);
         r.NoFile := not fileOk;
         if fileOk then
           r.Main := raOpen
@@ -3813,7 +3841,7 @@ begin
     JobMgr.Lock;
     try
       // 5 Mở video trên YouTube (đã tải lên) · 10 Cắt (live đang ghi) · 11 Tiếp tục theo dõi (kênh đang tạm hoãn) · 12 Theo dõi kênh này
-      QueueMenu.Items[5].Visible := (j <> nil) and (j.Upload <> '');
+      QueueMenu.Items[5].Visible := (j <> nil) and ((j.Upload <> '') or (j.Links <> ''));
       QueueMenu.Items[10].Visible := (j <> nil) and (j.Kind = jkLive) and (j.State in [jsRunning, jsWaiting]) and not j.StopReq;
       QueueMenu.Items[11].Visible := (j <> nil) and IsHeldJob(j, h);
       QueueMenu.Items[12].Visible := (j = nil) or CanWatchJob(j, k);
@@ -3870,7 +3898,8 @@ begin
       r.CanWatch := CanWatchJob(j, wk);
       r.CanCut := (j.Kind = jkLive) and (j.State in [jsRunning, jsWaiting]) and not j.StopReq;
       r.Held := IsHeldJob(j, held);
-      r.YouTube := j.Upload <> '';
+      r.YouTube := (j.Upload <> '') or (j.Links <> '');
+      r.UpCap := PostedCap(j.UploadYt, j.Links);
       r.NoFile := (j.Files.Count = 0) or not FileExists(j.Files[j.Files.Count - 1]);
       // nhãn: định dạng · dung lượng · tự động
       b := JobFormat(j);
@@ -3882,7 +3911,9 @@ begin
         b := b + '|' + HumanBytes(j.Total);
       if j.Auto then
         b := b + '|' + _('tự động');
-      if j.Upload <> '' then
+      if (j.UploadYt <> '') or (j.Links <> '') then
+        b := b + '|' + Format(_('Đã lên %s'), [PostedNames(j.UploadYt, j.Links)])
+      else if j.Upload <> '' then
         b := b + '|' + _('Đã lên YouTube');
       r.Badges := b;
       // dòng thông tin
@@ -4055,21 +4086,24 @@ end;
 procedure TMainForm.QYouTube(Sender: TObject);
 var
   j: TJob;
-  u: string;
+  u, lk: string;
 begin
   j := SelJob;
   u := '';
+  lk := '';
   if j <> nil then
   begin
     JobMgr.Lock;
     try
-      u := j.Upload;
+      u := j.UploadYt;
+      lk := j.Links;
+      if (u = '') and (lk = '') then
+        u := j.Upload;
     finally
       JobMgr.Unlock;
     end;
   end;
-  if u <> '' then
-    OpenURL(u);
+  ShowPostedLinks(u, lk);
 end;
 
 procedure TMainForm.QPauseAll(Sender: TObject);
@@ -4244,7 +4278,11 @@ begin
     if St[i] in [jsDone, jsFailed] then
       j.Finished := Now;     // vừa xong – không bị tự dọn khỏi danh sách
     if St[i] = jsDone then
+    begin
       j.Upload := 'https://youtu.be/demo';   // đã tải lên YouTube, file đã xóa → nút chính "YouTube"   {noi18n}
+      j.UploadYt := j.Upload;
+      j.Links := 'Dailymotion|https://www.dailymotion.com/video/x9demo';   {noi18n}
+    end;
     if St[i] = jsFailed then
       j.Error := 'ERROR: [youtube] demo: Video unavailable. This video has been removed by the uploader';   {noi18n}
     j.ThumbFile := DataDir + 'demo-thumbs' + PathDelim + IntToStr(i) + '.png';
@@ -4365,6 +4403,13 @@ begin
   if Data = 9 then
   begin
     STgCustom(nil);
+    Exit;
+  end;
+  if Data = 23 then
+  begin
+    // TVA_DLG=links: menu chọn link đã đăng (YouTube + nền tảng khác) – dữ liệu mẫu
+    ShowPostedLinks('https://youtu.be/demo123', 'Dailymotion|https://www.dailymotion.com/video/x9demo' + #10 +   {noi18n}
+      'Google Drive|Google Drive: tVideoAuto/clip.mp4');   {noi18n}
     Exit;
   end;
   if Data = 22 then
@@ -5268,10 +5313,104 @@ var
   k: Integer;
 begin
   k := HistCur;
-  if (k >= 0) and StartsText('https://', FHist[k].Upload) then
-    OpenURL(FHist[k].Upload)
-  else if (k >= 0) and StartsText('https://', FirstLink(FHist[k].Links)) then
-    OpenURL(FirstLink(FHist[k].Links));
+  if k >= 0 then
+    ShowPostedLinks(FHist[k].Upload, FHist[k].Links);
+end;
+
+{ mở link đã đăng: một nơi → mở luôn; nhiều nơi (VD YouTube + Dailymotion) → menu chọn từng link.
+  Chỗ lưu không mở bằng trình duyệt được (Drive / FTP không bật link chia sẻ) → bấm = sao chép. }
+procedure TMainForm.ShowPostedLinks(const Yt, Links: string);
+var
+  l, u: string;
+  i: Integer;
+  it: TMenuItem;
+  ics: array of string;
+  p: TPoint;
+
+  procedure AddOne(const AName, AUrl: string);
+  begin
+    if AUrl = '' then
+      Exit;
+    Insert(AName, FLinkNames, Length(FLinkNames));
+    Insert(AUrl, FLinkUrls, Length(FLinkUrls));
+  end;
+
+begin
+  FLinkUrls := nil;
+  FLinkNames := nil;
+  if Yt <> '' then
+    AddOne('YouTube', Yt);
+  for l in Links.Split([#10]) do
+    if Pos('|', l) > 1 then
+      AddOne(Copy(l, 1, Pos('|', l) - 1), Trim(Copy(l, Pos('|', l) + 1, MaxInt)));
+  if Length(FLinkUrls) = 0 then
+    Exit;
+  if (Length(FLinkUrls) = 1) and (Pos('://', FLinkUrls[0]) > 0) then
+  begin
+    OpenURL(FLinkUrls[0]);
+    Exit;
+  end;
+  if FLinkMenu = nil then
+    FLinkMenu := TTvaPopup.Create(Self);
+  FLinkMenu.Items.Clear;
+  ics := nil;
+  for i := 0 to High(FLinkUrls) do
+  begin
+    it := TMenuItem.Create(FLinkMenu);
+    u := FLinkUrls[i];
+    if Pos('://', u) > 0 then
+    begin
+      u := StringReplace(StringReplace(u, 'https://', '', []), 'www.', '', []);
+      if Length(u) > 48 then
+        u := Copy(u, 1, 46) + '…';
+      it.Caption := FLinkNames[i] + ':  ' + u;
+      Insert('square-play', ics, Length(ics));
+    end
+    else
+    begin
+      it.Caption := u + '  (' + _('sao chép') + ')';
+      Insert('copy', ics, Length(ics));
+    end;
+    it.Tag := i;
+    it.OnClick := @PostedLinkPick;
+    FLinkMenu.Items.Add(it);
+  end;
+  it := TMenuItem.Create(FLinkMenu);
+  it.Caption := '-';
+  FLinkMenu.Items.Add(it);
+  Insert('', ics, Length(ics));
+  it := TMenuItem.Create(FLinkMenu);
+  it.Caption := _('Sao chép tất cả link');
+  it.Tag := -1;
+  it.OnClick := @PostedLinkPick;
+  FLinkMenu.Items.Add(it);
+  Insert('copy', ics, Length(ics));
+  FLinkMenu.SetIcons(ics);
+  p := Mouse.CursorPos;
+  FLinkMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.PostedLinkPick(Sender: TObject);
+var
+  k, i: Integer;
+  all: string;
+begin
+  k := TMenuItem(Sender).Tag;
+  if k < 0 then
+  begin
+    all := '';
+    for i := 0 to High(FLinkUrls) do
+      if Pos('://', FLinkUrls[i]) > 0 then
+        all := all + FLinkNames[i] + ': ' + FLinkUrls[i] + LineEnding
+      else
+        all := all + FLinkUrls[i] + LineEnding;
+    Clipboard.AsText := TrimRight(all);
+  end
+  else if k <= High(FLinkUrls) then
+    if Pos('://', FLinkUrls[k]) > 0 then
+      OpenURL(FLinkUrls[k])
+    else
+      Clipboard.AsText := FLinkUrls[k];
 end;
 
 { Lịch sử › Tải lên YouTube: các video đang chọn chưa tải lên + file còn trên máy → việc "Tải lên YouTube" ở Hàng đợi }

@@ -85,7 +85,9 @@ type
     Done, Count: Integer;     // playlist: số video xong / tổng (nếu biết)
     Parts: Integer;           // live: số phần đã ghi
     Files: TStringList;       // file kết quả
-    Upload: string;           // link YouTube
+    Upload: string;           // link đã đăng đầu tiên (YouTube nếu có, không thì link web đầu tiên của Links)
+    UploadYt: string;         // link YouTube ('' = không đăng YouTube)
+    Links: string;            // link trên nền tảng khác: mỗi dòng "Tên|link" (như THistItem.Links)
     HistTime: string;         // jkUpload: thời gian của bản ghi Lịch sử (để ghi link YouTube vào đúng dòng)
     DelAfter: Boolean;
     DoneDests: string;        // jkUpload: nơi đã đăng xong (",yt,<id tài khoản>,") – Tải lại chỉ đăng nơi còn lỗi, không đăng trùng        // jkUpload: xóa file trên máy sau khi tải lên (mặc định theo quy tắc, người dùng bỏ chọn được)
@@ -1362,9 +1364,13 @@ begin
   JobMgr.Lock;
   try
     if YtUrl <> '' then
-      FJob.Upload := YtUrl
+      FJob.UploadYt := YtUrl;
+    if Links <> '' then
+      FJob.Links := HistMergeLinks(FJob.Links, Links);
+    if FJob.UploadYt <> '' then
+      FJob.Upload := FJob.UploadYt
     else
-      for ln in Links.Split([#10]) do   // link web đầu tiên (chỗ lưu Drive / FTP không mở bằng trình duyệt được)
+      for ln in FJob.Links.Split([#10]) do   // link web đầu tiên (chỗ lưu Drive / FTP không mở bằng trình duyệt được)
         if (Pos('|', ln) > 0) and (Pos('://', ln) > 0) then
         begin
           FJob.Upload := Copy(ln, Pos('|', ln) + 1, MaxInt);

@@ -34,7 +34,8 @@ type
     CanWatch: Boolean;     // kênh của video chưa có trong Kênh theo dõi → hiện nút "Theo dõi kênh này"
     CanCut: Boolean;       // live đang ghi → nút nhỏ "Cắt" (ghi tiếp sang file mới)
     Held: Boolean;         // live đã dừng, kênh đang tạm hoãn ghi live → nút chính "Tiếp tục theo dõi"
-    YouTube: Boolean;      // đã tải lên YouTube → nút nhỏ "Mở trên YouTube"
+    YouTube: Boolean;      // đã tải lên / đăng → nút nhỏ "Mở link đã đăng"
+    UpCap: string;         // chữ nút chính khi mở link đã đăng ('' = "YouTube")
     NoFile: Boolean;       // file trên máy không còn (VD đã xóa sau khi tải lên) → nút chính mở YouTube
     // dùng cho Lịch sử / Kênh theo dõi (không phải việc trong hàng đợi)
     Header: Boolean;       // dòng tiêu đề nhóm: Title = tên nhóm, Info = số mục (bấm = chọn cả nhóm)
@@ -634,7 +635,7 @@ begin
       raStop: begin cap := _('Dừng'); ic := 'square'; end;
       raRetry: begin cap := _('Tải lại'); ic := 'refresh-cw'; end;
       raResume: begin cap := _('Tiếp tục theo dõi'); ic := 'radio'; end;
-      raYouTube: begin cap := 'YouTube'; ic := 'square-play'; end;
+      raYouTube: begin cap := IfThen(r.UpCap <> '', r.UpCap, 'YouTube'); ic := 'square-play'; end;
       raUpload: begin cap := _('Tải lên'); ic := 'file-up'; end;
       raEdit: begin cap := _('Sửa'); ic := 'pencil'; end;
       raCheck: begin cap := _('Kiểm tra'); ic := 'scan-search'; end;
