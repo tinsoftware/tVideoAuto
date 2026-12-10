@@ -12,7 +12,8 @@ uses
   Classes, SysUtils, StrUtils, Math, Controls, Graphics, StdCtrls, Forms, ImgList, LCLType, LCLIntf, Types, tva_jobs;
 
 type
-  TRowAction = (raNone, raStop, raRetry, raOpen, raPrio, raDir, raLog, raBrowser, raCopy, raDelete, raWatch, raCut, raResume);
+  TRowAction = (raNone, raStop, raRetry, raOpen, raPrio, raDir, raLog, raBrowser, raCopy, raDelete, raWatch, raCut, raResume, raYouTube,
+    raUpload, raEdit, raCheck, raToggle);
   TRowActions = array of TRowAction;
 
   TJobRow = record
@@ -33,6 +34,16 @@ type
     CanWatch: Boolean;     // kênh của video chưa có trong Kênh theo dõi → hiện nút "Theo dõi kênh này"
     CanCut: Boolean;       // live đang ghi → nút nhỏ "Cắt" (ghi tiếp sang file mới)
     Held: Boolean;         // live đã dừng, kênh đang tạm hoãn ghi live → nút chính "Tiếp tục theo dõi"
+    YouTube: Boolean;      // đã tải lên YouTube → nút nhỏ "Mở trên YouTube"
+    NoFile: Boolean;       // file trên máy không còn (VD đã xóa sau khi tải lên) → nút chính mở YouTube
+    // dùng cho Lịch sử / Kênh theo dõi (không phải việc trong hàng đợi)
+    Header: Boolean;       // dòng tiêu đề nhóm: Title = tên nhóm, Info = số mục (bấm = chọn cả nhóm)
+    Custom: Boolean;       // nút do giao diện chọn (Main / Minis) thay vì theo trạng thái việc
+    Main: TRowAction;
+    Minis: TRowActions;
+    Icon: string;          // biểu tượng loại riêng ('' = theo Kind)
+    NoBar: Boolean;        // không có thanh tiến độ – thay bằng dòng Sub
+    Sub: string;
   end;
   TJobRows = array of TJobRow;
   TRowActionEvent = procedure(Sender: TObject; AId: Integer; Act: TRowAction) of object;
@@ -92,6 +103,8 @@ type
     function SelCount: Integer;
     function FirstSelected: Integer;          // id, -1 nếu chưa chọn
     procedure SelectFirst;
+    procedure SelectIds(const Ids: array of Integer);
+    procedure SelectAll;
     procedure ClearSel;
     property Thumbs: TCustomImageList read FThumbs write FThumbs;
     property EmptyText: string read FEmpty write FEmpty;
@@ -111,6 +124,7 @@ const
   PAD = 10;
   BASE_H = 88;      // thẻ không lỗi
   ERR_H = 20;       // thêm 1 dòng lỗi
+  HEAD_H = 30;      // dòng tiêu đề nhóm
 
 constructor TJobList.Create(AOwner: TComponent);
 begin
@@ -134,6 +148,8 @@ end;
 
 function TJobList.RowH(const R: TJobRow): Integer;
 begin
+  if R.Header then
+    Exit(S(HEAD_H));
   Result := S(BASE_H) + IfThen(R.Err <> '', S(ERR_H), 0);
 end;
 
@@ -240,7 +256,7 @@ var
   c: TRect;
 begin
   c := CardRect(I);
-  Result := Rect(c.Right - S(PAD) - S(IfThen(ActOf(FRows[I]) = raResume, 168, 108)), c.Top + (S(BASE_H) - S(34)) div 2, c.Right - S(PAD), c.Top + (S(BASE_H) + S(34)) div 2);
+  Result := Rect(c.Right - S(PAD) - S(IfThen(ActOf(FRows[I]) = raResume, IfThen(FRows[I].Custom, 128, 168), 108)), c.Top + (S(BASE_H) - S(34)) div 2, c.Right - S(PAD), c.Top + (S(BASE_H) + S(34)) div 2);
 end;
 
 function TJobList.KindRect(I: Integer): TRect;
@@ -263,12 +279,16 @@ end;
 
 function TJobList.ActOf(const R: TJobRow): TRowAction;
 begin
+  if R.Header then
+    Exit(raNone);
+  if R.Custom then
+    Exit(R.Main);
   if R.Held and (R.State in [jsDone, jsFailed, jsStopped, jsSkipped]) then
     Exit(raResume);
   case R.State of
     jsQueued, jsRunning, jsWaiting, jsProcessing, jsUploading: Result := raStop;
     jsFailed, jsStopped, jsSkipped: Result := raRetry;
-    jsDone: Result := raOpen;
+    jsDone: if R.YouTube and R.NoFile then Result := raYouTube else Result := raOpen;
   else
     Result := raNone;
   end;
@@ -277,6 +297,10 @@ end;
 { nút nhỏ dưới thanh tiến độ (thao tác phụ theo trạng thái; nút chính vẫn ở bên phải) }
 function TJobList.MiniActs(const R: TJobRow): TRowActions;
 begin
+  if R.Header then
+    Exit(nil);
+  if R.Custom then
+    Exit(R.Minis);
   case R.State of
     jsQueued: Result := [raPrio, raBrowser, raCopy, raDelete];
     jsDone: Result := [raDir, raLog, raBrowser, raCopy, raDelete];
@@ -287,6 +311,8 @@ begin
     Insert(raWatch, Result, Length(Result) - 3);
   if R.CanCut then
     Insert(raCut, Result, 0);
+  if R.YouTube and (ActOf(R) <> raYouTube) then
+    Insert(raYouTube, Result, 0);
 end;
 
 function MiniIcon(A: TRowAction): string;
@@ -300,6 +326,13 @@ begin
     raDelete: Result := 'trash-2';
     raWatch: Result := 'radio';
     raCut: Result := 'scissors';
+    raYouTube: Result := 'square-play';
+    raUpload: Result := 'file-up';
+    raEdit: Result := 'pencil';
+    raCheck: Result := 'scan-search';
+    raToggle: Result := 'power';
+    raOpen: Result := 'play';
+    raResume: Result := 'radio';
   else
     Result := '';
   end;
@@ -316,6 +349,13 @@ begin
     raDelete: Result := _('Xóa khỏi danh sách');
     raWatch: Result := _('Theo dõi kênh này');
     raCut: Result := _('Cắt: kết thúc file đang ghi và ghi tiếp ngay sang file mới');
+    raYouTube: Result := _('Mở trên YouTube');
+    raUpload: Result := _('Tải lên YouTube');
+    raEdit: Result := _('Sửa');
+    raCheck: Result := _('Kiểm tra ngay');
+    raToggle: Result := _('Bật / tắt');
+    raOpen: Result := _('Mở file');
+    raResume: Result := _('Tiếp tục theo dõi live');
   else
     Result := '';
   end;
@@ -372,6 +412,7 @@ begin
     jkLive: Result := 'radio';
     jkPlaylist: Result := 'list-video';
     jkProcess: Result := 'wand-sparkles';
+    jkUpload: Result := 'file-up';
   else
     Result := 'play';
   end;
@@ -413,6 +454,28 @@ begin
   c := CardRect(I);
   if (c.Bottom < 0) or (c.Top > ClientHeight) then
     Exit;
+  if r.Header then
+  begin
+    cv.Brush.Style := bsClear;
+    cv.Font.Name := UIFontHead;
+    cv.Font.Size := FS(10);
+    cv.Font.Style := [fsBold];
+    cv.Font.Color := ClrInk;
+    y := c.Bottom - S(6) - cv.TextHeight('Ág');  {noi18n}
+    cv.TextOut(c.Left + S(4), y, r.Title);
+    x := c.Left + S(4) + cv.TextWidth(r.Title) + S(10);
+    cv.Font.Name := UIFontBody;
+    cv.Font.Size := FS(9);
+    cv.Font.Style := [];
+    cv.Font.Color := ClrMuted;
+    cv.TextOut(x, y + S(1), r.Info);
+    cv.Pen.Color := ClrLine;
+    x := x + cv.TextWidth(r.Info) + S(10);
+    cv.Line(x, (y + c.Bottom) div 2 - S(1), c.Right, (y + c.Bottom) div 2 - S(1));
+    cv.Brush.Style := bsSolid;
+    Exit;
+  end;
+  ic := IfThen(r.Icon <> '', r.Icon, KindIcon(r.Kind));
   sel := IsSelected(r.Id);
   // khung thẻ
   cv.Pen.Width := 1;
@@ -448,13 +511,13 @@ begin
     cv.Brush.Color := HexToColor('#E2E8F0');
     cv.Pen.Color := cv.Brush.Color;
     cv.RoundRect(tr.Left, tr.Top, tr.Right, tr.Bottom, S(8), S(8));
-    DrawIcon(cv, KindIcon(r.Kind), 'D', (tr.Left + tr.Right - S(32)) div 2, (tr.Top + tr.Bottom - S(32)) div 2, S(32));
+    DrawIcon(cv, ic, 'D', (tr.Left + tr.Right - S(32)) div 2, (tr.Top + tr.Bottom - S(32)) div 2, S(32));
   end;
   b := BtnRect(I);
   x := KindRect(I).Left;
   w := b.Left - S(14) - x;
   // dòng 1: biểu tượng loại + tiêu đề đậm + nhãn
-  DrawIcon(cv, KindIcon(r.Kind), 'D', x, c.Top + S(10), S(16));
+  DrawIcon(cv, ic, 'D', x, c.Top + S(10), S(16));
   cv.Brush.Style := bsClear;
   cv.Font.Name := UIFontBody;
   cv.Font.Size := FS(8);
@@ -484,8 +547,17 @@ begin
   cv.Font.Style := [fsBold];
   cv.Font.Color := ClrInk;
   cv.TextOut(x + S(22), c.Top + S(8), Fit(cv, r.Title, tx - (x + S(22)) - S(8)));
-  // dòng 2: thanh tiến độ
+  // dòng 2: thanh tiến độ (hoặc dòng phụ)
   y := c.Top + S(38);
+  if r.NoBar then
+  begin
+    cv.Font.Size := FS(9);
+    cv.Font.Style := [];
+    cv.Font.Color := ClrMuted;
+    cv.TextOut(x, c.Top + S(30), Fit(cv, r.Sub, w));
+  end
+  else
+  begin
   cv.Brush.Style := bsSolid;
   cv.Brush.Color := HexToColor('#E2E8F0');
   cv.FillRect(Rect(x, y, x + w, y + S(5)));
@@ -504,6 +576,7 @@ begin
       cv.FillRect(Rect(x + k - w div 6, y, x + k, y + S(5)))
     else
       cv.FillRect(Rect(x, y, x + k, y + S(5)));
+  end;
   end;
   // dòng 3: trạng thái (màu) · thông tin … tốc độ bên phải
   cv.Brush.Style := bsClear;
@@ -561,6 +634,11 @@ begin
       raStop: begin cap := _('Dừng'); ic := 'square'; end;
       raRetry: begin cap := _('Tải lại'); ic := 'refresh-cw'; end;
       raResume: begin cap := _('Tiếp tục theo dõi'); ic := 'radio'; end;
+      raYouTube: begin cap := 'YouTube'; ic := 'square-play'; end;
+      raUpload: begin cap := _('Tải lên'); ic := 'file-up'; end;
+      raEdit: begin cap := _('Sửa'); ic := 'pencil'; end;
+      raCheck: begin cap := _('Kiểm tra'); ic := 'scan-search'; end;
+      raToggle: begin cap := _('Bật lại'); ic := 'power'; end;
     else
       begin cap := _('Mở file'); ic := 'play'; end;
     end;
@@ -670,9 +748,43 @@ begin
 end;
 
 procedure TJobList.SelectFirst;
+var
+  i: Integer;
 begin
-  if Length(FRows) > 0 then
-    SelOnly(FRows[0].Id);
+  for i := 0 to High(FRows) do
+    if not FRows[i].Header then
+    begin
+      SelOnly(FRows[i].Id);
+      Exit;
+    end;
+end;
+
+procedure TJobList.SelectIds(const Ids: array of Integer);
+var
+  k: Integer;
+begin
+  FSel := nil;
+  for k in Ids do
+    if IndexOfId(k) >= 0 then
+      FSel := Concat(FSel, [k]);
+  if Length(FSel) > 0 then
+  begin
+    FAnchor := FSel[0];
+    FFocus := FSel[0];
+    EnsureVisible(IndexOfId(FSel[0]));
+  end;
+  SelChanged;
+end;
+
+procedure TJobList.SelectAll;
+var
+  i: Integer;
+begin
+  FSel := nil;
+  for i := 0 to High(FRows) do
+    if not FRows[i].Header then
+      FSel := Concat(FSel, [FRows[i].Id]);
+  SelChanged;
 end;
 
 procedure TJobList.ToggleSel(AId: Integer);
@@ -707,7 +819,8 @@ begin
     Exit;
   FSel := nil;
   for i := Min(a, b) to Max(a, b) do
-    FSel := Concat(FSel, [FRows[i].Id]);
+    if not FRows[i].Header then
+      FSel := Concat(FSel, [FRows[i].Id]);
   FFocus := ATo;
   SelChanged;
 end;
@@ -739,6 +852,27 @@ begin
   begin
     if Button = mbLeft then
       ClearSel;
+    Exit;
+  end;
+  if FRows[i].Header then
+  begin
+    // bấm tiêu đề nhóm → chọn mọi mục trong nhóm
+    if Button = mbLeft then
+    begin
+      FSel := nil;
+      k := i + 1;
+      while (k <= High(FRows)) and not FRows[k].Header do
+      begin
+        FSel := Concat(FSel, [FRows[k].Id]);
+        Inc(k);
+      end;
+      if Length(FSel) > 0 then
+      begin
+        FAnchor := FSel[0];
+        FFocus := FSel[0];
+      end;
+      SelChanged;
+    end;
     Exit;
   end;
   k := MiniAt(i, X, Y);
@@ -779,6 +913,8 @@ var
 begin
   inherited MouseMove(Shift, X, Y);
   i := RowAt(Y);
+  if (i >= 0) and FRows[i].Header then
+    i := -1;
   hb := -1;
   hm := -1;
   mk := -1;
@@ -858,10 +994,7 @@ begin
     VK_A:
       if ssCtrl in Shift then
       begin
-        FSel := nil;
-        for i := 0 to High(FRows) do
-          FSel := Concat(FSel, [FRows[i].Id]);
-        SelChanged;
+        SelectAll;
         Key := 0;
         Exit;
       end
@@ -872,6 +1005,20 @@ begin
   end;
   if n < 0 then
     n := 0;
+  // bỏ qua dòng tiêu đề nhóm
+  while (n <= High(FRows)) and FRows[n].Header do
+    if ((Key = VK_UP) or (Key = VK_PRIOR) or (Key = VK_END)) and (n > 0) then
+      Dec(n)
+    else
+      Inc(n);
+  if n > High(FRows) then
+  begin
+    n := High(FRows);
+    while (n > 0) and FRows[n].Header do
+      Dec(n);
+  end;
+  if FRows[n].Header then
+    Exit;
   if ssShift in Shift then
     SelRange(FAnchor, FRows[n].Id)
   else

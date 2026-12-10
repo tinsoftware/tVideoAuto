@@ -65,6 +65,7 @@ type
     Profile: string;        // hồ sơ tải – trống = Chất lượng của kênh + tùy chọn tải chung
     LastOk: TDateTime;      // lần tải / ghi thành công gần nhất (0 = chưa có)
     LastOkTitle: string;
+    LastThumb: string;      // ảnh bìa video tải xong gần nhất (kiểu xem thẻ của Kênh theo dõi)
     LiveHold: Boolean;         // người dùng dừng ghi live → tạm hoãn ghi live kênh này tới khi phiên live kết thúc / bấm Tiếp tục theo dõi
     // trạng thái lúc chạy (không lưu)
     LastLiveCheck, LastNewCheck: TDateTime;
@@ -164,6 +165,8 @@ type
     PresetsRev: Integer;       // phiên bản bộ mẫu xử lý đã bổ sung (để người dùng cũ nhận mẫu mới đúng 1 lần)
     MinFreeMB: Integer;        // ổ lưu còn trống dưới N MB → không bắt đầu việc mới, dừng an toàn việc đang chạy (0 = tắt, tối thiểu 200)
     QueueView: Integer;        // kiểu xem hàng đợi: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết
+    HistView, ChanView: Integer;  // kiểu xem Lịch sử / Kênh theo dõi: 0 thẻ (ảnh bìa) · 1 bảng
+    HistGroup: Integer;        // Lịch sử nhóm theo: 0 không nhóm · 1 ngày · 2 kênh · 3 nhóm kênh · 4 nền tảng · 5 loại
     Profile: string;           // hồ sơ tải đang chọn ở thanh tải nhanh ('' = tùy chỉnh)
     QueueCols: string;         // cột thêm đang hiện ở hàng đợi: fmt,dir,added,done (phân cách dấu phẩy)
     Recent: string;            // giá trị đã từng nhập ở hồ sơ kênh: mỗi dòng "loại<TAB>giá trị", mới nhất trước
@@ -255,7 +258,7 @@ var
 implementation
 
 uses
-  StrUtils, DateUtils, tva_sys, tva_i18n;
+  StrUtils, DateUtils, Math, tva_sys, tva_i18n;
 
 function NewId: string;
 var
@@ -676,6 +679,7 @@ begin
   FileTpl := Src.FileTpl;
   LastOk := Src.LastOk;
   LastOkTitle := Src.LastOkTitle;
+  LastThumb := Src.LastThumb;
   LiveHold := Src.LiveHold;
 end;
 
@@ -913,6 +917,8 @@ begin
   begin
     Result.Add('lastOk', FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', LastOk));
     Result.Add('lastOkTitle', LastOkTitle);
+    if LastThumb <> '' then
+      Result.Add('lastThumb', LastThumb);
   end;
   if LiveHold then
     Result.Add('liveHold', True);
@@ -953,6 +959,7 @@ begin
       LastOk := 0;
     end;
   LastOkTitle := JStr(O, 'lastOkTitle', '');
+  LastThumb := JStr(O, 'lastThumb', '');
   LiveHold := JBool(O, 'liveHold', False);
 end;
 
@@ -1063,6 +1070,7 @@ begin
   ShowPromo := True;
   ClipWatch := False;
   ClipMax := 3;
+  HistGroup := 1;   // Lịch sử mặc định nhóm theo ngày
   TgLive := True;
   TgMenu := True;
 end;
@@ -1175,6 +1183,9 @@ begin
   Result.Add('skipVersion', SkipVersion);
   Result.Add('queueMode', QueueView);
   Result.Add('queueCols', QueueCols);
+  Result.Add('histView', HistView);
+  Result.Add('chanView', ChanView);
+  Result.Add('histGroup', HistGroup);
   if Recent <> '' then
     Result.Add('recent', Recent);
   Result.Add('profile', Profile);
@@ -1250,6 +1261,9 @@ begin
   else
     QueueView := 0;
   QueueCols := JStr(O, 'queueCols', QueueCols);
+  HistView := EnsureRange(JInt(O, 'histView', 0), 0, 1);
+  ChanView := EnsureRange(JInt(O, 'chanView', 0), 0, 1);
+  HistGroup := EnsureRange(JInt(O, 'histGroup', 1), 0, 5);
   Recent := JStr(O, 'recent', Recent);
   Profile := JStr(O, 'profile', Profile);
 end;

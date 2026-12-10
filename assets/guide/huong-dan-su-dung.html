@@ -131,6 +131,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Chọn nhiều</strong> (Ctrl / Shift + bấm) rồi Dừng / Tải lại / Xóa cùng lúc.</li>
 <li><strong>Tải ngay:</strong> bắt đầu mục đang chọn không chờ lượt (vượt giới hạn tải cùng lúc).</li>
 <li>Nút trên thẻ theo trạng thái: <strong>Dừng · Tải lại · Mở file · Mở thư mục · Nhật ký</strong>.</li>
+<li><strong>Dừng lúc đang ghi live:</strong> phần đã ghi vẫn chạy tiếp theo quy tắc – trạng thái đổi <em>Đang xử lý</em> → <em>Đang tải lên YouTube</em> (có %) → <em>Xong</em> kèm <strong>link YouTube</strong> và nhãn <strong>Đã lên YouTube</strong>; nút nhỏ <strong>Mở trên YouTube</strong> trên thẻ (file đã xóa sau khi tải lên thì nút chính đổi thành <strong>YouTube</strong>), cũng có ở menu chuột phải và thẻ <strong>Lịch sử</strong>. Bấm <strong>Dừng</strong> lần nữa khi đang xử lý / tải lên = hủy bước đó.</li>
+<li><strong>Dừng lúc đang tải video thường:</strong> file tải dở bị bỏ, không tải lên; video đã tải xong trước đó (playlist) vẫn xử lý + tải lên.</li>
 <li><strong>Menu chuột phải:</strong> Mở file · Mở thư mục · Sao chép link · Mở trong trình duyệt · Tải ngay · Tải lại · Dừng · <em>Cắt – ghi tiếp sang file mới</em> (live) · <em>Tiếp tục theo dõi live kênh này</em> · <strong>Theo dõi kênh này</strong> · Dừng tất cả · Chạy lại tất cả (đã dừng / lỗi) · Nhật ký · Xóa khỏi danh sách · Xóa mục đã xong.</li>
 <li><strong>Lỗi:</strong> chọn mục lỗi → dải đỏ dưới bảng ghi lý do <strong>bằng tiếng Việt kèm cách xử lý</strong> (video riêng tư / bị xóa, giới hạn tuổi, cần đăng nhập, bị giới hạn tạm thời 429…), nút <strong>Tải lại · Nhật ký · Sao chép lỗi</strong>. Link live mà kênh không live → trạng thái <em>Bỏ qua</em> (không tính là lỗi).</li>
 <li>Video tải xong <strong>tự chuyển sang Lịch sử</strong> sau 30 giây (tắt ở <em>Cài đặt › Tải xuống</em>).</li>
@@ -138,7 +140,11 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h2 id="5-lịch-sử">5. Lịch sử</h2>
 <p>Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, kênh, dung lượng, nơi lưu.</p>
 <ul>
-<li><strong>Mở file · Mở thư mục · Mở trên YouTube</strong> (video đã tải lên) · <strong>Làm mới</strong> · <strong>Xóa lịch sử</strong> (chỉ xóa danh sách, không xóa file).</li>
+<li><strong>Kiểu xem:</strong> <em>Thẻ (ảnh bìa)</em> – mặc định, mỗi video một thẻ có ảnh bìa, tiêu đề, kênh, dung lượng, thời lượng, nơi lưu và nút thao tác – hoặc <em>Bảng</em> (nhiều cột, gọn).</li>
+<li><strong>Nhóm theo:</strong> <em>Không nhóm · Ngày</em> (mặc định – <em>Hôm nay</em>, <em>Hôm qua</em>, rồi từng ngày) <em>· Kênh · Nhóm kênh</em> (ô <em>Nhóm</em> của kênh theo dõi) <em>· Nền tảng · Loại</em> (Video / Livestream / Kênh – playlist / Xử lý video). Mỗi nhóm có dòng tiêu đề kèm số video; bấm dòng tiêu đề để chọn cả nhóm.</li>
+<li><strong>Mở file · Mở thư mục · Mở trên YouTube</strong> (video đã tải lên; cũng có ở menu chuột phải) · <strong>Làm mới</strong> · <strong>Xóa lịch sử</strong> (chỉ xóa danh sách, không xóa file).</li>
+<li><strong>Tải lên YouTube:</strong> chọn một hay nhiều video <strong>chưa tải lên</strong> (file còn trên máy) → chọn <strong>quy tắc</strong> có <em>Tự tải lên YouTube</em> → mỗi video thành một việc <em>Tải lên YouTube</em> ở Hàng đợi. Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist, tài khoản và <em>xóa file sau khi tải lên</em> lấy theo quy tắc. Trên thẻ còn có nút nhỏ <em>Tải lên YouTube</em> cho từng video. Xong, Lịch sử ghi link YouTube.</li>
+<li>Cột <strong>File</strong> ghi rõ khi file không còn: <em>Đã xóa sau khi tải lên YouTube – đường dẫn cũ</em> (quy tắc bật <em>Xóa file trên máy sau khi tải lên thành công</em>) hoặc <em>Không còn trên máy – đường dẫn cũ</em> (file bị xóa / chuyển đi bằng cách khác).</li>
 <li><strong>Xử lý video:</strong> gửi các video đang chọn sang thẻ <em>Xử lý video</em>.</li>
 <li><strong>Theo dõi kênh:</strong> chọn một hay nhiều video → đưa <strong>kênh của chúng</strong> vào <em>Kênh theo dõi</em> (tự tải video mới, tự ghi live nếu nền tảng có live). Kênh đã có thì bỏ qua.</li>
 </ul>
@@ -166,6 +172,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Chọn nhiều kênh</strong> (Ctrl / Shift, <strong>Ctrl+A</strong> chọn hết) rồi Bật / tắt hoặc <strong>Delete</strong> để xóa. Menu chuột phải có <strong>Xóa tất cả kênh…</strong>.</li>
 <li><strong>Nhập CSV / Xuất CSV:</strong> soạn danh sách kênh bằng Excel – mẫu <code>docs/kenh-mau.csv</code>.</li>
 <li>Cột <em>Tải thành công gần nhất</em> cho biết kênh còn hoạt động hay không.</li>
+<li><strong>Kiểu xem:</strong> <em>Thẻ (ảnh bìa)</em> – mặc định: ảnh bìa video tải xong gần nhất, tên kênh, nhãn (nhóm, nền tảng, Live, Video mới), lần tải gần nhất, trạng thái (<em>Đang theo dõi · ĐANG LIVE · Đang kiểm tra · ĐÃ TẮT</em>); nút <em>Kiểm tra</em> (kênh tắt: <em>Bật lại</em>) và nút nhỏ Sửa · Mở trong trình duyệt · Bật / tắt · Xóa. Hoặc <em>Bảng</em> (nhiều cột).</li>
 </ul>
 <h3 id="lịch-theo-dõi-chung">Lịch theo dõi chung</h3>
 <p><em>Cài đặt › Khởi động &amp; lịch theo dõi › Lịch theo dõi kênh</em> – VD <code>T2-T6 18:00-23:59; T7+CN</code> hoặc <code>Mon-Fri 19:00-23:00</code>. Ngoài lịch app tạm nghỉ, không kiểm tra kênh nào. <em>Lập lịch tải video mới</em> (VD <code>01:00-06:00</code>) để tải video mới vào ban đêm.</p>
@@ -280,7 +287,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p>Nhớ bấm <strong>LƯU CÀI ĐẶT</strong> (góc trên trái thẻ Cài đặt) sau khi đổi.</p>
 <div class="tbl"><table><thead><tr><th>Mục</th><th>Nội dung chính</th></tr></thead><tbody>
 <tr><td><strong>Lưu trữ</strong></td><td>Thư mục lưu video · <strong>Giữ trống tối thiểu (MB)</strong> – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt)</td></tr>
-<tr><td><strong>Khởi động &amp; lịch theo dõi</strong></td><td><strong>Khởi động cùng máy tính</strong> (chạy ẩn ở khay) · Bật theo dõi kênh khi mở app · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh live / có video mới · Lịch theo dõi kênh · Chờ ngẫu nhiên trước khi ghi live</td></tr>
+<tr><td><strong>Khởi động &amp; lịch theo dõi</strong></td><td><strong>Khởi động cùng máy tính</strong> (chạy ẩn ở khay) · Bật theo dõi kênh khi mở app · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube · Lịch theo dõi kênh · Chờ ngẫu nhiên trước khi ghi live</td></tr>
 <tr><td><strong>Tải xuống</strong></td><td>Số video tải cùng lúc · Số livestream ghi cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Giới hạn tốc độ · Proxy · Lập lịch tải video mới · Video tải xong tự chuyển sang Lịch sử · Ưu tiên H.264 + AAC</td></tr>
 <tr><td><strong>Đăng nhập nền tảng (cookies)</strong></td><td>Xem <a href="#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư">mục 10</a></td></tr>
 <tr><td><strong>Công cụ tải (yt-dlp, ffmpeg)</strong></td><td><strong>Cài / cài lại</strong> · <strong>Cập nhật yt-dlp</strong></td></tr>

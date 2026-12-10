@@ -22,6 +22,9 @@ type
     Duration: Integer;
     Status: string;      // done | failed | skipped | stopped
     Upload: string;      // link YouTube sau khi tải lên
+    Deleted: Boolean;    // file đã xóa khỏi máy sau khi tải lên (quy tắc "Xóa file sau khi tải lên")
+    Group: string;       // nhóm kênh (Kênh theo dõi) lúc tải
+    Thumb: string;       // ảnh bìa lưu lâu dài (PNG 192×108 trong DataDir/history-thumbs) – kiểu xem thẻ
     Error: string;
   end;
   THistItems = array of THistItem;
@@ -30,6 +33,10 @@ procedure HistAdd(const H: THistItem);
 function HistLoad(MaxItems: Integer = 2000): THistItems;   // mới nhất trước
 procedure HistClear;
 function HistFile: string;
+{ ảnh bìa lâu dài cho Lịch sử / Kênh theo dõi: chép ảnh bìa của việc tải (Src) hoặc cắt một khung từ file video }
+function HistMakeThumb(const Src, VideoFile: string): string;
+{ ghi link YouTube (+ đã xóa file) vào bản ghi có sẵn – khớp theo thời gian + đường dẫn file }
+function HistSetUpload(const ATime, AFile, AUpload: string; ADeleted: Boolean): Boolean;
 
 implementation
 
@@ -62,6 +69,12 @@ begin
     o.Add('duration', H.Duration);
     o.Add('status', H.Status);
     o.Add('upload', H.Upload);
+    if H.Deleted then
+      o.Add('deleted', True);
+    if H.Group <> '' then
+      o.Add('group', H.Group);
+    if H.Thumb <> '' then
+      o.Add('thumb', H.Thumb);
     if H.ChannelUrl <> '' then
       o.Add('channelUrl', H.ChannelUrl);
     o.Add('error', H.Error);
@@ -127,6 +140,9 @@ begin
           Duration := o.Get('duration', 0);
           Status := o.Get('status', '');
           Upload := o.Get('upload', '');
+          Deleted := o.Get('deleted', False);
+          Group := o.Get('group', '');
+          Thumb := o.Get('thumb', '');
           ChannelUrl := o.Get('channelUrl', '');
           Error := o.Get('error', '');
         end;
@@ -139,13 +155,137 @@ begin
   end;
 end;
 
+function HistThumbDir: string;
+begin
+  Result := DataDir + 'history-thumbs' + PathDelim;
+end;
+
 procedure HistClear;
+var
+  sr: TSearchRec;
 begin
   EnterCriticalSection(HLock);
   try
     if FileExists(HistFile) then
       DeleteFile(HistFile);
+    if FindFirst(HistThumbDir + '*.png', faAnyFile, sr) = 0 then
+    try
+      repeat
+        DeleteFile(HistThumbDir + sr.Name);
+      until FindNext(sr) <> 0;
+    finally
+      FindClose(sr);
+    end;
   finally
+    LeaveCriticalSection(HLock);
+  end;
+end;
+
+function CopyBin(const A, B: string): Boolean;
+var
+  fa, fb: TFileStream;
+begin
+  Result := False;
+  try
+    fa := TFileStream.Create(A, fmOpenRead or fmShareDenyNone);
+    try
+      fb := TFileStream.Create(B, fmCreate);
+      try
+        fb.CopyFrom(fa, 0);
+        Result := True;
+      finally
+        fb.Free;
+      end;
+    finally
+      fa.Free;
+    end;
+  except
+    Result := False;
+  end;
+end;
+
+function HistMakeThumb(const Src, VideoFile: string): string;
+var
+  dst, o, ff: string;
+begin
+  Result := '';
+  try
+    ForceDirectories(HistThumbDir);
+    dst := HistThumbDir + FormatDateTime('yyyymmdd-hhnnss', Now) + '-' + IntToStr(Random(1000000)) + '.png';
+    if (Src <> '') and FileExists(Src) then
+    begin
+      if CopyBin(Src, dst) then
+        Result := dst;
+      Exit;
+    end;
+    ff := FindTool('ffmpeg');
+    if (ff = '') or (VideoFile = '') or not FileExists(VideoFile) then
+      Exit;
+    // khung ở giây thứ 3 (đầu video thường đen); video ngắn hơn → ffmpeg lấy khung cuối có được
+    RunCapture(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-ss', '3', '-i', VideoFile, '-vf',
+      'scale=192:108:force_original_aspect_ratio=decrease,pad=192:108:(ow-iw)/2:(oh-ih)/2:color=0x1F2937',
+      '-frames:v', '1', dst], o, 30000);
+    if not FileExists(dst) then
+      RunCapture(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-i', VideoFile, '-vf',
+        'scale=192:108:force_original_aspect_ratio=decrease,pad=192:108:(ow-iw)/2:(oh-ih)/2:color=0x1F2937',
+        '-frames:v', '1', dst], o, 30000);
+    if FileExists(dst) then
+      Result := dst;
+  except
+    Result := '';   // ảnh bìa chỉ để xem
+  end;
+end;
+
+function HistSetUpload(const ATime, AFile, AUpload: string; ADeleted: Boolean): Boolean;
+var
+  sl: TStringList;
+  i: Integer;
+  d: TJSONData;
+  o: TJSONObject;
+begin
+  Result := False;
+  EnterCriticalSection(HLock);
+  sl := TStringList.Create;
+  try
+    if not FileExists(HistFile) then
+      Exit;
+    sl.LoadFromFile(HistFile);
+    for i := sl.Count - 1 downto 0 do
+    begin
+      try
+        d := GetJSON(sl[i]);
+      except
+        Continue;
+      end;
+      try
+        if not (d is TJSONObject) then
+          Continue;
+        o := TJSONObject(d);
+        if (o.Get('time', '') <> ATime) or (o.Get('file', '') <> AFile) then
+          Continue;
+        if o.Find('upload') <> nil then
+          o.Delete('upload');
+        o.Add('upload', AUpload);
+        if o.Find('error') <> nil then
+          o.Delete('error');
+        o.Add('error', '');
+        if ADeleted then
+        begin
+          if o.Find('deleted') <> nil then
+            o.Delete('deleted');
+          o.Add('deleted', True);
+        end;
+        sl[i] := o.AsJSON;
+        Result := True;
+        Break;
+      finally
+        d.Free;
+      end;
+    end;
+    if Result then
+      sl.SaveToFile(HistFile);
+  finally
+    sl.Free;
     LeaveCriticalSection(HLock);
   end;
 end;

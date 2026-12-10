@@ -36,6 +36,7 @@ type
     procedure AddNote(const AText: string; Clr: TColor);
     procedure Finish;
     property LastNote: TLabel read FLastNote;
+    property OkButton: TControl read FBtnOk;
   end;
 
 function EditChannel(AOwner: TComponent; C: TChannel; IsNew: Boolean): Boolean;
@@ -59,6 +60,8 @@ function EditTelegramHelp(AOwner: TComponent): Boolean;
 { Hướng dẫn tự tạo Google OAuth Client (từng bước, nút mở đúng trang) + nhập tệp client_secret.json.
   True khi người dùng đã nhập tệp → ClientId / ClientSecret có giá trị. }
 function ShowYtGuide(AOwner: TComponent; out ClientId, ClientSecret: string): Boolean;
+{ Lịch sử › Tải lên YouTube: chọn quy tắc (đã bật Tải lên YouTube + chọn tài khoản); False = hủy / chưa có quy tắc }
+function PickUploadRule(AOwner: TComponent; Count: Integer; var RuleName: string): Boolean;
 
 implementation
 
@@ -2164,6 +2167,80 @@ begin
     Result := ClientId <> '';
   finally
     f.Free;
+  end;
+end;
+
+
+{ ---------- Lịch sử › Tải lên YouTube ---------- }
+
+function PrivacyText(const P: string): string;
+begin
+  if P = 'public' then
+    Result := _('Công khai')
+  else if P = 'unlisted' then
+    Result := _('Không công khai')
+  else
+    Result := _('Riêng tư');
+end;
+
+function PickUploadRule(AOwner: TComponent; Count: Integer; var RuleName: string): Boolean;
+var
+  f: TFieldForm;
+  names, info: TStringList;
+  r: TRule;
+  i, k: Integer;
+  cb: TTvaCombo;
+  arr: array of string;
+begin
+  Result := False;
+  names := TStringList.Create;
+  info := TStringList.Create;
+  try
+    Store.Lock;
+    try
+      for i := 0 to Store.Rules.Count - 1 do
+      begin
+        r := Store.Rule(i);
+        if r.Upload and (r.UploadAccount <> '') then
+        begin
+          names.Add(r.Name);
+          info.Add(IfThen(YtAccountTitle(r.UploadAccount) <> '', YtAccountTitle(r.UploadAccount), r.UploadAccount) + ' · ' + PrivacyText(r.UploadPrivacy) +
+            IfThen(r.DeleteAfterUpload, ' · ' + _('xóa file sau khi tải lên'), ''));
+        end;
+      end;
+    finally
+      Store.Unlock;
+    end;
+    if names.Count = 0 then
+    begin
+      MessageDlg(AppName, _('Chưa có quy tắc nào bật "Tự tải lên YouTube" và chọn tài khoản. Vào thẻ Quy tắc › Sửa › Tải lên YouTube.'),
+        mtInformation, [mbOK], 0);
+      Exit;
+    end;
+    k := Max(0, names.IndexOf(RuleName));
+    SetLength(arr, names.Count);
+    for i := 0 to names.Count - 1 do
+      arr[i] := SafeSym(_(names[i])) + '  –  ' + info[i];
+    f := TFieldForm.CreateDlg(AOwner, _('Tải lên YouTube'), 760);
+    try
+      f.Section(Format(_('Tải %d video lên YouTube'), [Count]));
+      cb := f.AddCombo(_('Theo quy tắc'), arr, k,
+        _('Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist, tài khoản và xóa file lấy theo quy tắc (sửa ở thẻ Quy tắc). Việc tải lên chạy ở Hàng đợi.'));
+      if f.OkButton is TTvaButton then
+      begin
+        TTvaButton(f.OkButton).Caption := _('Tải lên');
+        TTvaButton(f.OkButton).Icon := 'file-up';
+      end;
+      f.Finish;
+      Result := f.ShowModal = mrOk;
+      if Result then
+        RuleName := names[Max(0, cb.ItemIndex)];
+    finally
+      f.Free;
+    end;
+  finally
+    names.Free;
+    info.Free;
   end;
 end;
 

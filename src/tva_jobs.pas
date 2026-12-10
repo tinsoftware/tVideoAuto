@@ -8,10 +8,10 @@ unit tva_jobs;
 interface
 
 uses
-  Classes, SysUtils, Contnrs, fpjson, jsonparser, tva_model, tva_sys;
+  Classes, SysUtils, Contnrs, fpjson, jsonparser, tva_model, tva_sys, tva_history;
 
 type
-  TJobKind = (jkVideo, jkPlaylist, jkLive, jkProcess);
+  TJobKind = (jkVideo, jkPlaylist, jkLive, jkProcess, jkUpload);   // jkUpload: tải file có sẵn (Lịch sử) lên YouTube theo quy tắc
   TJobState = (jsQueued, jsRunning, jsWaiting, jsProcessing, jsUploading, jsDone, jsFailed, jsStopped, jsSkipped);
 
   TJob = class;
@@ -41,6 +41,7 @@ type
     procedure ProcessFile(const Src: string; Meta: TJSONObject; IsLive: Boolean);
     procedure UploadPct(Pct: Double);
     procedure RunProcess;
+    procedure RunUpload;
     procedure ProcProg(Pct: Double; const M: string);
     function ProcStop: Boolean;
   protected
@@ -82,6 +83,7 @@ type
     Parts: Integer;           // live: số phần đã ghi
     Files: TStringList;       // file kết quả
     Upload: string;           // link YouTube
+    HistTime: string;         // jkUpload: thời gian của bản ghi Lịch sử (để ghi link YouTube vào đúng dòng)
     Msg: string;              // dòng trạng thái chi tiết
     Error: string;
     Log: TStringList;         // 200 dòng cuối của yt-dlp
@@ -89,6 +91,8 @@ type
     Spec: string;             // việc xử lý video: chuỗi xử lý (tva_proc)
     OutDir: string;           // việc xử lý video: thư mục lưu ('' = cạnh file gốc)
     StopReq: Boolean;
+    AbortReq: Boolean;        // bấm Dừng khi đang xử lý / tải lên: hủy luôn bước đó (Dừng lúc đang tải / ghi chỉ dừng tải,
+                              // phần đã có vẫn xử lý + tải lên theo quy tắc)
     CutReq: Boolean;          // live: "Cắt" – kết thúc file đang ghi, việc mới ghi tiếp ngay
     Continued: Boolean;       // live: việc nối tiếp sau khi Cắt (không chờ ngẫu nhiên, không báo "bắt đầu ghi")
     Thread: TJobThread;
@@ -128,6 +132,8 @@ type
       const AProfile: string = ''): TJob;
     { xử lý video có sẵn trên máy: chuỗi có bước "join" → 1 việc nối tất cả; không → mỗi file một việc. Trả về số việc }
     function AddProcess(AFiles: TStrings; const ASpec, AOutDir: string): Integer;
+    { tải file có sẵn (từ Lịch sử) lên YouTube theo quy tắc ARule }
+    function AddUpload(const H: THistItem; const ARule: string): TJob;
     function HasActiveLive(const ChannelId: string; const Url: string = ''): Boolean;
     { giữ phiên live cho việc J: False nếu việc khác đang ghi đúng phiên này (cùng khóa) }
     function ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
@@ -169,7 +175,7 @@ function StateColorKey(S: TJobState): Char;
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_history, tva_youtube, tva_proc, tva_tiktok, tva_i18n, tva_polite;
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_proc, tva_tiktok, tva_i18n, tva_polite;
 
 type
   { tải ảnh bìa & thu nhỏ (curl + ffmpeg, đọc được cả .webp) – chạy riêng để không chặn luồng tải }
@@ -313,6 +319,7 @@ begin
     jkPlaylist: Result := _('Kênh / playlist');
     jkLive: Result := _('Livestream');
     jkProcess: Result := _('Xử lý video');
+    jkUpload: Result := _('Tải lên YouTube');
   end;
 end;
 
@@ -467,6 +474,36 @@ begin
     if Result.RuleName = '' then
       Result.RuleName := C.Rule;
   end;
+  Lock;
+  try
+    Result.Id := FNextId;
+    Inc(FNextId);
+    Jobs.Add(Result);
+  finally
+    Unlock;
+  end;
+  Changed;
+end;
+
+function TJobMgr.AddUpload(const H: THistItem; const ARule: string): TJob;
+var
+  p: TPlatform;
+begin
+  Result := TJob.Create;
+  Result.Kind := jkUpload;
+  Result.Inputs.Add(H.FilePath);
+  Result.Url := H.Url;
+  Result.Platform := plUnknown;
+  for p := Low(TPlatform) to High(TPlatform) do
+    if SameText(PlatformKeys[p], H.Platform) then
+      Result.Platform := p;
+  Result.RuleName := ARule;
+  Result.Title := IfThen(H.Title <> '', H.Title, ExtractFileName(H.FilePath));
+  Result.ChannelName := H.Channel;
+  Result.Group := H.Group;
+  Result.HistTime := H.Time;
+  Result.ThumbFile := H.Thumb;
+  Result.Msg := ExtractFileName(H.FilePath);
   Lock;
   try
     Result.Id := FNextId;
@@ -739,6 +776,8 @@ begin
     if (j.Kind = jkLive) and (j.ChannelId <> '') and not j.Finished_ and not j.CutReq then
       ch := j.ChannelId;
     j.StopReq := True;
+    if (j.Kind in [jkProcess, jkUpload]) or (j.State in [jsProcessing, jsUploading]) then
+      j.AbortReq := True;
     if j.State = jsQueued then
       j.State := jsStopped;
   finally
@@ -798,6 +837,7 @@ begin
     end;
     j.State := jsQueued;
     j.StopReq := False;
+    j.AbortReq := False;
     j.CutReq := False;
     j.Priority := False;
     j.Finished := 0;
@@ -1349,6 +1389,11 @@ begin
       RunProcess;
       Exit;
     end;
+    if FJob.Kind = jkUpload then
+    begin
+      RunUpload;
+      Exit;
+    end;
     if FindTool('yt-dlp') = '' then
     begin
       SetState(FJob, jsFailed, _('Chưa có yt-dlp – vào Cài đặt › Công cụ tải để cài.'));
@@ -1879,9 +1924,11 @@ var
   h: THistItem;
   ch: TChannel;
   dur: Double;
+  lastThumb: string;
 begin
   if (Src = '') or not FileExists(Src) then
     Exit;
+  lastThumb := '';
   rule := FRule;
   SetState(FJob, jsProcessing);
   vars := TStringList.Create;
@@ -2052,7 +2099,11 @@ begin
       h.Size := FileSizeOf(outs[i]);
       h.Duration := Round(FFDuration(outs[i]));
       h.Status := 'done';
-      if (i < nUp) and rule.Upload and (rule.UploadAccount <> '') and not JobMgr.Shutdown then
+      h.Group := FJob.Group;
+      h.Thumb := HistMakeThumb(FJob.ThumbFile, outs[i]);   // trước khi tải lên (có thể xóa file sau đó)
+      if h.Thumb <> '' then
+        lastThumb := h.Thumb;
+      if (i < nUp) and rule.Upload and (rule.UploadAccount <> '') and not JobMgr.Shutdown and not FJob.AbortReq then
       begin
         SetState(FJob, jsUploading);
         SetMsg(FJob, ExtractFileName(outs[i]));
@@ -2068,7 +2119,7 @@ begin
           JobMgr.Unlock;
           JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [h.Upload]));
           if rule.DeleteAfterUpload then
-            DeleteFile(outs[i]);
+            h.Deleted := DeleteFile(outs[i]);
         end
         else
         begin
@@ -2080,7 +2131,9 @@ begin
         end;
       end
       else if (i < nUp) and rule.Upload and JobMgr.Shutdown then
-        h.Error := _('Chưa tải lên YouTube (đã thoát app).');
+        h.Error := _('Chưa tải lên YouTube (đã thoát app).')
+      else if (i < nUp) and rule.Upload and FJob.AbortReq then
+        h.Error := _('Chưa tải lên YouTube (bạn đã dừng).');
       HistAdd(h);
     end;
     // kênh theo dõi: ghi lại lần tải thành công gần nhất (hiện ở thẻ Kênh theo dõi)
@@ -2093,6 +2146,8 @@ begin
         begin
           ch.LastOk := Now;
           ch.LastOkTitle := h.Title;
+          if lastThumb <> '' then
+            ch.LastThumb := lastThumb;
         end;
       finally
         Store.Unlock;
@@ -2122,7 +2177,81 @@ end;
 
 function TJobThread.ProcStop: Boolean;
 begin
-  Result := FJob.StopReq or JobMgr.Shutdown;
+  // chỉ hủy khi bấm Dừng lúc đang xử lý (hoặc việc xử lý video riêng) – Dừng lúc đang tải / ghi live vẫn xử lý phần đã có
+  Result := FJob.AbortReq or JobMgr.Shutdown;
+end;
+
+{ tải file có sẵn lên YouTube theo quy tắc (Lịch sử › Tải lên YouTube) – biến mẫu lấy từ bản ghi Lịch sử }
+procedure TJobThread.RunUpload;
+var
+  vars: TStringList;
+  f, vid, err, utitle: string;
+  dt: TDateTime;
+  del: Boolean;
+begin
+  f := FJob.Inputs[0];
+  if not FileExists(f) then
+  begin
+    SetState(FJob, jsFailed, _('Không tìm thấy file: ') + f);
+    Exit;
+  end;
+  if FRule.UploadAccount = '' then
+  begin
+    SetState(FJob, jsFailed, Format(_('Quy tắc "%s" chưa chọn tài khoản YouTube (Quy tắc › Sửa › Tải lên YouTube).'), [FRule.Name]));
+    Exit;
+  end;
+  vars := TStringList.Create;
+  try
+    dt := Now;
+    if Length(FJob.HistTime) >= 16 then
+      dt := EncodeDate(StrToIntDef(Copy(FJob.HistTime, 1, 4), 2000), StrToIntDef(Copy(FJob.HistTime, 6, 2), 1),
+        StrToIntDef(Copy(FJob.HistTime, 9, 2), 1)) + EncodeTime(StrToIntDef(Copy(FJob.HistTime, 12, 2), 0),
+        StrToIntDef(Copy(FJob.HistTime, 15, 2), 0), 0, 0);
+    vars.Values['platform'] := PlatformNames[FJob.Platform];
+    vars.Values['channel'] := IfThen(FJob.ChannelName <> '', FJob.ChannelName, _('Khác'));
+    vars.Values['group'] := FJob.Group;
+    vars.Values['title'] := FJob.Title;
+    vars.Values['id'] := '';
+    vars.Values['date'] := FormatDateTime('yyyy-mm-dd', dt);
+    vars.Values['time'] := FormatDateTime('hh"h"nn', dt);
+    vars.Values['yyyy'] := FormatDateTime('yyyy', dt);
+    vars.Values['mm'] := FormatDateTime('mm', dt);
+    vars.Values['dd'] := FormatDateTime('dd', dt);
+    vars.Values['hh'] := FormatDateTime('hh', dt);
+    vars.Values['nn'] := FormatDateTime('nn', dt);
+    vars.Values['kind'] := 'Video';
+    SetState(FJob, jsUploading);
+    SetMsg(FJob, ExtractFileName(f));
+    utitle := ExpandTpl(FRule.UploadTitle, vars);
+    if Trim(utitle) = '' then
+      utitle := FJob.Title;
+    if YtUpload(FRule.UploadAccount, f, utitle, ExpandTpl(FRule.UploadDesc, vars), ExpandTpl(FRule.UploadTags, vars),
+      FRule.UploadPrivacy, FRule.UploadPlaylist, @UploadPct, vid, err) then
+    begin
+      JobMgr.Lock;
+      try
+        FJob.Upload := 'https://youtu.be/' + vid;
+        FJob.Files.Add(f);
+        FJob.Pct := 100;
+      finally
+        JobMgr.Unlock;
+      end;
+      JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [FJob.Upload]));
+      del := FRule.DeleteAfterUpload and DeleteFile(f);
+      HistSetUpload(FJob.HistTime, f, FJob.Upload, del);
+      SetMsg(FJob, '');
+      SetState(FJob, jsDone);
+    end
+    else if FJob.AbortReq then
+      SetState(FJob, jsStopped)
+    else
+    begin
+      JobMgr.Event(_('Tải lên YouTube lỗi: ') + err);
+      SetState(FJob, jsFailed, err);
+    end;
+  finally
+    vars.Free;
+  end;
 end;
 
 procedure TJobThread.RunProcess;
@@ -2216,6 +2345,7 @@ begin
         h.Size := FileSizeOf(outs[i]);
         h.Duration := Round(FFDuration(outs[i]));
         h.Status := 'done';
+        h.Thumb := HistMakeThumb('', outs[i]);
         HistAdd(h);
       end;
       SetState(FJob, jsDone);
