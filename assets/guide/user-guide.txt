@@ -92,9 +92,9 @@ LI	**Import CSV / Export CSV:** edit the channel list in Excel – sample file `
 LI	*Last successful download* tells you whether a channel is still active.
 LI	**View:** *Cards (thumbnails)* – the default: thumbnail of the latest downloaded video, channel name, labels (group, platform, Live, New videos), latest download, status (*Watching · LIVE · Checking · OFF*); a *Check* button (paused channel: *Turn on*) and small buttons Edit · Open in browser · On / off · Delete. Or *Table* (columns).
 H3	global-watch-schedule	Global watch schedule
-P	*Settings › Startup & watch schedule › Channel watch schedule* – e.g. `Mon-Fri 19:00-23:00; Sat+Sun`. Outside the schedule the app rests and checks no channel. *Schedule new-video downloads* (e.g. `01:00-06:00`) downloads new videos at night.
+P	*Settings › Channel watch & live › Channel watch schedule* – e.g. `Mon-Fri 19:00-23:00; Sat+Sun`. Outside the schedule the app rests and checks no channel. *Schedule new-video downloads* (e.g. `01:00-06:00`) downloads new videos at night.
 H2	7-recording-livestreams	7. Recording livestreams
-LI	**Automatic:** channels with *Auto-detect & record livestreams* are recorded from the first minute. The app waits a random **3–9 seconds** before recording (human-like, less likely to be blocked – adjust in *Settings › Startup & watch schedule*).
+LI	**Automatic:** channels with *Auto-detect & record livestreams* are recorded from the first minute. The app waits a random **3–9 seconds** before recording (human-like, less likely to be blocked – adjust in *Settings › Channel watch & live*).
 LI	**By hand:** paste a live link (e.g. `tiktok.com/@channel/live`) → recording starts right away.
 LI	**Live drops / connection lost:** the app waits for the live to resume (5 minutes by default) and **merges it into one file**.
 LI	**Split recording – continue in a new file** (right-click while recording): closes the current file (ready to process / upload) and keeps recording into a new file without a gap – like OBS.
@@ -151,7 +151,7 @@ LI	**Detailed notes:** source file info, what each step does (pixels removed on 
 H3	processing-automatically-after-download	Processing automatically after download
 P	In a rule (*Extra processing after download*) pick a preset / chain → every video and live of the channels using that rule is processed automatically before uploading to YouTube. Tick *Keep the original file too* to keep the unprocessed version.
 H2	10-videos-that-need-sign-in-facebook-instagram-private	10. Videos that need sign-in (Facebook, Instagram, private…)
-P	Private or age-restricted videos, Instagram, Facebook group posts… need you to be signed in. Pick one option in *Settings › Platform sign-in (cookies)*:
+P	Private or age-restricted videos, Instagram, Facebook group posts… need you to be signed in. Pick one option in *Settings › Sign-in & cookies*:
 OL	1.	**In-app browser** (Windows – recommended): click the browser button next to the link box → sign in to Facebook / Instagram… inside the app. Cookies stay on this computer only. The first time, the app installs *Microsoft Edge WebView2* if it is missing and restarts. On any page, click **Find videos on page** to list every video on it (including videos in comments and stories), then download.
 OL	2.	**Use cookies from browser** (Chrome, Edge, Firefox…) – close the browser first (an open Chrome may lock the file).
 OL	3.	**A cookies.txt file** (Netscape format, exported with a browser extension) – takes priority over the two options above.
@@ -180,15 +180,15 @@ LI	**Send the file back to Telegram** (up to 50 MB – Telegram's limit).
 LI	**Customize bot…** (advanced): edit the `/thelp` text (with *Restore default*); untick **Set the bot's "/" command menu automatically** if you set the commands yourself in @BotFather (`/setcommands`) – the app will not overwrite them.
 LI	The computer only connects out to Telegram, no ports are opened; the bot token is stored encrypted. Where Telegram is blocked: fill in **Proxy** under *Settings › Download*.
 H2	12-clipboard-download-suggestions	12. Clipboard download suggestions
-P	*Settings › Clipboard download suggestions* › tick **Clipboard monitoring** (off by default). From then on, copying a link anywhere → a *New link on the clipboard* card appears in the bottom-right corner of the app window with **DOWNLOAD** (adds it to the Queue with the current options) and **×** (dismiss). The app never downloads by itself, does not touch the link box and does not steal focus. **Suggestions shown at once:** 1–5 (default 3, the newest links are kept).
+P	*Settings › Download* › tick **Clipboard monitoring** (off by default). From then on, copying a link anywhere → a *New link on the clipboard* card appears in the bottom-right corner of the app window with **DOWNLOAD** (adds it to the Queue with the current options) and **×** (dismiss). The app never downloads by itself, does not touch the link box and does not steal focus. **Suggestions shown at once:** 1–5 (default 3, the newest links are kept).
 H2	13-uploading-to-youtube--other-platforms	13. Uploading to YouTube & other platforms
-P	Everyone creates **their own Google key** (free, done once) and can then connect as many channels as they like. Step-by-step guide inside the app: *Settings › YouTube › Guide*.
+P	Everyone creates **their own Google key** (free, done once) and can then connect as many channels as they like. Step-by-step guide inside the app: *Settings › Upload & publish › Guide*.
 OL	1.	Google Cloud: create a project → enable **YouTube Data API v3** → *Google Auth Platform* (External) → create a client of type **Desktop app** → **Download JSON**.
-OL	2.	tVideoAuto: *Settings › YouTube › Guide › Import JSON file* → **Connect account** (once per YouTube channel).
+OL	2.	tVideoAuto: *Settings › Upload & publish › Guide › Import JSON file* → **Connect account** (once per YouTube channel).
 OL	3.	Create a rule with *Automatically upload to YouTube* + the account, title (variables allowed), description, tags, visibility (Private / Unlisted / Public), Playlist ID → assign the rule to watched channels or pick it when downloading by hand.
 P	**Google's limits:** a project not yet audited by YouTube can only upload **Private** videos; the upload quota is shared by all channels of one project.
 H3	publish-to-other-platforms-vimeo-dailymotion-peertube-telegram	Publish to other platforms (Vimeo, Dailymotion, PeerTube, Telegram)
-P	*Settings › Publish to other platforms › Add account* → pick the platform → fill in → **CONNECT** (the app checks right away):
+P	*Settings › Upload & publish › Add account* → pick the platform → fill in → **CONNECT** (the app checks right away):
 TR	Platform	What you need
 TR	**Vimeo**	developer.vimeo.com › *Create an app* › *Generate an access token*: choose *Authenticated (you)*, tick the **Upload** + **Edit** scopes → paste the token. Free plans have storage limits; *Unlisted* may need a paid plan.
 TR	**Dailymotion** (experimental)	Dailymotion Studio › *Organization settings › API keys* › create a **Private API key** with all *Manage videos* permissions → paste key + secret, channel ID, pick a category. Dailymotion is moving to a new API – report failures to tinsoftware.
@@ -197,25 +197,22 @@ TR	**Telegram channel / group**	Add the bot (from *Settings › Telegram* or you
 /T
 P	Then *Rules › Edit › Publish to other platforms* → tick the accounts. They share the title, description, tags and visibility with YouTube (YouTube doesn't need to be on). With *Delete the local file after upload*, the file is deleted only after publishing succeeded **everywhere**. If one destination fails → *Retry* in the Queue publishes only where it failed, no duplicates. Secrets are stored encrypted on this computer.
 H2	14-settings	14. Settings
-P	Remember to click **SAVE SETTINGS** (top left of the Settings tab) after making changes.
-TR	Section	Main options
-TR	**Storage**	Save folder · **Keep at least free (MB)** – below this, no new job starts and running jobs stop safely (default 2048, 0 = off)
-TR	**Startup & watch schedule**	**Start with the computer** (hidden in the tray) · Start channel watching when the app opens · Closing the window = minimize to the system tray · Start minimized · Notify when a channel goes live, has a new video, or a video is uploaded to YouTube · Channel watch schedule · Random wait before recording a live
-TR	**Download**	Videos downloaded at once · Livestreams recorded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Speed limit · Proxy · Schedule new-video downloads · Move finished videos to the History tab · Prefer H.264 + AAC
-TR	**Platform sign-in (cookies)**	See [section 10](#10-videos-that-need-sign-in-facebook-instagram-private)
-TR	**Download tools (yt-dlp, ffmpeg)**	**Install / reinstall** · **Update yt-dlp**
-TR	**YouTube**	See [section 13](#13-uploading-to-youtube--other-platforms)
-TR	**Telegram**	See [section 11](#11-sending-links-from-your-phone-via-telegram)
-TR	**Clipboard download suggestions**	See [section 12](#12-clipboard-download-suggestions)
-TR	**Appearance**	Language, text size
-TR	**tVideoAuto updates**	Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files)
+P	The left column picks a settings group; each group has its own page (long pages scroll inside). Remember to click **SAVE SETTINGS** (top left of the Settings tab) after making changes – it saves every page at once.
+TR	Page	Main options
+TR	**General**	Language, text size · **Start with the computer** (hidden in the tray) · Closing the window = minimize to the system tray · Start minimized · Notify when a channel goes live, has a new video, or a video is uploaded to YouTube
+TR	**Download**	Save folder · **Keep at least free (MB)** – below this, no new job starts and running jobs stop safely (default 2048, 0 = off) · Download options · Move finished videos to the History tab · Videos downloaded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Prefer H.264 + AAC · Speed limit · Proxy · Clipboard download suggestions ([section 12](#12-clipboard-download-suggestions))
+TR	**Channel watch & live**	Start channel watching when the app opens · Channel watch schedule · Schedule new-video downloads · Livestreams recorded at once · Random wait before recording a live
+TR	**Sign-in & cookies**	See [section 10](#10-videos-that-need-sign-in-facebook-instagram-private)
+TR	**Upload & publish**	YouTube and Vimeo / Dailymotion / PeerTube / Telegram – see [section 13](#13-uploading-to-youtube--other-platforms)
+TR	**Telegram**	Sending links from your phone – see [section 11](#11-sending-links-from-your-phone-via-telegram)
+TR	**Tools & updates**	yt-dlp, ffmpeg: **Install / reinstall** · **Update yt-dlp** · Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files)
 /T
 P	**Being polite to platforms:** the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds apart; when a platform says requests are too frequent (HTTP 429 / captcha) the app **backs off** 1 → 2 → 4… minutes (up to 30) and retries. Keep the defaults to avoid being blocked.
 H2	15-updating-the-app	15. Updating the app
-LI	The app checks for a new version on startup (at most once a day). When one is available the top bar shows an **Update … available** button; click it and the app downloads it, verifies it (SHA-256), replaces its files and **restarts**. Or click **About** (ⓘ) › **Check for updates**, or *Settings › tVideoAuto updates › Check for updates*.
+LI	The app checks for a new version on startup (at most once a day). When one is available the top bar shows an **Update … available** button; click it and the app downloads it, verifies it (SHA-256), replaces its files and **restarts**. Or click **About** (ⓘ) › **Check for updates**, or *Settings › Tools & updates › Check for updates*.
 LI	Running downloads stop during the update – update when the app is idle.
 LI	**Clean up old versions** deletes old versions and temp files from previous updates (the app also cleans up on start).
-LI	**yt-dlp** (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in *Download options*; when a platform suddenly fails: *Settings › Download tools › Update yt-dlp*.
+LI	**yt-dlp** (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in *Download options*; when a platform suddenly fails: *Settings › Tools & updates › Update yt-dlp*.
 H2	16-data-backup-moving-to-another-computer	16. Data, backup, moving to another computer
 LI	Data folder: `%APPDATA%\tVideoAuto\` (portable mode: `data\` next to `tVideoAuto.exe`).
 LI	Contains `channels.json` (channels), `rules.json` (rules), `settings.json` (settings), `presets.json` (processing presets), `archive.txt` (downloaded videos – duplicate protection), `history.jsonl` (history), `tools\` (yt-dlp, ffmpeg), `youtube\` (YouTube sign-in, encrypted).
@@ -236,7 +233,7 @@ C	tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-to
 P	`--dry-run` only prints the preview (size, kept segment, parts) without processing.
 H2	18-troubleshooting	18. Troubleshooting
 TR	Problem	What to do
-TR	One platform suddenly fails for every video	*Settings › Download tools › Update yt-dlp*
+TR	One platform suddenly fails for every video	*Settings › Tools & updates › Update yt-dlp*
 TR	*Sign-in required* / private / age-restricted / Instagram fails	Use the *In-app browser* or cookies – [section 10](#10-videos-that-need-sign-in-facebook-instagram-private)
 TR	*Temporarily rate-limited (429)* / captcha	The app backs off and retries. Lower simultaneous downloads, check channels less often (live ≥ 60 seconds)
 TR	YouTube asks to *confirm you're not a bot*	Use cookies (sign in), update yt-dlp, check less often

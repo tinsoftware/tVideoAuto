@@ -138,7 +138,7 @@ begin
   FBar.OnResize := @BarResize;
   FBest := TCheckBox.Create(Self);
   FBest.Parent := FBar;
-  FBest.Caption := _('Chất lượng cao nhất: tải qua mã video bằng yt-dlp (cần cookie Facebook – Cài đặt › Đăng nhập nền tảng)');
+  FBest.Caption := _('Chất lượng cao nhất: tải qua mã video bằng yt-dlp (cần cookie Facebook – Cài đặt › Đăng nhập & cookies)');
   FBest.OnChange := @BestChange;
   FBtnAll := Btn(Self, FBar, _('Chọn / bỏ chọn hết'), 'check', bkLight, @AllClick);
   FBtnGo := Btn(Self, FBar, _('Tải video đã chọn'), 'download', bkPrimary, @GoClick);

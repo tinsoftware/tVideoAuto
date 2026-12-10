@@ -61,6 +61,7 @@
 | `tva_procview` | *Xem trước kết quả* ở thẻ Xử lý video (`TProcPreview`: ảnh GỐC/KẾT QUẢ, dòng thời gian, ghi chú từ `PlanProcess`); giả lập `TVA_PROC="chuỗi|file|giây"` (kèm `TVA_TAB=4`); CLI `--process … --dry-run` | có |
 | `tva_guide` | *Hướng dẫn* nhúng trong exe (`assets/tva_guide.res`): `GuideDoc` (bản khối GDOC_VI / GDOC_EN / GDOC_YT cho cửa sổ tự vẽ), `GuideFile` (giải nén trang HTML GUIDE_* + phông ra `AssetDir` – nút *Mở trong trình duyệt (in)*) | không |
 | `tva_guideform` | cửa sổ *Hướng dẫn* tự vẽ kiểu tFolderAudit (`ShowGuide(gkUser / gkYouTube, mục)`): mục lục, tìm không dấu (Enter / F3), khối lệnh có nút Sao chép, link bấm được, ngôn ngữ hướng dẫn; **F1** ở cửa sổ chính mở mục của thẻ đang xem; `TVA_DLG=guide` (+ `TVA_GUIDE=<số mục>` / `yt`, `TVA_GUIDE_FIND=<chữ>`) | có |
+| `tva_subnav` | cột trái / thanh thẻ con (`TTvaSubNav`, dọc = thẻ Cài đặt) – bản chép `tfa_subnav` | có |
 | `tva_pagedlg` | hộp thoại *Tìm video trong mã nguồn trang* (nút `file-code` cạnh Dán link; Dán link tự nhận HTML; kéo thả .html) | có |
 | `tva_ui`, `tva_dialogs`, `tva_main` | giao diện | có |
 
@@ -111,7 +112,10 @@
   biểu tượng: `MenuIcons(menu, ['tên-lucide', '', …])` theo vị trí mục (dòng `-` để `''`). Không hỗ trợ menu con.
 - Nút trong hộp thoại: xếp trong `OnResize` (không neo `akRight` lúc tạo – Windows co giãn DPI làm nút ra ngoài khung).
 - Chuỗi trong `_('…')` **không quá 255 byte** (tra bản dịch nhúng bị hỏng) – chia thành 2 câu nếu dài.
-- Telegram: `TVA_TG_API=<url>` thay `api.telegram.org` (e2e dùng `tests/fake_telegram.py`); `TVA_SCROLL=<px>` cuộn trang Cài đặt khi chụp ảnh.
+- Telegram: `TVA_TG_API=<url>` thay `api.telegram.org` (e2e dùng `tests/fake_telegram.py`); `TVA_SCROLL=<px>` cuộn trang Cài đặt đang xem khi chụp ảnh.
+- Thẻ **Cài đặt**: cột trái + mỗi nhóm một trang cuộn riêng (`tva_subnav` – chép từ tFolderAudit `tfa_subnav`, thêm co chiều cao mục khi cửa sổ thấp);
+  trang: 0 Chung · 1 Tải xuống · 2 Theo dõi kênh & live · 3 Đăng nhập & cookies · 4 Tải lên & đăng · 5 Telegram · 6 Công cụ & cập nhật
+  (`SetPages`, chụp ảnh `TVA_SETPAGE=n`). Thêm ô cài đặt: đặt vào đúng trang trong `BuildSettings` (sau `Page(…)`).
 - `TVA_DATA=<thư mục>` tách dữ liệu thử khỏi dữ liệu thật (cũng tắt tự kiểm tra cập nhật); `TVA_LANG=vi|en`.
 - `Application.Scaled := False` (tva.lpr): kích thước đã nhân DPI qua `S()` – bật lại sẽ phóng 2 lần ở màn hình 125–150%.
   Chụp thử DPI cao: thêm `-dpi 120` vào `xvfb-run -s`.

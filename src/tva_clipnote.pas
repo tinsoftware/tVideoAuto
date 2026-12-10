@@ -1,5 +1,5 @@
 { tVideoAuto – gợi ý tải từ bảng tạm (clipboard monitoring).
-  Khi bật (Cài đặt › Bảng tạm, mặc định tắt): người dùng sao chép link ở bất kỳ đâu → góc dưới bên phải cửa sổ app
+  Khi bật (Cài đặt › Tải xuống, mặc định tắt): người dùng sao chép link ở bất kỳ đâu → góc dưới bên phải cửa sổ app
   hiện thẻ gợi ý "Link mới trong bảng tạm" với nút TẢI / ×. Không cướp tiêu điểm, không đổi ô Dán link, không tự tải.
   Nhiều link → giữ tối đa Max thẻ mới nhất (mới ở dưới cùng, sát thanh trạng thái). }
 unit tva_clipnote;

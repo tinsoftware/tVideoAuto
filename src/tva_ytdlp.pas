@@ -117,15 +117,15 @@ begin
   else if Has(['will begin in', 'premieres in', 'scheduled to start', 'upcoming live']) then
     Result := _('Phiên live / công chiếu chưa bắt đầu.')
   else if Has(['not a bot']) then
-    Result := _('YouTube yêu cầu xác minh không phải bot – chọn cookie trình duyệt ở Cài đặt › Đăng nhập nền tảng hoặc thử lại sau.')
+    Result := _('YouTube yêu cầu xác minh không phải bot – chọn cookie trình duyệt ở Cài đặt › Đăng nhập & cookies hoặc thử lại sau.')
   else if Has(['confirm your age', 'age-restricted', 'age restricted', 'inappropriate for some users']) then
-    Result := _('Video giới hạn độ tuổi – cần cookie của tài khoản đã xác minh tuổi (Cài đặt › Đăng nhập nền tảng).')
+    Result := _('Video giới hạn độ tuổi – cần cookie của tài khoản đã xác minh tuổi (Cài đặt › Đăng nhập & cookies).')
   else if Has(['private video', 'this video is private', 'is private']) then
     Result := _('Video riêng tư – chỉ tải được bằng tài khoản có quyền xem (cookie).')
   else if Has(['members-only', 'members only', 'join this channel', 'requires a subscription', 'premium']) then
     Result := _('Nội dung dành cho hội viên / trả phí – tVideoAuto không tải nội dung này.')
   else if Has(['login required', 'log in', 'sign in', 'requires authentication', 'use --cookies']) then
-    Result := _('Nền tảng yêu cầu đăng nhập – chọn cookie trình duyệt ở Cài đặt › Đăng nhập nền tảng.')
+    Result := _('Nền tảng yêu cầu đăng nhập – chọn cookie trình duyệt ở Cài đặt › Đăng nhập & cookies.')
   else if Has(['not available in your country', 'geo restrict', 'geo-restrict', 'not available in your region']) then
     Result := _('Video bị chặn ở quốc gia của bạn.')
   else if Has(['video unavailable', 'is unavailable', 'has been removed', 'no longer available', 'been deleted',
@@ -134,7 +134,7 @@ begin
   else if Has(['http error 429', 'too many requests', 'rate-limit', 'rate limit']) then
     Result := _('Nền tảng báo gọi quá dày (429) – app tự nghỉ, thử lại sau ít phút.')
   else if Has(['http error 403', 'forbidden']) then
-    Result := _('Bị từ chối truy cập (403) – cập nhật yt-dlp (Cài đặt › Công cụ tải) hoặc dùng cookie rồi thử lại.')
+    Result := _('Bị từ chối truy cập (403) – cập nhật yt-dlp (Cài đặt › Công cụ & cập nhật) hoặc dùng cookie rồi thử lại.')
   else if Has(['http error 404']) then
     Result := _('Không tìm thấy (404) – link sai hoặc video đã bị xóa.')
   else if Has(['unsupported url']) then
@@ -144,7 +144,7 @@ begin
   else if Has(['no space left', 'disk full']) then
     Result := _('Ổ lưu đã đầy.')
   else if Has(['ffmpeg']) and Has(['not found', 'not installed']) then
-    Result := _('Thiếu ffmpeg – vào Cài đặt › Công cụ tải để cài.')
+    Result := _('Thiếu ffmpeg – vào Cài đặt › Công cụ & cập nhật để cài.')
   else if Has(['timed out', 'timeout', 'connection reset', 'connection refused', 'getaddrinfo', 'name or service not known',
     'network is unreachable', 'unable to download webpage', 'temporary failure in name resolution', 'ssl:']) then
     Result := _('Lỗi mạng – kiểm tra kết nối / proxy rồi thử lại.')
@@ -438,7 +438,7 @@ begin
   if FindTool('yt-dlp') = '' then
   begin
     Result.State := lsError;
-    Result.Message := _('Chưa có yt-dlp – vào Cài đặt › Công cụ tải để cài.');
+    Result.Message := _('Chưa có yt-dlp – vào Cài đặt › Công cụ & cập nhật để cài.');
     Exit;
   end;
   A := TStringList.Create;

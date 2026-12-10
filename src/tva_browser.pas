@@ -1,6 +1,6 @@
 { tVideoAuto – Trình duyệt trong app (chỉ Windows: Microsoft Edge WebView2 qua WebView4Delphi, third_party/webview4delphi).
   - Người dùng đăng nhập Facebook / TikTok… ngay trong app; hồ sơ trình duyệt riêng ở DataDir\webview2 (giữ đăng nhập).
-  - Tải xong mỗi trang: ghi cookie ra AppCookiesFile (Netscape) → yt-dlp dùng khi Cài đặt › Đăng nhập nền tảng là
+  - Tải xong mỗi trang: ghi cookie ra AppCookiesFile (Netscape) → yt-dlp dùng khi Cài đặt › Đăng nhập & cookies là
     "Trình duyệt trong app" (tự chọn nếu chưa chọn gì). Tránh hẳn lỗi Chrome 127+ không cho đọc cookie. Cookie chỉ ở máy này.
   - "Tìm video trên trang": outerHTML trang đang xem + các phản hồi GraphQL / JSON trang đã nhận (video trong bình luận
     được nạp sau khi mở trang – không có trong HTML) → tva_pagesrc → hộp chọn video (tva_pagedlg).

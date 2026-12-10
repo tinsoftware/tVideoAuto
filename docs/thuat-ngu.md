@@ -7,9 +7,9 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 - Dấu thanh **kiểu mới**, thống nhất toàn app và tài liệu: *Tùy, Xóa, Hủy, mã hóa, khỏe, Thụy* (oa / oe / uy cuối âm tiết đặt dấu
   ở nguyên âm đầu; *quý, quỳ* giữ nguyên).
 - Viết **file**, **link**, **cookie** (không dùng "tệp", "liên kết" trong giao diện).
-- Đường dẫn trong giao diện ghi đúng tên mục đang có: *Cài đặt › Lưu trữ · Khởi động & lịch theo dõi · Tải xuống ·
-  Đăng nhập nền tảng · Công cụ tải · YouTube · Telegram · Giao diện · Cập nhật tVideoAuto*; hộp *Tùy chọn tải › Tải xuống ·
-  Lưu trữ & cập nhật*. Đổi tên một mục → tìm và sửa mọi chuỗi "Cài đặt › …" / "Settings › …".
+- Đường dẫn trong giao diện ghi đúng tên **trang** (cột trái thẻ Cài đặt): *Cài đặt › Chung · Tải xuống · Theo dõi kênh & live ·
+  Đăng nhập & cookies · Tải lên & đăng · Telegram · Công cụ & cập nhật* (EN: *Settings › General · Download · Channel watch & live ·
+  Sign-in & cookies · Upload & publish · Telegram · Tools & updates*); hộp *Tùy chọn tải › Tải xuống · Lưu trữ & cập nhật*. Đổi tên một mục → tìm và sửa mọi chuỗi "Cài đặt › …" / "Settings › …".
 - English: "sign in" (không "log in / login"); "video ID"; số nhiều của live là **livestreams** (không viết "lives");
   "drive" cho ổ đĩa (không "disk").
 

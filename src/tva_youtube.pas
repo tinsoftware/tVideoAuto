@@ -448,7 +448,7 @@ begin
   rt := LoadRefresh(AccountId);
   if rt = '' then
   begin
-    Err := _('Chưa kết nối tài khoản YouTube này (Cài đặt › YouTube).');
+    Err := _('Chưa kết nối tài khoản YouTube này (Cài đặt › Tải lên & đăng).');
     Exit;
   end;
   d := PostForm(TOKEN_URL, 'client_id=' + UrlEnc(Store.Settings.GoogleClientId) + '&client_secret=' +
@@ -555,7 +555,7 @@ begin
   Err := '';
   if (Store.Settings.GoogleClientId = '') or (Store.Settings.GoogleClientSecret = '') then
   begin
-    Err := _('Chưa nhập Google OAuth Client ID / Secret (Cài đặt › YouTube).');
+    Err := _('Chưa nhập Google OAuth Client ID / Secret (Cài đặt › Tải lên & đăng).');
     Exit;
   end;
   lb := TLoopback.Create;

@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, Types, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform, tva_subnav;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khóa lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -148,7 +148,9 @@ type
     ETgToken, ETgChats: TEdit;
     LblTg, LblTgPair: TLabel;
     // cài đặt
-    SetBox: TScrollBox;
+    SetBox: TScrollBox;          // trang Cài đặt đang dựng / đang xem
+    SetNav: TTvaSubNav;
+    SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Công cụ & cập nhật
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
     SPar, SLive, SPerSite, SReqGap: TTvaSpin;
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
@@ -507,6 +509,7 @@ begin
   if not ToolsReady then
   begin
     Pages.ActivePage := TsSettings;
+    SetNav.ActivePage := TPanel(SetPages[6].Parent);   // Công cụ & cập nhật – đang cài yt-dlp + ffmpeg
     StartBg(1);
   end
   else
@@ -1118,6 +1121,9 @@ begin
   // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..5
   if GetEnvironmentVariable('TVA_TAB') <> '' then
     Pages.ActivePageIndex := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_TAB'), 0), 0, Pages.PageCount - 1);
+  // TVA_SETPAGE=0..6: trang trong thẻ Cài đặt (0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Công cụ)
+  if GetEnvironmentVariable('TVA_SETPAGE') <> '' then
+    SetNav.ActivePage := TPanel(SetPages[EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_SETPAGE'), 0), 0, High(SetPages))].Parent);
   // TVA_DLG=opts: mở hộp Tùy chọn tải ngay khi hiện cửa sổ (chụp ảnh)
   if GetEnvironmentVariable('TVA_DLG') = 'opts' then
     Application.QueueAsyncCall(@ShotDialog, 0)
@@ -1303,6 +1309,49 @@ var
     Result.Top := y;
   end;
 
+  { kết thúc trang đang dựng (chừa lề dưới khi cuộn) rồi mở trang mới; ACap = '' chỉ kết thúc }
+  procedure Page(const ACap, AIcon: string);
+  var
+    pg: TPanel;
+  begin
+    if SetBox <> nil then
+      with TLabel.Create(Self) do
+      begin
+        Parent := SetBox;
+        Caption := ' ';
+        SetBounds(lx, y + S(16), S(10), S(10));
+      end;
+    if ACap = '' then
+      Exit;
+    pg := SetNav.AddPage(ACap, AIcon);
+    SetBox := TScrollBox.Create(Self);
+    SetBox.Parent := pg;
+    SetBox.Align := alClient;
+    SetBox.BorderStyle := bsNone;
+    SetBox.Color := clWhite;
+    SetBox.HorzScrollBar.Visible := False;
+    SetBox.VertScrollBar.Tracking := True;
+    SetLength(SetPages, Length(SetPages) + 1);
+    SetPages[High(SetPages)] := SetBox;
+    y := S(6);
+  end;
+
+  procedure RightsLbl;
+  begin
+    Inc(y, S(10));
+    with TLabel.Create(Self) do
+    begin
+      Parent := SetBox;
+      AutoSize := False;
+      WordWrap := True;
+      ShowAccelChar := False;
+      Caption := _(RightsNote);
+      Font.Color := ClrWarn;
+      SetBounds(lx, y, fx + fw - lx, S(40));
+    end;
+    Inc(y, S(44));
+  end;
+
 var
   bar: TPanel;
   i: Integer;
@@ -1310,17 +1359,29 @@ begin
   bar := MkBar(TsSettings);
   b := MkBtn(bar, _('Lưu cài đặt'), 'check', bkPrimary, @SSave);
   b.Upper := True;
-  SetBox := TScrollBox.Create(Self);
-  SetBox.Parent := TsSettings;
-  SetBox.Align := alClient;
-  SetBox.BorderStyle := bsNone;
-  SetBox.Color := clWhite;
-  SetBox.HorzScrollBar.Visible := False;
+  // cột trái chọn nhóm, mỗi nhóm một trang cuộn riêng (bố cục Cài đặt chung tGKIT – như tFolderAudit)
+  SetNav := TTvaSubNav.CreateNav(Self, TsSettings, True);
+  SetBox := nil;
   lx := S(24);
-  fx := S(290);
-  fw := S(560);
+  fx := S(260);
+  fw := S(500);
   y := S(6);
 
+  Page(_('Chung'), 'settings-2');
+  Sec(_('Giao diện'));
+  CLang := Co(_('Ngôn ngữ'), [_('Theo hệ thống'), 'Tiếng Việt', 'English'], _('Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng.')); {noi18n}
+  CZoom := Co(_('Cỡ chữ & giao diện'), []);
+  for i := 0 to High(UI_ZOOMS) do
+    CZoom.Items.Add(IntToStr(UI_ZOOMS[i]) + '%');
+
+  Sec(_('Khởi động'));
+  XAutoStart := Cb(_('Khởi động cùng máy tính'),
+    _('Bật máy là tVideoAuto tự chạy ẩn ở khay hệ thống và theo dõi các kênh trong bảng Kênh theo dõi – kênh lên live là ghi ngay.'));
+  XTray := Cb(_('Đóng cửa sổ = thu xuống khay hệ thống (vẫn theo dõi & ghi live)'));
+  XStartMin := Cb(_('Mở app ở dạng thu nhỏ'));
+  XNotify := Cb(_('Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube'));
+
+  Page(_('Tải xuống'), 'download');
   Sec(_('Lưu trữ'));
   EOut := Ed(_('Thư mục lưu video'), _('Quy tắc tạo thư mục con bên trong (theo nền tảng / nhóm / kênh / tháng).'));
   b := Bt(_('Chọn…'), 'folder-open', bkLight, @SBrowseOut, fx + fw + S(8));
@@ -1329,18 +1390,6 @@ begin
     _('Ổ lưu còn trống ít hơn → không bắt đầu việc mới và dừng an toàn việc đang tải / ghi (ghi tới hết ổ làm hỏng file).'));
   SMinFree.Increment := 100;
   Note(_('Mặc định 2048 MB (2 GB) · thấp nhất 200 MB · 0 = tắt. Ghi live dài nên để từ 2 GB.'));
-
-  Sec(_('Khởi động & lịch theo dõi'));
-  XAutoStart := Cb(_('Khởi động cùng máy tính'),
-    _('Bật máy là tVideoAuto tự chạy ẩn ở khay hệ thống và theo dõi các kênh trong bảng Kênh theo dõi – kênh lên live là ghi ngay.'));
-  XMonitor := Cb(_('Bật theo dõi kênh khi mở app'));
-  EMonWin := Ed(_('Lịch theo dõi kênh'),
-    _('Chỉ kiểm tra live & video mới trong lịch này, VD T2-T6 18:00-23:59; T7+CN (cả ngày) · Mon-Fri 19:00-23:00. Trống = luôn theo dõi. Từng kênh còn có khung giờ riêng.'));
-  XTray := Cb(_('Đóng cửa sổ = thu xuống khay hệ thống (vẫn theo dõi & ghi live)'));
-  XStartMin := Cb(_('Mở app ở dạng thu nhỏ'));
-  XNotify := Cb(_('Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube'));
-  ELiveDelay := Ed(_('Chờ ngẫu nhiên trước khi ghi live (giây)'),
-    _('Khi tự phát hiện live: chờ ngẫu nhiên trong khoảng này rồi mới ghi (giống người thật, ít bị chặn). VD 3-9 · 0 = ghi ngay.'));
 
   Sec(_('Tải xuống'));
   Lb(_('Tùy chọn tải'));
@@ -1356,7 +1405,6 @@ begin
   XArchive := Cb(_('Video tải xong tự chuyển sang thẻ Lịch sử'),
     _('Sau 30 giây (kịp thấy dấu xong) việc đã xong rời Hàng đợi, chỉ còn ở Lịch sử. Việc lỗi / dừng vẫn ở lại để thử lại.'));
   SPar := Sp(_('Số video tải cùng lúc'), 1, 10);
-  SLive := Sp(_('Số livestream ghi cùng lúc'), 1, 50, _('Live luôn được ưu tiên, không phải chờ video thường.'));
   SPerSite := Sp(_('Tối đa tải cùng lúc trên một nền tảng'), 0, 10,
     _('Tránh dồn nhiều yêu cầu vào cùng một nền tảng (VD TikTok) dễ bị giới hạn tạm thời. 0 = không giới hạn riêng.'));
   SReqGap := Sp(_('Giãn cách giữa các lần hỏi cùng nền tảng (giây)'), 0, 30,
@@ -1364,8 +1412,27 @@ begin
   XH264 := Cb(_('Ưu tiên H.264 + AAC khi cùng độ phân giải'), _('Mở được trên mọi máy / TV, đăng lại không lỗi. Bỏ chọn để lấy bản AV1/VP9 nhẹ hơn.'));
   ERate := Ed(_('Giới hạn tốc độ'), _('VD 5M = 5 MB/giây · để trống = không giới hạn.'));
   EProxy := Ed(_('Proxy'), _('VD http://127.0.0.1:8080 hoặc socks5://… · để trống = không dùng.'));
+  Sec(_('Gợi ý tải từ bảng tạm'));
+  XClip := Cb(_('Theo dõi bảng tạm (clipboard) – sao chép link là có gợi ý tải'),
+    _('Mặc định tắt. Gợi ý hiện ở góc dưới bên phải cửa sổ app, không tự tải, không đổi ô Dán link; bấm TẢI để thêm vào Hàng đợi.'));
+  SClipMax := Sp(_('Số gợi ý hiện cùng lúc'), 1, 5, _('Sao chép nhiều link: giữ các gợi ý mới nhất (1–5).'));
+
+  RightsLbl;
+
+  Page(_('Theo dõi kênh & live'), 'radio');
+  Sec(_('Theo dõi kênh'));
+  XMonitor := Cb(_('Bật theo dõi kênh khi mở app'));
+  EMonWin := Ed(_('Lịch theo dõi kênh'),
+    _('Chỉ kiểm tra live & video mới trong lịch này, VD T2-T6 18:00-23:59; T7+CN (cả ngày) · Mon-Fri 19:00-23:00. Trống = luôn theo dõi. Từng kênh còn có khung giờ riêng.'));
   EWindow := Ed(_('Lập lịch tải video mới'), _('Chỉ tải video mới trong khung giờ, VD 01:00-06:00 (đêm, mạng rảnh). Live luôn ghi ngay. Trống = mọi lúc.'));
 
+  Sec(_('Ghi livestream'));
+  SLive := Sp(_('Số livestream ghi cùng lúc'), 1, 50, _('Live luôn được ưu tiên, không phải chờ video thường.'));
+  ELiveDelay := Ed(_('Chờ ngẫu nhiên trước khi ghi live (giây)'),
+    _('Khi tự phát hiện live: chờ ngẫu nhiên trong khoảng này rồi mới ghi (giống người thật, ít bị chặn). VD 3-9 · 0 = ghi ngay.'));
+
+
+  Page(_('Đăng nhập & cookies'), 'key-round');
   Sec(_('Đăng nhập nền tảng (cookies)'));
   CCookie := Co(_('Lấy cookies từ trình duyệt'), [_('Không dùng'), 'Chrome', 'Edge', 'Firefox', 'Brave', 'Safari'
     {$IFDEF WINDOWS}, _('Trình duyệt trong app'){$ENDIF}],
@@ -1374,25 +1441,8 @@ begin
   b := Bt(_('Chọn…'), 'folder-open', bkLight, @SBrowseCookie, fx + fw + S(8));
   b.Top := ECookieFile.OuterRect.Top;
 
-  Sec(_('Công cụ tải (yt-dlp, ffmpeg)'));
-  LblTools := TLabel.Create(Self);
-  LblTools.Parent := SetBox;
-  LblTools.ShowAccelChar := False;
-  LblTools.Font.Color := ClrText;
-  LblTools.SetBounds(fx, y, fw, S(20));
-  Inc(y, S(28));
-  Bt(_('Cài / cài lại'), 'download', bkLight, @SInstall, fx);
-  Bt(_('Cập nhật yt-dlp'), 'refresh-cw', bkLight, @SUpdate, fx + S(150));
-  Inc(y, S(44));
-  Note(_('Tự cập nhật yt-dlp: chỉnh trong Tùy chọn tải (mục Lưu trữ & cập nhật).'));
-  MemoLog := TMemo.Create(Self);
-  MemoLog.Parent := SetBox;
-  MemoLog.ReadOnly := True;
-  MemoLog.ScrollBars := ssAutoVertical;
-  MemoLog.Font.Size := FS(8);
-  MemoLog.SetBounds(fx, y, fw, S(90));
-  Inc(y, S(100));
 
+  Page(_('Tải lên & đăng'), 'cloud-upload');
   Sec(_('YouTube (tải lên tự động)'));
   EClientId := Ed(_('Google OAuth Client ID'), _('Khóa Google của riêng bạn (loại Desktop app) – bấm "Hướng dẫn" để tạo từng bước và nhập file JSON.'));
   EClientSecret := Ed(_('Client Secret'));
@@ -1430,6 +1480,8 @@ begin
   for i := 0 to 3 do
     UpKindMenu.Items[i].Tag := i;
 
+
+  Page(_('Telegram'), 'send');
   Sec(_('Telegram – gửi link từ điện thoại'));
   XTg := Cb(_('Nhận link qua bot Telegram'),
     _('Gửi link cho bot → máy tính này tự tải. Máy chỉ gọi ra Telegram (không mở cổng). Dùng được cả với bản dòng lệnh --watch.'));
@@ -1458,16 +1510,26 @@ begin
   Bt(_('Tùy chỉnh bot…'), 'sliders-horizontal', bkLight, @STgCustom, fx);
   Inc(y, S(48));
 
-  Sec(_('Gợi ý tải từ bảng tạm'));
-  XClip := Cb(_('Theo dõi bảng tạm (clipboard) – sao chép link là có gợi ý tải'),
-    _('Mặc định tắt. Gợi ý hiện ở góc dưới bên phải cửa sổ app, không tự tải, không đổi ô Dán link; bấm TẢI để thêm vào Hàng đợi.'));
-  SClipMax := Sp(_('Số gợi ý hiện cùng lúc'), 1, 5, _('Sao chép nhiều link: giữ các gợi ý mới nhất (1–5).'));
 
-  Sec(_('Giao diện'));
-  CLang := Co(_('Ngôn ngữ'), [_('Theo hệ thống'), 'Tiếng Việt', 'English'], _('Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng.')); {noi18n}
-  CZoom := Co(_('Cỡ chữ & giao diện'), []);
-  for i := 0 to High(UI_ZOOMS) do
-    CZoom.Items.Add(IntToStr(UI_ZOOMS[i]) + '%');
+  Page(_('Công cụ & cập nhật'), 'wrench');
+  Sec(_('Công cụ tải (yt-dlp, ffmpeg)'));
+  LblTools := TLabel.Create(Self);
+  LblTools.Parent := SetBox;
+  LblTools.ShowAccelChar := False;
+  LblTools.Font.Color := ClrText;
+  LblTools.SetBounds(fx, y, fw, S(20));
+  Inc(y, S(28));
+  Bt(_('Cài / cài lại'), 'download', bkLight, @SInstall, fx);
+  Bt(_('Cập nhật yt-dlp'), 'refresh-cw', bkLight, @SUpdate, fx + S(150));
+  Inc(y, S(44));
+  Note(_('Tự cập nhật yt-dlp: chỉnh trong Tùy chọn tải (mục Lưu trữ & cập nhật).'));
+  MemoLog := TMemo.Create(Self);
+  MemoLog.Parent := SetBox;
+  MemoLog.ReadOnly := True;
+  MemoLog.ScrollBars := ssAutoVertical;
+  MemoLog.Font.Size := FS(8);
+  MemoLog.SetBounds(fx, y, fw, S(90));
+  Inc(y, S(100));
 
   Sec(_('Cập nhật tVideoAuto'));
   XUpdCheck := Cb(_('Tự kiểm tra bản mới khi mở app (tối đa 1 lần / ngày)'),
@@ -1489,17 +1551,8 @@ begin
   LblClean.SetBounds(fx + S(200), y + S(8), fw - S(200), S(22));
   ShowLeftovers;
   Inc(y, S(48));
-  Inc(y, S(10));
-  with TLabel.Create(Self) do
-  begin
-    Parent := SetBox;
-    AutoSize := False;
-    WordWrap := True;
-    ShowAccelChar := False;
-    Caption := _(RightsNote);
-    Font.Color := ClrWarn;
-    SetBounds(lx, y, fx + fw - lx, S(40));
-  end;
+  Page('', '');   // chốt chiều cao trang cuối
+
 end;
 
 { ---------- thẻ Xử lý video: file bên trái, chuỗi xử lý bên phải ---------- }
@@ -3221,8 +3274,8 @@ begin
       ; // giữ trong hàng đợi để người dùng xem – lịch sử làm mới khi chuyển thẻ
   PollUpdate;
   // TVA_SCROLL=<px>: cuộn trang Cài đặt khi chụp ảnh (VD xem mục Telegram) – sau khi cửa sổ đã hiện
-  if (FTick = 3) and (GetEnvironmentVariable('TVA_SCROLL') <> '') then
-    SetBox.VertScrollBar.Position := StrToIntDef(GetEnvironmentVariable('TVA_SCROLL'), 0);
+  if (FTick = 3) and (GetEnvironmentVariable('TVA_SCROLL') <> '') and (SetNav.ActivePage <> nil) then
+    TScrollBox(SetNav.ActivePage.Controls[0]).VertScrollBar.Position := StrToIntDef(GetEnvironmentVariable('TVA_SCROLL'), 0);
   if (LblTg <> nil) and (Pages.ActivePage = TsSettings) then
   begin
     LblTg.Caption := _('Trạng thái: ') + TelegramStatus;

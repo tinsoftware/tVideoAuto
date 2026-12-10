@@ -191,13 +191,13 @@ Cách thêm nhanh khác: menu chuột phải *Theo dõi kênh này* ở Hàng đ
 
 ### Lịch theo dõi chung
 
-*Cài đặt › Khởi động & lịch theo dõi › Lịch theo dõi kênh* – VD `T2-T6 18:00-23:59; T7+CN` hoặc `Mon-Fri 19:00-23:00`.
+*Cài đặt › Theo dõi kênh & live › Lịch theo dõi kênh* – VD `T2-T6 18:00-23:59; T7+CN` hoặc `Mon-Fri 19:00-23:00`.
 Ngoài lịch app tạm nghỉ, không kiểm tra kênh nào. *Lập lịch tải video mới* (VD `01:00-06:00`) để tải video mới vào ban đêm.
 
 ## 7. Ghi livestream
 
 - **Tự động:** kênh bật *Tự phát hiện & ghi livestream* → lên live là ghi từ phút đầu. App chờ ngẫu nhiên **3–9 giây** trước khi
-  ghi (giống người thật, ít bị chặn – chỉnh ở *Cài đặt › Khởi động & lịch theo dõi*).
+  ghi (giống người thật, ít bị chặn – chỉnh ở *Cài đặt › Theo dõi kênh & live*).
 - **Bằng tay:** dán link live (VD `tiktok.com/@kenh/live`) → ghi ngay.
 - **Live rớt mạng / ngắt giữa chừng:** app chờ live nối lại (mặc định 5 phút) rồi **nối thành một file**.
 - **Cắt – ghi tiếp sang file mới** (menu chuột phải khi đang ghi): đóng file hiện tại (xử lý / tải lên được ngay) và ghi tiếp
@@ -293,7 +293,7 @@ lên YouTube. Tích *Giữ cả file gốc* nếu muốn giữ bản chưa xử 
 ## 10. Video cần đăng nhập (Facebook, Instagram, riêng tư…)
 
 Video riêng tư, giới hạn tuổi, Instagram, bài trong nhóm Facebook… cần đăng nhập. Chọn một cách ở
-*Cài đặt › Đăng nhập nền tảng (cookies)*:
+*Cài đặt › Đăng nhập & cookies*:
 
 1. **Trình duyệt trong app** (Windows – khuyên dùng): bấm nút trình duyệt cạnh ô dán link → đăng nhập Facebook / Instagram… ngay
    trong app. Cookie chỉ lưu trên máy này. Lần đầu app tự cài *Microsoft Edge WebView2* nếu máy chưa có rồi mở lại.
@@ -340,17 +340,17 @@ App tự cài **menu lệnh** (gõ `/` trong Telegram là thấy) – không c�
 
 ## 12. Gợi ý tải từ bảng tạm
 
-*Cài đặt › Gợi ý tải từ bảng tạm* › tích **Theo dõi bảng tạm** (mặc định tắt). Từ đó, sao chép link ở bất kỳ đâu → góc dưới
+*Cài đặt › Tải xuống* › tích **Theo dõi bảng tạm** (mặc định tắt). Từ đó, sao chép link ở bất kỳ đâu → góc dưới
 phải cửa sổ app hiện thẻ *Link mới trong bảng tạm* với nút **TẢI** (thêm vào Hàng đợi với tùy chọn đang chọn) và **×** (bỏ qua).
 App không tự tải, không đổi ô dán link, không cướp con trỏ. **Số gợi ý hiện cùng lúc:** 1–5 (mặc định 3, giữ các link mới nhất).
 
 ## 13. Tải lên YouTube & nền tảng khác
 
-Mỗi người tự tạo **khóa Google riêng** (miễn phí, làm một lần) rồi kết nối bao nhiêu kênh cũng được. Hướng dẫn từng bước: [`huong-dan-youtube.md`](huong-dan-youtube.md), trong app: *Cài đặt › YouTube › Hướng dẫn*.
+Mỗi người tự tạo **khóa Google riêng** (miễn phí, làm một lần) rồi kết nối bao nhiêu kênh cũng được. Hướng dẫn từng bước: [`huong-dan-youtube.md`](huong-dan-youtube.md), trong app: *Cài đặt › Tải lên & đăng › Hướng dẫn*.
 
 1. Google Cloud: tạo dự án → bật **YouTube Data API v3** → *Google Auth Platform* (External) → tạo client loại
    **Desktop app** → **Download JSON**.
-2. tVideoAuto: *Cài đặt › YouTube › Hướng dẫn › Nhập file JSON* → **Kết nối tài khoản** (làm cho từng kênh YouTube).
+2. tVideoAuto: *Cài đặt › Tải lên & đăng › Hướng dẫn › Nhập file JSON* → **Kết nối tài khoản** (làm cho từng kênh YouTube).
 3. Tạo quy tắc có *Tự tải lên YouTube* + chọn tài khoản, tiêu đề (dùng biến), mô tả, thẻ, chế độ hiển thị
    (Riêng tư / Không công khai / Công khai), Playlist ID → gán quy tắc cho kênh theo dõi hoặc chọn khi tải tay.
 
@@ -359,7 +359,7 @@ mọi kênh của một dự án.
 
 ### Đăng lên nền tảng khác (Vimeo, Dailymotion, PeerTube, Telegram)
 
-*Cài đặt › Đăng lên nền tảng khác › Thêm tài khoản* → chọn nền tảng → điền thông tin → **KẾT NỐI** (app kiểm tra ngay):
+*Cài đặt › Tải lên & đăng › Thêm tài khoản* → chọn nền tảng → điền thông tin → **KẾT NỐI** (app kiểm tra ngay):
 
 | Nền tảng | Cần chuẩn bị |
 |---|---|
@@ -374,20 +374,17 @@ Rồi *Quy tắc › Sửa › Đăng lên nền tảng khác* → tích các t�
 
 ## 14. Cài đặt
 
-Nhớ bấm **LƯU CÀI ĐẶT** (góc trên trái thẻ Cài đặt) sau khi đổi.
+Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài thì cuộn trong trang). Nhớ bấm **LƯU CÀI ĐẶT** (góc trên trái thẻ Cài đặt) sau khi đổi – lưu cùng lúc mọi trang.
 
-| Mục | Nội dung chính |
+| Trang | Nội dung chính |
 |---|---|
-| **Lưu trữ** | Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) |
-| **Khởi động & lịch theo dõi** | **Khởi động cùng máy tính** (chạy ẩn ở khay) · Bật theo dõi kênh khi mở app · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube · Lịch theo dõi kênh · Chờ ngẫu nhiên trước khi ghi live |
-| **Tải xuống** | Số video tải cùng lúc · Số livestream ghi cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Giới hạn tốc độ · Proxy · Lập lịch tải video mới · Video tải xong tự chuyển sang Lịch sử · Ưu tiên H.264 + AAC |
-| **Đăng nhập nền tảng (cookies)** | Xem [mục 10](#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
-| **Công cụ tải (yt-dlp, ffmpeg)** | **Cài / cài lại** · **Cập nhật yt-dlp** |
-| **YouTube** | Xem [mục 13](#13-tải-lên-youtube--nền-tảng-khác) |
-| **Telegram** | Xem [mục 11](#11-gửi-link-từ-điện-thoại-qua-telegram) |
-| **Gợi ý tải từ bảng tạm** | Xem [mục 12](#12-gợi-ý-tải-từ-bảng-tạm) |
-| **Giao diện** | Ngôn ngữ, cỡ chữ |
-| **Cập nhật tVideoAuto** | Tự kiểm tra bản mới khi mở app · **Kiểm tra cập nhật** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) |
+| **Chung** | Ngôn ngữ, cỡ chữ · **Khởi động cùng máy tính** (chạy ẩn ở khay) · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube |
+| **Tải xuống** | Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm ([mục 12](#12-gợi-ý-tải-từ-bảng-tạm)) |
+| **Theo dõi kênh & live** | Bật theo dõi kênh khi mở app · Lịch theo dõi kênh · Lập lịch tải video mới · Số livestream ghi cùng lúc · Chờ ngẫu nhiên trước khi ghi live |
+| **Đăng nhập & cookies** | Xem [mục 10](#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
+| **Tải lên & đăng** | YouTube và Vimeo / Dailymotion / PeerTube / Telegram – xem [mục 13](#13-tải-lên-youtube--nền-tảng-khác) |
+| **Telegram** | Gửi link từ điện thoại – xem [mục 11](#11-gửi-link-từ-điện-thoại-qua-telegram) |
+| **Công cụ & cập nhật** | yt-dlp, ffmpeg: **Cài / cài lại** · **Cập nhật yt-dlp** · Tự kiểm tra bản mới khi mở app · **Kiểm tra cập nhật** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) |
 
 **Lịch sự với nền tảng:** app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền
 tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 → 4… phút (tối đa 30) rồi thử lại. Giữ mặc định để ít bị chặn.
@@ -395,11 +392,11 @@ tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 →
 ## 15. Cập nhật app
 
 - App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút **Có bản mới …**; bấm vào là app tải,
-  kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm nút **Giới thiệu** (ⓘ) › **Kiểm tra bản mới**, hay *Cài đặt › Cập nhật tVideoAuto › Kiểm tra cập nhật*.
+  kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm nút **Giới thiệu** (ⓘ) › **Kiểm tra bản mới**, hay *Cài đặt › Công cụ & cập nhật › Kiểm tra cập nhật*.
 - Các video đang tải sẽ dừng khi cập nhật – nên cập nhật lúc rảnh.
 - **Dọn dẹp bản cũ** xóa bản cũ và file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).
 - **yt-dlp** (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo *Tùy chọn tải*;
-  khi một nền tảng đột nhiên tải lỗi: *Cài đặt › Công cụ tải › Cập nhật yt-dlp*.
+  khi một nền tảng đột nhiên tải lỗi: *Cài đặt › Công cụ & cập nhật › Cập nhật yt-dlp*.
 
 ## 16. Dữ liệu, sao lưu, mang sang máy khác
 
@@ -433,7 +430,7 @@ tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tool
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| Một nền tảng đột nhiên tải lỗi hàng loạt | *Cài đặt › Công cụ tải › Cập nhật yt-dlp* |
+| Một nền tảng đột nhiên tải lỗi hàng loạt | *Cài đặt › Công cụ & cập nhật › Cập nhật yt-dlp* |
 | *Cần đăng nhập* / riêng tư / giới hạn tuổi / Instagram lỗi | Dùng *Trình duyệt trong app* hoặc cookies – [mục 10](#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
 | *Bị giới hạn tạm thời (429)* / captcha | App tự nghỉ rồi thử lại. Giảm số tải cùng lúc, tăng thời gian kiểm tra kênh (live ≥ 60 giây) |
 | YouTube báo *xác minh bạn không phải bot* | Dùng cookies (đăng nhập), cập nhật yt-dlp, giảm tần suất |

@@ -62,7 +62,7 @@ function EditTelegramHelp(AOwner: TComponent): Boolean;
 function ShowYtGuide(AOwner: TComponent; out ClientId, ClientSecret: string): Boolean;
 { Lịch sử › Tải lên YouTube: chọn quy tắc (đã bật Tải lên YouTube + chọn tài khoản); False = hủy / chưa có quy tắc }
 function PickUploadRule(AOwner: TComponent; Count, Again: Integer; var RuleName: string; out DelAfter: Boolean): Boolean;
-{ Cài đặt › Đăng lên nền tảng khác › Thêm: nhập thông tin rồi kiểm tra đăng nhập (Kind: vimeo | dailymotion | peertube | telegram) }
+{ Cài đặt › Tải lên & đăng › Thêm: nhập thông tin rồi kiểm tra đăng nhập (Kind: vimeo | dailymotion | peertube | telegram) }
 function AddUploadAccount(AOwner: TComponent; const Kind: string): Boolean;
 { tên các nơi đăng của quy tắc, VD "YouTube, Vimeo – Tên" }
 function RuleDestText(R: TRule): string;
@@ -566,7 +566,7 @@ begin
     f.CFolder := f.AddCombo(_('Thư mục lưu'), [_('(theo quy tắc)'), _('(thư mục chính – không tạo thư mục con)'),
       '{platform}/{channel}', '{group}/{channel}', '{channel}/{yyyy}-{mm}', '{platform}/{group}/{channel}',
       '{platform}/{group}/{channel}/{yyyy}-{mm}'], 0,
-      _('Bên trong thư mục chính (Cài đặt › Lưu trữ). Dùng / để tạo nhiều cấp.'));
+      _('Bên trong thư mục chính (Cài đặt › Tải xuống). Dùng / để tạo nhiều cấp.'));
     f.CFolder.Style := csDropDown;
     AddUsed(f.CFolder, 'folder');
     if C.FolderTpl = '.' then
@@ -942,7 +942,7 @@ begin
     xKeep := f.AddCheck(_('Giữ cả file gốc (chỉ tải lên YouTube bản đã xử lý)'), R.ProcKeep);
     f.Section(_('Tải lên YouTube'));
     xUp := f.AddCheck(_('Tự tải lên YouTube sau khi xử lý xong'), R.Upload);
-    cAcc := f.AddCombo(_('Tài khoản'), names, ai, _('Kết nối tài khoản ở thẻ Cài đặt › YouTube.'));
+    cAcc := f.AddCombo(_('Tài khoản'), names, ai, _('Kết nối tài khoản ở thẻ Cài đặt › Tải lên & đăng.'));
     eTitle := f.AddEdit(_('Tiêu đề'), R.UploadTitle, _('Biến như tên file (bấm nút biến ở trên khi đang ở ô này). Tối đa 100 ký tự.'));
     eTitle.OnEnter := @f.TplEnter;
     mDesc := f.AddMemo(_('Mô tả'), R.UploadDesc, 4);
@@ -955,7 +955,7 @@ begin
     for i := 0 to High(ups) do
       xDest[i] := f.AddCheck(UpAccountLabel(ups[i]), Pos(',' + ups[i].Id + ',', ',' + StringReplace(R.Dests, ' ', '', [rfReplaceAll]) + ',') > 0);
     if Length(ups) = 0 then
-      f.AddNote(_('Chưa có tài khoản Vimeo / Dailymotion / PeerTube / Telegram – thêm ở Cài đặt › Đăng lên nền tảng khác.'), ClrMuted)
+      f.AddNote(_('Chưa có tài khoản Vimeo / Dailymotion / PeerTube / Telegram – thêm ở Cài đặt › Tải lên & đăng.'), ClrMuted)
     else
       f.AddNote(_('Dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị ở trên. Tích chọn là tự đăng sau khi xử lý xong (không cần bật YouTube).'), ClrMuted);
     xDel := f.AddCheck(_('Xóa file trên máy sau khi tải lên thành công'), R.DeleteAfterUpload,
@@ -2093,7 +2093,7 @@ begin
     _('Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm "Nhập file JSON" ở dưới') + ' ' +
     _('(hoặc chép Client ID + Client secret vào Cài đặt).'), GC_CLIENTS);
   Step(6, _('Kết nối kênh YouTube'),
-    _('Cài đặt › YouTube › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo "chưa xác minh" vì khóa là của chính bạn:') + ' ' +
+    _('Cài đặt › Tải lên & đăng › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo "chưa xác minh" vì khóa là của chính bạn:') + ' ' +
     _('bấm Nâng cao › Đi tới tVideoAuto › chọn hết quyền › Tiếp tục.'), '');
   Step(7, _('Thêm nhiều kênh, nhiều tài khoản'),
     _('Bấm Kết nối tài khoản lần nữa cho mỗi kênh: tài khoản Google khác, hoặc kênh thương hiệu khác trong cùng tài khoản (chọn ở màn hình chọn kênh).') + ' ' +
