@@ -1707,99 +1707,99 @@ msgstr "Merging files…"
 
 #: src/tva_license.pas:209
 msgid "theo năm"
-msgstr ""
+msgstr "annual"
 
 #: src/tva_license.pas:211
 msgid "vĩnh viễn"
-msgstr ""
+msgstr "perpetual"
 
 #: src/tva_license.pas:315
 msgid "Không phải mã kích hoạt tVideoAuto (phải bắt đầu bằng TVA1-)."
-msgstr ""
+msgstr "Not a tVideoAuto activation key (must start with TVA1-)."
 
 #: src/tva_license.pas:322 src/tva_license.pas:329
 msgid "Mã kích hoạt không đầy đủ – hãy dán lại toàn bộ mã."
-msgstr ""
+msgstr "The activation key is incomplete – paste the whole key again."
 
 #: src/tva_license.pas:342
 msgid "Mã kích hoạt không hợp lệ (chữ ký không khớp) – mã bị sửa hoặc không phải do tinsoftware cấp."
-msgstr ""
+msgstr "Invalid activation key (signature mismatch) – the key was altered or was not issued by tinsoftware."
 
 #: src/tva_license.pas:354
 msgid "Mã kích hoạt không đọc được."
-msgstr ""
+msgstr "The activation key cannot be read."
 
 #: src/tva_license.pas:360
 msgid "Mã kích hoạt không dành cho phiên bản tVideoAuto này."
-msgstr ""
+msgstr "This activation key is not for this version of tVideoAuto."
 
 #: src/tva_license.pas:381
 msgid "Mã này đã kích hoạt cho máy khác (mã máy %s). Máy này: %s – hãy kích hoạt lại bằng mã ngắn."
-msgstr ""
+msgstr "This key was activated for another computer (machine ID %s). This computer: %s – activate again with the short key."
 
 #: src/tva_license.pas:438
 msgid "Mã kích hoạt đã hết hạn ngày %s."
-msgstr ""
+msgstr "The activation key expired on %s."
 
 #: src/tva_license.pas:446
 msgid "Không ghi được file mã kích hoạt: %s"
-msgstr ""
+msgstr "Cannot write the activation key file: %s"
 
 #: src/tva_license.pas:470
 msgid "Máy này không có curl – không kích hoạt online được. Hãy xin mã kích hoạt offline (mã dài / file .lic)."
-msgstr ""
+msgstr "This computer has no curl – online activation is not possible. Ask for an offline activation key (long key / .lic file)."
 
 #: src/tva_license.pas:484
 msgid "Không kết nối được máy chủ kích hoạt (%s). Máy không ra Internet thì dùng mã offline."
-msgstr ""
+msgstr "Cannot reach the activation server (%s). If this computer has no Internet access, use an offline key."
 
 #: src/tva_license.pas:498
 msgid "Máy chủ kích hoạt trả lời không hợp lệ (HTTP %s)."
-msgstr ""
+msgstr "Invalid response from the activation server (HTTP %s)."
 
 #: src/tva_license.pas:534
 msgid "Mã ngắn có dạng TVA-XXXX-XXXX-XXXX-XXXX."
-msgstr ""
+msgstr "A short key looks like TVA-XXXX-XXXX-XXXX-XXXX."
 
 #: src/tva_license.pas:561
 msgid "Đã trả lại 1 chỗ máy cho mã này – có thể kích hoạt trên máy khác."
-msgstr ""
+msgstr "Freed 1 seat for this key – it can now be activated on another computer."
 
 #: src/tva_license.pas:564
 msgid "Chưa báo được máy chủ (%s) – chỗ máy này vẫn tính cho tới khi tinsoftware gỡ giúp."
-msgstr ""
+msgstr "Could not notify the server (%s) – this seat stays in use until tinsoftware removes it."
 
 #: src/tva_license.pas:568
 msgid "Không xoá được file mã kích hoạt."
-msgstr ""
+msgstr "Cannot delete the activation key file."
 
 #: src/tva_license.pas:759
 msgid "Dùng thử Pro: còn %d ngày"
-msgstr ""
+msgstr "Pro trial: %d days left"
 
 #: src/tva_license.pas:761
 msgid "Đã hết 30 ngày dùng thử Pro – nhập mã kích hoạt để dùng tiếp các tính năng PRO"
-msgstr ""
+msgstr "The 30-day Pro trial has ended – enter an activation key to keep using PRO features"
 
 #: src/tva_license.pas:766
 msgid "%d máy"
-msgstr ""
+msgstr "%d computers"
 
 #: src/tva_license.pas:768
 msgid "hạn %s"
-msgstr ""
+msgstr "expires %s"
 
 #: src/tva_license.pas:774
 msgid "Mã Pro (theo năm) đã hết hạn ngày %s – gia hạn để dùng tiếp các tính năng PRO"
-msgstr ""
+msgstr "Pro key (annual) expired on %s – renew to keep using PRO features"
 
 #: src/tva_license.pas:777
 msgid "Mã Pro vĩnh viễn được cập nhật tới %s – bản này phát hành %s. Dùng bản cũ hơn hoặc gia hạn cập nhật."
-msgstr ""
+msgstr "Perpetual Pro key includes updates until %s – this build was released %s. Use an older build or renew updates."
 
 #: src/tva_license.pas:787
 msgid "Kích hoạt: Giới thiệu › Kích hoạt Pro."
-msgstr ""
+msgstr "Activate: About › Activate Pro."
 
 #: src/tva_main.pas:471
 msgid "Đã kết nối kênh YouTube: %s"
