@@ -61,7 +61,7 @@ function EditTelegramHelp(AOwner: TComponent): Boolean;
   True khi người dùng đã nhập tệp → ClientId / ClientSecret có giá trị. }
 function ShowYtGuide(AOwner: TComponent; out ClientId, ClientSecret: string): Boolean;
 { Lịch sử › Tải lên YouTube: chọn quy tắc (đã bật Tải lên YouTube + chọn tài khoản); False = hủy / chưa có quy tắc }
-function PickUploadRule(AOwner: TComponent; Count: Integer; var RuleName: string): Boolean;
+function PickUploadRule(AOwner: TComponent; Count: Integer; var RuleName: string; out DelAfter: Boolean): Boolean;
 
 implementation
 
@@ -2183,8 +2183,24 @@ begin
     Result := _('Riêng tư');
 end;
 
-function PickUploadRule(AOwner: TComponent; Count: Integer; var RuleName: string): Boolean;
+type
+  { ô "Xóa file sau khi tải lên" đi theo quy tắc đang chọn (người dùng vẫn bỏ / chọn được) }
+  TUpPick = class
+    Cb: TTvaCombo;
+    Chk: TCheckBox;
+    Dels: array of Boolean;
+    procedure RuleChange(Sender: TObject);
+  end;
+
+procedure TUpPick.RuleChange(Sender: TObject);
+begin
+  if (Cb.ItemIndex >= 0) and (Cb.ItemIndex <= High(Dels)) then
+    Chk.Checked := Dels[Cb.ItemIndex];
+end;
+
+function PickUploadRule(AOwner: TComponent; Count: Integer; var RuleName: string; out DelAfter: Boolean): Boolean;
 var
+  pk: TUpPick;
   f: TFieldForm;
   names, info: TStringList;
   r: TRule;
@@ -2193,8 +2209,10 @@ var
   arr: array of string;
 begin
   Result := False;
+  DelAfter := False;
   names := TStringList.Create;
   info := TStringList.Create;
+  pk := TUpPick.Create;
   try
     Store.Lock;
     try
@@ -2204,8 +2222,8 @@ begin
         if r.Upload and (r.UploadAccount <> '') then
         begin
           names.Add(r.Name);
-          info.Add(IfThen(YtAccountTitle(r.UploadAccount) <> '', YtAccountTitle(r.UploadAccount), r.UploadAccount) + ' · ' + PrivacyText(r.UploadPrivacy) +
-            IfThen(r.DeleteAfterUpload, ' · ' + _('xóa file sau khi tải lên'), ''));
+          info.Add(IfThen(YtAccountTitle(r.UploadAccount) <> '', YtAccountTitle(r.UploadAccount), r.UploadAccount) + ' · ' + PrivacyText(r.UploadPrivacy));
+          Insert(r.DeleteAfterUpload, pk.Dels, Length(pk.Dels));
         end;
       end;
     finally
@@ -2225,7 +2243,11 @@ begin
     try
       f.Section(Format(_('Tải %d video lên YouTube'), [Count]));
       cb := f.AddCombo(_('Theo quy tắc'), arr, k,
-        _('Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist, tài khoản và xóa file lấy theo quy tắc (sửa ở thẻ Quy tắc). Việc tải lên chạy ở Hàng đợi.'));
+        _('Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist và tài khoản lấy theo quy tắc (sửa ở thẻ Quy tắc). Việc tải lên chạy ở Hàng đợi.'));
+      pk.Cb := cb;
+      pk.Chk := f.AddCheck(_('Xóa file trên máy sau khi tải lên thành công'), pk.Dels[k],
+        _('Mặc định theo quy tắc đang chọn. Bỏ chọn để giữ file lần này. Lịch sử vẫn ghi đường dẫn cũ và link YouTube.'));
+      cb.OnChange := @pk.RuleChange;
       if f.OkButton is TTvaButton then
       begin
         TTvaButton(f.OkButton).Caption := _('Tải lên');
@@ -2234,11 +2256,15 @@ begin
       f.Finish;
       Result := f.ShowModal = mrOk;
       if Result then
+      begin
         RuleName := names[Max(0, cb.ItemIndex)];
+        DelAfter := pk.Chk.Checked;
+      end;
     finally
       f.Free;
     end;
   finally
+    pk.Free;
     names.Free;
     info.Free;
   end;

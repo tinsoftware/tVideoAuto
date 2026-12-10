@@ -141,8 +141,8 @@ Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, k
   bấm dòng tiêu đề để chọn cả nhóm.
 - **Mở file · Mở thư mục · Mở trên YouTube** (video đã tải lên; cũng có ở menu chuột phải) · **Làm mới** · **Xóa lịch sử** (chỉ xóa danh sách, không xóa file).
 - **Tải lên YouTube:** chọn một hay nhiều video **chưa tải lên** (file còn trên máy) → chọn **quy tắc** có *Tự tải lên YouTube*
-  → mỗi video thành một việc *Tải lên YouTube* ở Hàng đợi. Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist, tài khoản và
-  *xóa file sau khi tải lên* lấy theo quy tắc. Trên thẻ còn có nút nhỏ *Tải lên YouTube* cho từng video. Xong, Lịch sử ghi link YouTube.
+  → mỗi video thành một việc *Tải lên YouTube* ở Hàng đợi. Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist và tài khoản
+  lấy theo quy tắc. Ô *Xóa file trên máy sau khi tải lên thành công* tự tick nếu quy tắc có bật – bỏ tick để giữ file lần này. Trên thẻ còn có nút nhỏ *Tải lên YouTube* cho từng video. Xong, Lịch sử ghi link YouTube.
 - Cột **File** ghi rõ khi file không còn: *Đã xóa sau khi tải lên YouTube – đường dẫn cũ* (quy tắc bật *Xóa file trên máy sau khi tải lên thành công*)
   hoặc *Không còn trên máy – đường dẫn cũ* (file bị xóa / chuyển đi bằng cách khác).
 - **Xử lý video:** gửi các video đang chọn sang thẻ *Xử lý video*.

@@ -150,8 +150,9 @@ Every video downloaded / recorded / processed: time, platform, channel, size, lo
 - **Open file · Open folder · Open on YouTube** (uploaded videos; also in the right-click menu) · **Refresh** · **Clear history**
   (clears the list only, files stay).
 - **Upload to YouTube:** select one or more videos **not uploaded yet** (file still on disk) → pick a **rule** with *Automatically
-  upload to YouTube* → each video becomes an *Upload to YouTube* job in the Queue. Title, description, tags, visibility, playlist,
-  account and *delete file after upload* come from the rule. Cards also have a small *Upload to YouTube* button per video. When
+  upload to YouTube* → each video becomes an *Upload to YouTube* job in the Queue. Title, description, tags, visibility, playlist
+  and account come from the rule. *Delete the local file after a successful upload* is ticked when the rule has it on – untick
+  it to keep the files this time. Cards also have a small *Upload to YouTube* button per video. When
   done, History records the YouTube link.
 - The **File** column says when the file is gone: *Deleted after uploading to YouTube – old path* (rule option *Delete the local file
   after a successful upload*) or *No longer on this computer – old path* (deleted / moved some other way).

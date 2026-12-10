@@ -84,6 +84,7 @@ type
     Files: TStringList;       // file kết quả
     Upload: string;           // link YouTube
     HistTime: string;         // jkUpload: thời gian của bản ghi Lịch sử (để ghi link YouTube vào đúng dòng)
+    DelAfter: Boolean;        // jkUpload: xóa file trên máy sau khi tải lên (mặc định theo quy tắc, người dùng bỏ chọn được)
     Msg: string;              // dòng trạng thái chi tiết
     Error: string;
     Log: TStringList;         // 200 dòng cuối của yt-dlp
@@ -133,7 +134,7 @@ type
     { xử lý video có sẵn trên máy: chuỗi có bước "join" → 1 việc nối tất cả; không → mỗi file một việc. Trả về số việc }
     function AddProcess(AFiles: TStrings; const ASpec, AOutDir: string): Integer;
     { tải file có sẵn (từ Lịch sử) lên YouTube theo quy tắc ARule }
-    function AddUpload(const H: THistItem; const ARule: string): TJob;
+    function AddUpload(const H: THistItem; const ARule: string; ADelete: Boolean): TJob;
     function HasActiveLive(const ChannelId: string; const Url: string = ''): Boolean;
     { giữ phiên live cho việc J: False nếu việc khác đang ghi đúng phiên này (cùng khóa) }
     function ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
@@ -485,7 +486,7 @@ begin
   Changed;
 end;
 
-function TJobMgr.AddUpload(const H: THistItem; const ARule: string): TJob;
+function TJobMgr.AddUpload(const H: THistItem; const ARule: string; ADelete: Boolean): TJob;
 var
   p: TPlatform;
 begin
@@ -502,6 +503,7 @@ begin
   Result.ChannelName := H.Channel;
   Result.Group := H.Group;
   Result.HistTime := H.Time;
+  Result.DelAfter := ADelete;
   Result.ThumbFile := H.Thumb;
   Result.Msg := ExtractFileName(H.FilePath);
   Lock;
@@ -2237,7 +2239,7 @@ begin
         JobMgr.Unlock;
       end;
       JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [FJob.Upload]));
-      del := FRule.DeleteAfterUpload and DeleteFile(f);
+      del := FJob.DelAfter and DeleteFile(f);
       HistSetUpload(FJob.HistTime, f, FJob.Upload, del);
       SetMsg(FJob, '');
       SetState(FJob, jsDone);

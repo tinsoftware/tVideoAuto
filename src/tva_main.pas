@@ -4909,6 +4909,7 @@ var
   k: PtrInt;
   pick: array of THistItem;
   skipped: Integer;
+  del: Boolean;
 begin
   pick := nil;
   skipped := 0;
@@ -4923,10 +4924,10 @@ begin
       mtInformation, [mbOK], 0);
     Exit;
   end;
-  if not PickUploadRule(Self, Length(pick), FUpRule) then
+  if not PickUploadRule(Self, Length(pick), FUpRule, del) then
     Exit;
   for i := 0 to High(pick) do
-    JobMgr.AddUpload(pick[i], FUpRule);
+    JobMgr.AddUpload(pick[i], FUpRule, del);
   if skipped > 0 then
     JobMgr.Event(Format(_('Bỏ qua %d video đã tải lên hoặc không còn file trên máy.'), [skipped]));
   JobMgr.Tick;
