@@ -7,7 +7,9 @@ import { parseTikTokUrl, fileName, allowedFileHost } from '../src/tiktok.js';
 import { parseXUrl, xToken, allowedXFile } from '../src/x.js';
 import { parseFbUrl, findFbVideo, allowedFbFile } from '../src/fb.js';
 import { parseYtUrl, allowedYtImage } from '../src/yt.js';
-import { parseIgUrl, parseThreadsUrl, allowedMetaFile, findIg } from '../src/meta.js';
+import { scanFb } from '../src/scan.js';
+import { readFileSync } from 'node:fs';
+import { parseIgUrl, parseThreadsUrl, allowedMetaFile, findIg, findThreads } from '../src/meta.js';
 import { parsePinUrl, parseTgUrl, parseStreamableUrl, parseImgurUrl, allowedTgFile, allowedPinFile } from '../src/more.js';
 import { renderPage, sitemap, SLUGS } from '../src/page.js';
 
@@ -53,8 +55,8 @@ before(async () => {
       const tw = (id, media) => JSON.stringify({ __typename: 'Tweet', id_str: id, text: 'Bài mẫu https://t.co/abc', user: { name: 'Tài khoản Mẫu', screen_name: 'taikhoanmau' }, mediaDetails: media });
       const v = (n, dur) => ({ type: 'video', media_url_https: base + '/xcover.jpg', video_info: { duration_millis: dur, variants: [
         { content_type: 'application/x-mpegURL', url: base + '/x.m3u8' },
-        { content_type: 'video/mp4', bitrate: 256000, url: base + '/xfile/' + n + '-low.mp4' },
-        { content_type: 'video/mp4', bitrate: 2176000, url: base + '/xfile/' + n + '-hd.mp4' }] } });
+        { content_type: 'video/mp4', bitrate: 256000, url: base + '/xfile/vid/640x360/' + n + '-low.mp4' },
+        { content_type: 'video/mp4', bitrate: 2176000, url: base + '/xfile/vid/1280x720/' + n + '-hd.mp4' }] } });
       if (q.get('id') === '1800000000000000001') return res.end(tw('1800000000000000001', [v('a', 12000)]));
       if (q.get('id') === '1800000000000000002') return res.end(tw('1800000000000000002', [v('a', 12000), { type: 'photo' }, v('b', 30500)]));
       if (q.get('id') === '1800000000000000003') return res.end(tw('1800000000000000003', [{ type: 'photo' }]));
@@ -297,8 +299,9 @@ test('X: lấy thông tin + tải bản chất lượng cao nhất', async () =>
   assert.equal(j.title, 'Bài mẫu');
   assert.equal(j.handle, 'taikhoanmau');
   assert.equal(j.duration, 12);
-  assert.deepEqual(j.files.map((f) => f.kind), ['video', 'image']);
+  assert.deepEqual(j.files.map((f) => f.kind + ':' + f.q + ':' + f.part), ['video:720p:0', 'video:360p:0', 'image::undefined']);
   const r = await call(j.files[0].url);
+  assert.match(r.headers.get('content-disposition'), /-720p/);
   assert.equal(r.status, 200);
   assert.equal(Buffer.from(await r.arrayBuffer()).length, MP4.length);
   assert.match(seen.at(-1).url, /-hd\.mp4$/);
@@ -306,10 +309,12 @@ test('X: lấy thông tin + tải bản chất lượng cao nhất', async () =>
 
 test('X: bài nhiều video, lỗi', async () => {
   const j = await resolve('https://twitter.com/a/status/1800000000000000002');
-  assert.equal(j.files.filter((f) => f.kind === 'video').length, 2);
-  assert.equal(j.files[1].duration, 30.5);
-  assert.equal((await call(j.files[1].url)).status, 200);
-  assert.match(seen.at(-1).url, /\/xfile\/b-hd\.mp4$/);
+  assert.deepEqual(j.files.filter((f) => f.kind === 'video').map((f) => f.part + ':' + f.q), ['0:720p', '0:360p', '1:720p', '1:360p']);
+  assert.equal(j.files[2].duration, 30.5);
+  const r2 = await call(j.files[2].url);
+  assert.equal(r2.status, 200);
+  assert.match(r2.headers.get('content-disposition'), /2-720p/);
+  assert.match(seen.at(-1).url, /\/xfile\/vid\/1280x720\/b-hd\.mp4$/);
   assert.equal((await resolve('https://x.com/a/status/1800000000000000003')).code, 'novideo');
   assert.equal((await resolve('https://x.com/a/status/1800000000000000004')).code, 'private');
   assert.equal((await resolve('https://x.com/a/status/1800000000000000009')).code, 'notfound');
@@ -342,6 +347,7 @@ test('Facebook: lấy đúng video (không lấy video gợi ý), ưu tiên HD',
   assert.equal(j.duration, 21.5);
   assert.equal(j.cover, base + '/fbcover.jpg?a=1&b=2');
   assert.equal(j.files[0].hd, true);
+  assert.deepEqual(j.files.filter((f) => f.kind === 'video').map((f) => f.q + ':' + f.part), ['HD:0', 'SD:0']);
   const r = await call(j.files[0].url);
   assert.equal(r.status, 200);
   assert.equal(Buffer.from(await r.arrayBuffer()).length, MP4.length);
@@ -369,13 +375,16 @@ test('YouTube: ảnh bìa', async () => {
   assert.equal(j.author, 'Kênh YouTube Mẫu');
   assert.equal(j.note, 'ythd');
   assert.equal(j.duration, 212);
-  assert.deepEqual(j.files.map((f) => f.kind + ':' + f.q + ':' + f.ext), ['video:360p:mp4', 'audio::m4a', 'image::jpg']);
+  assert.deepEqual(j.files.map((f) => f.kind + ':' + f.q + ':' + f.ext), ['video:360p:mp4', 'audio:130 kbps:m4a', 'audio:160 kbps:webm', 'image::jpg']);
   assert.equal(await (await call(j.files[0].url)).text(), 'YT:/ytv/18.mp4');
   const a = await call(j.files[1].url);
   assert.equal(a.headers.get('content-type'), 'audio/mp4');
   assert.match(a.headers.get('content-disposition'), /\[sampleVid01\]\.m4a/);
   assert.equal(await a.text(), 'YT:/ytv/140.m4a');
-  const r = await call(j.files[2].url);
+  const w = await call(j.files[2].url);
+  assert.equal(w.headers.get('content-type'), 'audio/webm');
+  assert.equal(await w.text(), 'YT:/ytv/251.webm');
+  const r = await call(j.files[3].url);
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('content-type'), 'image/jpeg');
   assert.match(r.headers.get('content-disposition'), /\[sampleVid01\]\.jpg/);
@@ -408,6 +417,11 @@ test('Instagram: nhận dạng, trang nhúng, lỗi', async () => {
   assert.equal(findIg('{"video_url":"https:\\/\\/a.cdninstagram.com\\/v.mp4?a=1\\u0026b=2"}').videos[0], 'https://a.cdninstagram.com/v.mp4?a=1&b=2');
 });
 
+test('Threads: video_versions = các bản kích thước của cùng video (cao trước)', () => {
+  const v = findThreads('<script>{"video_versions":[{"type":102,"width":480,"height":854,"url":"https://a.cdninstagram.com/v/s.mp4"},{"type":101,"width":720,"height":1280,"url":"https://a.cdninstagram.com/v/h.mp4"}]}</script><video src="https://a.cdninstagram.com/v/h.mp4"></video>');
+  assert.deepEqual(v.parts, [[{ url: 'https://a.cdninstagram.com/v/h.mp4', h: 720 }, { url: 'https://a.cdninstagram.com/v/s.mp4', h: 480 }]]);
+});
+
 test('Threads: trang nhúng, nhiều video', async () => {
   assert.equal(parseThreadsUrl('https://www.threads.net/@kenh.th/post/THvid0001?xmt=1').id, 'kenh.th~THvid0001');
   assert.equal(parseThreadsUrl('https://www.threads.com/@kenh.th/post/THvid0001').id, 'kenh.th~THvid0001');
@@ -431,6 +445,7 @@ test('Pinterest, Telegram, Streamable, Imgur', async () => {
   assert.equal(p.ok, true, JSON.stringify(p));
   assert.equal(p.title, 'Pin mẫu');
   assert.equal(p.duration, 14);
+  assert.deepEqual(p.files.filter((f) => f.kind === 'video').map((f) => f.q), ['720p', '']);
   assert.equal((await resolve('https://pin.it/AbCd123')).id, '880000000000000001');
 
   assert.equal(parseTgUrl('https://t.me/kenhmau/42').id, 'kenhmau-42');
@@ -506,4 +521,23 @@ test('âm thanh TikTok, ảnh bìa mọi nền tảng', async () => {
 
 test('tên file an toàn', () => {
   assert.equal(fileName({ id: '1', handle: 'a/b', title: 'x:y*z #tag' }), 'ab - x y z [1].mp4');
+});
+
+test('Facebook: tìm video trong mã nguồn trang dán vào (chạy trên trình duyệt)', async () => {
+  const src = readFileSync(new URL('../../tests/fb-sample.html', import.meta.url), 'utf8');
+  const v = scanFb(src);
+  assert.deepEqual(v.map((x) => x.id + ':' + !!x.hd + ':' + !!x.sd), ['1000000000000001:true:true', '2000000000000002:true:true', '3000000000000003:false:false', '4000000000000004:false:true']);
+  assert.equal(v[0].hd, 'https://video.example-cdn.test/v/post_hd.mp4?oh=00_AAA&oe=6750A1B2');
+  assert.equal(v[0].title, 'Video bài đăng trong nhóm 🎬');
+  assert.equal(v[1].title, '');
+  assert.equal(v[1].dur, 12);
+  // mã nguồn lấy từ thuộc tính HTML (&quot;) và trang chỉ có og:video
+  assert.equal(scanFb('<div data-x="{&quot;videoId&quot;:&quot;5000000000000005&quot;,&quot;playable_url&quot;:&quot;https:\\/\\/v.fbcdn.net\\/a.mp4?x=1&amp;y=2&quot;}">')[0].sd, 'https://v.fbcdn.net/a.mp4?x=1&y=2');
+  assert.equal(scanFb('<meta property="og:video" content="https://v.fbcdn.net/b.mp4?a=1&amp;b=2">')[0].sd, 'https://v.fbcdn.net/b.mp4?a=1&b=2');
+  assert.deepEqual(scanFb('<html>không có video</html>'), []);
+  const h = await (await call('/facebook')).text();
+  assert.match(h, /id="private"/);
+  assert.match(h, /function scanFb/);
+  assert.doesNotMatch(await (await call('/tiktok')).text(), /id="private"/);
+  for (const sc of [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)]) new Function(sc[1]);
 });

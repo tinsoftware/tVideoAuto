@@ -85,7 +85,14 @@
   `ytInitialPlayerResponse`, **chỉ định dạng có `url` trực tiếp** – MP4 liền tiếng (thường 360p) + âm thanh M4A; không giải mã `signatureCipher`, không giả
   ứng dụng YouTube, không proxy; YouTube không cho thì còn ảnh bìa `i.ytimg.com` maxres → sd → hq, `note` = `ythd` / `ytnovid` / `ytlive`; Full HD / 4K cần ghép → bản máy tính).
   `files[]` có `kind` video / audio / image (+ `ext`, `q`, `hd`): `info()` trong worker tự thêm ảnh bìa (`it.cover`) cho mọi nền tảng, máy chủ ảnh kiểm bằng
-  `P[p].img` (mặc định `allowed`); âm thanh: TikTok `music.playUrl` (MP3), Facebook bản `audio/mp4` trong `dash_manifest` (`findFbAudio`), YouTube M4A.
+  `P[p].img` (mặc định `allowed`); âm thanh: TikTok `music.playUrl` (MP3), Facebook bản `audio/mp4` trong `dash_manifest` (`findFbAudio`), YouTube M4A + WebM.
+  **Mọi bản chất lượng, cao nhất trước:** file video có `part` (video thứ mấy trong bài – các bản kích thước của cùng video chung `part`, module tự xếp cao → thấp),
+  `q` (720p / HD / 130 kbps…), `size` (byte, nếu biết): X mọi biến thể MP4 (`/vid/WxH/`), YouTube mọi định dạng có `url` trực tiếp (MP4 liền tiếng + M4A / WebM),
+  Facebook HD + SD, Pinterest, Streamable `mp4` + `mp4-mobile`, Threads `video_versions`; TikTok vẫn chỉ `downloadAddr`. Giao diện: bản đầu mỗi `part` nút chính, còn lại nút phụ;
+  tên file thêm `-<part>` khi bài nhiều video, `-<q>` khi có nhiều bản cùng đuôi.
+- **Facebook riêng tư / nhóm / bình luận / story** (mục `#private` chỉ ở `/facebook`): trang tạo link `view-source:<link bài>` để người dùng tự mở trên trình duyệt
+  đang đăng nhập, chép mã nguồn dán về → `scan.js` `scanFb` (bản JS của `tva_pagesrc.pas`) chạy **trên trình duyệt** (nhúng bằng `scanFb.toString()`, hàm phải tự chứa);
+  mã nguồn có mã phiên đăng nhập → **không bao giờ gửi lên máy chủ**, quét xong xoá khỏi ô. Kết quả là link fbcdn mở thẳng (HD / SD / Chép link); chỉ có mã video → THỬ TẢI qua `/watch/?v=`.
 - `page.js`: trang `/` · `/en` + **trang riêng từng nền tảng** `/<slug>` · `/en/<slug>` (`PLATS`: tên, cách lấy link, ghi chú – vi / en) cho SEO: title / description
   riêng, canonical + hreflang vi / en / x-default, og (ảnh `public/og.png` 1200×630), JSON-LD WebApplication + FAQPage (+ BreadcrumbList), mục *Nền tảng hỗ trợ*,
   *Câu hỏi thường gặp* (`T.faq`, trang riêng thêm câu "Cách lấy link …"). Slug mới phải thêm vào `run_worker_first` trong `wrangler.jsonc`.

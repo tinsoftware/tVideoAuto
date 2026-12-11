@@ -44,10 +44,19 @@ export async function fetchX(id, opt = {}) {
   if (!j || j.__typename === 'TweetTombstone' || !j.id_str) throw new TvaError(j && j.__typename === 'TweetTombstone' ? 'private' : 'notfound');
   const vids = (j.mediaDetails || []).filter((m) => m && (m.type === 'video' || m.type === 'animated_gif') && m.video_info);
   if (!vids.length) throw new TvaError('novideo');
-  const files = vids.map((m, i) => {
+  // mỗi video mọi bản MP4 (bitrate cao trước); độ phân giải lấy từ link …/vid/…/1280x720/…
+  const files = [];
+  let part = 0;
+  for (const m of vids) {
     const mp4 = (m.video_info.variants || []).filter((v) => v.content_type === 'video/mp4' && v.url).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
-    return { index: i, url: mp4.length ? mp4[0].url : '', cover: m.media_url_https || '', duration: (m.video_info.duration_millis || 0) / 1000 };
-  }).filter((x) => x.url);
+    if (!mp4.length) continue;
+    for (const v of mp4) {
+      const wh = /\/(\d{2,5})x(\d{2,5})\//.exec(v.url);
+      const h = wh ? Math.min(Number(wh[1]), Number(wh[2])) : 0;
+      files.push({ index: files.length, part, url: v.url, q: h ? h + 'p' : v.bitrate ? Math.round(v.bitrate / 1000) + ' kbps' : '', hd: h >= 720, cover: m.media_url_https || '', duration: (m.video_info.duration_millis || 0) / 1000 });
+    }
+    part++;
+  }
   if (!files.length) throw new TvaError('novideo');
   return {
     id: String(j.id_str),

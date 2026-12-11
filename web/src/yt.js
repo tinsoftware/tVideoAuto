@@ -56,9 +56,18 @@ export function jsonAt(s, at) {
 export function ytStreams(pr) {
   const sd = (pr && pr.streamingData) || {};
   const direct = (x) => x && typeof x.url === 'string' && /^https?:\/\//.test(x.url);
-  const muxed = (sd.formats || []).filter((x) => direct(x) && /^video\/mp4/.test(x.mimeType || '')).sort((a, b) => (b.height || 0) - (a.height || 0));
-  const audio = (sd.adaptiveFormats || []).filter((x) => direct(x) && /^audio\/mp4/.test(x.mimeType || '')).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
-  return { video: muxed[0] || null, audio: audio[0] || null };
+  const muxed = (sd.formats || []).filter((x) => direct(x) && /^video\/mp4/.test(x.mimeType || '')).sort((a, b) => (b.height || 0) - (a.height || 0) || (b.bitrate || 0) - (a.bitrate || 0));
+  // âm thanh: M4A trước (máy nào cũng mở được), rồi WebM / Opus; trong mỗi loại bitrate cao trước
+  const audio = (sd.adaptiveFormats || []).filter((x) => direct(x) && /^audio\/(?:mp4|webm)/.test(x.mimeType || ''))
+    .sort((a, b) => (/^audio\/mp4/.test(b.mimeType) - /^audio\/mp4/.test(a.mimeType)) || (b.bitrate || 0) - (a.bitrate || 0));
+  const seen = new Set();
+  const uniq = (x) => {
+    const k = (x.qualityLabel || x.height || '') + '|' + (x.mimeType || '').split(';')[0] + '|' + (x.audioQuality || '') + '|' + Math.round((x.bitrate || 0) / 16000);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  };
+  return { videos: muxed.filter(uniq), audios: audio.filter(uniq), video: muxed[0] || null, audio: audio[0] || null };
 }
 
 async function oembed(f, base, id) {
@@ -106,14 +115,18 @@ export async function fetchYt(id, opt = {}) {
     author = String(o.author_name || '');
   }
   const ok = ps.status === 'OK';
-  const st = ok ? ytStreams(pr) : { video: null, audio: null };
+  const st = ok ? ytStreams(pr) : { videos: [], audios: [], video: null, audio: null };
   if (!ok && !why) why = 'playability ' + (ps.status || '?') + ' ' + (ps.reason || '');
   if (ok && !st.video) why = 'no direct format';
   if (why) console.log('yt', id, why);
   const dur = Number(vd.lengthSeconds) || 0;
   const files = [];
-  if (st.video) files.push({ index: files.length, url: st.video.url, q: st.video.qualityLabel || (st.video.height ? st.video.height + 'p' : ''), duration: dur });
-  if (st.audio) files.push({ index: files.length, kind: 'audio', ext: 'm4a', url: st.audio.url, duration: dur });
+  const size = (x) => Number(x.contentLength) || 0;
+  for (const v of st.videos || []) files.push({ index: files.length, part: 0, url: v.url, q: v.qualityLabel || (v.height ? v.height + 'p' : ''), size: size(v), duration: dur });
+  for (const a of st.audios || []) {
+    const webm = /^audio\/webm/.test(a.mimeType);
+    files.push({ index: files.length, kind: 'audio', ext: webm ? 'webm' : 'm4a', q: a.bitrate ? Math.round((a.averageBitrate || a.bitrate) / 1000) + ' kbps' : '', size: size(a), url: a.url, duration: dur });
+  }
   files.push({ index: files.length, kind: 'image', urls: YT_THUMBS.map((n) => img + '/vi/' + id + '/' + n) });
   return {
     id,

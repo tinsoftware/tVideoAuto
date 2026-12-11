@@ -83,18 +83,25 @@ export function findFbVideo(html, id) {
     }
   }
   const part = html.slice(lo, hi);
+  // bản HD rồi SD của đúng video này (mỗi khoá lấy link đầu tiên – gần chỗ khai báo id nhất)
+  const out = [];
   for (const k of KEYS) {
     const re = new RegExp('"' + k + '":"((?:[^"\\\\]|\\\\.)+)"', 'g');
     let m;
     while ((m = re.exec(part))) {
       const u = unjson(m[1]);
-      if (/^https?:\/\//.test(u)) return { url: u, hd: /hd/.test(k) };
+      if (/^https?:\/\//.test(u)) {
+        const hd = /hd/.test(k);
+        if (!out.some((x) => x.url === u) && !out.some((x) => x.hd === hd)) out.push({ url: u, hd });
+        break;
+      }
     }
   }
+  if (out.length) return { url: out[0].url, hd: out[0].hd, all: out.sort((a, b) => b.hd - a.hd) };
   const og = /<meta\s+property="og:video(?::secure_url|:url)?"\s+content="([^"]+)"/i.exec(html);
   if (og) {
     const u = unhtml(og[1]);
-    if (/^https?:\/\//.test(u)) return { url: u, hd: false };
+    if (/^https?:\/\//.test(u)) return { url: u, hd: false, all: [{ url: u, hd: false }] };
   }
   return null;
 }
@@ -132,7 +139,7 @@ export async function fetchFb(id, opt = {}) {
     handle: '',
     cover: meta('image'),
     duration: ms ? Number(ms[1]) / 1000 : 0,
-    files: [{ index: 0, url: v.url, hd: v.hd, duration: ms ? Number(ms[1]) / 1000 : 0 }, ...(aud ? [{ index: 1, kind: 'audio', ext: 'm4a', url: aud }] : [])],
+    files: [...v.all.map((x, i) => ({ index: i, part: 0, url: x.url, hd: x.hd, q: x.hd ? 'HD' : 'SD', duration: ms ? Number(ms[1]) / 1000 : 0 })), ...(aud ? [{ index: v.all.length, kind: 'audio', ext: 'm4a', url: aud }] : [])],
   };
 }
 

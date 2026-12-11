@@ -1,6 +1,7 @@
 // tVideoAuto web – trang chính (vi: "/", en: "/en") + trang riêng từng nền tảng (/tiktok, /en/tiktok…) cho SEO.
 // Dựng sẵn trên Worker; script nội tuyến nhỏ gọi /api/v1/resolve. Chữ hiển thị ở T (vi / en) và PLATS.
 import { ic } from './icons.js';
+import { scanFb } from './scan.js';
 
 export const SITE = 'https://tvideoauto.tinsoftware.net';
 export const INTRO_URL = 'https://tinsoftware.net/app/tvideoauto';
@@ -126,11 +127,40 @@ export const T = {
       ['Tôi có được đăng lại video đã tải không?', 'Chỉ khi bạn là chủ sở hữu hoặc được chủ sở hữu cho phép. Bạn chịu trách nhiệm tuân thủ điều khoản của nền tảng và luật bản quyền.'],
       ['Tải hàng loạt, tự tải video mới, ghi livestream được không?', 'Có ở bản máy tính tVideoAuto: theo dõi kênh, tự tải video mới, tự ghi live TikTok, xử lý video và đăng lại lên YouTube, Facebook…'],
     ],
+    fbs: {
+      h: 'Video riêng tư, trong nhóm, bình luận, story',
+      faqQ: 'Tải video Facebook riêng tư, trong nhóm, trong bình luận thế nào?',
+      faqA: 'Dùng mục Video riêng tư trên trang này: mở bài trên trình duyệt đang đăng nhập Facebook, mở mã nguồn trang (link view-source: trang tạo sẵn, hoặc Ctrl+U), chép hết rồi dán vào ô Mã nguồn – trang tìm link HD / SD ngay trên máy bạn, không gửi mã nguồn lên máy chủ. iPhone / iPad: dùng máy tính hoặc bản máy tính.',
+      lead: 'Các video này chỉ người đã đăng nhập Facebook mới xem được nên máy chủ không lấy được. Bạn tự mở mã nguồn trang trên trình duyệt đang đăng nhập rồi dán về đây – trang tìm link video ngay trên máy bạn.',
+      steps: [
+        'Mở bài / bình luận / story có video trên trình duyệt đã đăng nhập Facebook (máy tính, hoặc Chrome trên Android). Bấm phát video, mở các bình luận có video. Chép link bài.',
+        'Dán link bài vào ô dưới rồi bấm SAO CHÉP LINK MÃ NGUỒN (link dạng view-source:…).',
+        'Mở thẻ mới, dán vào thanh địa chỉ rồi Enter. Trên máy tính có thể bấm luôn Ctrl+U (Mac: ⌥⌘U) ngay trên bài.',
+        'Ở trang mã nguồn: chọn hết (Ctrl+A, Mac ⌘A; điện thoại: nhấn giữ → Chọn tất cả) rồi sao chép.',
+        'Quay lại đây, dán vào ô Mã nguồn – trang tự tìm video. Bấm HD / SD để mở video, rồi chuột phải › Lưu video thành… (điện thoại: ⋮ › Tải xuống).',
+      ],
+      linkPh: 'Link bài Facebook (https://www.facebook.com/…)',
+      mk: 'SAO CHÉP LINK MÃ NGUỒN',
+      copied: 'Đã chép – mở thẻ mới, dán vào thanh địa chỉ rồi Enter.',
+      nocopy: 'Không chép tự động được – chọn ô trên rồi sao chép.',
+      notFb: 'Hãy dán link bài Facebook (facebook.com, fb.watch).',
+      srcPh: 'Dán mã nguồn trang vào đây (Ctrl+V / nhấn giữ › Dán)',
+      scan: 'TÌM VIDEO',
+      found: 'Tìm thấy video: ',
+      none: 'Không thấy video trong mã nguồn. Hãy bấm phát video / mở bình luận rồi lấy lại mã nguồn, hoặc dùng bản máy tính (trình duyệt trong app tự tìm video trong bình luận, story).',
+      cleared: 'Đã xoá mã nguồn khỏi ô (có mã đăng nhập của bạn).',
+      copyLink: 'Chép link',
+      tryId: 'THỬ TẢI',
+      idOnly: 'chưa có link file (video chưa phát) – thử tải nếu công khai, hoặc bấm phát rồi lấy lại mã nguồn',
+      local: 'Mã nguồn được phân tích ngay trên trình duyệt của bạn, không gửi lên máy chủ – trong đó có mã đăng nhập Facebook của bạn, đừng gửi cho ai.',
+      ios: 'iPhone / iPad (Safari) không mở được mã nguồn: dùng máy tính, Chrome trên Android, hoặc bản máy tính tVideoAuto (Tìm video trong mã nguồn trang).',
+      expire: 'Link video Facebook chỉ dùng được vài giờ – mở / tải ngay. Chỉ tải video bạn sở hữu hoặc được phép.',
+    },
     err: {
       empty: 'Hãy dán link video.',
       badurl: 'Link chưa đúng – dán link một video / bài đăng có video (không phải link trang cá nhân hay kênh).',
-      desktop: 'Bản web chưa hỗ trợ nền tảng này – hãy tải bằng bản máy tính.',
-      fblogin: 'Facebook yêu cầu đăng nhập mới xem được video này (riêng tư, trong nhóm, hoặc Facebook đang chặn máy chủ) – hãy tải bằng bản máy tính.',
+      desktop: 'Bản web chưa hỗ trợ nền tảng này – hãy dùng mục Video riêng tư ở trang Facebook (dán mã nguồn trang) hoặc bản máy tính.',
+      fblogin: 'Facebook yêu cầu đăng nhập mới xem được video này (riêng tư, trong nhóm, hoặc Facebook đang chặn máy chủ) – hãy dùng mục Video riêng tư ở trang Facebook (dán mã nguồn trang) hoặc bản máy tính.',
       novideo: 'Bài đăng này không có video.',
       notfound: 'Không tìm thấy video – có thể đã bị xóa hoặc link sai.',
       private: 'Video riêng tư, cần đăng nhập hoặc bị giới hạn – bản web không tải được, hãy dùng bản máy tính.',
@@ -201,17 +231,46 @@ export const T = {
       ['Can I re-post videos I download?', 'Only if you own them or have the owner’s permission. You are responsible for following the platform’s terms and copyright law.'],
       ['Can I batch download, auto-download new videos or record livestreams?', 'Yes, with the tVideoAuto desktop app: watch channels, download new videos automatically, record TikTok lives, process videos and re-publish to YouTube, Facebook…'],
     ],
+    fbs: {
+      h: 'Private, group, comment and story videos',
+      faqQ: 'How do I download private, group or comment videos from Facebook?',
+      faqA: 'Use the Private videos section on this page: open the post in a browser logged in to Facebook, open the page source (the view-source: link we build, or Ctrl+U), copy all of it and paste it into the Page source box – HD / SD links are found right on your device and the source is never sent to our server. iPhone / iPad: use a computer or the desktop app.',
+      lead: 'Only logged-in Facebook users can see these videos, so our server cannot fetch them. Open the page source yourself in the browser where you are logged in and paste it here – this page finds the video links right on your device.',
+      steps: [
+        'Open the post / comment / story with the video in a browser logged in to Facebook (computer, or Chrome on Android). Play the video and expand comments with videos. Copy the post link.',
+        'Paste the post link below and press COPY SOURCE LINK (a view-source:… link).',
+        'Open a new tab, paste it into the address bar and press Enter. On a computer you can also press Ctrl+U (Mac: ⌥⌘U) on the post.',
+        'On the source page select all (Ctrl+A, Mac ⌘A; phone: long-press → Select all) and copy.',
+        'Come back and paste into the Page source box – videos are found automatically. Press HD / SD to open a video, then right-click › Save video as… (phone: ⋮ › Download).',
+      ],
+      linkPh: 'Facebook post link (https://www.facebook.com/…)',
+      mk: 'COPY SOURCE LINK',
+      copied: 'Copied – open a new tab, paste into the address bar and press Enter.',
+      nocopy: 'Could not copy automatically – select the box above and copy.',
+      notFb: 'Paste a Facebook post link (facebook.com, fb.watch).',
+      srcPh: 'Paste the page source here (Ctrl+V / long-press › Paste)',
+      scan: 'FIND VIDEOS',
+      found: 'Videos found: ',
+      none: 'No video found in the source. Play the video / expand comments and copy the source again, or use the desktop app (its built-in browser finds videos in comments and stories).',
+      cleared: 'The source was cleared from the box (it contains your login).',
+      copyLink: 'Copy link',
+      tryId: 'TRY',
+      idOnly: 'no file link yet (not played) – try it if public, or play it and copy the source again',
+      local: 'The source is analysed in your browser and never sent to our server – it contains your Facebook login, do not share it.',
+      ios: 'iPhone / iPad (Safari) cannot show page source: use a computer, Chrome on Android, or the tVideoAuto desktop app (Find videos in page source).',
+      expire: 'Facebook video links only work for a few hours – open / download right away. Only download videos you own or have permission to use.',
+    },
     err: {
       empty: 'Please paste a video link.',
       badurl: 'That link doesn’t look right – paste the link of a video / a post with a video (not a profile or channel link).',
-      desktop: 'The web version doesn’t support this platform yet – use the desktop app.',
-      fblogin: 'Facebook requires a login to view this video (private, in a group, or Facebook is blocking our server) – use the desktop app.',
+      desktop: 'The web version doesn’t support this platform yet – use the Private videos section on the Facebook page (paste the page source) or the desktop app.',
+      fblogin: 'Facebook requires a login to view this video (private, in a group, or Facebook is blocking our server) – use the Private videos section on the Facebook page (paste the page source) or the desktop app.',
       novideo: 'This post has no video.',
       notfound: 'Video not found – it may have been removed or the link is wrong.',
       private: 'This video is private, needs a login or is restricted – the web version can’t download it, use the desktop app.',
-      photo: 'Photo posts aren’t supported yet – use the desktop app.',
+      photo: 'Photo posts aren’t supported yet – use the Private videos section on the Facebook page (paste the page source) or the desktop app.',
       nodownload: 'The creator has turned off downloads for this video.',
-      toobig: 'This video is too large for Telegram’s web preview – use the desktop app.',
+      toobig: 'This video is too large for Telegram’s web preview – use the Private videos section on the Facebook page (paste the page source) or the desktop app.',
       notready: 'The platform is still processing this video – try again in a few minutes.',
       blocked: 'The platform didn’t return the video info to our server – try again in a few minutes or use the desktop app.',
       busy: 'Too many requests right now – try again in a few minutes.',
@@ -226,7 +285,8 @@ const pathOf = (lang, slug) => (lang === 'en' ? '/en' : '') + (slug ? '/' + slug
 const abs = (lang, slug) => SITE + pathOf(lang, slug);
 const ldj = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 
-const CSS = `:root{--c:#2563eb;--btn:#2563eb;--bg:#f6f8fb;--card:#fff;--ink:#0f172a;--muted:#5b6474;--line:#dfe5ee;--ok:#3E8C66;--warn:#b45309;--err:#c81e1e;--t:#F87171;--brand:#3d9bff;color-scheme:light}
+const CSS = `#private .in{margin:10px 0 6px}#private textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;margin:12px 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:12px/1.4 ui-monospace,monospace;padding:10px 12px;resize:vertical}#private textarea:focus{outline:0;border-color:var(--c)}.steps{margin:8px 0 6px;padding-left:22px}.steps li{margin:5px 0}.note.bad{color:var(--err)}.note.ok{color:var(--ok)}.found{list-style:none;padding:0;margin:8px 0 0}.found li{border-top:1px solid var(--line);padding:10px 0 2px;word-break:break-word}.found .fh span{color:var(--muted)}.found .row{display:block;margin-top:8px;line-height:0}.found .btn{vertical-align:middle;margin:0 8px 8px 0;line-height:1.3}.found .note{line-height:1.4;display:inline-block;vertical-align:middle;margin-bottom:8px}
+:root{--c:#2563eb;--btn:#2563eb;--bg:#f6f8fb;--card:#fff;--ink:#0f172a;--muted:#5b6474;--line:#dfe5ee;--ok:#3E8C66;--warn:#b45309;--err:#c81e1e;--t:#F87171;--brand:#3d9bff;color-scheme:light}
 :root[data-theme=dark]{--c:#60a5fa;--btn:#2563eb;--bg:#0b1220;--card:#121a2b;--ink:#e6ecf5;--muted:#9aa6b8;--line:#243049;--ok:#5fbf8f;--warn:#f59e0b;--err:#f87171;--t:#FDE047;color-scheme:dark}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Exo 2",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 h1,h2,.brand,.btn{font-family:"Chakra Petch","Exo 2",system-ui,sans-serif}a{color:var(--c)}
@@ -277,6 +337,42 @@ export function sitemap() {
 }
 
 /** lang: vi | en · slug: '' (trang chính) hoặc một PLATS[].slug */
+// mục "Video riêng tư / bình luận" trang Facebook: tạo link view-source để người dùng tự mở, dán mã nguồn về → scanFb chạy trên trình duyệt
+function fbSection(s) {
+  return `<section class="box sec" id="private"><h2>${ic('lock')}${esc(s.h)}</h2><p class="note">${esc(s.lead)}</p><ol class="steps">${s.steps.map((x) => '<li>' + esc(x) + '</li>').join('')}</ol>
+<div class="row"><div class="in"><input id="vu" type="url" inputmode="url" placeholder="${esc(s.linkPh)}" aria-label="${esc(s.linkPh)}"></div><button class="btn pri" id="vm" type="button">${ic('file-code')}<span>${esc(s.mk)}</span></button></div>
+<div class="in" hidden><input id="vs" readonly aria-label="view-source"></div><p class="note" id="vn"></p>
+<textarea id="sx" placeholder="${esc(s.srcPh)}" aria-label="${esc(s.srcPh)}" spellcheck="false" autocomplete="off"></textarea>
+<button class="btn pri" id="sg" type="button">${ic('search')}<span>${esc(s.scan)}</span></button>
+<p class="note" id="sm" role="status"></p><ul class="found" id="sl"></ul>
+<p class="note">${ic('shield-check')} ${esc(s.local)}</p><p class="note">${esc(s.ios)} ${esc(s.expire)}</p></section>`;
+}
+const FB_JS = String.raw`const $=s=>document.getElementById(s),vu=$('vu'),vs=$('vs'),vn=$('vn'),sx=$('sx'),sm=$('sm'),sl=$('sl');
+const fmt=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const isFb=s=>{try{return /(^|\.)(facebook\.com|fb\.watch|fb\.com)$/i.test(new URL(s).hostname)}catch(e){return false}};
+const cp=async(t,el)=>{try{await navigator.clipboard.writeText(t);return true}catch(e){if(el){el.focus();el.select();try{return document.execCommand('copy')}catch(_){}}return false}};
+$('vm').onclick=async()=>{const l=(vu.value.match(/https?:\/\/[^\s<>"']+/i)||[''])[0];if(!isFb(l)){vn.textContent=S.notFb;vn.className='note bad';return}
+const v='view-source:'+l;vs.value=v;vs.parentNode.hidden=false;const ok=await cp(v,vs);vn.textContent=ok?S.copied:S.nocopy;vn.className=ok?'note ok':'note'};
+vs.onclick=()=>vs.select();
+const ok=u=>/^https:\/\//.test(u||'');
+const run=()=>{const t=sx.value;if(t.length<50)return;const a=scanFb(t);sx.value='';sl.innerHTML='';
+if(!a.length){sm.textContent=S.none;sm.className='note bad';return}
+sm.textContent=S.found+a.length+' · '+S.cleared;sm.className='note ok';
+a.forEach((v,i)=>{const li=document.createElement('li'),hd=document.createElement('div'),b=document.createElement('b');hd.className='fh';b.textContent='Video '+(i+1);hd.appendChild(b);
+const meta=[v.dur?fmt(v.dur):'',v.title,v.id?'ID '+v.id:''].filter(Boolean).join(' · ');if(meta){const sp=document.createElement('span');sp.textContent=' · '+meta;hd.appendChild(sp)}li.appendChild(hd);
+const row=document.createElement('div');row.className='row';
+const btn=(cls,icon,txt,href)=>{const x=document.createElement(href?'a':'button');x.className='btn '+cls;if(href){x.href=href;x.target='_blank';x.rel='noopener noreferrer'}else x.type='button';x.innerHTML=icon+'<span></span>';x.lastChild.textContent=txt;row.appendChild(x);return x};
+let first=true;[['HD',v.hd],['SD',v.sd]].forEach(([q,u])=>{if(!ok(u))return;btn(first?'pri':'sec',EXT,q,u);first=false});
+const best=ok(v.hd)?v.hd:ok(v.sd)?v.sd:'';
+if(best){const c=btn('ghost',COPY,S.copyLink);c.onclick=async()=>{if(await cp(best))c.innerHTML=CHECK+'<span>'+c.lastChild.textContent+'</span>'}}
+else if(v.id){btn('sec',DL,S.tryId).onclick=()=>{$('u').value='https://www.facebook.com/watch/?v='+v.id;$('f').requestSubmit();scrollTo({top:0,behavior:'smooth'})};const n=document.createElement('span');n.className='note';n.textContent=S.idOnly;row.appendChild(n)}
+li.appendChild(row);sl.appendChild(li)})};
+sx.addEventListener('paste',()=>setTimeout(run,0));$('sg').onclick=run;`;
+function fbScript(s) {
+  const js = 'const S=' + JSON.stringify(s) + ',EXT=' + JSON.stringify(ic('external-link')) + ',COPY=' + JSON.stringify(ic('copy')) + ',CHECK=' + JSON.stringify(ic('check')) + ',DL=' + JSON.stringify(ic('download')) + ';\n' + scanFb.toString() + '\n' + FB_JS;
+  return '<script>(()=>{' + js.replace(/<\//g, '<\\/') + '})();</script>';
+}
+
 export function renderPage(lang, slug = '') {
   const t = T[lang] || T.vi;
   const pl = PLATS.find((x) => x.slug === slug) || null;
@@ -289,7 +385,8 @@ export function renderPage(lang, slug = '') {
   const desc = pl ? t.lpDesc(pl.name, pt.note) : t.desc;
   const h1 = pl ? t.lpH1(pl.name) : t.h1;
   const lead = pl ? pt.note : t.lead;
-  const faq = pl ? [[t.howQ(pl.name), pt.how], ...t.faq] : t.faq;
+  const fbs = slug === 'facebook' ? t.fbs : null;
+  const faq = pl ? [[t.howQ(pl.name), pt.how], ...(fbs ? [[fbs.faqQ, fbs.faqA]] : []), ...t.faq] : t.faq;
   const cfg = JSON.stringify({
     lang: t.lang, busy: t.busy, err: t.err, save: t.save, part: t.part, found: t.found, saveImg: t.saveImg, saveAud: t.saveAud, hd: t.hd, notes: t.notes,
     pl: [...PLATS.map((x) => [x.re, x.name]), ...DESK_RE],
@@ -342,7 +439,7 @@ export function renderPage(lang, slug = '') {
 <p class="msg" id="m" role="status"></p>
 <div class="res" id="r"><img id="rc" alt="" referrerpolicy="no-referrer"><div><h2 id="rt"></h2><div class="meta"><span>${ic('user')} <span id="ra"></span></span><span>${ic('clock')} <span id="rd"></span></span></div>
 <div class="row" id="rs"></div><p class="note" id="rn"></p></div></div></section>
-<p class="rights">${ic('shield-check')}<span>${esc(t.rights)} ${esc(t.noStore)}</span></p>
+<p class="rights">${ic('shield-check')}<span>${esc(t.rights)} ${esc(t.noStore)}</span></p>${fbs ? fbSection(fbs) : ''}
 <section class="box sec" id="platforms"><h2>${ic('layout-grid')}${esc(t.platH)}</h2><ul class="plats">${chips}</ul>
 <p class="note">${esc(t.deskOnly + DESK_NAMES.join(', ') + t.deskMore)}</p></section>
 <section class="box sec faq" id="faq"><h2>${ic('circle-help')}${esc(t.faqH)}</h2>${faq.map(([q, a], i) => `<details${i === 0 && pl ? ' open' : ''}><summary><span>${esc(q)}</span>${ic('chevron-down')}</summary><p>${esc(a)}</p></details>`).join('')}</section>
@@ -359,7 +456,7 @@ const pick=s=>{const mm=String(s).match(/https?:\\/\\/[^\\s<>"']+/i);return mm?m
 const plat=s=>{try{const h=new URL(s).hostname;for(const [re,n] of PL)if(re.test(h))return n}catch(e){}return ''};
 let last='';const auto=()=>{const l=pick(u.value);if(l&&l!==last&&plat(l)){u.value=l;f.requestSubmit()}};
 u.addEventListener('paste',()=>setTimeout(auto,0));u.addEventListener('input',()=>{if(u.value.length>12)auto()});
-const fmt=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const fmt=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};const sz=b=>b>0?' · '+(b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' KB'):'';
 $('pa').onclick=async()=>{try{u.value=(await navigator.clipboard.readText()).trim();auto()}catch(e){u.focus()}};
 const sp=new URLSearchParams(location.search),q=sp.get('url'),qe=sp.get('e');if(q)u.value=q;if(qe&&C.err[qe])say('err',C.err[qe]);
 f.onsubmit=async e=>{e.preventDefault();r.classList.remove('on');const url=pick(u.value)||u.value.trim();if(!url){say('err',C.err.empty);return}last=url;
@@ -368,7 +465,7 @@ try{const res=await fetch('/api/v1/resolve',{method:'POST',headers:{'Content-Typ
 const pn=plat(url);if(!j.ok){say('err',(pn&&j.code==='desktop'?pn+': ':'')+(C.err[j.code]||C.err.upstream));return}
 if(pn)say('ok',C.found+': '+pn);else m.className='msg';$('rt').textContent=j.title||j.id;$('ra').textContent=j.author?(j.author+(j.handle&&j.handle!==j.author?' (@'+j.handle+')':'')):'';$('ra').parentNode.style.display=j.author?'':'none';$('rd').textContent=fmt(j.duration);$('rd').parentNode.style.display=j.duration?'':'none';
 const c=$('rc');c.className=j.platform==='yt'?'wide':'';if(j.cover){c.src=j.cover;c.style.display=''}else c.style.display='none';$('rn').textContent=C.notes[j.note]||'';
-const rs=$('rs');rs.innerHTML='';const fs=j.files||[],nv=fs.filter(x=>x.kind==='video').length;let vi=0;fs.forEach(x=>{const a=document.createElement('a');a.className=x.kind==='video'?'btn pri':'btn sec';a.href=x.url;a.innerHTML=(x.kind==='image'?IMG:x.kind==='audio'?AUD:DL)+'<span></span>';a.lastChild.textContent=x.kind==='image'?C.saveImg:x.kind==='audio'?C.saveAud+' ('+String(x.ext).toUpperCase()+')':nv>1?C.part+' '+(++vi)+(x.duration?' · '+fmt(x.duration):''):(x.hd?C.hd:C.save)+(x.q?' '+x.q:'');rs.appendChild(a)});r.classList.add('on')}
-catch(err){say('err',C.err.net)}finally{go.disabled=false}};if(q)f.requestSubmit()})();</script>
+const rs=$('rs');rs.innerHTML='';const fs=j.files||[],np=new Set(fs.filter(x=>x.kind==='video').map(x=>x.part)).size,seen={};let na=0;fs.forEach(x=>{const v=x.kind==='video',top=v?!seen[x.part]:x.kind==='audio'?!na++:1;if(v)seen[x.part]=1;const q=x.q&&x.q!=='HD'?' '+x.q:'',a=document.createElement('a');a.className=v&&top?'btn pri':'btn sec';a.href=x.url;a.innerHTML=(x.kind==='image'?IMG:x.kind==='audio'?AUD:DL)+'<span></span>';a.lastChild.textContent=(x.kind==='image'?C.saveImg:x.kind==='audio'?C.saveAud+' ('+String(x.ext).toUpperCase()+q+')':!top?'MP4'+(q||(x.hd?' HD':' SD')):np>1?C.part+' '+(x.part+1)+q+(x.duration?' · '+fmt(x.duration):''):(x.hd?C.hd:C.save)+q)+sz(x.size);rs.appendChild(a)});r.classList.add('on')}
+catch(err){say('err',C.err.net)}finally{go.disabled=false}};if(q)f.requestSubmit()})();</script>${fbs ? fbScript(fbs) : ''}
 </body></html>`;
 }

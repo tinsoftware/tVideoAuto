@@ -70,7 +70,7 @@ export async function expandPin(shortUrl, opt = {}) {
 export function findPin(html) {
   const s = flat(html);
   const all = [...s.matchAll(/"url":"(https:\/\/v\d*\.pinimg\.com\/videos\/[^"]+?\.mp4)"/g)].map((m) => m[1]);
-  const rank = (u) => (/\/(?:1080p|expMp4|720p)\//.test(u) ? (/1080p/.test(u) ? 3 : /720p/.test(u) ? 2 : 1) : 0);
+  const rank = (u) => { const m = /\/(\d{3,4})p\//.exec(u); return m ? Number(m[1]) : /\/expMp4\//.test(u) ? 500 : 0; };
   all.sort((a, b) => rank(b) - rank(a));
   const dur = /"duration":(\d+)/.exec(s);
   return { videos: [...new Set(all)], duration: dur ? Number(dur[1]) / 1000 : 0 };
@@ -88,7 +88,7 @@ export async function fetchPin(id, opt = {}) {
     handle: '',
     cover: meta(html, 'image'),
     duration: v.duration,
-    files: [{ index: 0, url: v.videos[0], duration: v.duration }],
+    files: v.videos.map((u, i) => { const q = /\/(1080p|720p|480p|360p|240p)\//.exec(u); return { index: i, part: 0, url: u, q: q ? q[1] : '', hd: !!q && /1080|720/.test(q[1]), duration: v.duration }; }),
   };
 }
 export const allowedPinFile = (u, base) => hostOk(u, base, /(?:^|\.)pinimg\.com$/i);
@@ -153,8 +153,9 @@ export async function fetchStreamable(id, opt = {}) {
     throw new TvaError('blocked', 'bad json');
   }
   if (j.status !== 2) throw new TvaError('notready', 'status ' + j.status);
-  const fl = (j.files && (j.files.mp4 || j.files['mp4-mobile'])) || null;
-  if (!fl || !fl.url) throw new TvaError('novideo');
+  const fls = ['mp4', 'mp4-mobile'].map((k) => j.files && j.files[k]).filter((x) => x && x.url).sort((a, b) => (b.height || 0) - (a.height || 0));
+  const fl = fls[0];
+  if (!fl) throw new TvaError('novideo');
   const abs = (s) => (String(s).startsWith('//') ? 'https:' + s : String(s));
   return {
     id,
@@ -163,7 +164,7 @@ export async function fetchStreamable(id, opt = {}) {
     handle: '',
     cover: j.thumbnail_url ? abs(j.thumbnail_url) : '',
     duration: Number(fl.duration) || 0,
-    files: [{ index: 0, url: abs(fl.url), duration: Number(fl.duration) || 0, hd: (fl.height || 0) >= 720 }],
+    files: fls.map((x, i) => ({ index: i, part: 0, url: abs(x.url), q: x.height ? x.height + 'p' : '', size: Number(x.size) || 0, duration: Number(x.duration) || 0, hd: (x.height || 0) >= 720 })),
   };
 }
 export const allowedStreamableFile = (u, base) => hostOk(u, base, /(?:^|\.)streamable\.com$/i);

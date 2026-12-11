@@ -106,11 +106,24 @@ export function findThreads(html) {
   const s = flat(html);
   const urls = [];
   for (const m of html.matchAll(/<(?:video|source)\b[^>]*?\ssrc="(https?:[^"]+)"/gi)) urls.push(unhtml(m[1]));
-  for (const m of s.matchAll(/"video_versions":\[\{[^\]]*?"url":"(https?:[^"]+)"/g)) urls.push(m[1]);
+  // video_versions = các bản kích thước của CÙNG một video → một phần, cao trước
+  const parts = [];
+  for (const m of s.matchAll(/"video_versions":\[([^\]]*)\]/g)) {
+    const vs = [...m[1].matchAll(/\{[^{}]*\}/g)].map((o) => {
+      const u = /"url":"(https?:[^"]+)"/.exec(o[0]);
+      const w = /"width":(\d+)/.exec(o[0]);
+      const h = /"height":(\d+)/.exec(o[0]);
+      return u ? { url: u[1], h: w && h ? Math.min(Number(w[1]), Number(h[1])) : 0 } : null;
+    }).filter(Boolean).sort((a, b) => b.h - a.h);
+    const uniq = vs.filter((v, i) => vs.findIndex((x) => x.url === v.url) === i);
+    if (uniq.length && !parts.some((p) => p.some((x) => uniq.some((y) => y.url === x.url)))) parts.push(uniq);
+  }
   const poster = /<video\b[^>]*?\sposter="(https?:[^"]+)"/i.exec(html);
   const img = /"image_versions2":\{"candidates":\[\{[^\]]*?"url":"(https?:[^"]+)"/.exec(s);
   const text = /<span class="BodyTextContainer">([\s\S]*?)<\/span>\s*<\/div>/.exec(html) || /"caption":\{[^{}]*?"text":"((?:[^"\\]|\\.)*)"/.exec(s);
-  return { videos: [...new Set(urls)].filter((u) => !/\.(?:jpe?g|png|webp)(?:\?|$)/i.test(u)), cover: poster ? unhtml(poster[1]) : img ? img[1] : '', title: text ? strip(text[1]) : '' };
+  const isVid = (u) => !/\.(?:jpe?g|png|webp)(?:\?|$)/i.test(u);
+  for (const u of [...new Set(urls)].filter(isVid)) if (!parts.some((p) => p.some((x) => x.url === u))) parts.push([{ url: u, h: 0 }]);
+  return { parts, videos: parts.map((p) => p[0].url), cover: poster ? unhtml(poster[1]) : img ? img[1] : '', title: text ? strip(text[1]) : '' };
 }
 
 export async function fetchThreads(id, opt = {}) {
@@ -127,7 +140,7 @@ export async function fetchThreads(id, opt = {}) {
     handle: user,
     cover: v.cover,
     duration: 0,
-    files: v.videos.map((url, i) => ({ index: i, url, duration: 0 })),
+    files: v.parts.flatMap((p, part) => p.map((x) => ({ url: x.url, part, q: x.h ? x.h + 'p' : '', hd: x.h >= 720, duration: 0 }))).map((x, index) => ({ index, ...x })),
   };
 }
 

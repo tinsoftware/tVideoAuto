@@ -123,6 +123,9 @@ async function target(url, env) {
 async function info(tg, env, lang) {
   const it = await P[tg.p].info(tg.id, env, lang);
   if (it.cover && !it.files.some((f) => f.kind === 'image')) it.files.push({ index: it.files.length, kind: 'image', url: it.cover });
+  // part = video thứ mấy trong bài (các bản chất lượng của cùng video chung part, module đã xếp cao trước); không ghi thì mỗi file một video
+  let n = 0;
+  for (const f of it.files) if ((f.kind || 'video') === 'video' && f.part == null) f.part = n++;
   return it;
 }
 
@@ -150,7 +153,7 @@ async function resolve(req, env) {
       cover: it.cover,
       duration: it.duration,
       note: it.note || '',
-      files: it.files.map((f) => ({ kind: f.kind || 'video', ext: f.ext || (f.kind === 'image' ? 'jpg' : 'mp4'), q: f.q || '', hd: f.hd, duration: f.duration, url: '/api/v1/file?p=' + tg.p + '&id=' + encodeURIComponent(it.id) + '&i=' + f.index + '&l=' + lang })),
+      files: it.files.map((f) => ({ kind: f.kind || 'video', ext: f.ext || (f.kind === 'image' ? 'jpg' : 'mp4'), q: f.q || '', hd: f.hd, part: f.part, size: f.size || 0, duration: f.duration, url: '/api/v1/file?p=' + tg.p + '&id=' + encodeURIComponent(it.id) + '&i=' + f.index + '&l=' + lang })),
     });
   } catch (e) {
     if (e instanceof TvaError) {
@@ -204,10 +207,13 @@ async function file(req, env, url) {
   const audio = f.kind === 'audio';
   if (ct && !(audio ? /^(audio\/|video\/mp4|application\/octet-stream|binary\/)/i : /^(video\/|application\/octet-stream|binary\/)/i).test(ct)) return bad('blocked', 502, 'type ' + ct);
   const ext = f.ext || 'mp4';
-  const vids = it.files.filter((x) => (x.kind || 'video') === 'video').length;
-  const name = fileName({ ...it, id: it.id + (!audio && vids > 1 ? '-' + (f.index + 1) : '') }, ext);
+  // tên file: thêm số video khi bài nhiều video, thêm chất lượng khi có nhiều bản (VD 123-2-720p.mp4)
+  const same = it.files.filter((x) => (x.kind || 'video') === (f.kind || 'video') && (x.ext || 'mp4') === ext);
+  const parts = new Set(same.map((x) => x.part)).size;
+  const tag = (!audio && parts > 1 ? '-' + (f.part + 1) : '') + (same.length > parts && f.q ? '-' + String(f.q).replace(/[^\w]+/g, '') : '');
+  const name = fileName({ ...it, id: it.id + tag }, ext);
   const out = new Headers({
-    'Content-Type': audio ? (ext === 'mp3' ? 'audio/mpeg' : 'audio/mp4') : 'video/mp4',
+    'Content-Type': audio ? (ext === 'mp3' ? 'audio/mpeg' : ext === 'webm' ? 'audio/webm' : 'audio/mp4') : 'video/mp4',
     'Content-Disposition': "attachment; filename=\"" + name.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '') + "\"; filename*=UTF-8''" + encodeURIComponent(name),
     'Cache-Control': 'no-store',
     ...SEC,
