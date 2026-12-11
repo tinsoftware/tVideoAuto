@@ -1308,6 +1308,7 @@ var
   vid, err, url, id, ln: string;
   acc: TUpAccount;
   n, ok: Integer;
+  pubAt: TDateTime;
 begin
   YtUrl := '';
   Links := '';
@@ -1320,13 +1321,17 @@ begin
     Inc(n);
     SetMsg(FJob, 'YouTube: ' + ExtractFileName(F));
     UploadPct(0);
-    if YtUpload(FRule.UploadAccount, F, Title, Desc, Tags, FRule.UploadPrivacy, FRule.UploadPlaylist, @UploadPct, vid, err) then
+    pubAt := YtPublishAt(FRule.UploadSchedule, Now);
+    if YtUpload(FRule.UploadAccount, F, Title, Desc, Tags, FRule.UploadPrivacy, FRule.UploadPlaylist, pubAt, @UploadPct, vid, err) then
     begin
       Inc(ok);
       YtUrl := 'https://youtu.be/' + vid;
       if FJob.Kind = jkUpload then
         FJob.DoneDests := FJob.DoneDests + ',yt,';
-      JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [YtUrl]));
+      if pubAt > 0 then
+        JobMgr.Event(Format(_('Đã tải lên YouTube: %s – Riêng tư, tự công khai lúc %s'), [YtUrl, FormatDateTime('hh:nn dd/mm', pubAt)]))
+      else
+        JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [YtUrl]));
     end
     else
     begin

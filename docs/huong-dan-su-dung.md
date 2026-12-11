@@ -217,7 +217,7 @@ Thẻ **Quy tắc** – mỗi quy tắc là một cách lưu / xử lý; gán ch
 | **Lưu trữ & đặt tên** | Tên quy tắc · **Thư mục con** · **Tên file** · Đổi sang MP4 (không nén lại) |
 | **Livestream** | Bỏ bản ghi ngắn hơn (giây) · Nối lại nếu live ngắt dưới (phút) · Chia thành từng phần (phút) |
 | **Xử lý thêm sau khi tải** | Mẫu / chuỗi xử lý (xem [mục 9](#9-xử-lý-video)) · Giữ cả file gốc |
-| **Tải lên YouTube** | Tự tải lên · Tài khoản · Tiêu đề · Mô tả · Thẻ · Chế độ hiển thị · Playlist ID · Xóa file trên máy sau khi tải lên |
+| **Tải lên YouTube** | Tự tải lên · Tài khoản · Tiêu đề · Mô tả · Thẻ · Chế độ hiển thị · Lên lịch công khai · Playlist ID · Xóa file trên máy sau khi tải lên |
 
 **Biến trong thư mục / tên file / tiêu đề** (bấm nút chèn biến, dòng *Ví dụ:* cập nhật ngay khi gõ):
 
@@ -353,8 +353,11 @@ Mỗi người tự tạo **khóa Google riêng** (miễn phí, làm một lần
 2. tVideoAuto: *Cài đặt › Tải lên & đăng › Hướng dẫn › Nhập file JSON* → **Kết nối tài khoản** (làm cho từng kênh YouTube).
 3. Tạo quy tắc có *Tự tải lên YouTube* + chọn tài khoản, tiêu đề (dùng biến), mô tả, thẻ, chế độ hiển thị
    (Riêng tư / Không công khai / Công khai), Playlist ID → gán quy tắc cho kênh theo dõi hoặc chọn khi tải tay.
+4. *Lên lịch công khai* (tùy chọn): **Công khai sau … giờ** (VD 3) hoặc **Công khai vào lúc …** (giờ máy, VD 20:00 – còn dưới 15 phút
+   thì sang hôm sau). Video lên ở *Riêng tư*, đến giờ YouTube tự chuyển *Công khai* – trong lúc chờ bạn vẫn sửa tiêu đề, ảnh bìa ở
+   YouTube Studio (YouTube không cho app tạo *bản nháp* – Riêng tư / lên lịch là cách gần nhất). Chỉ áp dụng cho YouTube.
 
-**Giới hạn của Google:** dự án chưa được YouTube duyệt (audit) chỉ đăng được video **Riêng tư**; hạn mức tải lên tính chung cho
+**Giới hạn của Google:** dự án chưa được YouTube duyệt (audit) chỉ đăng được video **Riêng tư** (lên lịch công khai cũng không có tác dụng); hạn mức tải lên tính chung cho
 mọi kênh của một dự án.
 
 ### Đăng lên nền tảng khác (Vimeo, Dailymotion, PeerTube, Telegram, Facebook, Drive…)

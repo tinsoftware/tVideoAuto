@@ -102,6 +102,7 @@ type
     UploadTags: string;     // phân cách bằng dấu phẩy
     UploadPrivacy: string;  // private | unlisted | public
     UploadPlaylist: string; // ID playlist YouTube (tùy chọn)
+    UploadSchedule: string; // lên lịch công khai YouTube: '' = không · 'h:N' = sau N giờ · 't:HH:MM' = lúc HH:MM lần tới (giờ máy)
     DeleteAfterUpload: Boolean;
     Dests: string;          // đăng thêm lên nền tảng khác: ID tài khoản (tva_uploaders) cách nhau dấu phẩy
     ProcSpec: string;       // chuỗi xử lý video sau khi tải (tva_proc): VD crop=9:16;scale=1080 – trống = không
@@ -1002,6 +1003,7 @@ begin
   UploadTags := Src.UploadTags;
   UploadPrivacy := Src.UploadPrivacy;
   UploadPlaylist := Src.UploadPlaylist;
+  UploadSchedule := Src.UploadSchedule;
   DeleteAfterUpload := Src.DeleteAfterUpload;
   Dests := Src.Dests;
   ProcSpec := Src.ProcSpec;
@@ -1025,6 +1027,8 @@ begin
   Result.Add('uploadTags', UploadTags);
   Result.Add('uploadPrivacy', UploadPrivacy);
   Result.Add('uploadPlaylist', UploadPlaylist);
+  if UploadSchedule <> '' then
+    Result.Add('uploadSchedule', UploadSchedule);
   Result.Add('deleteAfterUpload', DeleteAfterUpload);
   if Dests <> '' then
     Result.Add('dests', Dests);
@@ -1048,6 +1052,7 @@ begin
   UploadTags := JStr(O, 'uploadTags', '');
   UploadPrivacy := JStr(O, 'uploadPrivacy', 'private');
   UploadPlaylist := JStr(O, 'uploadPlaylist', '');
+  UploadSchedule := JStr(O, 'uploadSchedule', '');
   DeleteAfterUpload := JBool(O, 'deleteAfterUpload', False);
   Dests := JStr(O, 'dests', '');
   ProcSpec := JStr(O, 'process', '');

@@ -35,8 +35,15 @@ function YtAccountTitle(const Id: string): string;
 procedure YtRemoveAccount(const Id: string);
 { đăng nhập (chặn tới khi xong / quá 5 phút) – gọi từ luồng phụ; OpenUrl dùng để mở trình duyệt }
 function YtAuthorize(out Acc: TYtAccount; out Err: string): Boolean;
-function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string;
+{ PublishAt > 0 (giờ máy): lên lịch công khai – video lên ở Riêng tư, đến giờ YouTube tự chuyển Công khai }
+function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string; PublishAt: TDateTime;
   OnPct: TPctEvent; out VideoId, Err: string): Boolean;
+{ giờ công khai theo lịch của quy tắc (TRule.UploadSchedule) tính từ ANow; 0 = không lên lịch / sai cú pháp }
+function YtPublishAt(const Sched: string; ANow: TDateTime): TDateTime;
+{ chuẩn hóa lịch người dùng nhập: Mode 1 = sau N giờ, 2 = lúc HH:MM; '' nếu sai }
+function YtScheduleOf(Mode: Integer; const Value: string): string;
+{ "công khai sau 3 giờ" / "công khai lúc 20:00" – '' nếu không lên lịch }
+function YtScheduleText(const Sched: string): string;
 
 { dùng chung cho các nền tảng khác (tva_uploaders) }
 function Curl: string;
@@ -48,7 +55,7 @@ function CurlJson(const Args: array of string; out Code: Integer; out Body: stri
 implementation
 
 uses
-  base64, ssockets, StrUtils, tva_sys, tva_model, tva_i18n;
+  base64, ssockets, StrUtils, DateUtils, tva_sys, tva_model, tva_i18n;
 
 const
   AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -693,7 +700,67 @@ begin
     Result := 'Video';
 end;
 
-function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string;
+function YtScheduleOf(Mode: Integer; const Value: string): string;
+var
+  h, m, n: Integer;
+  v: string;
+begin
+  Result := '';
+  v := Trim(Value);
+  case Mode of
+    1:
+      begin
+        n := StrToIntDef(StringReplace(LowerCase(v), 'h', '', [rfReplaceAll]), 0);
+        if (n >= 1) and (n <= 720) then
+          Result := 'h:' + IntToStr(n);
+      end;
+    2:
+      begin
+        v := StringReplace(StringReplace(v, 'h', ':', []), '.', ':', []);
+        if Pos(':', v) = 0 then
+          v := v + ':00';
+        h := StrToIntDef(Copy(v, 1, Pos(':', v) - 1), -1);
+        m := StrToIntDef(Copy(v, Pos(':', v) + 1, MaxInt), -1);
+        if (h >= 0) and (h <= 23) and (m >= 0) and (m <= 59) then
+          Result := Format('t:%.2d:%.2d', [h, m]);
+      end;
+  end;
+end;
+
+function YtPublishAt(const Sched: string; ANow: TDateTime): TDateTime;
+var
+  n: Integer;
+  s2: string;
+begin
+  Result := 0;
+  if StartsStr('h:', Sched) then
+  begin
+    n := StrToIntDef(Copy(Sched, 3, MaxInt), 0);
+    if (n >= 1) and (n <= 720) then
+      Result := IncHour(ANow, n);
+  end
+  else if StartsStr('t:', Sched) then
+  begin
+    s2 := YtScheduleOf(2, Copy(Sched, 3, MaxInt));
+    if s2 = '' then
+      Exit;
+    Result := DateOf(ANow) + EncodeTime(StrToInt(Copy(s2, 3, 2)), StrToInt(Copy(s2, 6, 2)), 0, 0);
+    // còn dưới 15 phút (YouTube cần thời gian xử lý video) → ngày mai
+    if Result < IncMinute(ANow, 15) then
+      Result := IncDay(Result, 1);
+  end;
+end;
+
+function YtScheduleText(const Sched: string): string;
+begin
+  Result := '';
+  if StartsStr('h:', Sched) then
+    Result := Format(_('công khai sau %s giờ'), [Copy(Sched, 3, MaxInt)])
+  else if StartsStr('t:', Sched) then
+    Result := Format(_('công khai lúc %s'), [Copy(Sched, 3, MaxInt)]);
+end;
+
+function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string; PublishAt: TDateTime;
   OnPct: TPctEvent; out VideoId, Err: string): Boolean;
 var
   at, hdr, meta, hdrsOut, loc, outp, body, t: string;
@@ -727,7 +794,14 @@ begin
     sn.Add('tags', tg);
     o.Add('snippet', sn);
     st := TJSONObject.Create;
-    st.Add('privacyStatus', IfThen(Privacy = '', 'private', Privacy));
+    if PublishAt > 0 then
+    begin
+      // YouTube chỉ nhận publishAt khi video đang Riêng tư (giờ UTC, ISO 8601)
+      st.Add('privacyStatus', 'private');
+      st.Add('publishAt', FormatDateTime('yyyy-mm-dd"T"hh:nn:ss".000Z"', LocalTimeToUniversal(PublishAt)));
+    end
+    else
+      st.Add('privacyStatus', IfThen(Privacy = '', 'private', Privacy));
     st.Add('selfDeclaredMadeForKids', False);
     o.Add('status', st);
     WriteSecretFile(meta, o.AsJSON);

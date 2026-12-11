@@ -262,6 +262,9 @@ procedure TFieldForm.FormShow(Sender: TObject);
 begin
   if FBtnOk <> nil then
     BarResize(FBtnOk.Parent);
+  // TVA_DLG_SCROLL=<px>: cuộn hộp thoại khi chụp ảnh (VD xem phần Tải lên YouTube của quy tắc)
+  if (FBox <> nil) and (GetEnvironmentVariable('TVA_DLG_SCROLL') <> '') then
+    FBox.VertScrollBar.Position := StrToIntDef(GetEnvironmentVariable('TVA_DLG_SCROLL'), 0);
 end;
 
 function TFieldForm.Validate: Boolean;
@@ -858,7 +861,10 @@ var
   mDesc: TMemo;
   xMp4, xUp, xDel: TCheckBox;
   sMin, sGap, sSplit: TTvaSpin;
-  cAcc, cPriv: TTvaCombo;
+  cAcc, cPriv, cSch: TTvaCombo;
+  eSch: TEdit;
+  schMode: Integer;
+  schVal: string;
   accs: TYtAccounts;
   names: array of string;
   i, ai, pi: Integer;
@@ -949,6 +955,23 @@ begin
     eTags := f.AddEdit(_('Thẻ (tags)'), R.UploadTags, _('Phân cách bằng dấu phẩy.'));
     cPriv := f.AddCombo(_('Chế độ hiển thị'), [_('Riêng tư'), _('Không công khai'), _('Công khai')], pi,
       _('Dự án Google Cloud chưa được YouTube duyệt (audit) thì video luôn bị khóa ở Riêng tư.'));
+    schMode := 0;
+    schVal := '';
+    if StartsStr('h:', R.UploadSchedule) then
+    begin
+      schMode := 1;
+      schVal := Copy(R.UploadSchedule, 3, MaxInt);
+    end
+    else if StartsStr('t:', R.UploadSchedule) then
+    begin
+      schMode := 2;
+      schVal := Copy(R.UploadSchedule, 3, MaxInt);
+    end;
+    cSch := f.AddCombo(_('Lên lịch công khai'), [_('Không – theo chế độ hiển thị'), _('Công khai sau … giờ'),
+      _('Công khai vào lúc … (lần tới)')], schMode,
+      _('Video lên ở Riêng tư, đến giờ YouTube tự chuyển sang Công khai (chỉ áp dụng cho YouTube).'));
+    eSch := f.AddEdit(_('Số giờ / giờ công khai'), schVal,
+      _('Sau … giờ: số giờ 1–720, VD 3. Vào lúc: giờ:phút theo giờ máy, VD 20:00 – còn dưới 15 phút thì sang hôm sau.'));
     ePl := f.AddEdit(_('Playlist ID'), R.UploadPlaylist, _('Tùy chọn – VD PLxxxx… (lấy từ link playlist).'));
     f.Section(_('Đăng lên nền tảng khác'));
     SetLength(xDest, Length(ups));
@@ -985,6 +1008,9 @@ begin
       R.UploadTags := Trim(eTags.Text);
       R.UploadPrivacy := PrivKeys[Max(0, cPriv.ItemIndex)];
       R.UploadPlaylist := Trim(ePl.Text);
+      R.UploadSchedule := YtScheduleOf(cSch.ItemIndex, eSch.Text);
+      if (cSch.ItemIndex > 0) and (R.UploadSchedule = '') then
+        MessageDlg(AppName, _('Số giờ / giờ công khai chưa đúng (VD 3 hoặc 20:00) – quy tắc đã lưu không lên lịch.'), mtWarning, [mbOK], 0);
       R.DeleteAfterUpload := xDel.Checked;
       dl := '';
       for i := 0 to High(ups) do
@@ -2559,7 +2585,8 @@ begin
         if r.HasUpload then
         begin
           names.Add(r.Name);
-          info.Add(RuleDestText(r) + ' · ' + PrivacyText(r.UploadPrivacy));
+          info.Add(RuleDestText(r) + ' · ' + PrivacyText(r.UploadPrivacy) +
+            IfThen(YtScheduleText(r.UploadSchedule) <> '', ' → ' + YtScheduleText(r.UploadSchedule), ''));
           Insert(r.DeleteAfterUpload, pk.Dels, Length(pk.Dels));
         end;
       end;

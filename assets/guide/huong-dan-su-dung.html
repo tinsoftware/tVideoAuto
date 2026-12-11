@@ -193,7 +193,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><strong>Lưu trữ &amp; đặt tên</strong></td><td>Tên quy tắc · <strong>Thư mục con</strong> · <strong>Tên file</strong> · Đổi sang MP4 (không nén lại)</td></tr>
 <tr><td><strong>Livestream</strong></td><td>Bỏ bản ghi ngắn hơn (giây) · Nối lại nếu live ngắt dưới (phút) · Chia thành từng phần (phút)</td></tr>
 <tr><td><strong>Xử lý thêm sau khi tải</strong></td><td>Mẫu / chuỗi xử lý (xem <a href="#9-xử-lý-video">mục 9</a>) · Giữ cả file gốc</td></tr>
-<tr><td><strong>Tải lên YouTube</strong></td><td>Tự tải lên · Tài khoản · Tiêu đề · Mô tả · Thẻ · Chế độ hiển thị · Playlist ID · Xóa file trên máy sau khi tải lên</td></tr>
+<tr><td><strong>Tải lên YouTube</strong></td><td>Tự tải lên · Tài khoản · Tiêu đề · Mô tả · Thẻ · Chế độ hiển thị · Lên lịch công khai · Playlist ID · Xóa file trên máy sau khi tải lên</td></tr>
 </tbody></table></div>
 <p><strong>Biến trong thư mục / tên file / tiêu đề</strong> (bấm nút chèn biến, dòng <em>Ví dụ:</em> cập nhật ngay khi gõ):</p>
 <div class="tbl"><table><thead><tr><th>Biến</th><th>Ý nghĩa</th><th>Biến</th><th>Ý nghĩa</th></tr></thead><tbody>
@@ -282,8 +282,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Google Cloud: tạo dự án → bật <strong>YouTube Data API v3</strong> → <em>Google Auth Platform</em> (External) → tạo client loại <strong>Desktop app</strong> → <strong>Download JSON</strong>.</li>
 <li>tVideoAuto: <em>Cài đặt › Tải lên &amp; đăng › Hướng dẫn › Nhập file JSON</em> → <strong>Kết nối tài khoản</strong> (làm cho từng kênh YouTube).</li>
 <li>Tạo quy tắc có <em>Tự tải lên YouTube</em> + chọn tài khoản, tiêu đề (dùng biến), mô tả, thẻ, chế độ hiển thị (Riêng tư / Không công khai / Công khai), Playlist ID → gán quy tắc cho kênh theo dõi hoặc chọn khi tải tay.</li>
+<li><em>Lên lịch công khai</em> (tùy chọn): <strong>Công khai sau … giờ</strong> (VD 3) hoặc <strong>Công khai vào lúc …</strong> (giờ máy, VD 20:00 – còn dưới 15 phút thì sang hôm sau). Video lên ở <em>Riêng tư</em>, đến giờ YouTube tự chuyển <em>Công khai</em> – trong lúc chờ bạn vẫn sửa tiêu đề, ảnh bìa ở YouTube Studio (YouTube không cho app tạo <em>bản nháp</em> – Riêng tư / lên lịch là cách gần nhất). Chỉ áp dụng cho YouTube.</li>
 </ol>
-<p><strong>Giới hạn của Google:</strong> dự án chưa được YouTube duyệt (audit) chỉ đăng được video <strong>Riêng tư</strong>; hạn mức tải lên tính chung cho mọi kênh của một dự án.</p>
+<p><strong>Giới hạn của Google:</strong> dự án chưa được YouTube duyệt (audit) chỉ đăng được video <strong>Riêng tư</strong> (lên lịch công khai cũng không có tác dụng); hạn mức tải lên tính chung cho mọi kênh của một dự án.</p>
 <h3 id="đăng-lên-nền-tảng-khác-vimeo-dailymotion-peertube-telegram-facebook-drive">Đăng lên nền tảng khác (Vimeo, Dailymotion, PeerTube, Telegram, Facebook, Drive…)</h3>
 <p><em>Cài đặt › Tải lên &amp; đăng › Thêm tài khoản</em> → chọn nền tảng → điền thông tin → <strong>KẾT NỐI</strong> (app kiểm tra ngay):</p>
 <div class="tbl"><table><thead><tr><th>Nền tảng</th><th>Cần chuẩn bị</th></tr></thead><tbody>

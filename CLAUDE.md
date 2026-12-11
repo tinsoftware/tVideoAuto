@@ -112,7 +112,7 @@
   biểu tượng: `MenuIcons(menu, ['tên-lucide', '', …])` theo vị trí mục (dòng `-` để `''`). Không hỗ trợ menu con.
 - Nút trong hộp thoại: xếp trong `OnResize` (không neo `akRight` lúc tạo – Windows co giãn DPI làm nút ra ngoài khung).
 - Chuỗi trong `_('…')` **không quá 255 byte** (tra bản dịch nhúng bị hỏng) – chia thành 2 câu nếu dài.
-- Telegram: `TVA_TG_API=<url>` thay `api.telegram.org` (e2e dùng `tests/fake_telegram.py`); `TVA_SCROLL=<px>` cuộn trang Cài đặt đang xem khi chụp ảnh.
+- Telegram: `TVA_TG_API=<url>` thay `api.telegram.org` (e2e dùng `tests/fake_telegram.py`); `TVA_SCROLL=<px>` cuộn trang Cài đặt đang xem khi chụp ảnh. `TVA_DLG_SCROLL=<px>` cuộn hộp thoại (VD `TVA_DLG=rule` xem phần Tải lên YouTube).
 - Thẻ **Cài đặt**: cột trái + mỗi nhóm một trang cuộn riêng (`tva_subnav` – chép từ tFolderAudit `tfa_subnav`, thêm co chiều cao mục khi cửa sổ thấp);
   trang: 0 Chung · 1 Tải xuống · 2 Theo dõi kênh & live · 3 Đăng nhập & cookies · 4 Tải lên & đăng · 5 Telegram · 6 Công cụ & cập nhật
   (`SetPages`, chụp ảnh `TVA_SETPAGE=n`). Thêm ô cài đặt: đặt vào đúng trang trong `BuildSettings` (sau `Page(…)`).

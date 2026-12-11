@@ -40,6 +40,15 @@ var
 begin
   bad := 0;
   base := 'http://127.0.0.1:' + ParamStr(1);
+  // lên lịch công khai YouTube (thuần tính toán, không gọi mạng)
+  Check('yt schedule +3h', Abs(YtPublishAt('h:3', EncodeDate(2026, 12, 11) + EncodeTime(10, 0, 0, 0)) -
+    (EncodeDate(2026, 12, 11) + EncodeTime(13, 0, 0, 0))) < 1 / 86400, '');
+  Check('yt schedule 20:00 today', Abs(YtPublishAt('t:20:00', EncodeDate(2026, 12, 11) + EncodeTime(10, 0, 0, 0)) -
+    (EncodeDate(2026, 12, 11) + EncodeTime(20, 0, 0, 0))) < 1 / 86400, '');
+  Check('yt schedule 20:00 tomorrow', Abs(YtPublishAt('t:20:00', EncodeDate(2026, 12, 11) + EncodeTime(19, 50, 0, 0)) -
+    (EncodeDate(2026, 12, 12) + EncodeTime(20, 0, 0, 0))) < 1 / 86400, '');
+  Check('yt schedule parse', (YtScheduleOf(1, '3') = 'h:3') and (YtScheduleOf(2, '8h30') = 't:08:30') and
+    (YtScheduleOf(2, '25:00') = '') and (YtScheduleOf(1, '0') = '') and (YtPublishAt('', Now) = 0), YtScheduleOf(2, '8h30'));
   a := Default(TUpAccount);
   a.Kind := 'vimeo';
   a.Secret := 'vtok';

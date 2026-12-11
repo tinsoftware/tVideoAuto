@@ -229,7 +229,7 @@ DOWNLOAD.
 | **Storage & naming** | Rule name · **Subfolder** · **File name** · Convert to MP4 (no re-encoding) |
 | **Livestream** | Discard recordings shorter than (seconds) · Merge if the live drops for less than (minutes) · Split into parts of (minutes) |
 | **Extra processing after download** | Preset / processing chain (see [section 9](#9-video-tools)) · Keep the original file too |
-| **Upload to YouTube** | Automatically upload · Account · Title · Description · Tags · Visibility · Playlist ID · Delete the local file after upload |
+| **Upload to YouTube** | Automatically upload · Account · Title · Description · Tags · Visibility · Schedule publishing · Playlist ID · Delete the local file after upload |
 
 **Variables in folder / file name / title** (use the insert-variable buttons; the *Example:* line updates as you type):
 
@@ -370,8 +370,12 @@ guide inside the app: *Settings › Upload & publish › Guide*.
 2. tVideoAuto: *Settings › Upload & publish › Guide › Import JSON file* → **Connect account** (once per YouTube channel).
 3. Create a rule with *Automatically upload to YouTube* + the account, title (variables allowed), description, tags, visibility
    (Private / Unlisted / Public), Playlist ID → assign the rule to watched channels or pick it when downloading by hand.
+4. *Schedule publishing* (optional): **Public after … hours** (e.g. 3) or **Public at …** (this computer's time, e.g. 20:00 – less
+   than 15 minutes away moves to the next day). The video goes up as *Private* and YouTube makes it *Public* at that time – meanwhile
+   you can still edit the title and thumbnail in YouTube Studio (YouTube does not let apps create *drafts* – Private / scheduled is
+   the closest). YouTube only.
 
-**Google's limits:** a project not yet audited by YouTube can only upload **Private** videos; the upload quota is shared by all
+**Google's limits:** a project not yet audited by YouTube can only upload **Private** videos (scheduled publishing has no effect either); the upload quota is shared by all
 channels of one project.
 
 ### Publish to other platforms (Vimeo, Dailymotion, PeerTube, Telegram, Facebook, Drive…)

@@ -194,7 +194,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><strong>Storage &amp; naming</strong></td><td>Rule name · <strong>Subfolder</strong> · <strong>File name</strong> · Convert to MP4 (no re-encoding)</td></tr>
 <tr><td><strong>Livestream</strong></td><td>Discard recordings shorter than (seconds) · Merge if the live drops for less than (minutes) · Split into parts of (minutes)</td></tr>
 <tr><td><strong>Extra processing after download</strong></td><td>Preset / processing chain (see <a href="#9-video-tools">section 9</a>) · Keep the original file too</td></tr>
-<tr><td><strong>Upload to YouTube</strong></td><td>Automatically upload · Account · Title · Description · Tags · Visibility · Playlist ID · Delete the local file after upload</td></tr>
+<tr><td><strong>Upload to YouTube</strong></td><td>Automatically upload · Account · Title · Description · Tags · Visibility · Schedule publishing · Playlist ID · Delete the local file after upload</td></tr>
 </tbody></table></div>
 <p><strong>Variables in folder / file name / title</strong> (use the insert-variable buttons; the <em>Example:</em> line updates as you type):</p>
 <div class="tbl"><table><thead><tr><th>Variable</th><th>Meaning</th><th>Variable</th><th>Meaning</th></tr></thead><tbody>
@@ -283,8 +283,9 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Google Cloud: create a project → enable <strong>YouTube Data API v3</strong> → <em>Google Auth Platform</em> (External) → create a client of type <strong>Desktop app</strong> → <strong>Download JSON</strong>.</li>
 <li>tVideoAuto: <em>Settings › Upload &amp; publish › Guide › Import JSON file</em> → <strong>Connect account</strong> (once per YouTube channel).</li>
 <li>Create a rule with <em>Automatically upload to YouTube</em> + the account, title (variables allowed), description, tags, visibility (Private / Unlisted / Public), Playlist ID → assign the rule to watched channels or pick it when downloading by hand.</li>
+<li><em>Schedule publishing</em> (optional): <strong>Public after … hours</strong> (e.g. 3) or <strong>Public at …</strong> (this computer's time, e.g. 20:00 – less than 15 minutes away moves to the next day). The video goes up as <em>Private</em> and YouTube makes it <em>Public</em> at that time – meanwhile you can still edit the title and thumbnail in YouTube Studio (YouTube does not let apps create <em>drafts</em> – Private / scheduled is the closest). YouTube only.</li>
 </ol>
-<p><strong>Google's limits:</strong> a project not yet audited by YouTube can only upload <strong>Private</strong> videos; the upload quota is shared by all channels of one project.</p>
+<p><strong>Google's limits:</strong> a project not yet audited by YouTube can only upload <strong>Private</strong> videos (scheduled publishing has no effect either); the upload quota is shared by all channels of one project.</p>
 <h3 id="publish-to-other-platforms-vimeo-dailymotion-peertube-telegram-facebook-drive">Publish to other platforms (Vimeo, Dailymotion, PeerTube, Telegram, Facebook, Drive…)</h3>
 <p><em>Settings › Upload &amp; publish › Add account</em> → pick the platform → fill in → <strong>CONNECT</strong> (the app checks right away):</p>
 <div class="tbl"><table><thead><tr><th>Platform</th><th>What you need</th></tr></thead><tbody>
