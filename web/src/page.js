@@ -295,11 +295,11 @@ const CSS = `h1 .app{color:var(--brand)}h1 .app b{color:var(--t)}#private .in{ma
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Exo 2",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 h1,h2,.brand,.btn{font-family:"Chakra Petch","Exo 2",system-ui,sans-serif}a{color:var(--c)}
 .ic{width:18px;height:18px;flex:none;vertical-align:-3px}
-header{display:flex;align-items:center;gap:10px;max-width:880px;margin:0 auto;padding:14px 16px}
+header{display:flex;align-items:center;gap:10px;max-width:1080px;margin:0 auto;padding:14px 16px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:22px;line-height:1}
 .brand img{width:38px;height:38px}.brand b{color:var(--t)}.brand i{font-style:normal;color:var(--brand)}.brand small{display:block;font:500 12px "Exo 2",sans-serif;color:var(--muted);margin-top:3px}
 .eco-ics{display:flex;gap:6px;margin-left:auto}.eco-ic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;cursor:pointer;padding:0}.eco-ic:hover{border-color:var(--c)}
-main{max-width:880px;margin:0 auto;padding:8px 16px 32px}
+main{max-width:1080px;margin:0 auto;padding:8px 16px 32px}
 h1{font-size:30px;margin:18px 0 6px}.lead{color:var(--muted);margin:0 0 18px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 form{display:flex;gap:8px;flex-wrap:wrap}.in{flex:1 1 320px;display:flex;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
@@ -316,13 +316,13 @@ input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:i
 .desk{margin-top:22px}.desk h2{font-size:19px;margin:0 0 8px;display:flex;gap:8px;align-items:center}.desk ul{margin:0 0 14px;padding-left:20px;color:var(--muted)}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.note{color:var(--muted);font-size:13px}
 .rights{color:var(--warn);font-size:13px;margin:18px 2px 0;display:flex;gap:8px}
-footer{max-width:880px;margin:0 auto;padding:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;text-align:center}footer a{color:var(--muted)}
+footer{max-width:1080px;margin:0 auto;padding:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;text-align:center}footer a{color:var(--muted)}
 .sec{margin-top:22px}.sec h2{font-size:19px;margin:0 0 10px;display:flex;gap:8px;align-items:center}
 .plats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:0 0 10px;padding:0;list-style:none}
-.plats a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;font-weight:600}
+.plats a{display:flex;flex-direction:column;align-items:flex-start;gap:6px;height:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;font-weight:600}
 .plats a:hover,.plats a[aria-current]{border-color:var(--c)}.plats a[aria-current]{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent)}
 /* nút phụ */.btn.sec{border-color:var(--btn);color:var(--c)}.btn.sec:hover{background:color-mix(in srgb,var(--btn) 10%,transparent)}
-.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.plats a{flex-wrap:wrap}.tag.audio{background:color-mix(in srgb,#a855f7 16%,transparent);color:#9333ea}:root[data-theme=dark] .tag.audio{color:#c084fc}
+.tags{display:flex;gap:4px;flex-wrap:wrap}.plats a{flex-wrap:wrap}.tag.audio{background:color-mix(in srgb,#a855f7 16%,transparent);color:#9333ea}:root[data-theme=dark] .tag.audio{color:#c084fc}
 .tag{font:600 11px "Exo 2",sans-serif;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);white-space:nowrap}.tag.image{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
 .faq details{border-top:1px solid var(--line);padding:10px 2px}.faq details:first-of-type{border-top:0}
 .faq summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.faq summary::-webkit-details-marker{display:none}
