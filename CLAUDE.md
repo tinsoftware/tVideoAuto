@@ -15,7 +15,9 @@
 - Thương hiệu: chữ **t** đỏ `#F87171` (nền sáng) / vàng `#FDE047` (nền tối) + phần còn lại xanh `#3d9bff`; phông Chakra Petch
   (tiêu đề, nút, số) + Exo 2 (nội dung); biểu tượng Lucide; nút chính viết HOA; màu live `#E11D48`; dữ liệu cá nhân xanh lá
   `#3E8C66`; nhà phát triển "tinsoftware" (https://tinsoftware.net · tinsoftware89@gmail.com).
-- Tên miền ngắn `V.tinsoftware.net` → trang sản phẩm `https://tinsoftware.net/app/tvideoauto` (chuyển hướng ở Worker tvietcalendar); tFolderAudit: `https://tinsoftware.net/app/tfolderaudit` (`TfaUrl`, link ngắn `F.`).
+- Trang giới thiệu chính (tải bản máy tính, Mua Pro): `https://tinsoftware.net/app/tvideoauto`; bản web GĐ2: `https://tvideoauto.tinsoftware.net`
+  (+ API `/api/v1`). Tên miền ngắn `V.tinsoftware.net` hiện → trang giới thiệu (`SHORT_PAGES`, Worker tvietcalendar), khi bản web chạy
+  chuyển sang `SHORT_DOMAINS` → bản web (`docs/gd2-web.md` mục 0); tFolderAudit: `https://tinsoftware.net/app/tfolderaudit` (`TfaUrl`, link ngắn `F.`).
 - **Pháp lý:** app chỉ là công cụ; luôn nhắc người dùng chỉ tải / đăng lại nội dung mình sở hữu hoặc được phép
   (`RightsNote` trong `tva_brand.pas`). Không thêm tính năng vượt DRM, vượt đăng nhập trả phí, hay xóa watermark người khác.
   Không đưa dữ liệu thật của người dùng (tên kênh, cookie, token) vào repo / ảnh chụp – dùng kênh mẫu `tests/demo`.
@@ -27,8 +29,9 @@
   (thư mục, tên file, đổi MP4, nối live bị ngắt, cắt phần, tải lên YouTube), tự ghi **livestream TikTok**, tự tải video mới,
   hàng đợi + chống tải trùng, chạy nền khay hệ thống, khởi động cùng máy + lịch theo dõi theo thứ / giờ, bản dòng lệnh `--watch` cho máy chủ; **bộ xử lý video** (thẻ *Xử lý video*,
   quy tắc *Xử lý thêm sau khi tải*, `--process`).
-- **GĐ2 – Bản web + API** (kế hoạch, `docs/gd2-web.md`): Cloudflare Worker + D1 + R2 (miễn phí), API cho Phím tắt iOS;
-  xử lý bằng chính máy chạy tVideoAuto ("máy nhà", tải file lên R2) – Containers trả phí chỉ khi mở dịch vụ công khai.
+- **GĐ2 – Bản web + API** (kế hoạch, `docs/gd2-web.md`): `tvideoauto.tinsoftware.net` – Cloudflare Worker + D1 + R2 (miễn phí), API cho Phím tắt iOS;
+  xử lý bằng chính máy chạy tVideoAuto ("máy nhà", tải file lên R2) – Containers trả phí chỉ cho render; YouTube không xử lý trên
+  máy chủ (không dùng proxy vượt chặn IP).
 
 ## Kiến trúc (src/)
 

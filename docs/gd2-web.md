@@ -1,7 +1,31 @@
 # tVideoAuto – Giai đoạn 2: bản web + API (Phím tắt iOS) – phương án
 
-> Trạng thái: **thiết kế** – chưa làm. Tên miền: `V.tinsoftware.net` (giao diện), `api.tinsoftware.net/tva` (API).
-> Giao diện theo `docs/DESIGN.md`. Số liệu Cloudflare tra ngày 04/12/2026 (developers.cloudflare.com – kiểm lại trước khi làm).
+> Trạng thái: **thiết kế** – chưa làm. Bản web: `https://tvideoauto.tinsoftware.net` (giao diện + API `/api/v1`), link ngắn
+> `V.tinsoftware.net`; trang giới thiệu chính vẫn là `https://tinsoftware.net/app/tvideoauto` (mục 0).
+> Giao diện theo `docs/DESIGN.md`. Số liệu Cloudflare tra ngày 04/12/2026, giá Containers kiểm lại 11/12/2026
+> (developers.cloudflare.com – kiểm lại trước khi làm).
+
+## 0. Tên miền & vai trò các trang (đã chốt 11/12/2026)
+
+Giống tVietCalendar / tKaraokeList: trang sản phẩm ở tinsoftware.net, bản web ở tên miền riêng, link ngắn trỏ về bản web.
+
+| Địa chỉ | Vai trò |
+|---|---|
+| `https://tinsoftware.net/app/tvideoauto` | **Trang giới thiệu chính**: tải bản máy tính, Mua Pro (`#mua`), hỏi đáp, chính sách; khối giới thiệu bản web + nút *Dùng bản web*. App máy tính chỉ dùng link này (`LICENSE_BUY_URL`, Giới thiệu…). |
+| `https://tvideoauto.tinsoftware.net` | **Bản web rút gọn** (dán link → tải) + API `/api/v1/…` cùng tên miền (không CORS, một Worker; Phím tắt iOS, app máy tính, bot gọi về đây). Nút *Tải bản máy tính* rõ ràng → trang giới thiệu. |
+| `V.tinsoftware.net` | Link ngắn cho ảnh, video, QR, lời giới thiệu. |
+
+- **Link ngắn:** hiện `v.` nằm trong `SHORT_PAGES` (tVietCalendar `src/core/shortdomains.ts`) → trang giới thiệu. **Giữ nguyên tới khi
+  bản web chạy thật**, khi đó chuyển `v.` sang `SHORT_DOMAINS` (`'v.tinsoftware.net': 'tvideoauto.tinsoftware.net'` – giữ đường dẫn,
+  link chia sẻ kiểu `V.tinsoftware.net/j/42` dùng được) + sửa kiểm thử `tests/postscms.test.ts`. Ảnh / video cũ in `V.` sẽ vào bản web
+  → bản web phải có nút *Tải bản máy tính*.
+- **Chính sách:** `/app/tvideoauto/privacy` và `/terms` giữ nguyên (đã khai trong hồ sơ xác minh Google OAuth của bản máy tính).
+  Bản web có `/privacy`, `/terms` riêng (chuyển hướng hoặc trỏ cùng nội dung) + phần riêng của bản web: dữ liệu đi qua máy chủ
+  tinsoftware, file tự xóa sau 24 giờ, bot chung (nếu có).
+- **tinsoftware.net:** `data/site.json` mục tVideoAuto thêm nền tảng Web vào `plat` (chưa có link → sơ đồ hệ sinh thái hiện
+  "sắp có"); khi bản web chạy thêm link web để trang chủ có cả nút mở bản web lẫn *Chi tiết*.
+- **Nói rõ giới hạn trên trang:** bản web rút gọn chỉ tải nền tảng có file sẵn (TikTok, Reels, X…); YouTube Full HD, xử lý video,
+  ghi live cần bản máy tính (hoặc chế độ máy nhà – mục 2B).
 
 ## 1. Trả lời nhanh
 
@@ -11,7 +35,7 @@
 | Bật thêm **R2 miễn phí** thì sao? | R2 là **kho chứa file**, không phải máy xử lý. Nó giải bài toán *giao file* (10 GB lưu trữ / tháng, **tải ra miễn phí**, đúng chỗ Cloudflare cho phép phát video) nhưng vẫn cần một nơi chạy yt-dlp + ffmpeg. |
 | Vậy làm sao vẫn **0 đồng**? | Dùng **chính máy tính đang chạy tVideoAuto làm "máy xử lý"**: máy nhận việc từ API, tải + ghép bằng yt-dlp/ffmpeg như hiện nay, đẩy file lên R2, điện thoại tải về từ R2. Máy chỉ *gọi ra* Cloudflare (không mở cổng, không cần Tunnel). |
 | Bot Telegram **chung** (khỏi tự tạo bot)? | **Được, ở GĐ2** – bot `@tVideoAutoBot` (tên tạm) nhận tin qua webhook về Worker, chuyển việc tới đúng máy nhà (chế độ B). GĐ1 giữ **bot riêng** mỗi người (mục 4b). |
-| Khi nào phải trả tiền? | Khi mở **dịch vụ công khai** cho người không có máy tính chạy app: cần **Workers Paid (5 USD/tháng) + Cloudflare Containers** (tính theo thời gian chạy) hoặc 1 VPS nhỏ – kèm chi phí proxy vì YouTube chặn IP máy chủ. |
+| Khi nào phải trả tiền? | Khi mở **xử lý trên máy chủ** (render) cho người không có máy tính chạy app: **Workers Paid (5 USD/tháng) + Cloudflare Containers** (tính theo thời gian chạy) – mục 2C. **Không** dùng proxy dân cư để vượt chặn IP máy chủ của YouTube (né phát hiện, trái điều khoản YouTube và quy tắc của tVideoAuto) → YouTube chỉ qua máy nhà. |
 
 Giới hạn gói miễn phí liên quan: Workers 100.000 yêu cầu / ngày, 10 ms CPU / yêu cầu (thời gian chờ mạng không tính), 128 MB RAM,
 50 yêu cầu con / lượt; KV 10.000 thao tác / ngày; R2 10 GB-tháng, 1 triệu thao tác ghi (Class A) + 10 triệu thao tác đọc
@@ -45,14 +69,28 @@ iPhone (Phím tắt / web)                     Cloudflare (miễn phí)         
   (Object Lifecycle) → 10 GB đủ cho cá nhân / nhóm nhỏ. File > 5 GB: tải lên nhiều phần (multipart).
 - Nhược: máy tính phải bật. Phím tắt báo "máy đang tắt" nếu máy không hỏi việc quá 1 phút.
 
-### C. Dịch vụ công khai – trả phí (sau khi A + B chạy ổn)
-Worker + **Cloudflare Containers** (image: yt-dlp + ffmpeg + deno) thay cho "máy nhà"; cùng API, cùng Phím tắt.
-Chi phí: 5 USD/tháng (gồm 375 vCPU-phút, 25 GiB-giờ RAM) + phần vượt + **proxy dân cư cho YouTube** (khoản lớn nhất).
-Đo chi phí 1 tháng thử kín rồi mới quyết định mở công khai / gói trả phí / quảng cáo.
+### C. Xử lý trên máy chủ – trả phí (sau khi A + B chạy ổn)
+Worker + **Cloudflare Containers** (image: ffmpeg + yt-dlp) cho việc **render** (cắt 9:16, đổi tốc độ, logo…) với file người dùng
+tải lên R2, hoặc file từ nền tảng có link trực tiếp (chế độ A); cùng API, cùng Phím tắt.
+
+- **YouTube không chạy trên máy chủ:** IP máy chủ bị YouTube chặn; cách vượt phổ biến là proxy dân cư – **không làm** (né phát hiện,
+  trái điều khoản YouTube, trái quy tắc `tva_polite`). YouTube Full HD / live → máy nhà (B) hoặc bản máy tính; web ghi rõ điều này.
+- **Giá Containers** (tra 11/12/2026): Workers Paid 5 USD/tháng gồm 375 vCPU-phút, 25 GiB-giờ RAM, 200 GB-giờ đĩa; vượt: CPU
+  0,000020 USD / vCPU-giây (tính theo lúc đang chạy), RAM 0,0000025 USD / GiB-giây, đĩa 0,00000007 USD / GB-giây; băng thông ra
+  Bắc Mỹ & châu Âu 1 TB miễn phí rồi 0,025 USD/GB (nơi khác 500 GB, 0,04–0,05 USD/GB). File giao cho người dùng qua R2 (tải ra miễn phí).
+
+| Việc (video 1080p, 10 phút) | Ước tính (tự tính, chưa đo) | Chi phí / video |
+|---|---|---|
+| Ghép hình + tiếng (`-c copy`) | vài chục giây CPU | < 0,005 USD |
+| Render lại (x264 veryfast, 4 vCPU, 12 GiB) | ~3–4 phút | ~0,02–0,03 USD |
+| 1.000 video render / tháng | | ~25–30 USD + 5 USD gói |
+
+- VPS thay Containers: giá không còn chắc rẻ (Hetzner tăng giá 2 đợt năm 2026, gói rẻ hay hết hàng) → đo bằng Containers trước.
+- Đo chi phí 1 tháng thử kín rồi mới quyết định mở công khai / gói trả phí (Pro) / giới hạn số video render mỗi ngày.
 
 ## 3. API (dùng chung web, Phím tắt iOS, sau này Android)
 
-Xác thực: `Authorization: Bearer tva_…` – token tạo trong app (*Cài đặt › Điều khiển từ xa › Tạo mã cho điện thoại*,
+Gốc API: `https://tvideoauto.tinsoftware.net/api` (cùng tên miền bản web). Xác thực: `Authorization: Bearer tva_…` – token tạo trong app (*Cài đặt › Điều khiển từ xa › Tạo mã cho điện thoại*,
 hiện mã QR) hoặc trên web; D1 chỉ lưu **băm SHA-256** của token. Mỗi token: giới hạn 30 việc / giờ, thu hồi được.
 
 | Phương thức | Đường dẫn | Mô tả |
@@ -128,6 +166,8 @@ Worker ── sendMessage ──▶ Telegram: "✅ xong: <tên> · <link R2 24 g
 2. App: `tva_remote.pas` + *Cài đặt › Điều khiển từ xa* (bật/tắt, tạo mã QR cho điện thoại) + cờ CLI `--remote` cho máy chủ.
 3. Phím tắt iOS (chế độ B) + trang hướng dẫn cài.
 4. Chế độ A `/v1/resolve` cho TikTok (dùng lại logic `tva_tiktok`, viết lại bằng TypeScript).
-5. Giao diện web `V.tinsoftware.net` (PWA, vi/en): dán link → chọn máy nhà / tải trực tiếp → theo dõi tiến độ.
+5. Giao diện web `tvideoauto.tinsoftware.net` (PWA, vi/en): dán link → chọn máy nhà / tải trực tiếp → theo dõi tiến độ; nút
+   *Tải bản máy tính* → `/app/tvideoauto`. Chạy thật rồi mới chuyển link ngắn `v.` sang `SHORT_DOMAINS` (mục 0) + cập nhật
+   tinsoftware.net (`plat` Web, link bản web).
 6. **Bot Telegram chung** (mục 4b): webhook `/v1/telegram`, ghép mã, báo xong / lỗi / live; app thêm lựa chọn bot riêng | bot chung.
-7. Thử kín 1 tháng → đo hạn mức → quyết định chế độ C (Containers, trả phí).
+7. Thử kín 1 tháng → đo hạn mức → quyết định chế độ C (Containers render, trả phí; không xử lý YouTube trên máy chủ).
