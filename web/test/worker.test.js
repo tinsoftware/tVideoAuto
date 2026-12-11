@@ -15,6 +15,16 @@ import { renderPage, sitemap, SLUGS } from '../src/page.js';
 
 let srv, base;
 const MP4 = Buffer.alloc(4096, 7);
+// MP4 giả có hộp tkhd (độ phân giải w×h) ở đầu – để đo độ phân giải thật (probe.js)
+const withTkhd = (buf, w, h) => {
+  const b = Buffer.from(buf);
+  b.writeUInt32BE(92, 0);
+  b.write('tkhd', 4, 'latin1');
+  b.writeUInt32BE(w << 16, 84);
+  b.writeUInt32BE(h << 16, 88);
+  return b;
+};
+const FBRES = { 'hd.mp4': [1280, 720], 'sd.mp4': [640, 360], 'hd6.mp4': [480, 854], 'sd6.mp4': [360, 640] };
 const seen = [];
 
 function page(item, status = 0) {
@@ -99,7 +109,9 @@ before(async () => {
     }
     if (req.url.startsWith('/fbfile/')) {
       res.setHeader('Content-Type', 'video/mp4');
-      return res.end(req.url.startsWith('/fbfile/hd.mp4?x=1&y=2') ? MP4 : Buffer.alloc(10));
+      const wh = FBRES[req.url.slice(8).split('?')[0]];
+      const body = req.url.startsWith('/fbfile/hd.mp4?x=1&y=2') ? MP4 : Buffer.alloc(200);
+      return res.end(wh ? withTkhd(body, wh[0], wh[1]) : body);
     }
     // YouTube giả: oEmbed + ảnh bìa (video "noMaxres000" không có maxres)
     if (req.url.startsWith('/oembed?')) {
@@ -360,7 +372,7 @@ test('Facebook: lấy đúng video (không lấy video gợi ý), ưu tiên HD',
   assert.equal(j.duration, 21.5);
   assert.equal(j.cover, base + '/fbcover.jpg?a=1&b=2');
   assert.equal(j.files[0].hd, true);
-  assert.deepEqual(j.files.filter((f) => f.kind === 'video').map((f) => f.q + ':' + f.part), ['HD:0', 'SD:0']);
+  assert.deepEqual(j.files.filter((f) => f.kind === 'video').map((f) => f.q + ':' + f.part), ['720p:0', '360p:0']);
   const r = await call(j.files[0].url);
   assert.equal(r.status, 200);
   assert.equal(Buffer.from(await r.arrayBuffer()).length, MP4.length);
@@ -373,13 +385,14 @@ test('Facebook: lấy đúng video (không lấy video gợi ý), ưu tiên HD',
   // /watch không có link file → dự phòng khung nhúng công khai plugins/video.php; vẫn không có → fbnourl (không phải notfound)
   const e = await resolve('https://www.facebook.com/ten.mau.123/videos/1100000000000004/');
   assert.equal(e.ok, true, JSON.stringify(e));
-  assert.deepEqual(e.files.filter((f) => f.kind === 'video').map((f) => f.q), ['HD', 'SD']);
+  assert.deepEqual(e.files.filter((f) => f.kind === 'video').map((f) => f.q), ['720p', '360p']);
   assert.equal(e.title, 'Livestream cũ mẫu');
   assert.equal((await resolve('https://www.facebook.com/watch/?v=1100000000000005')).code, 'fbnourl');
   // kiểu mới progressive_urls, nằm xa chỗ khai báo id
   const g = await resolve('https://www.facebook.com/watch/?v=1100000000000006');
   assert.equal(g.ok, true, JSON.stringify(g));
-  assert.deepEqual(g.files.filter((f) => f.kind === 'video').map((f) => f.q), ['HD', 'SD']);
+  // khoá ghi "HD" nhưng file thật chỉ 480p → không ghi HD
+  assert.deepEqual(g.files.filter((f) => f.kind === 'video').map((f) => f.q + ':' + !!f.hd), ['480p:false', '360p:false']);
   assert.equal(await (await call(g.files[0].url)).status, 200);
   assert.match(seen.at(-1).url, /hd6\.mp4$/);
   assert.equal(parseFbUrl('https://www.facebook.com/ten.mau.123/videos/1100000000000001').id, '1100000000000001');

@@ -2,6 +2,7 @@
 // (TikTok, X, Facebook) + ảnh bìa YouTube,
 // không lưu link / file. API: POST /api/v1/resolve {url, lang} · GET /api/v1/file?id=… · GET /api/v1/status.
 // env.TVA_TIKTOK_BASE / TVA_X_BASE / TVA_FB_BASE / TVA_YT_BASE / TVA_YTIMG_BASE (chỉ khi kiểm thử): máy chủ giả. env.RL (tùy chọn): Rate Limiting binding.
+import { probeMp4 } from './probe.js';
 import { TvaError, UA, parseTikTokUrl, expandShort, fetchTikTok, allowedFileHost, fileName } from './tiktok.js';
 import { parseXUrl, fetchX, allowedXFile } from './x.js';
 import { parseFbUrl, expandFb, fetchFb, allowedFbFile } from './fb.js';
@@ -129,6 +130,29 @@ async function info(tg, env, lang) {
   return it;
 }
 
+// nền tảng không ghi rõ độ phân giải (Facebook "hd"/"sd", Instagram, Threads, Telegram…): đọc phần đầu file để biết độ phân giải thật,
+// chỉ ghi HD khi cạnh ngắn ≥ 720; không đo được thì bỏ nhãn (không đoán). Chỉ đổi nhãn / thứ tự hiển thị – f.index giữ nguyên cho /api/v1/file.
+async function realQuality(p, it, env) {
+  const vids = it.files.filter((f) => (f.kind || 'video') === 'video' && f.url && !/^\d{3,4}p$/.test(f.q || '') && P[p].allowed(f.url, env)).slice(0, 4);
+  if (!vids.length || p === 'tiktok') return;
+  await Promise.all(vids.map(async (f) => {
+    const r = await probeMp4(f.url);
+    if (r) {
+      const h = Math.min(r.w, r.h);
+      f.q = h + 'p';
+      f.hd = h >= 720;
+      f.h = h;
+      if (r.size) f.size = r.size;
+    } else if (/^(?:HD|SD)$/.test(f.q || '')) {
+      f.q = '';
+      f.hd = false;
+    }
+  }));
+  console.log('quality', p, it.id, vids.map((f) => f.q || '?').join(','));
+  // trong cùng một video: bản cao hơn lên trước
+  it.files.sort((a, b) => ((a.kind || 'video') === 'video' && (b.kind || 'video') === 'video' && a.part === b.part ? (b.h || 0) - (a.h || 0) : 0));
+}
+
 async function resolve(req, env) {
   if (await limited(env, req)) return fail('busy', 429);
   let body;
@@ -143,6 +167,7 @@ async function resolve(req, env) {
   try {
     const tg = await target(url, env);
     const it = await info(tg, env, lang);
+    await realQuality(tg.p, it, env);
     return json({
       ok: true,
       platform: tg.p,

@@ -90,6 +90,8 @@
   `q` (720p / HD / 130 kbps…), `size` (byte, nếu biết): X mọi biến thể MP4 (`/vid/WxH/`), YouTube mọi định dạng có `url` trực tiếp (MP4 liền tiếng + M4A / WebM),
   Facebook HD + SD, Pinterest, Streamable `mp4` + `mp4-mobile`, Threads `video_versions`; TikTok vẫn chỉ `downloadAddr`. Giao diện: bản đầu mỗi `part` nút chính, còn lại nút phụ;
   tên file thêm `-<part>` khi bài nhiều video, `-<q>` khi có nhiều bản cùng đuôi.
+  **Nhãn chất lượng phải đúng:** nền tảng không ghi rõ độ phân giải (Facebook "hd"/"sd", Instagram, Threads, Telegram…) → `realQuality` (worker) đọc 256 KB đầu file
+  (`probe.js` – hộp `tkhd`), `q` = cạnh ngắn + `p`, HD chỉ khi ≥ 720; không đo được thì bỏ nhãn HD/SD. Chỉ ở `resolve` (không ở `/api/v1/file`), giữ `f.index`.
 - **Facebook riêng tư / nhóm / bình luận / story** (mục `#private` chỉ ở `/facebook`): trang tạo link `view-source:<link bài>` để người dùng tự mở trên trình duyệt
   đang đăng nhập, chép mã nguồn dán về → `scan.js` `scanFb` (bản JS của `tva_pagesrc.pas`) chạy **trên trình duyệt** (nhúng bằng `scanFb.toString()`, hàm phải tự chứa);
   mã nguồn có mã phiên đăng nhập → **không bao giờ gửi lên máy chủ**, quét xong xoá khỏi ô. Kết quả là link fbcdn mở thẳng (HD / SD / Chép link); chỉ có mã video → THỬ TẢI qua `/watch/?v=`.
