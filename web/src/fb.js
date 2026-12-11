@@ -1,0 +1,148 @@
+// tVideoAuto web – video Facebook công khai (video thường, Watch, Reels). Đọc trang công khai, lấy file MP4 liền tiếng có sẵn
+// ("browser_native_hd_url" / "browser_native_sd_url" / "playable_url…", cùng cách tva_pagesrc.pas của bản máy tính).
+// Không đăng nhập, không gửi cookie: video riêng tư / nhóm kín / Facebook bắt đăng nhập → từ chối (TvaError 'fblogin').
+import { TvaError, UA } from './tiktok.js';
+
+const FB_HOST = /^(?:(?:www|m|web|mbasic|touch)\.)?(?:facebook\.com|fb\.com)$/i;
+const FB_SHORT = /^(?:www\.)?fb\.watch$/i;
+const FB_CDN = /(?:^|\.)fbcdn\.net$/i;
+
+/** link → { id } (đã có số video) · { short: url } (cần mở chuyển hướng) · { other } · null */
+export function parseFbUrl(raw) {
+  let u;
+  try {
+    u = new URL(String(raw).trim());
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  if (FB_SHORT.test(u.hostname)) return /^\/[\w-]{4,}/.test(u.pathname) ? { short: 'https://fb.watch' + u.pathname } : { other: true };
+  if (!FB_HOST.test(u.hostname)) return null;
+  const id = idOf(u);
+  if (id) return { id };
+  if (/^\/share\/(?:v|r)\/[\w-]+/.test(u.pathname)) return { short: 'https://www.facebook.com' + u.pathname };
+  return { other: true };
+}
+
+function idOf(u) {
+  const v = u.searchParams.get('v') || u.searchParams.get('video_id');
+  if (v && /^\d{5,25}$/.test(v) && /^\/(?:watch|video\.php|story\.php)?\/?$/.test(u.pathname)) return v;
+  const m = /\/(?:reel|reels|videos|watch\/live)\/(?:[^/]+\/)*?(\d{5,25})(?:\/|$)/.exec(u.pathname);
+  return m ? m[1] : '';
+}
+
+/** link chia sẻ (fb.watch, /share/v/, /share/r/) → số video, theo tối đa 4 lần chuyển hướng */
+export async function expandFb(shortUrl, opt = {}) {
+  const f = opt.fetch || fetch;
+  let cur = opt.base ? opt.base + new URL(shortUrl).pathname : shortUrl;
+  for (let hop = 0; hop < 4; hop++) {
+    let r;
+    try {
+      r = await f(cur, { redirect: 'manual', headers: { 'User-Agent': UA } });
+    } catch (e) {
+      throw new TvaError('upstream', String(e && e.message));
+    }
+    const loc = r.headers.get('location');
+    if (!loc) break;
+    let n;
+    try {
+      n = new URL(loc, cur);
+    } catch {
+      break;
+    }
+    if (/\/login/.test(n.pathname)) throw new TvaError('fblogin', 'login redirect');
+    const id = idOf(n);
+    if (id) return id;
+    cur = opt.base ? opt.base + n.pathname + n.search : n.href;
+  }
+  throw new TvaError('notfound', 'no video id');
+}
+
+// chuỗi JSON đã thoát (\/ % …) → chuỗi thường
+function unjson(s) {
+  try {
+    return JSON.parse('"' + s + '"');
+  } catch {
+    return '';
+  }
+}
+const unhtml = (s) => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+
+/** tìm link MP4 của đúng video `id` trong mã trang (trang có cả video gợi ý khác) */
+export function findFbVideo(html, id) {
+  const KEYS = ['browser_native_hd_url', 'playable_url_quality_hd', 'browser_native_sd_url', 'playable_url', 'hd_src', 'sd_src'];
+  // vùng quanh chỗ khai báo id video này; không thấy thì cả trang
+  let lo = 0;
+  let hi = html.length;
+  for (const k of ['"videoId":"' + id + '"', '"video_id":"' + id + '"', '"id":"' + id + '"']) {
+    const at = html.indexOf(k);
+    if (at >= 0) {
+      lo = Math.max(0, at - 20000);
+      hi = Math.min(html.length, at + 20000);
+      break;
+    }
+  }
+  const part = html.slice(lo, hi);
+  for (const k of KEYS) {
+    const re = new RegExp('"' + k + '":"((?:[^"\\\\]|\\\\.)+)"', 'g');
+    let m;
+    while ((m = re.exec(part))) {
+      const u = unjson(m[1]);
+      if (/^https?:\/\//.test(u)) return { url: u, hd: /hd/.test(k) };
+    }
+  }
+  const og = /<meta\s+property="og:video(?::secure_url|:url)?"\s+content="([^"]+)"/i.exec(html);
+  if (og) {
+    const u = unhtml(og[1]);
+    if (/^https?:\/\//.test(u)) return { url: u, hd: false };
+  }
+  return null;
+}
+
+export async function fetchFb(id, opt = {}) {
+  const f = opt.fetch || fetch;
+  const base = opt.base || 'https://www.facebook.com';
+  let r;
+  try {
+    r = await f(base + '/watch/?v=' + id, {
+      redirect: 'follow',
+      headers: { 'User-Agent': UA, 'Accept-Language': opt.lang === 'en' ? 'en-US,en;q=0.8' : 'vi-VN,vi;q=0.9,en;q=0.6' },
+    });
+  } catch (e) {
+    throw new TvaError('upstream', String(e && e.message));
+  }
+  if (r.status === 404) throw new TvaError('notfound');
+  if (r.status === 429) throw new TvaError('busy');
+  if (r.url && /\/login|checkpoint/.test(new URL(r.url).pathname)) throw new TvaError('fblogin', 'login redirect');
+  if (!r.ok) throw new TvaError('blocked', 'HTTP ' + r.status);
+  const html = await r.text();
+  const v = findFbVideo(html, id);
+  if (!v) throw new TvaError(/id="login_form"|\/login\/\?next=/.test(html) ? 'fblogin' : 'notfound', 'no video url, ' + html.length + ' bytes');
+  const meta = (p) => {
+    const m = new RegExp('<meta\\s+property="og:' + p + '"\\s+content="([^"]*)"', 'i').exec(html);
+    return m ? unhtml(m[1]) : '';
+  };
+  const ms = /"playable_duration_in_ms":(\d+)/.exec(html);
+  const owner = /"owner":\{"__typename":"(?:User|Page)","name":"((?:[^"\\]|\\.)*)"/.exec(html);
+  return {
+    id,
+    title: (meta('title') || meta('description')).slice(0, 300),
+    author: owner ? unjson(owner[1]) : '',
+    handle: '',
+    cover: meta('image'),
+    duration: ms ? Number(ms[1]) / 1000 : 0,
+    files: [{ index: 0, url: v.url, hd: v.hd, duration: ms ? Number(ms[1]) / 1000 : 0 }],
+  };
+}
+
+/** máy chủ file thuộc Facebook (*.fbcdn.net, https) – base: máy chủ giả khi kiểm thử */
+export function allowedFbFile(url, base) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (base && u.origin === new URL(base).origin) return true;
+  return u.protocol === 'https:' && FB_CDN.test(u.hostname);
+}

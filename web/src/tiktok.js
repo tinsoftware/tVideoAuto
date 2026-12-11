@@ -115,8 +115,8 @@ export function allowedFileHost(url, base) {
 }
 
 /** tên file an toàn: "<tác giả> - <tiêu đề ngắn> [id].mp4" */
-export function fileName(info) {
+export function fileName(info, ext = 'mp4') {
   const t = (info.title || 'video').replace(/#\S+/g, '').replace(/[\\/:*?"<>|\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
   const a = (info.handle || '').replace(/[^\w.-]/g, '');
-  return ((a ? a + ' - ' : '') + (t || 'video') + ' [' + info.id + '].mp4').trim();
+  return ((a ? a + ' - ' : '') + (t || 'video') + ' [' + info.id + '].' + ext).trim();
 }

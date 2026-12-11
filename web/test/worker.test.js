@@ -5,6 +5,8 @@ import http from 'node:http';
 import worker from '../src/worker.js';
 import { parseTikTokUrl, fileName, allowedFileHost } from '../src/tiktok.js';
 import { parseXUrl, xToken, allowedXFile } from '../src/x.js';
+import { parseFbUrl, findFbVideo, allowedFbFile } from '../src/fb.js';
+import { parseYtUrl, allowedYtImage } from '../src/yt.js';
 
 let srv, base;
 const MP4 = Buffer.alloc(4096, 7);
@@ -56,6 +58,48 @@ before(async () => {
       res.statusCode = 404;
       return res.end('{}');
     }
+    // Facebook giả: trang có video chính + video gợi ý khác; link chia sẻ chuyển hướng
+    if (req.url === '/watch/?v=1100000000000001') {
+      const esc = (u) => JSON.stringify(u).slice(1, -1).replace(/\//g, '\\/');
+      return res.end('<html><head><meta property="og:title" content="Video Facebook mẫu" /><meta property="og:image" content="' + base + '/fbcover.jpg?a=1&amp;b=2" /></head><body><script>' +
+        '{"videoId":"1999999999999999","browser_native_hd_url":"' + esc(base + '/fbfile/other.mp4') + '"}' + 'x'.repeat(50000) +
+        '{"videoId":"1100000000000001","playable_duration_in_ms":21500,"owner":{"__typename":"Page","name":"Trang M\\u1eabu"},"browser_native_sd_url":"' + esc(base + '/fbfile/sd.mp4?x=1&y=2') + '","browser_native_hd_url":"' + esc(base + '/fbfile/hd.mp4?x=1&y=2') + '"}' +
+        '</script></body></html>');
+    }
+    if (req.url === '/watch/?v=1100000000000002') return res.end('<html><form id="login_form"></form></html>');
+    if (req.url === '/watch/?v=1100000000000003') {
+      res.statusCode = 302;
+      res.setHeader('Location', base + '/login/?next=x');
+      return res.end();
+    }
+    if (req.url.startsWith('/login/')) return res.end('<html>login</html>');
+    if (req.url === '/share/v/AbCdEf123/') {
+      res.statusCode = 302;
+      res.setHeader('Location', 'https://www.facebook.com/reel/1100000000000001/?mibextid=abc');
+      return res.end();
+    }
+    if (req.url.startsWith('/fbfile/')) {
+      res.setHeader('Content-Type', 'video/mp4');
+      return res.end(req.url.startsWith('/fbfile/hd.mp4?x=1&y=2') ? MP4 : Buffer.alloc(10));
+    }
+    // YouTube giả: oEmbed + ảnh bìa (video "noMaxres000" không có maxres)
+    if (req.url.startsWith('/oembed?')) {
+      const v = new URL(new URL(req.url, base).searchParams.get('url')).searchParams.get('v');
+      res.setHeader('Content-Type', 'application/json');
+      if (v === 'notFound000') {
+        res.statusCode = 404;
+        return res.end('Not Found');
+      }
+      return res.end(JSON.stringify({ title: 'Video YouTube mẫu', author_name: 'Kênh YouTube Mẫu' }));
+    }
+    if (req.url.startsWith('/vi/')) {
+      if (req.url === '/vi/noMaxres000/maxresdefault.jpg') {
+        res.statusCode = 404;
+        return res.end('nf');
+      }
+      res.setHeader('Content-Type', 'image/jpeg');
+      return res.end(Buffer.from(req.url));
+    }
     if (req.url.startsWith('/xfile/')) {
       res.setHeader('Content-Type', 'video/mp4');
       return res.end(req.url.includes('-hd') ? MP4 : Buffer.alloc(10));
@@ -77,7 +121,7 @@ before(async () => {
 });
 after(() => srv.close());
 
-const env = () => ({ TVA_TIKTOK_BASE: base, TVA_X_BASE: base });
+const env = () => ({ TVA_TIKTOK_BASE: base, TVA_X_BASE: base, TVA_FB_BASE: base, TVA_YT_BASE: base, TVA_YTIMG_BASE: base });
 const call = (path, init) => worker.fetch(new Request('https://tvideoauto.tinsoftware.net' + path, init), env());
 const resolve = async (url) => (await call('/api/v1/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })).json();
 
@@ -126,7 +170,7 @@ test('các lỗi', async () => {
   assert.equal((await resolve('https://www.tiktok.com/@a/video/7300000000000000003')).code, 'notfound');
   assert.equal((await resolve('https://www.tiktok.com/@a/video/7300000000000000005')).code, 'blocked');
   assert.equal((await resolve('https://www.tiktok.com/@a/photo/7300000000000000009')).code, 'photo');
-  assert.equal((await resolve('https://www.youtube.com/watch?v=abc')).code, 'desktop');
+  assert.equal((await resolve('https://www.threads.net/@a/post/abc')).code, 'desktop');
   assert.equal((await resolve('xin chào')).code, 'badurl');
   assert.equal((await resolve('')).code, 'empty');
 });
@@ -199,6 +243,68 @@ test('X: bài nhiều video, lỗi', async () => {
   assert.equal((await resolve('https://x.com/a/status/1800000000000000009')).code, 'notfound');
   assert.equal((await resolve('https://x.com/a')).code, 'badurl');
   assert.equal((await resolve('https://www.instagram.com/reel/abc/')).code, 'desktop');
+});
+
+test('Facebook: nhận dạng link', () => {
+  assert.equal(parseFbUrl('https://www.facebook.com/watch/?v=1100000000000001').id, '1100000000000001');
+  assert.equal(parseFbUrl('https://m.facebook.com/watch?v=1100000000000001&ref=sharing').id, '1100000000000001');
+  assert.equal(parseFbUrl('https://www.facebook.com/reel/1100000000000001/?s=1').id, '1100000000000001');
+  assert.equal(parseFbUrl('https://www.facebook.com/trangmau/videos/ten-video/1100000000000001/').id, '1100000000000001');
+  assert.equal(parseFbUrl('https://web.facebook.com/trangmau/videos/1100000000000001').id, '1100000000000001');
+  assert.ok(parseFbUrl('https://fb.watch/AbC12xyZ/').short);
+  assert.ok(parseFbUrl('https://www.facebook.com/share/v/AbCdEf123/').short);
+  assert.ok(parseFbUrl('https://www.facebook.com/trangmau').other);
+  assert.equal(parseFbUrl('https://facebook.com.evil.com/watch/?v=1100000000000001'), null);
+  assert.equal(allowedFbFile('https://video.fsgn5-1.fna.fbcdn.net/v/t42/a.mp4?x=1'), true);
+  assert.equal(allowedFbFile('https://fbcdn.net.evil.com/a.mp4'), false);
+  assert.equal(allowedFbFile('http://video.xx.fbcdn.net/a.mp4'), false);
+  assert.equal(findFbVideo('<meta property="og:video" content="https://video.xx.fbcdn.net/a.mp4?a=1&amp;b=2">', '1').url, 'https://video.xx.fbcdn.net/a.mp4?a=1&b=2');
+});
+
+test('Facebook: lấy đúng video (không lấy video gợi ý), ưu tiên HD', async () => {
+  const j = await resolve('https://www.facebook.com/watch/?v=1100000000000001');
+  assert.equal(j.ok, true, JSON.stringify(j));
+  assert.equal(j.platform, 'fb');
+  assert.equal(j.title, 'Video Facebook mẫu');
+  assert.equal(j.author, 'Trang Mẫu');
+  assert.equal(j.duration, 21.5);
+  assert.equal(j.cover, base + '/fbcover.jpg?a=1&b=2');
+  assert.equal(j.files[0].hd, true);
+  const r = await call(j.files[0].url);
+  assert.equal(r.status, 200);
+  assert.equal(Buffer.from(await r.arrayBuffer()).length, MP4.length);
+  assert.equal(seen.at(-1).url, '/fbfile/hd.mp4?x=1&y=2');
+  assert.equal((await resolve('https://www.facebook.com/share/v/AbCdEf123/')).id, '1100000000000001');
+});
+
+test('Facebook: bắt đăng nhập → báo dùng bản máy tính', async () => {
+  assert.equal((await resolve('https://www.facebook.com/watch/?v=1100000000000002')).code, 'fblogin');
+  assert.equal((await resolve('https://www.facebook.com/reel/1100000000000003')).code, 'fblogin');
+});
+
+test('YouTube: ảnh bìa', async () => {
+  assert.equal(parseYtUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1').id, 'dQw4w9WgXcQ');
+  assert.equal(parseYtUrl('https://youtu.be/dQw4w9WgXcQ?si=x').id, 'dQw4w9WgXcQ');
+  assert.equal(parseYtUrl('https://www.youtube.com/shorts/dQw4w9WgXcQ').id, 'dQw4w9WgXcQ');
+  assert.equal(parseYtUrl('https://m.youtube.com/live/dQw4w9WgXcQ').id, 'dQw4w9WgXcQ');
+  assert.ok(parseYtUrl('https://www.youtube.com/@kenh').other);
+  assert.equal(allowedYtImage('https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg'), true);
+  assert.equal(allowedYtImage('https://i.ytimg.com.evil.com/vi/dQw4w9WgXcQ/maxresdefault.jpg'), false);
+  const j = await resolve('https://youtu.be/sampleVid01');
+  assert.equal(j.ok, true);
+  assert.equal(j.platform, 'yt');
+  assert.equal(j.title, 'Video YouTube mẫu');
+  assert.equal(j.author, 'Kênh YouTube Mẫu');
+  assert.equal(j.files[0].kind, 'image');
+  const r = await call(j.files[0].url);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-type'), 'image/jpeg');
+  assert.match(r.headers.get('content-disposition'), /\[sampleVid01\]\.jpg/);
+  assert.equal(await r.text(), '/vi/sampleVid01/maxresdefault.jpg');
+  const j2 = await resolve('https://www.youtube.com/shorts/noMaxres000');
+  assert.equal(await (await call(j2.files[0].url)).text(), '/vi/noMaxres000/sddefault.jpg');
+  assert.equal((await resolve('https://www.youtube.com/watch?v=notFound000')).code, 'notfound');
+  assert.equal((await call('/api/v1/file?p=yt&id=../etc/pass')).status, 400);
 });
 
 test('tên file an toàn', () => {
