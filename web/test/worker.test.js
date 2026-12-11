@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import worker from '../src/worker.js';
 import { parseTikTokUrl, fileName, allowedFileHost } from '../src/tiktok.js';
+import { parseXUrl, xToken, allowedXFile } from '../src/x.js';
 
 let srv, base;
 const MP4 = Buffer.alloc(4096, 7);
@@ -36,6 +37,29 @@ before(async () => {
       res.setHeader('Location', 'https://www.tiktok.com/@kenh.mau/video/7300000000000000001?_r=1');
       return res.end();
     }
+    if (req.url.startsWith('/tweet-result?')) {
+      const q = new URL(req.url, base).searchParams;
+      res.setHeader('Content-Type', 'application/json');
+      if (q.get('token') !== xToken(q.get('id'))) {
+        res.statusCode = 400;
+        return res.end('{}');
+      }
+      const tw = (id, media) => JSON.stringify({ __typename: 'Tweet', id_str: id, text: 'Bài mẫu https://t.co/abc', user: { name: 'Tài khoản Mẫu', screen_name: 'taikhoanmau' }, mediaDetails: media });
+      const v = (n, dur) => ({ type: 'video', media_url_https: base + '/xcover.jpg', video_info: { duration_millis: dur, variants: [
+        { content_type: 'application/x-mpegURL', url: base + '/x.m3u8' },
+        { content_type: 'video/mp4', bitrate: 256000, url: base + '/xfile/' + n + '-low.mp4' },
+        { content_type: 'video/mp4', bitrate: 2176000, url: base + '/xfile/' + n + '-hd.mp4' }] } });
+      if (q.get('id') === '1800000000000000001') return res.end(tw('1800000000000000001', [v('a', 12000)]));
+      if (q.get('id') === '1800000000000000002') return res.end(tw('1800000000000000002', [v('a', 12000), { type: 'photo' }, v('b', 30500)]));
+      if (q.get('id') === '1800000000000000003') return res.end(tw('1800000000000000003', [{ type: 'photo' }]));
+      if (q.get('id') === '1800000000000000004') return res.end(JSON.stringify({ __typename: 'TweetTombstone' }));
+      res.statusCode = 404;
+      return res.end('{}');
+    }
+    if (req.url.startsWith('/xfile/')) {
+      res.setHeader('Content-Type', 'video/mp4');
+      return res.end(req.url.includes('-hd') ? MP4 : Buffer.alloc(10));
+    }
     if (req.url.startsWith('/file/7300000000000000001.mp4')) {
       if (!String(req.headers.cookie).includes('tt_chain_token=abc')) {
         res.statusCode = 403;
@@ -53,7 +77,7 @@ before(async () => {
 });
 after(() => srv.close());
 
-const env = () => ({ TVA_TIKTOK_BASE: base });
+const env = () => ({ TVA_TIKTOK_BASE: base, TVA_X_BASE: base });
 const call = (path, init) => worker.fetch(new Request('https://tvideoauto.tinsoftware.net' + path, init), env());
 const resolve = async (url) => (await call('/api/v1/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })).json();
 
@@ -73,7 +97,9 @@ test('lấy thông tin video', async () => {
   assert.equal(j.author, 'Kênh Mẫu');
   assert.equal(j.handle, 'kenh.mau');
   assert.equal(j.duration, 15);
-  assert.equal(j.file, '/api/v1/file?id=7300000000000000001');
+  assert.equal(j.platform, 'tiktok');
+  assert.equal(j.files.length, 1);
+  assert.match(j.files[0].url, /^\/api\/v1\/file\?p=tiktok&id=7300000000000000001&i=0/);
   assert.match(seen.at(-1).ua, /tVideoAuto-web/);
 });
 
@@ -84,7 +110,7 @@ test('link rút gọn vt.tiktok.com', async () => {
 });
 
 test('tải file kèm cookie phiên + tên file', async () => {
-  const r = await call('/api/v1/file?id=7300000000000000001');
+  const r = await call('/api/v1/file?p=tiktok&id=7300000000000000001&i=0');
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('content-type'), 'video/mp4');
   assert.match(r.headers.get('content-disposition'), /attachment; filename="kenh\.mau - Video m_u <b> \[7300000000000000001\]\.mp4"|filename\*=UTF-8''/);
@@ -106,9 +132,14 @@ test('các lỗi', async () => {
 });
 
 test('không tải file từ máy chủ lạ (SSRF)', async () => {
-  const r = await call('/api/v1/file?id=7300000000000000004');
+  const r = await call('/api/v1/file?p=tiktok&id=7300000000000000004');
   assert.equal(r.status, 502);
   assert.equal((await r.json()).code, 'blocked');
+  // mở bằng trình duyệt (Accept: text/html) → quay về trang kèm mã lỗi, không tải về file JSON
+  const h = await call('/api/v1/file?p=tiktok&id=7300000000000000004&l=en', { headers: { Accept: 'text/html,*/*' } });
+  assert.equal(h.status, 302);
+  assert.equal(h.headers.get('location'), 'https://tvideoauto.tinsoftware.net/en?e=blocked');
+  assert.equal(allowedFileHost('https://v16-webapp-prime.tiktok.com/video/a.mp4'), true);
   assert.equal(allowedFileHost('https://v16-webapp.tiktokcdn.com/a.mp4'), true);
   assert.equal(allowedFileHost('https://tiktokcdn.com.evil.com/a.mp4'), false);
   assert.equal(allowedFileHost('http://v16.tiktokcdn.com/a.mp4'), false);
@@ -121,6 +152,7 @@ test('trang vi / en, chính sách, trạng thái', async () => {
   const h = await vi.text();
   assert.match(h, /<html lang="vi">/);
   assert.match(h, /TẢI BẢN MÁY TÍNH/);
+  assert.doesNotMatch(h, / download>/);
   assert.match(h, /tinsoftware\.net\/app\/tvideoauto/);
   assert.ok(vi.headers.get('content-security-policy'));
   const en = await (await call('/en')).text();
@@ -131,6 +163,42 @@ test('trang vi / en, chính sách, trạng thái', async () => {
   assert.equal(pv.headers.get('location'), 'https://tinsoftware.net/app/tvideoauto/privacy');
   assert.equal((await (await call('/api/v1/status')).json()).ok, true);
   assert.equal((await call('/api/v1/resolve')).status, 405);
+});
+
+test('X: nhận dạng link', () => {
+  assert.equal(parseXUrl('https://x.com/taikhoanmau/status/1800000000000000001?s=20').id, '1800000000000000001');
+  assert.equal(parseXUrl('https://mobile.twitter.com/a/status/1800000000000000001').id, '1800000000000000001');
+  assert.ok(parseXUrl('https://x.com/taikhoanmau').other);
+  assert.equal(parseXUrl('https://x.com.evil.com/a/status/1800000000000000001'), null);
+  assert.equal(allowedXFile('https://video.twimg.com/ext_tw_video/1/pu/vid/a.mp4'), true);
+  assert.equal(allowedXFile('https://video.twimg.com.evil.com/a.mp4'), false);
+});
+
+test('X: lấy thông tin + tải bản chất lượng cao nhất', async () => {
+  const j = await resolve('https://x.com/taikhoanmau/status/1800000000000000001');
+  assert.equal(j.ok, true);
+  assert.equal(j.platform, 'x');
+  assert.equal(j.title, 'Bài mẫu');
+  assert.equal(j.handle, 'taikhoanmau');
+  assert.equal(j.duration, 12);
+  assert.equal(j.files.length, 1);
+  const r = await call(j.files[0].url);
+  assert.equal(r.status, 200);
+  assert.equal(Buffer.from(await r.arrayBuffer()).length, MP4.length);
+  assert.match(seen.at(-1).url, /-hd\.mp4$/);
+});
+
+test('X: bài nhiều video, lỗi', async () => {
+  const j = await resolve('https://twitter.com/a/status/1800000000000000002');
+  assert.equal(j.files.length, 2);
+  assert.equal(j.files[1].duration, 30.5);
+  assert.equal((await call(j.files[1].url)).status, 200);
+  assert.match(seen.at(-1).url, /\/xfile\/b-hd\.mp4$/);
+  assert.equal((await resolve('https://x.com/a/status/1800000000000000003')).code, 'novideo');
+  assert.equal((await resolve('https://x.com/a/status/1800000000000000004')).code, 'private');
+  assert.equal((await resolve('https://x.com/a/status/1800000000000000009')).code, 'notfound');
+  assert.equal((await resolve('https://x.com/a')).code, 'badurl');
+  assert.equal((await resolve('https://www.instagram.com/reel/abc/')).code, 'desktop');
 });
 
 test('tên file an toàn', () => {

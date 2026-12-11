@@ -7,12 +7,14 @@ export const INTRO_URL_EN = 'https://tinsoftware.net/en/app/tvideoauto';
 export const T = {
   vi: {
     lang: 'vi',
-    title: 'tVideoAuto • Tải video TikTok',
-    desc: 'Tải video TikTok công khai về điện thoại / máy tính – bản web rút gọn của tVideoAuto. Muốn tải YouTube Full HD, Facebook, ghi livestream: dùng bản máy tính.',
+    title: 'tVideoAuto • Tải video TikTok, X (Twitter)',
+    desc: 'Tải video TikTok, X (Twitter) công khai về điện thoại / máy tính – bản web miễn phí của tVideoAuto. YouTube Full HD, Facebook, Instagram, Threads, ghi livestream: dùng bản máy tính.',
     sub: 'Bản web',
-    h1: 'Tải video TikTok',
-    lead: 'Dán link video TikTok công khai rồi bấm Tải. File MP4 giữ nguyên như nút Tải của TikTok.',
-    ph: 'Dán link TikTok – VD https://www.tiktok.com/@kenh/video/…',
+    h1: 'Tải video TikTok, X',
+    lead: 'Dán link video công khai – tự nhận nền tảng và lấy thông tin ngay. File MP4 giữ nguyên như bản gốc (TikTok giữ watermark như nút Tải của TikTok).',
+    ph: 'Dán link TikTok hoặc X – VD https://www.tiktok.com/@kenh/video/…',
+    found: 'Nhận ra link',
+    part: 'Video',
     paste: 'Dán',
     go: 'TẢI',
     busy: 'Đang lấy thông tin…',
@@ -36,8 +38,9 @@ export const T = {
     rights: 'Chỉ tải, ghi và đăng lại nội dung bạn sở hữu hoặc được chủ sở hữu cho phép. Bạn chịu trách nhiệm tuân thủ điều khoản của từng nền tảng và luật bản quyền.',
     err: {
       empty: 'Hãy dán link video.',
-      badurl: 'Link chưa đúng – dán link video TikTok (tiktok.com/@kênh/video/… hoặc vt.tiktok.com/…).',
-      desktop: 'Bản web hiện chỉ tải TikTok. Nền tảng này (YouTube, Facebook, Instagram…) tải bằng bản máy tính.',
+      badurl: 'Link chưa đúng – dán link video TikTok hoặc bài đăng X có video.',
+      desktop: 'Nền tảng này (YouTube, Facebook, Instagram, Threads…) cần đăng nhập hoặc chặn tải từ máy chủ – hãy tải bằng bản máy tính.',
+      novideo: 'Bài đăng này không có video.',
       notfound: 'Không tìm thấy video – có thể đã bị xóa hoặc link sai.',
       private: 'Video riêng tư hoặc giới hạn – bản web không tải được.',
       photo: 'Bài ảnh (photo mode) chưa hỗ trợ – hãy dùng bản máy tính.',
@@ -50,12 +53,14 @@ export const T = {
   },
   en: {
     lang: 'en',
-    title: 'tVideoAuto • TikTok video downloader',
-    desc: 'Download public TikTok videos to your phone or computer – the lightweight web version of tVideoAuto. For YouTube Full HD, Facebook and livestream recording use the desktop app.',
+    title: 'tVideoAuto • TikTok & X (Twitter) video downloader',
+    desc: 'Download public TikTok and X (Twitter) videos to your phone or computer – the free web version of tVideoAuto. For YouTube Full HD, Facebook, Instagram, Threads and livestream recording use the desktop app.',
     sub: 'Web',
-    h1: 'Download TikTok videos',
-    lead: 'Paste a public TikTok video link and press Download. The MP4 is the same file as TikTok’s own Download button.',
-    ph: 'Paste a TikTok link – e.g. https://www.tiktok.com/@channel/video/…',
+    h1: 'Download TikTok & X videos',
+    lead: 'Paste a public video link – the platform is detected and the video info appears right away. The MP4 is the original file (TikTok keeps the watermark, like TikTok’s own Download button).',
+    ph: 'Paste a TikTok or X link – e.g. https://www.tiktok.com/@channel/video/…',
+    found: 'Link detected',
+    part: 'Video',
     paste: 'Paste',
     go: 'DOWNLOAD',
     busy: 'Getting video info…',
@@ -79,8 +84,9 @@ export const T = {
     rights: 'Only download, record and re-publish content you own or are authorized by the owner to use. You are responsible for following each platform’s terms and copyright law.',
     err: {
       empty: 'Please paste a video link.',
-      badurl: 'That link doesn’t look right – paste a TikTok video link (tiktok.com/@channel/video/… or vt.tiktok.com/…).',
-      desktop: 'The web version only downloads TikTok for now. Use the desktop app for this platform (YouTube, Facebook, Instagram…).',
+      badurl: 'That link doesn’t look right – paste a TikTok video link or an X post with a video.',
+      desktop: 'This platform (YouTube, Facebook, Instagram, Threads…) needs a login or blocks server downloads – use the desktop app.',
+      novideo: 'This post has no video.',
       notfound: 'Video not found – it may have been removed or the link is wrong.',
       private: 'This video is private or restricted – the web version can’t download it.',
       photo: 'Photo posts aren’t supported yet – use the desktop app.',
@@ -113,7 +119,7 @@ input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:i
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:11px 16px;font-weight:700;font-size:15px;letter-spacing:.3px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none}
 .btn.pri{background:var(--btn);border-color:var(--btn);color:#fff}.btn.pri:hover{filter:brightness(1.08)}.btn:disabled{opacity:.6;cursor:wait}
 .btn.ghost{border:0;background:transparent;color:var(--muted);padding:8px 12px}
-.msg{margin:12px 2px 0;display:none;gap:8px;align-items:flex-start}.msg.on{display:flex}.msg.err{color:var(--err)}.msg.busy{color:var(--muted)}
+.msg{margin:12px 2px 0;display:none;gap:8px;align-items:flex-start}.msg.on{display:flex}.msg.err{color:var(--err)}.msg.busy{color:var(--muted)}.msg.ok{color:var(--ok)}
 .spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .res{display:none;margin-top:16px;gap:16px;align-items:flex-start}.res.on{display:flex}
 .res img{width:132px;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:var(--line);flex:none}
@@ -129,7 +135,7 @@ export function renderPage(lang) {
   const other = lang === 'en' ? '/' : '/en';
   const intro = lang === 'en' ? INTRO_URL_EN : INTRO_URL;
   const canon = 'https://tvideoauto.tinsoftware.net' + (lang === 'en' ? '/en' : '/');
-  const cfg = JSON.stringify({ lang: t.lang, busy: t.busy, err: t.err }).replace(/</g, '\\u003c');
+  const cfg = JSON.stringify({ lang: t.lang, busy: t.busy, err: t.err, save: t.save, part: t.part, found: t.found }).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t.title)}</title><meta name="description" content="${esc(t.desc)}">
@@ -145,25 +151,30 @@ export function renderPage(lang) {
 <button class="btn pri" id="go" type="submit">${ic('download')}<span>${esc(t.go)}</span></button></form>
 <p class="msg" id="m" role="status"></p>
 <div class="res" id="r"><img id="rc" alt="" referrerpolicy="no-referrer"><div><h2 id="rt"></h2><div class="meta"><span>${ic('user')} <span id="ra"></span></span><span>${ic('clock')} <span id="rd"></span></span></div>
-<a class="btn pri" id="rs" href="#" download>${ic('download')}<span>${esc(t.save)}</span></a></div></div></section>
+<div class="row" id="rs"></div></div></div></section>
 <p class="rights">${ic('shield-check')}<span>${esc(t.rights)} ${esc(t.noStore)}</span></p>
 <section class="box desk"><h2>${ic('laptop')}${esc(t.deskH)}</h2><ul>${t.desk.map((x) => '<li>' + esc(x) + '</li>').join('')}</ul>
 <div class="row"><a class="btn pri" href="${intro}">${ic('download')}<span>${esc(t.deskBtn)}</span></a><span class="note">${esc(t.deskNote)}</span></div></section></main>
 <footer><a href="https://tinsoftware.net">tinsoftware</a> · <a href="/privacy">${esc(t.privacy)}</a> · <a href="/terms">${esc(t.terms)}</a></footer>
 <script>(()=>{const C=${cfg},$=s=>document.getElementById(s),f=$('f'),u=$('u'),m=$('m'),r=$('r'),go=$('go');
-const SUN=${JSON.stringify(ic('sun'))},MOON=${JSON.stringify(ic('moon'))},WARN=${JSON.stringify(ic('triangle-alert'))},LOAD=${JSON.stringify(ic('loader-circle', 'ic spin'))};
+const SUN=${JSON.stringify(ic('sun'))},MOON=${JSON.stringify(ic('moon'))},WARN=${JSON.stringify(ic('triangle-alert'))},LOAD=${JSON.stringify(ic('loader-circle', 'ic spin'))},DL=${JSON.stringify(ic('download'))};
 const th=$('th'),setTh=()=>{th.innerHTML=document.documentElement.dataset.theme==='dark'?MOON:SUN};setTh();
 th.onclick=()=>{const d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('tva-theme',n)}catch(e){}setTh()};
-const say=(k,txt)=>{m.className='msg on '+k;m.innerHTML=(k==='busy'?LOAD:WARN)+'<span></span>';m.lastChild.textContent=txt};
+const say=(k,txt)=>{m.className='msg on '+k;m.innerHTML=(k==='busy'?LOAD:k==='ok'?'':WARN)+'<span></span>';m.lastChild.textContent=txt};
+const PL=[[/^(?:www\\.|m\\.|vt\\.|vm\\.)?tiktok\\.com$/i,'TikTok'],[/^(?:www\\.|mobile\\.)?(?:x|twitter)\\.com$/i,'X (Twitter)'],[/(?:^|\\.)(?:youtube\\.com|youtu\\.be)$/i,'YouTube'],[/(?:^|\\.)(?:facebook\\.com|fb\\.watch)$/i,'Facebook'],[/(?:^|\\.)instagram\\.com$/i,'Instagram'],[/(?:^|\\.)threads\\.(?:net|com)$/i,'Threads']];
+const pick=s=>{const mm=String(s).match(/https?:\\/\\/[^\\s<>"']+/i);return mm?mm[0].replace(/[),.;!?]+$/,''):''};
+const plat=s=>{try{const h=new URL(s).hostname;for(const [re,n] of PL)if(re.test(h))return n}catch(e){}return ''};
+let last='';const auto=()=>{const l=pick(u.value);if(l&&l!==last&&plat(l)){u.value=l;f.requestSubmit()}};
+u.addEventListener('paste',()=>setTimeout(auto,0));u.addEventListener('input',()=>{if(u.value.length>12)auto()});
 const fmt=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-$('pa').onclick=async()=>{try{u.value=(await navigator.clipboard.readText()).trim();u.focus()}catch(e){u.focus()}};
-const q=new URLSearchParams(location.search).get('url');if(q)u.value=q;
-f.onsubmit=async e=>{e.preventDefault();r.classList.remove('on');const url=u.value.trim();if(!url){say('err',C.err.empty);return}
+$('pa').onclick=async()=>{try{u.value=(await navigator.clipboard.readText()).trim();auto()}catch(e){u.focus()}};
+const sp=new URLSearchParams(location.search),q=sp.get('url'),qe=sp.get('e');if(q)u.value=q;if(qe&&C.err[qe])say('err',C.err[qe]);
+f.onsubmit=async e=>{e.preventDefault();r.classList.remove('on');const url=pick(u.value)||u.value.trim();if(!url){say('err',C.err.empty);return}last=url;
 go.disabled=true;say('busy',C.busy);
 try{const res=await fetch('/api/v1/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,lang:C.lang})});const j=await res.json();
 if(!j.ok){say('err',C.err[j.code]||C.err.upstream);return}
-m.className='msg';$('rt').textContent=j.title||j.id;$('ra').textContent=j.author?(j.author+(j.handle?' (@'+j.handle+')':'')):'';$('rd').textContent=fmt(j.duration);
-const c=$('rc');if(j.cover){c.src=j.cover;c.style.display=''}else c.style.display='none';$('rs').href=j.file;r.classList.add('on')}
+const pn=plat(url);if(pn)say('ok',C.found+': '+pn);else m.className='msg';$('rt').textContent=j.title||j.id;$('ra').textContent=j.author?(j.author+(j.handle?' (@'+j.handle+')':'')):'';$('rd').textContent=fmt(j.duration);
+const c=$('rc');if(j.cover){c.src=j.cover;c.style.display=''}else c.style.display='none';const rs=$('rs');rs.innerHTML='';(j.files||[]).forEach((x,i)=>{const a=document.createElement('a');a.className='btn pri';a.href=x.url;a.innerHTML=DL+'<span></span>';a.lastChild.textContent=j.files.length>1?C.part+' '+(i+1)+(x.duration?' · '+fmt(x.duration):''):C.save;rs.appendChild(a)});r.classList.add('on')}
 catch(err){say('err',C.err.net)}finally{go.disabled=false}};if(q)f.requestSubmit()})();</script>
 </body></html>`;
 }

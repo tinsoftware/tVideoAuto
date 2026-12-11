@@ -15,7 +15,7 @@ export const UA = 'Mozilla/5.0 (compatible; tVideoAuto-web/1.0; +https://tinsoft
 const TT_HOST = /^(?:www\.|m\.)?tiktok\.com$/i;
 const TT_SHORT = /^(?:vt|vm)\.tiktok\.com$/i;
 // máy chủ file video của TikTok (chống SSRF: không tải từ địa chỉ khác)
-const TT_CDN = /(?:^|\.)(?:tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com|tiktokv\.com|tiktokv\.us|tiktokv\.eu|ibyteimg\.com|byteoversea\.com|muscdn\.com)$/i;
+const TT_CDN = /(?:^|\.)(?:tiktok\.com|tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com|tiktokv\.com|tiktokv\.us|tiktokv\.eu|ibyteimg\.com|byteoversea\.com|muscdn\.com)$/i;
 
 /** link người dùng dán → { id } (video), { short } (link rút gọn vt./vm.), null nếu không phải TikTok */
 export function parseTikTokUrl(raw) {

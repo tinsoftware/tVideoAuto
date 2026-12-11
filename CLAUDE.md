@@ -75,11 +75,15 @@
 
 - Cloudflare Worker **`tvideoauto`** (JS thuần, không bước build): `web/src/worker.js` (định tuyến, API `/api/v1/resolve` · `/api/v1/file` ·
   `/api/v1/status`, `/privacy` `/terms` → trang của tinsoftware.net), `tiktok.js` (đọc khối `__UNIVERSAL_DATA_FOR_REHYDRATION__`, chỉ dùng
-  `downloadAddr` – giữ watermark, tác giả tắt tải thì từ chối; chống SSRF theo danh sách máy chủ CDN TikTok), `page.js` (trang vi `/` · en `/en`,
-  chữ trong `T`), `icons.js` (Lucide). Phông `web/public/fonts` chép từ tinsoftware.net.
+  `downloadAddr` – giữ watermark, tác giả tắt tải thì từ chối; chống SSRF theo danh sách máy chủ CDN TikTok), `x.js` (bài X qua
+  `cdn.syndication.twimg.com/tweet-result` – máy chủ nhúng bài, chọn MP4 bitrate cao nhất, chỉ tải từ `video.twimg.com`), `page.js` (trang vi `/` · en `/en`,
+  chữ trong `T`; dán link tự nhận nền tảng và tự lấy thông tin; bài nhiều video → nhiều nút), `icons.js` (Lucide).
+  `resolve` trả `files[]` (`/api/v1/file?p=tiktok|x&id=&i=&l=`); lỗi khi mở file bằng trình duyệt → 302 về trang `?e=<mã>` (không trả JSON
+  vì trình duyệt sẽ lưu thành file). Lỗi ghi `console.log` (xem ở Cloudflare › Workers › tvideoauto › Logs).
+  YouTube / Facebook / Instagram / Threads không làm trên máy chủ (chặn IP / cần đăng nhập) → trả `desktop`. Phông `web/public/fonts` chép từ tinsoftware.net.
 - Triển khai: Cloudflare Workers Builds nối repo, thư mục gốc `web/`, lệnh `npx wrangler deploy` – đẩy lên main là tự lên.
 - Gọi ra ngoài bằng UA thật `tVideoAuto-web/1.0` (không giả trình duyệt); không lưu link / file. `env.RL` (Rate Limiting) dùng nếu có.
-- Kiểm thử: `cd web && node --test test/*.test.js` (máy chủ TikTok giả, `env.TVA_TIKTOK_BASE`); CI chạy ở job Linux.
+- Kiểm thử: `cd web && node --test test/*.test.js` (máy chủ TikTok + X giả, `env.TVA_TIKTOK_BASE` / `env.TVA_X_BASE`); CI chạy ở job Linux.
 
 ## Quy ước mã
 

@@ -3,8 +3,10 @@
 // env.TVA_TIKTOK_BASE (chỉ khi kiểm thử): thay https://www.tiktok.com bằng máy chủ giả. env.RL (tùy chọn): Rate Limiting binding.
 import { renderPage, INTRO_URL } from './page.js';
 import { TvaError, UA, parseTikTokUrl, expandShort, fetchTikTok, allowedFileHost, fileName } from './tiktok.js';
+import { parseXUrl, fetchX, allowedXFile } from './x.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
+export const PLATFORMS = ['tiktok', 'x'];
 
 const SEC = {
   'X-Content-Type-Options': 'nosniff',
@@ -32,7 +34,13 @@ async function limited(env, req) {
   }
 }
 
-async function idFromUrl(url, env) {
+// link → { p: 'tiktok' | 'x', id }; nền tảng chỉ có ở bản máy tính → TvaError('desktop')
+async function target(url, env) {
+  const x = parseXUrl(url);
+  if (x) {
+    if (x.id) return { p: 'x', id: x.id };
+    throw new TvaError('badurl');
+  }
   const p = parseTikTokUrl(url);
   if (!p) {
     let u = null;
@@ -42,9 +50,16 @@ async function idFromUrl(url, env) {
     throw new TvaError(u && /^https?:$/.test(u.protocol) ? 'desktop' : 'badurl');
   }
   if (p.photo) throw new TvaError('photo');
-  if (p.id) return p.id;
-  if (p.short) return expandShort(p.short, { base: env.TVA_TIKTOK_BASE });
+  if (p.id) return { p: 'tiktok', id: p.id };
+  if (p.short) return { p: 'tiktok', id: await expandShort(p.short, { base: env.TVA_TIKTOK_BASE }) };
   throw new TvaError('badurl');
+}
+
+async function info(tg, env, lang) {
+  if (tg.p === 'x') return fetchX(tg.id, { base: env.TVA_X_BASE, lang });
+  const i = await fetchTikTok(tg.id, { base: env.TVA_TIKTOK_BASE, lang });
+  i.files = [{ index: 0, url: i.download, cover: i.cover, duration: i.duration }];
+  return i;
 }
 
 async function resolve(req, env) {
@@ -57,50 +72,71 @@ async function resolve(req, env) {
   }
   const url = body && typeof body.url === 'string' ? body.url.slice(0, 2000) : '';
   if (!url.trim()) return fail('empty', 400);
+  const lang = body.lang === 'en' ? 'en' : 'vi';
   try {
-    const id = await idFromUrl(url, env);
-    const info = await fetchTikTok(id, { base: env.TVA_TIKTOK_BASE, lang: body.lang });
+    const tg = await target(url, env);
+    const it = await info(tg, env, lang);
     return json({
       ok: true,
-      platform: 'tiktok',
-      id: info.id,
-      title: info.title,
-      author: info.author,
-      handle: info.handle,
-      cover: info.cover,
-      duration: info.duration,
-      width: info.width,
-      height: info.height,
-      file: '/api/v1/file?id=' + info.id,
+      platform: tg.p,
+      id: it.id,
+      title: it.title,
+      author: it.author,
+      handle: it.handle,
+      cover: it.cover,
+      duration: it.duration,
+      files: it.files.map((f) => ({ duration: f.duration, url: '/api/v1/file?p=' + tg.p + '&id=' + it.id + '&i=' + f.index + '&l=' + lang })),
     });
   } catch (e) {
-    if (e instanceof TvaError) return fail(e.code);
+    if (e instanceof TvaError) {
+      console.log('resolve', e.code, String(e.message));
+      return fail(e.code);
+    }
     console.error('resolve', e);
     return fail('upstream');
   }
 }
 
-// tải lại thông tin (link TikTok chỉ dùng được ngắn hạn, gắn cookie phiên) rồi chuyển thẳng file cho trình duyệt
+// tải lại thông tin (link file chỉ dùng được ngắn hạn, TikTok gắn cookie phiên) rồi chuyển thẳng file cho trình duyệt.
+// Lỗi: trình duyệt mở link → quay về trang chính kèm ?e=<mã> (hiện thông báo), gọi API → JSON.
 async function file(req, env, url) {
+  const p = url.searchParams.get('p') || 'tiktok';
   const id = url.searchParams.get('id') || '';
-  if (!/^\d{6,25}$/.test(id)) return fail('badurl', 400);
-  if (await limited(env, req)) return fail('busy', 429);
-  let info;
+  const idx = Math.max(0, parseInt(url.searchParams.get('i') || '0', 10) || 0);
+  const lang = url.searchParams.get('l') === 'en' ? 'en' : 'vi';
+  const bad = (code, status, detail) => {
+    console.log('file', p, id, code, detail || '');
+    if ((req.headers.get('accept') || '').includes('text/html')) return Response.redirect(url.origin + (lang === 'en' ? '/en' : '/') + '?e=' + code, 302);
+    return fail(code, status);
+  };
+  if (!PLATFORMS.includes(p) || !/^\d{5,25}$/.test(id)) return bad('badurl', 400);
+  if (await limited(env, req)) return bad('busy', 429);
+  let it;
   try {
-    info = await fetchTikTok(id, { base: env.TVA_TIKTOK_BASE });
+    it = await info({ p, id }, env, lang);
   } catch (e) {
-    return fail(e instanceof TvaError ? e.code : 'upstream', 502);
+    return bad(e instanceof TvaError ? e.code : 'upstream', 502, String(e && e.message));
   }
-  if (!allowedFileHost(info.download, env.TVA_TIKTOK_BASE)) return fail('blocked', 502);
-  const h = { 'User-Agent': UA, Referer: 'https://www.tiktok.com/' };
-  if (info.cookie) h.Cookie = info.cookie;
+  const f = it.files[idx] || it.files[0];
+  const ok = p === 'x' ? allowedXFile(f.url, env.TVA_X_BASE) : allowedFileHost(f.url, env.TVA_TIKTOK_BASE);
+  if (!ok) return bad('blocked', 502, 'host ' + (() => { try { return new URL(f.url).hostname; } catch { return '?'; } })());
+  const h = { 'User-Agent': UA };
+  if (p === 'tiktok') {
+    h.Referer = 'https://www.tiktok.com/';
+    if (it.cookie) h.Cookie = it.cookie;
+  }
   const range = req.headers.get('range');
   if (range) h.Range = range;
-  const up = await fetch(info.download, { headers: h, redirect: 'follow' });
-  if (!up.ok && up.status !== 206) return fail('blocked', 502);
+  let up;
+  try {
+    up = await fetch(f.url, { headers: h, redirect: 'follow' });
+  } catch (e) {
+    return bad('upstream', 502, String(e && e.message));
+  }
+  if (!up.ok && up.status !== 206) return bad('blocked', 502, 'file HTTP ' + up.status);
   const ct = up.headers.get('content-type') || '';
-  if (ct && !/^(video\/|application\/octet-stream|binary\/)/i.test(ct)) return fail('blocked', 502);
-  const name = fileName(info);
+  if (ct && !/^(video\/|application\/octet-stream|binary\/)/i.test(ct)) return bad('blocked', 502, 'type ' + ct);
+  const name = fileName({ ...it, id: it.id + (it.files.length > 1 ? '-' + (f.index + 1) : '') });
   const out = new Headers({
     'Content-Type': 'video/mp4',
     'Content-Disposition': "attachment; filename=\"" + name.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '') + "\"; filename*=UTF-8''" + encodeURIComponent(name),
@@ -118,7 +154,7 @@ export default {
   async fetch(req, env = {}) {
     const url = new URL(req.url);
     const p = url.pathname.replace(/\/+$/, '') || '/';
-    if (p === '/api/v1/status') return json({ ok: true, version: VERSION, platforms: ['tiktok'] });
+    if (p === '/api/v1/status') return json({ ok: true, version: VERSION, platforms: PLATFORMS });
     if (p === '/api/v1/resolve') return req.method === 'POST' ? resolve(req, env) : fail('method', 405);
     if (p === '/api/v1/file') return req.method === 'GET' || req.method === 'HEAD' ? file(req, env, url) : fail('method', 405);
     if (p.startsWith('/api/')) return fail('notfound', 404);
