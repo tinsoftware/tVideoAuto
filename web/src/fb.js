@@ -2,6 +2,7 @@
 // ("browser_native_hd_url" / "browser_native_sd_url" / "playable_url…", cùng cách tva_pagesrc.pas của bản máy tính).
 // Không đăng nhập, không gửi cookie: video riêng tư / nhóm kín / Facebook bắt đăng nhập → từ chối (TvaError 'fblogin').
 import { TvaError, UA } from './tiktok.js';
+import { scanFb } from './scan.js';
 
 const FB_HOST = /^(?:(?:www|m|web|mbasic|touch)\.)?(?:facebook\.com|fb\.com)$/i;
 const FB_SHORT = /^(?:www\.)?fb\.watch$/i;
@@ -35,7 +36,8 @@ function idOf(u) {
 export async function expandFb(shortUrl, opt = {}) {
   const f = opt.fetch || fetch;
   let cur = opt.base ? opt.base + new URL(shortUrl).pathname : shortUrl;
-  for (let hop = 0; hop < 4; hop++) {
+  const trail = []; // ghi log: mã HTTP + đường dẫn từng bước (không ghi tham số)
+  for (let hop = 0; hop < 5; hop++) {
     let r;
     try {
       r = await f(cur, { redirect: 'manual', headers: { 'User-Agent': UA } });
@@ -43,17 +45,22 @@ export async function expandFb(shortUrl, opt = {}) {
       throw new TvaError('upstream', String(e && e.message));
     }
     const loc = r.headers.get('location');
+    trail.push(r.status + (loc ? ' > ' + String(loc).replace(/[?#].*$/, '').slice(0, 120) : ''));
     if (!loc) {
       // không chuyển hướng mà trả trang: lấy link thật ở og:url / canonical
       const html = r.ok ? await r.text() : '';
-      for (const re of [/<meta\s+property="og:url"\s+content="([^"]+)"/i, /<link\s+rel="canonical"\s+href="([^"]+)"/i]) {
+      for (const re of [/<meta\s+property="og:url"\s+content="([^"]+)"/i, /<link\s+rel="canonical"\s+href="([^"]+)"/i, /<meta\s+property="al:(?:android|ios):url"\s+content="([^"]+)"/i]) {
         const m = re.exec(html);
         if (!m) continue;
+        const raw = m[1].replace(/&amp;/g, '&');
+        const app = /^fb:\/\/video\/?\?id=(\d{5,25})/.exec(raw); // fb://video/?id=…
+        if (app) return app[1];
         try {
-          const id = idOf(new URL(m[1].replace(/&amp;/g, '&')));
+          const id = idOf(new URL(raw));
           if (id) return id;
         } catch {}
       }
+      trail.push(html.length + ' bytes' + (/id="login_form"/.test(html) ? ' login_form' : ''));
       break;
     }
     let n;
@@ -74,7 +81,7 @@ export async function expandFb(shortUrl, opt = {}) {
     if (id) return id;
     cur = opt.base ? opt.base + n.pathname + n.search : n.href;
   }
-  throw new TvaError('notfound', 'no video id');
+  throw new TvaError('notfound', 'share: no video id; ' + trail.join(' | '));
 }
 
 // chuỗi JSON đã thoát (\/ % …) → chuỗi thường
@@ -117,6 +124,17 @@ export function findFbVideo(html, id) {
     }
   }
   if (out.length) return { url: out[0].url, hd: out[0].hd, all: out.sort((a, b) => b.hd - a.hd) };
+  // không có trong vùng quanh id (trang lớn / kiểu progressive_urls mới): quét cả trang, ghép link theo mã video gần nhất (scan.js)
+  const found = scanFb(html);
+  // trang chỉ khai báo đúng một video (chính video này) → link nào trên trang cũng là của nó, dù nằm xa chỗ khai báo id
+  const ids = new Set([...html.matchAll(/"(?:videoId|video_id)":"(\d{6,25})"|"__typename":"Video","id":"(\d{6,25})"/g)].map((m) => m[1] || m[2]));
+  const only = ids.size === 1 && ids.has(id);
+  const hit = found.find((x) => x.id === id && (x.hd || x.sd)) ||
+    (only && found.some((x) => x.hd || x.sd) ? { hd: (found.find((x) => x.hd) || {}).hd || '', sd: (found.find((x) => x.sd) || {}).sd || '' } : null);
+  if (hit) {
+    const all = [hit.hd && { url: hit.hd, hd: true }, hit.sd && hit.sd !== hit.hd && { url: hit.sd, hd: false }].filter(Boolean);
+    return { url: all[0].url, hd: all[0].hd, all };
+  }
   const og = /<meta\s+property="og:video(?::secure_url|:url)?"\s+content="([^"]+)"/i.exec(html);
   if (og) {
     const u = unhtml(og[1]);
@@ -142,8 +160,29 @@ export async function fetchFb(id, opt = {}) {
   if (r.url && /\/login|checkpoint/.test(new URL(r.url).pathname)) throw new TvaError('fblogin', 'login redirect');
   if (!r.ok) throw new TvaError('blocked', 'HTTP ' + r.status);
   const html = await r.text();
-  const v = findFbVideo(html, id);
-  if (!v) throw new TvaError(/id="login_form"|\/login\/\?next=/.test(html) ? 'fblogin' : 'notfound', 'no video url, ' + html.length + ' bytes');
+  let v = findFbVideo(html, id);
+  let how = 'watch';
+  if (!v) {
+    // dự phòng: khung nhúng video công khai của Facebook (plugins/video.php – cùng nguồn với nút Nhúng của Facebook)
+    try {
+      const e = await f(base + '/plugins/video.php?show_text=false&href=' + encodeURIComponent('https://www.facebook.com/video.php?v=' + id), {
+        redirect: 'follow',
+        headers: { 'User-Agent': UA, 'Accept-Language': opt.lang === 'en' ? 'en-US,en;q=0.8' : 'vi-VN,vi;q=0.9,en;q=0.6' },
+      });
+      if (e.ok) {
+        v = findFbVideo(await e.text(), id);
+        how = 'embed';
+      }
+    } catch {}
+  }
+  if (!v) {
+    const login = /id="login_form"|\/login\/\?next=/.test(html);
+    // nhận ra video nhưng Facebook không đưa link file cho máy chủ → gợi ý mục Video riêng tư (dán mã nguồn) / bản máy tính
+    const cnt = (k) => html.split(k).length - 1;
+    const keys = ['browser_native', 'playable_url', 'progressive_url', 'hd_src', 'dash_manifest', 'BaseURL', '.mp4', 'videoId', id].map((k) => (k === id ? 'id' : k) + '=' + cnt(k)).join(' ');
+    throw new TvaError(login ? 'fblogin' : 'fbnourl', 'no video url, ' + html.length + ' bytes, ' + keys);
+  }
+  console.log('fb', id, how);
   const meta = (p) => {
     const m = new RegExp('<meta\\s+property="og:' + p + '"\\s+content="([^"]*)"', 'i').exec(html);
     return m ? unhtml(m[1]) : '';

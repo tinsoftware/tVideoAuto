@@ -72,6 +72,13 @@ before(async () => {
         '{"videoId":"1100000000000001","playable_duration_in_ms":21500,"owner":{"__typename":"Page","name":"Trang M\\u1eabu"},"browser_native_sd_url":"' + esc(base + '/fbfile/sd.mp4?x=1&y=2') + '","browser_native_hd_url":"' + esc(base + '/fbfile/hd.mp4?x=1&y=2') + '"}' +
         '</script></body></html>');
     }
+    if (req.url === '/watch/?v=1100000000000006') return res.end('<script>{"__typename":"Video","id":"1100000000000006","videoId":"1100000000000006","title":{"text":"Live mẫu"},"x":"' + 'y'.repeat(30000) + '","videoDeliveryLegacyFields":{},"progressive_urls":[{"progressive_url":"' + base.replace(/\//g, '\\/') + '\\/fbfile\\/sd6.mp4","failure_reason":null,"metadata":{"quality":"SD"}},{"progressive_url":"' + base.replace(/\//g, '\\/') + '\\/fbfile\\/hd6.mp4","failure_reason":null,"metadata":{"quality":"HD"}}]}</script>');
+    if (req.url === '/watch/?v=1100000000000004' || req.url === '/watch/?v=1100000000000005') return res.end('<html><meta property="og:title" content="Livestream cũ mẫu"><script>{"videoId":"' + req.url.slice(-16) + '"}</script></html>');
+    if (req.url.startsWith('/plugins/video.php')) {
+      if (req.url.includes('1100000000000004')) return res.end('<script>{"hd_src":"' + String(base + '/fbfile/hd.mp4?x=1&y=2') + '","sd_src":"' + String(base + '/fbfile/sd.mp4') + '"}</script>');
+      return res.end('<html></html>');
+    }
+    if (req.url === '/share/v/AppLink01/') return res.end('<meta property="al:android:url" content="fb://video/?id=1100000000000001">');
     if (req.url === '/watch/?v=1100000000000002') return res.end('<html><form id="login_form"></form></html>');
     if (req.url === '/watch/?v=1100000000000003') {
       res.statusCode = 302;
@@ -362,6 +369,19 @@ test('Facebook: lấy đúng video (không lấy video gợi ý), ưu tiên HD',
   // link Chia sẻ (video đã livestream…): chưa đăng nhập bị đưa sang /login/?next=<link video> → vẫn lấy được số video
   assert.equal((await resolve('https://www.facebook.com/share/v/LiveLogin1/')).id, '1100000000000001');
   assert.equal((await resolve('https://www.facebook.com/share/v/OgPage01/')).id, '1100000000000001');
+  assert.equal((await resolve('https://www.facebook.com/share/v/AppLink01/')).id, '1100000000000001');
+  // /watch không có link file → dự phòng khung nhúng công khai plugins/video.php; vẫn không có → fbnourl (không phải notfound)
+  const e = await resolve('https://www.facebook.com/ten.mau.123/videos/1100000000000004/');
+  assert.equal(e.ok, true, JSON.stringify(e));
+  assert.deepEqual(e.files.filter((f) => f.kind === 'video').map((f) => f.q), ['HD', 'SD']);
+  assert.equal(e.title, 'Livestream cũ mẫu');
+  assert.equal((await resolve('https://www.facebook.com/watch/?v=1100000000000005')).code, 'fbnourl');
+  // kiểu mới progressive_urls, nằm xa chỗ khai báo id
+  const g = await resolve('https://www.facebook.com/watch/?v=1100000000000006');
+  assert.equal(g.ok, true, JSON.stringify(g));
+  assert.deepEqual(g.files.filter((f) => f.kind === 'video').map((f) => f.q), ['HD', 'SD']);
+  assert.equal(await (await call(g.files[0].url)).status, 200);
+  assert.match(seen.at(-1).url, /hd6\.mp4$/);
   assert.equal(parseFbUrl('https://www.facebook.com/ten.mau.123/videos/1100000000000001').id, '1100000000000001');
 });
 

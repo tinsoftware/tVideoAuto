@@ -8,7 +8,7 @@
 export function scanFb(src) {
   let h = String(src || '');
   if (h.indexOf('&quot;videoId&quot;') >= 0 || h.indexOf('&quot;playable_url') >= 0) h = h.replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-  const URLK = ['browser_native_hd_url', 'playable_url_quality_hd', 'hd_src', 'browser_native_sd_url', 'playable_url', 'sd_src'];
+  const URLK = ['browser_native_hd_url', 'playable_url_quality_hd', 'hd_src', 'browser_native_sd_url', 'playable_url', 'sd_src', 'progressive_url'];
   const IDK = ['"videoId":"', '"video_id":"', '"__typename":"Video","id":"'];
   const un = (s) => {
     try {
@@ -87,7 +87,14 @@ export function scanFb(src) {
       let v = id ? out.find((x) => x.id === id) : out.find((x) => !x.id && (base(x.hd) === base(u) || base(x.sd) === base(u)));
       if (!v) out.push((v = { id, at: i, hd: '', sd: '', dur: 0, title: '', thumb: '' }));
       v.at = Math.min(v.at, i);
-      if (/hd/.test(k)) {
+      // progressive_urls (kiểu mới): [{"progressive_url":"…","metadata":{"quality":"HD"}}, …]
+      let isHd = /hd/.test(k);
+      if (k === 'progressive_url') {
+        const rest = h.slice(i + key.length, i + 6000);
+        const end = rest.indexOf('"progressive_url"');
+        isHd = /"quality":"HD"/.test(end >= 0 ? rest.slice(0, end) : rest);
+      }
+      if (isHd) {
         if (!v.hd) v.hd = u;
       } else if (!v.sd) v.sd = u;
       extra(v, i);

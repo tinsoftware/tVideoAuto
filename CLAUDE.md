@@ -79,7 +79,7 @@
   Thêm nền tảng = thêm một mục `P` + một mục `PLATS` trong `page.js` + máy chủ giả trong kiểm thử. Chỉ nhận nền tảng có **sẵn file MP4 liền tiếng công khai**
   (không ghép / render, không đăng nhập):
   `tiktok.js` (`__UNIVERSAL_DATA_FOR_REHYDRATION__`, chỉ `downloadAddr` – giữ watermark), `x.js` (`cdn.syndication.twimg.com/tweet-result`),
-  `fb.js` (trang `/watch/?v=`, `browser_native_hd_url`… quanh `"videoId":"<id>"`; link Chia sẻ `/share/v/` · `/share/r/` · fb.watch → theo chuyển hướng, bị đưa sang `/login/?next=` thì lấy số video trong `next`, trả trang thì đọc og:url; bắt đăng nhập → `fblogin`), `meta.js` (Instagram `/p/<mã>/embed/captioned/`,
+  `fb.js` (trang `/watch/?v=`, `browser_native_hd_url`… quanh `"videoId":"<id>"`; link Chia sẻ `/share/v/` · `/share/r/` · fb.watch → theo chuyển hướng, bị đưa sang `/login/?next=` thì lấy số video trong `next`, trả trang thì đọc og:url / al:android:url; không thấy link quanh id → quét cả trang bằng `scanFb` (cả `progressive_urls` kiểu mới) → khung nhúng công khai `/plugins/video.php`; vẫn không có → `fbnourl` (log đếm khoá trên trang); bắt đăng nhập → `fblogin`), `meta.js` (Instagram `/p/<mã>/embed/captioned/`,
   Threads `/@tên/post/<mã>/embed` – trang nhúng công khai; `flat()` gỡ chuỗi JSON thoát lồng nhau), `more.js` (Pinterest trang pin – MP4 `v1.pinimg.com`,
   Telegram kênh công khai `t.me/<kênh>/<số>?embed=1`, Streamable `api.streamable.com/videos/`, Imgur `i.imgur.com/<id>.mp4`), `yt.js` (YouTube: trang `/watch` bằng UA thật →
   `ytInitialPlayerResponse`, **chỉ định dạng có `url` trực tiếp** – MP4 liền tiếng (thường 360p) + âm thanh M4A; không giải mã `signatureCipher`, không giả
