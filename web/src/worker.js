@@ -13,7 +13,8 @@ import {
   parsePinUrl, expandPin, fetchPin, allowedPinFile, parseTgUrl, fetchTg, allowedTgFile,
   parseStreamableUrl, fetchStreamable, allowedStreamableFile, parseImgurUrl, fetchImgur, allowedImgurFile,
 } from './more.js';
-import { renderPage, INTRO_URL, SLUGS, sitemap } from './page.js';
+import { renderPage, INTRO_URL, SLUGS, sitemap, SITE } from './page.js';
+import { getBasic, cspWith, robotsTxt, sitemapWith, htmlWith } from './basic.js';
 
 export const VERSION = '0.4.0';
 
@@ -289,13 +290,20 @@ export default {
     if (p.startsWith('/api/')) return fail('notfound', 404);
     // chính sách & điều khoản: dùng chung trang của tVideoAuto (đã khai với Google) – bản web có ghi chú riêng ở trang chính
     if (p === '/privacy' || p === '/terms') return Response.redirect(INTRO_URL + p, 302);
-    if (p === '/sitemap.xml') return new Response(sitemap(), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    // Quản trị (tVietCalendar › Quản trị › tVideoAuto › Thiết lập): ads.txt, robots, sơ đồ trang, SEO, mã chèn – basic.js
+    if (p === '/sitemap.xml') return new Response(sitemapWith(sitemap(), await getBasic(env), SITE), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    if (p === '/robots.txt') return new Response(robotsTxt(await getBasic(env), SITE), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
+    if (p === '/ads.txt') {
+      const ads = String((await getBasic(env)).adsTxt || '').trim();
+      return ads ? new Response(ads + '\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } }) : new Response('Not found', { status: 404 });
+    }
     // trang chính + trang riêng từng nền tảng (SEO): / · /en · /<nền tảng> · /en/<nền tảng>
     const m = /^(?:\/(en))?(?:\/([a-z-]+))?$/.exec(p === '/' ? '' : p);
     if (m && (!m[2] || SLUGS.includes(m[2]))) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
-      return new Response(renderPage(m[1] ? 'en' : 'vi', m[2] || ''), {
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': CSP, ...SEC },
+      const b = await getBasic(env);
+      return new Response(htmlWith(renderPage(m[1] ? 'en' : 'vi', m[2] || ''), b, !m[1] && !m[2]), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': cspWith(CSP, b), ...SEC },
       });
     }
     if (p.startsWith('/en/') && !p.startsWith('/en/fonts')) return Response.redirect(url.origin + '/en', 301);

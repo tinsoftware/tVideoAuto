@@ -101,9 +101,13 @@
   H1 & title theo chuẩn `tVideoAuto • <chức năng>`. Dán link tự nhận nền tảng (`PLATS[].re` + `DESK_RE`) và tự lấy thông tin; bài nhiều video → nhiều nút. Lỗi khi mở file bằng trình duyệt → 302 về trang
   `?e=<mã>` (không trả JSON – trình duyệt sẽ lưu thành file). Lỗi ghi `console.log` (Cloudflare › Workers › tvideoauto › Logs). `icons.js` (Lucide),
   phông `web/public/fonts` chép từ tinsoftware.net.
+- **Quản trị** (tVietCalendar › Quản trị › tVideoAuto › Thiết lập – `cfg.sites.tva`): `basic.js` đọc `GET https://tvietcalendar.tinsoftware.net/api/site?id=tva`
+  (`{ basic }`, nhớ 60 s; `env.TVA_SITE_API` thay địa chỉ, mặc định chỉ gọi khi có `env.ASSETS`; lỗi → trang giữ nguyên) rồi áp: `/ads.txt` (trống → 404),
+  `/robots.txt` (Worker dựng – không còn file tĩnh; noindex / Disallow thêm), `/sitemap.xml` (smOff / smAdd), mọi trang HTML: noindex, từ khoá, ảnh chia sẻ, mã chèn
+  head / body / chân trang (CSP tự mở host trong mã chèn – `cspWith`, AdSense thêm các host Google), tiêu đề & mô tả SEO chỉ ở trang chủ `/`. Chép theo tinsoftware.net `src/basic.js`.
 - Triển khai: Cloudflare Workers Builds nối repo, thư mục gốc `web/`, lệnh `npx wrangler deploy` – đẩy lên main là tự lên.
 - Gọi ra ngoài bằng UA thật `tVideoAuto-web/1.0` (không giả trình duyệt); không lưu link / file. `env.RL` (Rate Limiting) dùng nếu có.
-- Kiểm thử: `cd web && node --test test/*.test.js` (máy chủ giả cho mọi nền tảng qua `env.TVA_<NỀN TẢNG>_BASE` – TIKTOK, X, FB, YT, YTIMG, YTV, IG, TH, PIN, TG, SA, IM); CI chạy ở job Linux.
+- Kiểm thử: `cd web && node --test test/*.test.js` (máy chủ giả cho mọi nền tảng qua `env.TVA_<NỀN TẢNG>_BASE` – TIKTOK, X, FB, YT, YTIMG, YTV, IG, TH, PIN, TG, SA, IM; quản trị: `test/basic.test.js`, `TVA_SITE_API`); CI chạy ở job Linux.
 
 ## Quy ước mã
 
