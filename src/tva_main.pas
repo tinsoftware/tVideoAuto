@@ -101,7 +101,7 @@ type
     LblStatus: TLabel;
     BtnMonitor, BtnOut: TTvaButton;
     Usage: TTvaUsageBar;
-    Promo: TTvaPromo;                 // giới thiệu tFolderAudit (cạnh dung lượng ổ)
+    Promo: TTvaPromo;                 // giới thiệu app tinsoftware khác – tFolderAudit, tNetKit xoay vòng (cạnh dung lượng ổ)
     Timer: TTimer;
     Tray: TTrayIcon;
     TrayMenu: TPopupMenu;
@@ -857,12 +857,15 @@ begin
   Usage.Color := StatusBar.Color;
   Usage.SetBounds(StatusBar.Width - S(330), S(2), S(250), S(36));
   // ô giới thiệu app khác của tinsoftware ở góc phải (quy ước TS-SKILL, kiểu 2 dòng) – chuột phải để ẩn;
-  // chuột phải thanh trạng thái để hiện lại. tFolderAudit chỉ chạy trên Windows → không giới thiệu trên macOS
+  // chuột phải thanh trạng thái để hiện lại. tFolderAudit, tNetKit chỉ chạy trên Windows / Linux → không giới thiệu
+  // trên macOS. Nhiều app → xoay vòng 30 giây; tFolderAudit đứng đầu (câu cảnh báo ổ đầy gắn với nó – SetWarn)
   Promo := TTvaPromo.Create(Self);
   Promo.Parent := StatusBar;
-  Promo.Setup('TFA_LOGO_64', 'tFolderAudit', _('Dung lượng & phân quyền thư mục'), TfaUrl);
+  Promo.AddApp('TFA_LOGO_64', 'tFolderAudit', _('Dung lượng & phân quyền thư mục'), TfaUrl);
+  Promo.AddApp('TNK_LOGO_64', 'tNetKit', _('Quét mạng & kiểm kê thiết bị cho IT'), TnkUrl);
   Promo.OnClick := @PromoClick;
   Promo.OnHideRequest := @PromoHide;
+  Promo.OnChange := @StatusResize;   // đổi app → bề rộng câu giới thiệu đổi, xếp lại thanh trạng thái
   Promo.Visible := (OSName <> 'macos') and Store.Settings.ShowPromo;
   if OSName <> 'macos' then
   begin

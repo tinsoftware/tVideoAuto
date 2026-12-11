@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2209] of string = (
+  EMB_EN: array[0..2211] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '   Phần %d: %s – %s (gốc %s – %s)',
@@ -1224,6 +1224,8 @@ const
     'Processing rule (folders, file names, YouTube upload)',
     'Quyền riêng tư',
     'Privacy',
+    'Quét mạng & kiểm kê thiết bị cho IT',
+    'Network scanner & device inventory for IT',
     'Quản lý hồ sơ…',
     'Manage profiles…',
     'Quản lý mẫu ở thẻ Xử lý video.',

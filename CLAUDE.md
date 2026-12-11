@@ -18,6 +18,8 @@
 - Trang giới thiệu chính (tải bản máy tính, Mua Pro): `https://tinsoftware.net/app/tvideoauto`; bản web GĐ2: `https://tvideoauto.tinsoftware.net`
   (+ API `/api/v1`). Tên miền ngắn `V.tinsoftware.net` hiện → trang giới thiệu (`SHORT_PAGES`, Worker tvietcalendar), khi bản web chạy
   chuyển sang `SHORT_DOMAINS` → bản web (`docs/gd2-web.md` mục 0); tFolderAudit: `https://tinsoftware.net/app/tfolderaudit` (`TfaUrl`, link ngắn `F.`).
+  Ô giới thiệu app ở thanh trạng thái (`TTvaPromo.AddApp`, xoay vòng 30 giây, không hiện trên macOS): tFolderAudit (`TFA_LOGO_64`) ·
+  tNetKit `https://tinsoftware.net/app/tnetkit` (`TnkUrl`, logo `assets/brand/tnk-logo.svg` → `TNK_LOGO_64` trong `gen_assets.py`).
 - **Pháp lý:** app chỉ là công cụ; luôn nhắc người dùng chỉ tải / đăng lại nội dung mình sở hữu hoặc được phép
   (`RightsNote` trong `tva_brand.pas`). Không thêm tính năng vượt DRM, vượt đăng nhập trả phí, hay xóa watermark người khác.
   Không đưa dữ liệu thật của người dùng (tên kênh, cookie, token) vào repo / ảnh chụp – dùng kênh mẫu `tests/demo`.
