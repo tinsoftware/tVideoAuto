@@ -79,7 +79,7 @@
   Thêm nền tảng = thêm một mục `P` + một mục `PLATS` trong `page.js` + máy chủ giả trong kiểm thử. Chỉ nhận nền tảng có **sẵn file MP4 liền tiếng công khai**
   (không ghép / render, không đăng nhập):
   `tiktok.js` (`__UNIVERSAL_DATA_FOR_REHYDRATION__`, chỉ `downloadAddr` – giữ watermark), `x.js` (`cdn.syndication.twimg.com/tweet-result`),
-  `fb.js` (trang `/watch/?v=`, `browser_native_hd_url`… quanh `"videoId":"<id>"`; bắt đăng nhập → `fblogin`), `meta.js` (Instagram `/p/<mã>/embed/captioned/`,
+  `fb.js` (trang `/watch/?v=`, `browser_native_hd_url`… quanh `"videoId":"<id>"`; link Chia sẻ `/share/v/` · `/share/r/` · fb.watch → theo chuyển hướng, bị đưa sang `/login/?next=` thì lấy số video trong `next`, trả trang thì đọc og:url; bắt đăng nhập → `fblogin`), `meta.js` (Instagram `/p/<mã>/embed/captioned/`,
   Threads `/@tên/post/<mã>/embed` – trang nhúng công khai; `flat()` gỡ chuỗi JSON thoát lồng nhau), `more.js` (Pinterest trang pin – MP4 `v1.pinimg.com`,
   Telegram kênh công khai `t.me/<kênh>/<số>?embed=1`, Streamable `api.streamable.com/videos/`, Imgur `i.imgur.com/<id>.mp4`), `yt.js` (YouTube: trang `/watch` bằng UA thật →
   `ytInitialPlayerResponse`, **chỉ định dạng có `url` trực tiếp** – MP4 liền tiếng (thường 360p) + âm thanh M4A; không giải mã `signatureCipher`, không giả
@@ -96,7 +96,7 @@
 - `page.js`: trang `/` · `/en` + **trang riêng từng nền tảng** `/<slug>` · `/en/<slug>` (`PLATS`: tên, cách lấy link, ghi chú – vi / en) cho SEO: title / description
   riêng, canonical + hreflang vi / en / x-default, og (ảnh `public/og.png` 1200×630), JSON-LD WebApplication + FAQPage (+ BreadcrumbList), mục *Nền tảng hỗ trợ*,
   *Câu hỏi thường gặp* (`T.faq`, trang riêng thêm câu "Cách lấy link …"). Slug mới phải thêm vào `run_worker_first` trong `wrangler.jsonc`.
-  Dán link tự nhận nền tảng (`PLATS[].re` + `DESK_RE`) và tự lấy thông tin; bài nhiều video → nhiều nút. Lỗi khi mở file bằng trình duyệt → 302 về trang
+  H1 & title theo chuẩn `tVideoAuto • <chức năng>`. Dán link tự nhận nền tảng (`PLATS[].re` + `DESK_RE`) và tự lấy thông tin; bài nhiều video → nhiều nút. Lỗi khi mở file bằng trình duyệt → 302 về trang
   `?e=<mã>` (không trả JSON – trình duyệt sẽ lưu thành file). Lỗi ghi `console.log` (Cloudflare › Workers › tvideoauto › Logs). `icons.js` (Lucide),
   phông `web/public/fonts` chép từ tinsoftware.net.
 - Triển khai: Cloudflare Workers Builds nối repo, thư mục gốc `web/`, lệnh `npx wrangler deploy` – đẩy lên main là tự lên.

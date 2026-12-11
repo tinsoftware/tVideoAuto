@@ -79,6 +79,12 @@ before(async () => {
       return res.end();
     }
     if (req.url.startsWith('/login/')) return res.end('<html>login</html>');
+    if (req.url === '/share/v/LiveLogin1/') {
+      res.statusCode = 302;
+      res.setHeader('Location', 'https://www.facebook.com/login/?next=' + encodeURIComponent('https://www.facebook.com/ten.mau.123/videos/1100000000000001/'));
+      return res.end();
+    }
+    if (req.url === '/share/v/OgPage01/') return res.end('<html><head><meta property="og:url" content="https://www.facebook.com/ten.mau.123/videos/1100000000000001/"></head></html>');
     if (req.url === '/share/v/AbCdEf123/') {
       res.statusCode = 302;
       res.setHeader('Location', 'https://www.facebook.com/reel/1100000000000001/?mibextid=abc');
@@ -353,6 +359,10 @@ test('Facebook: lấy đúng video (không lấy video gợi ý), ưu tiên HD',
   assert.equal(Buffer.from(await r.arrayBuffer()).length, MP4.length);
   assert.equal(seen.at(-1).url, '/fbfile/hd.mp4?x=1&y=2');
   assert.equal((await resolve('https://www.facebook.com/share/v/AbCdEf123/')).id, '1100000000000001');
+  // link Chia sẻ (video đã livestream…): chưa đăng nhập bị đưa sang /login/?next=<link video> → vẫn lấy được số video
+  assert.equal((await resolve('https://www.facebook.com/share/v/LiveLogin1/')).id, '1100000000000001');
+  assert.equal((await resolve('https://www.facebook.com/share/v/OgPage01/')).id, '1100000000000001');
+  assert.equal(parseFbUrl('https://www.facebook.com/ten.mau.123/videos/1100000000000001').id, '1100000000000001');
 });
 
 test('Facebook: bắt đăng nhập → báo dùng bản máy tính', async () => {
@@ -487,10 +497,10 @@ test('SEO: trang riêng từng nền tảng, sitemap, FAQ', async () => {
     assert.equal((await call('/en/' + s)).status, 200);
   }
   const fb = await (await call('/facebook')).text();
-  assert.match(fb, /<h1>Tải video Facebook<\/h1>/);
+  assert.match(fb, /<h1><span class="app"><b>t<\/b>VideoAuto<\/span> • Tải video Facebook<\/h1>/);
   assert.match(fb, /Cách lấy link Facebook\?/);
   const yt = await (await call('/en/youtube')).text();
-  assert.match(yt, /<h1>Download YouTube videos<\/h1>/);
+  assert.match(yt, /VideoAuto<\/span> • Download YouTube videos<\/h1>/);
   assert.match(yt, /hreflang="vi" href="https:\/\/tvideoauto\.tinsoftware\.net\/youtube"/);
   const sm = await call('/sitemap.xml');
   assert.match(sm.headers.get('content-type'), /xml/);

@@ -43,14 +43,33 @@ export async function expandFb(shortUrl, opt = {}) {
       throw new TvaError('upstream', String(e && e.message));
     }
     const loc = r.headers.get('location');
-    if (!loc) break;
+    if (!loc) {
+      // không chuyển hướng mà trả trang: lấy link thật ở og:url / canonical
+      const html = r.ok ? await r.text() : '';
+      for (const re of [/<meta\s+property="og:url"\s+content="([^"]+)"/i, /<link\s+rel="canonical"\s+href="([^"]+)"/i]) {
+        const m = re.exec(html);
+        if (!m) continue;
+        try {
+          const id = idOf(new URL(m[1].replace(/&amp;/g, '&')));
+          if (id) return id;
+        } catch {}
+      }
+      break;
+    }
     let n;
     try {
       n = new URL(loc, cur);
     } catch {
       break;
     }
-    if (/\/login/.test(n.pathname)) throw new TvaError('fblogin', 'login redirect');
+    if (/\/login/.test(n.pathname)) {
+      // khách chưa đăng nhập bị đưa sang /login/?next=<link video thật> – link thật vẫn có số video (video công khai xem được không cần đăng nhập)
+      try {
+        const id = idOf(new URL(n.searchParams.get('next') || ''));
+        if (id) return id;
+      } catch {}
+      throw new TvaError('fblogin', 'login redirect');
+    }
     const id = idOf(n);
     if (id) return id;
     cur = opt.base ? opt.base + n.pathname + n.search : n.href;
