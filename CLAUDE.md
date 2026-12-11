@@ -29,7 +29,7 @@
   (thư mục, tên file, đổi MP4, nối live bị ngắt, cắt phần, tải lên YouTube), tự ghi **livestream TikTok**, tự tải video mới,
   hàng đợi + chống tải trùng, chạy nền khay hệ thống, khởi động cùng máy + lịch theo dõi theo thứ / giờ, bản dòng lệnh `--watch` cho máy chủ; **bộ xử lý video** (thẻ *Xử lý video*,
   quy tắc *Xử lý thêm sau khi tải*, `--process`).
-- **GĐ2 – Bản web + API** (kế hoạch, `docs/gd2-web.md`): `tvideoauto.tinsoftware.net` – Cloudflare Worker + D1 + R2 (miễn phí), API cho Phím tắt iOS;
+- **GĐ2 – Bản web + API** (`docs/gd2-web.md`; bước 1 đã có ở **`web/`**): `tvideoauto.tinsoftware.net` – Cloudflare Worker + D1 + R2 (miễn phí), API cho Phím tắt iOS;
   xử lý bằng chính máy chạy tVideoAuto ("máy nhà", tải file lên R2) – Containers trả phí chỉ cho render; YouTube không xử lý trên
   máy chủ (không dùng proxy vượt chặn IP).
 
@@ -70,6 +70,16 @@
 
 - Luồng nền **không gọi ngược** vào giao diện: giao diện hỏi `JobMgr.Version` mỗi 500 ms rồi vẽ lại. Thứ tự khóa: `Store` → `JobMgr`.
 - Không giữ khóa trong lúc chờ mạng / tiến trình con.
+
+## Bản web (`web/`)
+
+- Cloudflare Worker **`tvideoauto`** (JS thuần, không bước build): `web/src/worker.js` (định tuyến, API `/api/v1/resolve` · `/api/v1/file` ·
+  `/api/v1/status`, `/privacy` `/terms` → trang của tinsoftware.net), `tiktok.js` (đọc khối `__UNIVERSAL_DATA_FOR_REHYDRATION__`, chỉ dùng
+  `downloadAddr` – giữ watermark, tác giả tắt tải thì từ chối; chống SSRF theo danh sách máy chủ CDN TikTok), `page.js` (trang vi `/` · en `/en`,
+  chữ trong `T`), `icons.js` (Lucide). Phông `web/public/fonts` chép từ tinsoftware.net.
+- Triển khai: Cloudflare Workers Builds nối repo, thư mục gốc `web/`, lệnh `npx wrangler deploy` – đẩy lên main là tự lên.
+- Gọi ra ngoài bằng UA thật `tVideoAuto-web/1.0` (không giả trình duyệt); không lưu link / file. `env.RL` (Rate Limiting) dùng nếu có.
+- Kiểm thử: `cd web && node --test test/*.test.js` (máy chủ TikTok giả, `env.TVA_TIKTOK_BASE`); CI chạy ở job Linux.
 
 ## Quy ước mã
 

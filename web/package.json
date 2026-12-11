@@ -1,0 +1,11 @@
+{
+  "name": "tvideoauto-web",
+  "private": true,
+  "description": "tVideoAuto – bản web rút gọn (Cloudflare Worker): tvideoauto.tinsoftware.net",
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "test": "node --test test/*.test.js"
+  }
+}

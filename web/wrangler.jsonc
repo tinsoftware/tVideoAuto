@@ -1,0 +1,15 @@
+// tVideoAuto – bản web rút gọn. Triển khai: Cloudflare Workers Builds nối repo tinsoftware/tVideoAuto, thư mục gốc web/,
+// lệnh triển khai "npx wrangler deploy" (mỗi lần đẩy lên main). Tên Worker phải trùng Worker đã tạo trên Cloudflare.
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "tvideoauto",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-11-01",
+  "routes": [{ "pattern": "tvideoauto.tinsoftware.net", "custom_domain": true }],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/en", "/en/*", "/api/*", "/privacy", "/terms"]
+  },
+  "observability": { "enabled": true }
+}
