@@ -27,7 +27,8 @@ before(async () => {
       id,
       desc: 'Video mẫu <b>#demo</b>',
       author: { uniqueId: 'kenh.mau', nickname: 'Kênh Mẫu' },
-      video: { duration: 15, width: 720, height: 1280, cover: base + '/cover.jpg', downloadAddr: base + '/file/' + id + '.mp4', ...extra },
+      music: { title: 'Nhạc mẫu', playUrl: base + '/music/' + id + '.mp3' },
+      video: { duration: 15, width: 720, height: 1280, cover: base + '/cover.jpg', originCover: base + '/cover-big.jpg', downloadAddr: base + '/file/' + id + '.mp4', ...extra },
     });
     if (req.url === '/@i/video/7300000000000000001') {
       res.setHeader('Set-Cookie', ['tt_chain_token=abc; Path=/; HttpOnly', 'ttwid=xyz; Path=/']);
@@ -147,6 +148,29 @@ before(async () => {
       res.statusCode = req.headers.range ? 206 : 200;
       return res.end(MP4.subarray(0, 1));
     }
+    if (req.url.startsWith('/music/')) {
+      res.setHeader('Content-Type', 'audio/mpeg');
+      return res.end(Buffer.alloc(300, 3));
+    }
+    if (/^\/(?:cover-big|igcover|xcover|fbcover|pinc|tgc|thc)\.jpg/.test(req.url)) {
+      res.setHeader('Content-Type', 'image/jpeg');
+      return res.end(Buffer.from('JPEG:' + req.url));
+    }
+    // YouTube giả: trang xem video có ytInitialPlayerResponse (định dạng có link trực tiếp + một định dạng chỉ có signatureCipher – phải bỏ qua)
+    if (req.url.startsWith('/watch?v=sampleVid01')) {
+      const pr = { playabilityStatus: { status: 'OK' }, videoDetails: { title: 'Video YouTube mẫu {có ngoặc}', author: 'Kênh YouTube Mẫu', lengthSeconds: '212' },
+        streamingData: {
+          formats: [{ itag: 18, mimeType: 'video/mp4; codecs="avc1"', height: 360, qualityLabel: '360p', url: base + '/ytv/18.mp4' }, { itag: 22, mimeType: 'video/mp4', height: 720, signatureCipher: 's=abc&url=x' }],
+          adaptiveFormats: [{ itag: 137, mimeType: 'video/mp4', height: 1080, url: base + '/ytv/137.mp4' }, { itag: 140, mimeType: 'audio/mp4; codecs="mp4a.40.2"', bitrate: 130000, url: base + '/ytv/140.m4a' }, { itag: 251, mimeType: 'audio/webm', bitrate: 160000, url: base + '/ytv/251.webm' }] } };
+      return res.end('<html><script>var ytInitialPlayerResponse = ' + JSON.stringify(pr) + ';var meta = {};</script></html>');
+    }
+    if (req.url.startsWith('/watch?v=noMaxres000')) {
+      return res.end('<script>var ytInitialPlayerResponse = {"playabilityStatus":{"status":"LOGIN_REQUIRED","reason":"Sign in to confirm"},"videoDetails":{"title":"Bị chặn","author":"K","lengthSeconds":"10"}};</script>');
+    }
+    if (req.url.startsWith('/ytv/')) {
+      res.setHeader('Content-Type', req.url.endsWith('.m4a') ? 'audio/mp4' : 'video/mp4');
+      return res.end(Buffer.from('YT:' + req.url));
+    }
     if (req.url.startsWith('/xfile/')) {
       res.setHeader('Content-Type', 'video/mp4');
       return res.end(req.url.includes('-hd') ? MP4 : Buffer.alloc(10));
@@ -168,7 +192,7 @@ before(async () => {
 });
 after(() => srv.close());
 
-const env = () => ({ TVA_TIKTOK_BASE: base, TVA_X_BASE: base, TVA_FB_BASE: base, TVA_YT_BASE: base, TVA_YTIMG_BASE: base, TVA_IG_BASE: base, TVA_TH_BASE: base, TVA_PIN_BASE: base, TVA_TG_BASE: base, TVA_SA_BASE: base, TVA_IM_BASE: base });
+const env = () => ({ TVA_TIKTOK_BASE: base, TVA_X_BASE: base, TVA_FB_BASE: base, TVA_YT_BASE: base, TVA_YTIMG_BASE: base, TVA_IG_BASE: base, TVA_TH_BASE: base, TVA_PIN_BASE: base, TVA_TG_BASE: base, TVA_SA_BASE: base, TVA_IM_BASE: base, TVA_YTV_BASE: base });
 const call = (path, init) => worker.fetch(new Request('https://tvideoauto.tinsoftware.net' + path, init), env());
 const resolve = async (url) => (await call('/api/v1/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })).json();
 
@@ -189,8 +213,9 @@ test('lấy thông tin video', async () => {
   assert.equal(j.handle, 'kenh.mau');
   assert.equal(j.duration, 15);
   assert.equal(j.platform, 'tiktok');
-  assert.equal(j.files.length, 1);
+  assert.deepEqual(j.files.map((f) => f.kind), ['video', 'audio', 'image']);
   assert.match(j.files[0].url, /^\/api\/v1\/file\?p=tiktok&id=7300000000000000001&i=0/);
+  assert.equal(j.files[1].ext, 'mp3');
   assert.match(seen.at(-1).ua, /tVideoAuto-web/);
 });
 
@@ -272,7 +297,7 @@ test('X: lấy thông tin + tải bản chất lượng cao nhất', async () =>
   assert.equal(j.title, 'Bài mẫu');
   assert.equal(j.handle, 'taikhoanmau');
   assert.equal(j.duration, 12);
-  assert.equal(j.files.length, 1);
+  assert.deepEqual(j.files.map((f) => f.kind), ['video', 'image']);
   const r = await call(j.files[0].url);
   assert.equal(r.status, 200);
   assert.equal(Buffer.from(await r.arrayBuffer()).length, MP4.length);
@@ -281,7 +306,7 @@ test('X: lấy thông tin + tải bản chất lượng cao nhất', async () =>
 
 test('X: bài nhiều video, lỗi', async () => {
   const j = await resolve('https://twitter.com/a/status/1800000000000000002');
-  assert.equal(j.files.length, 2);
+  assert.equal(j.files.filter((f) => f.kind === 'video').length, 2);
   assert.equal(j.files[1].duration, 30.5);
   assert.equal((await call(j.files[1].url)).status, 200);
   assert.match(seen.at(-1).url, /\/xfile\/b-hd\.mp4$/);
@@ -340,15 +365,24 @@ test('YouTube: ảnh bìa', async () => {
   const j = await resolve('https://youtu.be/sampleVid01');
   assert.equal(j.ok, true);
   assert.equal(j.platform, 'yt');
-  assert.equal(j.title, 'Video YouTube mẫu');
+  assert.equal(j.title, 'Video YouTube mẫu {có ngoặc}');
   assert.equal(j.author, 'Kênh YouTube Mẫu');
-  assert.equal(j.files[0].kind, 'image');
-  const r = await call(j.files[0].url);
+  assert.equal(j.note, 'ythd');
+  assert.equal(j.duration, 212);
+  assert.deepEqual(j.files.map((f) => f.kind + ':' + f.q + ':' + f.ext), ['video:360p:mp4', 'audio::m4a', 'image::jpg']);
+  assert.equal(await (await call(j.files[0].url)).text(), 'YT:/ytv/18.mp4');
+  const a = await call(j.files[1].url);
+  assert.equal(a.headers.get('content-type'), 'audio/mp4');
+  assert.match(a.headers.get('content-disposition'), /\[sampleVid01\]\.m4a/);
+  assert.equal(await a.text(), 'YT:/ytv/140.m4a');
+  const r = await call(j.files[2].url);
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('content-type'), 'image/jpeg');
   assert.match(r.headers.get('content-disposition'), /\[sampleVid01\]\.jpg/);
   assert.equal(await r.text(), '/vi/sampleVid01/maxresdefault.jpg');
   const j2 = await resolve('https://www.youtube.com/shorts/noMaxres000');
+  assert.equal(j2.note, 'ytnovid');
+  assert.deepEqual(j2.files.map((f) => f.kind), ['image']);
   assert.equal(await (await call(j2.files[0].url)).text(), '/vi/noMaxres000/sddefault.jpg');
   assert.equal((await resolve('https://www.youtube.com/watch?v=notFound000')).code, 'notfound');
   assert.equal((await call('/api/v1/file?p=yt&id=../etc/pass')).status, 400);
@@ -382,7 +416,7 @@ test('Threads: trang nhúng, nhiều video', async () => {
   assert.equal(j.ok, true, JSON.stringify(j));
   assert.equal(j.title, 'Bài Threads mẫu');
   assert.equal(j.cover, base + '/thc.jpg&a=1');
-  assert.equal(j.files.length, 2);
+  assert.equal(j.files.filter((f) => f.kind === 'video').length, 2);
   assert.match(j.files[0].url, /id=kenh\.th~THvid0001&i=0/);
   assert.equal((await call(j.files[0].url)).status, 200);
   assert.equal(seen.at(-1).url, '/thfile/1.mp4?a=1&b=2');
@@ -441,7 +475,7 @@ test('SEO: trang riêng từng nền tảng, sitemap, FAQ', async () => {
   assert.match(fb, /<h1>Tải video Facebook<\/h1>/);
   assert.match(fb, /Cách lấy link Facebook\?/);
   const yt = await (await call('/en/youtube')).text();
-  assert.match(yt, /<h1>Download YouTube thumbnails<\/h1>/);
+  assert.match(yt, /<h1>Download YouTube videos<\/h1>/);
   assert.match(yt, /hreflang="vi" href="https:\/\/tvideoauto\.tinsoftware\.net\/youtube"/);
   const sm = await call('/sitemap.xml');
   assert.match(sm.headers.get('content-type'), /xml/);
@@ -451,6 +485,23 @@ test('SEO: trang riêng từng nền tảng, sitemap, FAQ', async () => {
   const home = renderPage('vi');
   for (const n of ['TikTok', 'Facebook', 'Instagram', 'Threads', 'Pinterest', 'Telegram']) assert.match(home, new RegExp('href="/' + n.toLowerCase() + '"'));
   assert.notEqual((await call('/khongco')).status, 200);
+});
+
+test('âm thanh TikTok, ảnh bìa mọi nền tảng', async () => {
+  const j = await resolve('https://www.tiktok.com/@kenh.mau/video/7300000000000000001');
+  const a = await call(j.files[1].url);
+  assert.equal(a.status, 200);
+  assert.equal(a.headers.get('content-type'), 'audio/mpeg');
+  assert.match(a.headers.get('content-disposition'), /\.mp3"/);
+  const c = await call(j.files[2].url);
+  assert.equal(c.headers.get('content-type'), 'image/jpeg');
+  assert.equal(await c.text(), 'JPEG:/cover-big.jpg');
+  const ig = await resolve('https://www.instagram.com/reel/IGvid0001/');
+  assert.equal(ig.files.at(-1).kind, 'image');
+  assert.equal(await (await call(ig.files.at(-1).url)).text(), 'JPEG:/igcover.jpg');
+  const fb = await resolve('https://www.facebook.com/watch/?v=1100000000000001');
+  assert.equal(fb.files.at(-1).kind, 'image');
+  assert.equal((await call(fb.files.at(-1).url)).status, 200);
 });
 
 test('tên file an toàn', () => {

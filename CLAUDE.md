@@ -31,7 +31,7 @@
   quy tắc *Xử lý thêm sau khi tải*, `--process`).
 - **GĐ2 – Bản web + API** (`docs/gd2-web.md`; bước 1 đã có ở **`web/`**): `tvideoauto.tinsoftware.net` – Cloudflare Worker + D1 + R2 (miễn phí), API cho Phím tắt iOS;
   xử lý bằng chính máy chạy tVideoAuto ("máy nhà", tải file lên R2) – Containers trả phí chỉ cho render; YouTube không xử lý trên
-  máy chủ (không dùng proxy vượt chặn IP).
+  máy chủ ngoài định dạng YouTube đưa link trực tiếp (không giải mã chữ ký, không giả ứng dụng, không proxy vượt chặn IP).
 
 ## Kiến trúc (src/)
 
@@ -81,8 +81,11 @@
   `tiktok.js` (`__UNIVERSAL_DATA_FOR_REHYDRATION__`, chỉ `downloadAddr` – giữ watermark), `x.js` (`cdn.syndication.twimg.com/tweet-result`),
   `fb.js` (trang `/watch/?v=`, `browser_native_hd_url`… quanh `"videoId":"<id>"`; bắt đăng nhập → `fblogin`), `meta.js` (Instagram `/p/<mã>/embed/captioned/`,
   Threads `/@tên/post/<mã>/embed` – trang nhúng công khai; `flat()` gỡ chuỗi JSON thoát lồng nhau), `more.js` (Pinterest trang pin – MP4 `v1.pinimg.com`,
-  Telegram kênh công khai `t.me/<kênh>/<số>?embed=1`, Streamable `api.streamable.com/videos/`, Imgur `i.imgur.com/<id>.mp4`), `yt.js` (YouTube **chỉ ảnh bìa**
-  `i.ytimg.com` maxres → sd → hq + oEmbed). **Video YouTube không làm trên máy chủ** (chặn IP máy chủ, cần né chống bot – trái quy tắc) → bản máy tính / "máy nhà".
+  Telegram kênh công khai `t.me/<kênh>/<số>?embed=1`, Streamable `api.streamable.com/videos/`, Imgur `i.imgur.com/<id>.mp4`), `yt.js` (YouTube: trang `/watch` bằng UA thật →
+  `ytInitialPlayerResponse`, **chỉ định dạng có `url` trực tiếp** – MP4 liền tiếng (thường 360p) + âm thanh M4A; không giải mã `signatureCipher`, không giả
+  ứng dụng YouTube, không proxy; YouTube không cho thì còn ảnh bìa `i.ytimg.com` maxres → sd → hq, `note` = `ythd` / `ytnovid` / `ytlive`; Full HD / 4K cần ghép → bản máy tính).
+  `files[]` có `kind` video / audio / image (+ `ext`, `q`, `hd`): `info()` trong worker tự thêm ảnh bìa (`it.cover`) cho mọi nền tảng, máy chủ ảnh kiểm bằng
+  `P[p].img` (mặc định `allowed`); âm thanh: TikTok `music.playUrl` (MP3), Facebook bản `audio/mp4` trong `dash_manifest` (`findFbAudio`), YouTube M4A.
 - `page.js`: trang `/` · `/en` + **trang riêng từng nền tảng** `/<slug>` · `/en/<slug>` (`PLATS`: tên, cách lấy link, ghi chú – vi / en) cho SEO: title / description
   riêng, canonical + hreflang vi / en / x-default, og (ảnh `public/og.png` 1200×630), JSON-LD WebApplication + FAQPage (+ BreadcrumbList), mục *Nền tảng hỗ trợ*,
   *Câu hỏi thường gặp* (`T.faq`, trang riêng thêm câu "Cách lấy link …"). Slug mới phải thêm vào `run_worker_first` trong `wrangler.jsonc`.
@@ -91,7 +94,7 @@
   phông `web/public/fonts` chép từ tinsoftware.net.
 - Triển khai: Cloudflare Workers Builds nối repo, thư mục gốc `web/`, lệnh `npx wrangler deploy` – đẩy lên main là tự lên.
 - Gọi ra ngoài bằng UA thật `tVideoAuto-web/1.0` (không giả trình duyệt); không lưu link / file. `env.RL` (Rate Limiting) dùng nếu có.
-- Kiểm thử: `cd web && node --test test/*.test.js` (máy chủ giả cho mọi nền tảng qua `env.TVA_<NỀN TẢNG>_BASE` – TIKTOK, X, FB, YT, YTIMG, IG, TH, PIN, TG, SA, IM); CI chạy ở job Linux.
+- Kiểm thử: `cd web && node --test test/*.test.js` (máy chủ giả cho mọi nền tảng qua `env.TVA_<NỀN TẢNG>_BASE` – TIKTOK, X, FB, YT, YTIMG, YTV, IG, TH, PIN, TG, SA, IM); CI chạy ở job Linux.
 
 ## Quy ước mã
 

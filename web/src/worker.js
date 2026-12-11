@@ -5,7 +5,8 @@
 import { TvaError, UA, parseTikTokUrl, expandShort, fetchTikTok, allowedFileHost, fileName } from './tiktok.js';
 import { parseXUrl, fetchX, allowedXFile } from './x.js';
 import { parseFbUrl, expandFb, fetchFb, allowedFbFile } from './fb.js';
-import { parseYtUrl, fetchYt, allowedYtImage } from './yt.js';
+import { parseYtUrl, fetchYt, allowedYtImage, allowedYtFile } from './yt.js';
+import { hostOk } from './more.js';
 import { parseIgUrl, fetchIg, parseThreadsUrl, fetchThreads, allowedMetaFile } from './meta.js';
 import {
   parsePinUrl, expandPin, fetchPin, allowedPinFile, parseTgUrl, fetchTg, allowedTgFile,
@@ -20,8 +21,20 @@ export const VERSION = '0.4.0';
 // Thêm nền tảng: thêm một mục ở đây + tên / trang riêng trong page.js (PLATS) + kiểm thử với máy chủ giả.
 const NUM = /^\d{5,25}$/;
 const P = {
-  x: { parse: parseXUrl, info: (id, env, lang) => fetchX(id, { base: env.TVA_X_BASE, lang }), allowed: (u, env) => allowedXFile(u, env.TVA_X_BASE), id: NUM },
-  yt: { parse: parseYtUrl, info: (id, env) => fetchYt(id, { base: env.TVA_YT_BASE, imgBase: env.TVA_YTIMG_BASE }), allowed: () => false, id: /^[\w-]{11}$/ },
+  x: {
+    parse: parseXUrl,
+    info: (id, env, lang) => fetchX(id, { base: env.TVA_X_BASE, lang }),
+    allowed: (u, env) => allowedXFile(u, env.TVA_X_BASE),
+    img: (u, env) => hostOk(u, env.TVA_X_BASE, /^pbs\.twimg\.com$/i),
+    id: NUM,
+  },
+  yt: {
+    parse: parseYtUrl,
+    info: (id, env, lang) => fetchYt(id, { base: env.TVA_YT_BASE, imgBase: env.TVA_YTIMG_BASE, lang }),
+    allowed: (u, env) => allowedYtFile(u, env.TVA_YTV_BASE),
+    img: (u, env) => allowedYtImage(u, env.TVA_YTIMG_BASE),
+    id: /^[\w-]{11}$/,
+  },
   fb: {
     parse: parseFbUrl,
     expand: (s, env) => expandFb(s, { base: env.TVA_FB_BASE }),
@@ -51,7 +64,10 @@ const P = {
     expand: (s, env) => expandShort(s, { base: env.TVA_TIKTOK_BASE }),
     info: async (id, env, lang) => {
       const i = await fetchTikTok(id, { base: env.TVA_TIKTOK_BASE, lang });
-      i.files = [{ index: 0, url: i.download, cover: i.cover, duration: i.duration }];
+      i.files = [{ index: 0, url: i.download, duration: i.duration }];
+      // nhạc nền của video (MP3 TikTok cung cấp sẵn) + ảnh bìa gốc
+      if (i.music) i.files.push({ index: 1, kind: 'audio', ext: 'mp3', url: i.music, title: i.musicTitle });
+      if (i.coverBig) i.files.push({ index: i.files.length, kind: 'image', url: i.coverBig });
       return i;
     },
     allowed: (u, env) => allowedFileHost(u, env.TVA_TIKTOK_BASE),
@@ -103,7 +119,12 @@ async function target(url, env) {
   throw new TvaError(u && /^https?:$/.test(u.protocol) ? 'desktop' : 'badurl');
 }
 
-const info = (tg, env, lang) => P[tg.p].info(tg.id, env, lang);
+// thông tin + danh sách file; tự thêm nút ảnh bìa nếu nền tảng có ảnh mà chưa có mục ảnh (vị trí file cố định cho /api/v1/file)
+async function info(tg, env, lang) {
+  const it = await P[tg.p].info(tg.id, env, lang);
+  if (it.cover && !it.files.some((f) => f.kind === 'image')) it.files.push({ index: it.files.length, kind: 'image', url: it.cover });
+  return it;
+}
 
 async function resolve(req, env) {
   if (await limited(env, req)) return fail('busy', 429);
@@ -128,7 +149,8 @@ async function resolve(req, env) {
       handle: it.handle,
       cover: it.cover,
       duration: it.duration,
-      files: it.files.map((f) => ({ kind: f.kind || 'video', hd: f.hd, duration: f.duration, url: '/api/v1/file?p=' + tg.p + '&id=' + encodeURIComponent(it.id) + '&i=' + f.index + '&l=' + lang })),
+      note: it.note || '',
+      files: it.files.map((f) => ({ kind: f.kind || 'video', ext: f.ext || (f.kind === 'image' ? 'jpg' : 'mp4'), q: f.q || '', hd: f.hd, duration: f.duration, url: '/api/v1/file?p=' + tg.p + '&id=' + encodeURIComponent(it.id) + '&i=' + f.index + '&l=' + lang })),
     });
   } catch (e) {
     if (e instanceof TvaError) {
@@ -161,7 +183,7 @@ async function file(req, env, url) {
     return bad(e instanceof TvaError ? e.code : 'upstream', 502, String(e && e.message));
   }
   const f = it.files[idx] || it.files[0];
-  if (f.kind === 'image') return image(req, env, it, f, bad);
+  if (f.kind === 'image') return image(req, env, p, it, f, bad);
   const ok = P[p].allowed(f.url, env);
   if (!ok) return bad('blocked', 502, 'host ' + (() => { try { return new URL(f.url).hostname; } catch { return '?'; } })());
   const h = { 'User-Agent': UA };
@@ -179,10 +201,13 @@ async function file(req, env, url) {
   }
   if (!up.ok && up.status !== 206) return bad('blocked', 502, 'file HTTP ' + up.status);
   const ct = up.headers.get('content-type') || '';
-  if (ct && !/^(video\/|application\/octet-stream|binary\/)/i.test(ct)) return bad('blocked', 502, 'type ' + ct);
-  const name = fileName({ ...it, id: it.id + (it.files.length > 1 ? '-' + (f.index + 1) : '') });
+  const audio = f.kind === 'audio';
+  if (ct && !(audio ? /^(audio\/|video\/mp4|application\/octet-stream|binary\/)/i : /^(video\/|application\/octet-stream|binary\/)/i).test(ct)) return bad('blocked', 502, 'type ' + ct);
+  const ext = f.ext || 'mp4';
+  const vids = it.files.filter((x) => (x.kind || 'video') === 'video').length;
+  const name = fileName({ ...it, id: it.id + (!audio && vids > 1 ? '-' + (f.index + 1) : '') }, ext);
   const out = new Headers({
-    'Content-Type': 'video/mp4',
+    'Content-Type': audio ? (ext === 'mp3' ? 'audio/mpeg' : 'audio/mp4') : 'video/mp4',
     'Content-Disposition': "attachment; filename=\"" + name.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '') + "\"; filename*=UTF-8''" + encodeURIComponent(name),
     'Cache-Control': 'no-store',
     ...SEC,
@@ -194,21 +219,24 @@ async function file(req, env, url) {
   return new Response(up.body, { status: up.status, headers: out });
 }
 
-// ảnh bìa YouTube: thử lần lượt maxres → sd → hq (ảnh không có thì i.ytimg.com trả 404)
-async function image(req, env, it, f, bad) {
-  for (const u of f.urls) {
-    if (!allowedYtImage(u, env.TVA_YTIMG_BASE)) return bad('blocked', 502, 'image host');
+// ảnh bìa: thử lần lượt các link (YouTube: maxres → sd → hq – ảnh không có thì trả 404); chỉ máy chủ ảnh của nền tảng
+async function image(req, env, p, it, f, bad) {
+  const okImg = P[p].img || P[p].allowed;
+  for (const u of f.urls || [f.url]) {
+    if (!okImg(u, env)) return bad('blocked', 502, 'image host ' + (() => { try { return new URL(u).hostname; } catch { return '?'; } })());
     let r;
     try {
-      r = await fetch(u, { headers: { 'User-Agent': UA } });
+      r = await fetch(u, { headers: { 'User-Agent': UA, ...(p === 'tiktok' ? { Referer: 'https://www.tiktok.com/' } : {}) } });
     } catch (e) {
       return bad('upstream', 502, String(e && e.message));
     }
     if (!r.ok) continue;
-    if (!/^image\//i.test(r.headers.get('content-type') || '')) continue;
-    const name = fileName(it, 'jpg');
+    const ct = r.headers.get('content-type') || '';
+    if (!/^image\//i.test(ct)) continue;
+    const ext = /png/i.test(ct) ? 'png' : /webp/i.test(ct) ? 'webp' : /heic/i.test(ct) ? 'heic' : 'jpg';
+    const name = fileName(it, ext);
     const out = new Headers({
-      'Content-Type': 'image/jpeg',
+      'Content-Type': ct.split(';')[0],
       'Content-Disposition': "attachment; filename=\"" + name.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '') + "\"; filename*=UTF-8''" + encodeURIComponent(name),
       'Cache-Control': 'no-store',
       ...SEC,
@@ -217,7 +245,7 @@ async function image(req, env, it, f, bad) {
     if (len) out.set('content-length', len);
     return new Response(r.body, { status: 200, headers: out });
   }
-  return bad('notfound', 404, 'no thumbnail');
+  return bad('notfound', 404, 'no image');
 }
 
 export default {

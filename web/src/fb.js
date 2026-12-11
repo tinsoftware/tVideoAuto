@@ -123,6 +123,7 @@ export async function fetchFb(id, opt = {}) {
     return m ? unhtml(m[1]) : '';
   };
   const ms = /"playable_duration_in_ms":(\d+)/.exec(html);
+  const aud = findFbAudio(html);
   const owner = /"owner":\{"__typename":"(?:User|Page)","name":"((?:[^"\\]|\\.)*)"/.exec(html);
   return {
     id,
@@ -131,8 +132,15 @@ export async function fetchFb(id, opt = {}) {
     handle: '',
     cover: meta('image'),
     duration: ms ? Number(ms[1]) / 1000 : 0,
-    files: [{ index: 0, url: v.url, hd: v.hd, duration: ms ? Number(ms[1]) / 1000 : 0 }],
+    files: [{ index: 0, url: v.url, hd: v.hd, duration: ms ? Number(ms[1]) / 1000 : 0 }, ...(aud ? [{ index: 1, kind: 'audio', ext: 'm4a', url: aud }] : [])],
   };
+}
+
+/** bản tiếng riêng (audio/mp4) trong dash_manifest của trang – không cần ghép */
+export function findFbAudio(html) {
+  const s = String(html).replace(/\\+\//g, '/').replace(/\\+"/g, '"').replace(/\\+u0026|&amp;/g, '&').replace(/\\+u003[cC]/g, '<').replace(/\\+u003[eE]/g, '>').replace(/\\+n/g, ' ');
+  const m = /<Representation\b[^>]*mimeType="audio\/mp4"[^>]*>[\s\S]*?<BaseURL>(https?:[^<]+)<\/BaseURL>/.exec(s);
+  return m ? m[1] : '';
 }
 
 /** máy chủ file thuộc Facebook (*.fbcdn.net, https) – base: máy chủ giả khi kiểm thử */

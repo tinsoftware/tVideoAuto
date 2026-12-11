@@ -9,52 +9,52 @@ export const INTRO_URL_EN = 'https://tinsoftware.net/en/app/tvideoauto';
 // Nền tảng bản web tải được (mode: video | thumb). key = mã nền tảng của API (worker.js), re = máy chủ để trang tự nhận link.
 export const PLATS = [
   {
-    slug: 'tiktok', key: 'tiktok', name: 'TikTok', mode: 'video', re: '^(?:www\\.|m\\.|vt\\.|vm\\.)?tiktok\\.com$',
-    vi: { how: 'Mở video trong app TikTok → Chia sẻ → Sao chép liên kết (link vt.tiktok.com cũng được).', note: 'File giữ watermark như nút Tải của TikTok; video tác giả tắt tải thì không tải được.' },
-    en: { how: 'Open the video in TikTok → Share → Copy link (vt.tiktok.com links work too).', note: 'The file keeps the watermark, like TikTok’s own Download button; videos with downloads turned off can’t be downloaded.' },
+    slug: 'tiktok', has: ['video', 'audio', 'image'], key: 'tiktok', name: 'TikTok', mode: 'video', re: '^(?:www\\.|m\\.|vt\\.|vm\\.)?tiktok\\.com$',
+    vi: { how: 'Mở video trong app TikTok → Chia sẻ → Sao chép liên kết (link vt.tiktok.com cũng được).', note: 'Tải video (giữ watermark như nút Tải của TikTok), nhạc nền MP3 và ảnh bìa; video tác giả tắt tải thì không tải được.' },
+    en: { how: 'Open the video in TikTok → Share → Copy link (vt.tiktok.com links work too).', note: 'Downloads the video (with the watermark, like TikTok’s own Download button), the MP3 sound and the cover; videos with downloads turned off can’t be downloaded.' },
   },
   {
-    slug: 'facebook', key: 'fb', name: 'Facebook', mode: 'video', re: '(?:^|\\.)(?:facebook\\.com|fb\\.com|fb\\.watch)$',
-    vi: { how: 'Bấm Chia sẻ dưới video → Sao chép liên kết. Hỗ trợ video, Watch, Reels và link fb.watch.', note: 'Lấy bản HD nếu có. Chỉ video công khai – video trong nhóm kín / riêng tư dùng bản máy tính.' },
-    en: { how: 'Tap Share under the video → Copy link. Works with videos, Watch, Reels and fb.watch links.', note: 'Gets HD when available. Public videos only – private or closed-group videos need the desktop app.' },
+    slug: 'facebook', has: ['video', 'audio', 'image'], key: 'fb', name: 'Facebook', mode: 'video', re: '(?:^|\\.)(?:facebook\\.com|fb\\.com|fb\\.watch)$',
+    vi: { how: 'Bấm Chia sẻ dưới video → Sao chép liên kết. Hỗ trợ video, Watch, Reels và link fb.watch.', note: 'Lấy bản HD nếu có, kèm âm thanh M4A và ảnh bìa. Chỉ video công khai – video trong nhóm kín / riêng tư dùng bản máy tính.' },
+    en: { how: 'Tap Share under the video → Copy link. Works with videos, Watch, Reels and fb.watch links.', note: 'Gets HD when available, plus M4A audio and the cover. Public videos only – private or closed-group videos need the desktop app.' },
   },
   {
-    slug: 'instagram', key: 'ig', name: 'Instagram', mode: 'video', re: '^(?:www\\.|m\\.)?instagram\\.com$',
+    slug: 'instagram', has: ['video', 'image'], key: 'ig', name: 'Instagram', mode: 'video', re: '^(?:www\\.|m\\.)?instagram\\.com$',
     vi: { how: 'Bấm biểu tượng chia sẻ của bài / Reels → Sao chép liên kết.', note: 'Chỉ bài và Reels công khai – Story, tài khoản riêng tư dùng bản máy tính.' },
     en: { how: 'Tap the share icon on the post / Reel → Copy link.', note: 'Public posts and Reels only – Stories and private accounts need the desktop app.' },
   },
   {
-    slug: 'threads', key: 'th', name: 'Threads', mode: 'video', re: '^(?:www\\.)?threads\\.(?:net|com)$',
+    slug: 'threads', has: ['video', 'image'], key: 'th', name: 'Threads', mode: 'video', re: '^(?:www\\.)?threads\\.(?:net|com)$',
     vi: { how: 'Bấm biểu tượng chia sẻ dưới bài → Sao chép liên kết.', note: 'Chỉ bài công khai; bài nhiều video có nhiều nút tải.' },
     en: { how: 'Tap the share icon under the post → Copy link.', note: 'Public posts only; posts with several videos get several buttons.' },
   },
   {
-    slug: 'x-twitter', key: 'x', name: 'X (Twitter)', mode: 'video', re: '^(?:www\\.|mobile\\.)?(?:x|twitter)\\.com$',
+    slug: 'x-twitter', has: ['video', 'image'], key: 'x', name: 'X (Twitter)', mode: 'video', re: '^(?:www\\.|mobile\\.)?(?:x|twitter)\\.com$',
     vi: { how: 'Bấm Chia sẻ dưới bài → Sao chép liên kết.', note: 'Tải bản chất lượng cao nhất; bài nhiều video có nhiều nút tải.' },
     en: { how: 'Tap Share under the post → Copy link.', note: 'Downloads the highest quality; posts with several videos get several buttons.' },
   },
   {
-    slug: 'youtube', key: 'yt', name: 'YouTube', mode: 'thumb', re: '(?:^|\\.)(?:youtube\\.com|youtu\\.be|youtube-nocookie\\.com)$',
-    vi: { how: 'Bấm Chia sẻ dưới video → Sao chép (video thường, Shorts, live đều được).', note: 'Bản web tải ảnh bìa (thumbnail) lớn nhất có sẵn, tới 1280×720. Video YouTube Full HD / 4K tải bằng bản máy tính.' },
-    en: { how: 'Tap Share under the video → Copy (videos, Shorts and live streams all work).', note: 'The web version downloads the largest thumbnail available, up to 1280×720. YouTube videos in Full HD / 4K download with the desktop app.' },
+    slug: 'youtube', has: ['video', 'audio', 'image'], key: 'yt', name: 'YouTube', mode: 'video', re: '(?:^|\\.)(?:youtube\\.com|youtu\\.be|youtube-nocookie\\.com)$',
+    vi: { how: 'Bấm Chia sẻ dưới video → Sao chép (video thường, Shorts đều được).', note: 'Tải video ở chất lượng YouTube có sẵn liền tiếng (thường 360p), âm thanh M4A và ảnh bìa tới 1280×720. Full HD / 4K cần ghép hình + tiếng → bản máy tính.' },
+    en: { how: 'Tap Share under the video → Copy (videos and Shorts both work).', note: 'Downloads the video in the quality YouTube serves with sound built in (usually 360p), M4A audio and the thumbnail up to 1280×720. Full HD / 4K needs video + audio merged → desktop app.' },
   },
   {
-    slug: 'pinterest', key: 'pin', name: 'Pinterest', mode: 'video', re: '(?:^|\\.)(?:pinterest\\.[a-z.]{2,6}|pin\\.it)$',
+    slug: 'pinterest', has: ['video', 'image'], key: 'pin', name: 'Pinterest', mode: 'video', re: '(?:^|\\.)(?:pinterest\\.[a-z.]{2,6}|pin\\.it)$',
     vi: { how: 'Mở Pin video → Chia sẻ → Sao chép liên kết (link pin.it cũng được).', note: 'Lấy bản MP4 lớn nhất Pinterest cung cấp.' },
     en: { how: 'Open the video Pin → Share → Copy link (pin.it links work too).', note: 'Gets the largest MP4 Pinterest provides.' },
   },
   {
-    slug: 'telegram', key: 'tg', name: 'Telegram', mode: 'video', re: '^(?:www\\.)?(?:t\\.me|telegram\\.me|telegram\\.dog)$',
+    slug: 'telegram', has: ['video', 'image'], key: 'tg', name: 'Telegram', mode: 'video', re: '^(?:www\\.)?(?:t\\.me|telegram\\.me|telegram\\.dog)$',
     vi: { how: 'Nhấn giữ / chuột phải bài trong kênh công khai → Sao chép liên kết (dạng t.me/kenh/123).', note: 'Chỉ kênh công khai; video quá lớn Telegram không phát trên web thì dùng bản máy tính.' },
     en: { how: 'Long-press / right-click a post in a public channel → Copy link (like t.me/channel/123).', note: 'Public channels only; videos too large for Telegram’s web preview need the desktop app.' },
   },
   {
-    slug: 'streamable', key: 'sa', name: 'Streamable', mode: 'video', re: '^(?:www\\.)?streamable\\.com$',
+    slug: 'streamable', has: ['video', 'image'], key: 'sa', name: 'Streamable', mode: 'video', re: '^(?:www\\.)?streamable\\.com$',
     vi: { how: 'Dán link streamable.com/… của video.', note: 'Lấy bản MP4 gốc.' },
     en: { how: 'Paste the streamable.com/… link of the video.', note: 'Gets the original MP4.' },
   },
   {
-    slug: 'imgur', key: 'im', name: 'Imgur', mode: 'video', re: '^(?:www\\.|i\\.|m\\.)?imgur\\.com$',
+    slug: 'imgur', has: ['video', 'image'], key: 'im', name: 'Imgur', mode: 'video', re: '^(?:www\\.|i\\.|m\\.)?imgur\\.com$',
     vi: { how: 'Dán link imgur.com/… hoặc i.imgur.com/….mp4 của một video / GIF động.', note: 'Album nhiều ảnh dùng bản máy tính.' },
     en: { how: 'Paste the imgur.com/… or i.imgur.com/….mp4 link of a single video / animated GIF.', note: 'Albums need the desktop app.' },
   },
@@ -66,23 +66,21 @@ const DESK_RE = [
   ['(?:^|\\.)twitch\\.tv$', 'Twitch'], ['(?:^|\\.)bilibili\\.(?:com|tv)$', 'Bilibili'], ['(?:^|\\.)soundcloud\\.com$', 'SoundCloud'],
   ['(?:^|\\.)bsky\\.app$', 'Bluesky'], ['(?:^|\\.)linkedin\\.com$', 'LinkedIn'], ['(?:^|\\.)snapchat\\.com$', 'Snapchat'], ['(?:^|\\.)douyin\\.com$', 'Douyin'],
 ];
-const DESK_NAMES = ['YouTube (video Full HD / 4K)', 'Vimeo', 'Dailymotion', 'Reddit', 'Twitch', 'Bilibili', 'SoundCloud', 'Bluesky', 'LinkedIn', 'Douyin'];
+const DESK_NAMES = ['YouTube Full HD / 4K', 'Vimeo', 'Dailymotion', 'Reddit', 'Twitch', 'Bilibili', 'SoundCloud', 'Bluesky', 'LinkedIn', 'Douyin'];
 
 export const T = {
   vi: {
     lang: 'vi',
-    title: 'Tải video TikTok, Facebook, Instagram, Threads, X miễn phí | tVideoAuto',
-    desc: 'Tải video TikTok, Facebook, Instagram, Threads, X (Twitter), Pinterest, Telegram công khai và ảnh bìa YouTube về điện thoại / máy tính – miễn phí, không cần đăng nhập, không cài app.',
+    title: 'Tải video TikTok, YouTube, Facebook, Instagram, Threads, X miễn phí | tVideoAuto',
+    desc: 'Tải video TikTok, YouTube, Facebook, Instagram, Threads, X (Twitter), Pinterest, Telegram công khai, âm thanh và ảnh bìa về điện thoại / máy tính – miễn phí, không cần đăng nhập, không cài app.',
     sub: 'Bản web',
-    h1: 'Tải video TikTok, Facebook, Instagram, X…',
-    lead: 'Dán link video công khai – tự nhận nền tảng và lấy thông tin ngay. File MP4 giữ nguyên như bản gốc, không cần đăng nhập. Link YouTube: tải ảnh bìa.',
+    h1: 'Tải video TikTok, YouTube, Facebook, Instagram…',
+    lead: 'Dán link video công khai – tự nhận nền tảng và lấy thông tin ngay. Tải video MP4, âm thanh, ảnh bìa (nếu nền tảng có) – file gốc, không cần đăng nhập.',
     ph: 'Dán link TikTok, Facebook, Instagram, Threads, X, YouTube…',
     phOne: (n) => 'Dán link ' + n + '…',
     lpTitle: (n) => 'Tải video ' + n + ' miễn phí, không cần đăng nhập | tVideoAuto',
     lpH1: (n) => 'Tải video ' + n,
     lpDesc: (n, note) => 'Tải video ' + n + ' công khai về điện thoại, máy tính – miễn phí, không cài app. ' + note,
-    ytTitle: 'Tải ảnh bìa YouTube (thumbnail) chất lượng cao | tVideoAuto',
-    ytH1: 'Tải ảnh bìa YouTube',
     howQ: (n) => 'Cách lấy link ' + n + '?',
     found: 'Nhận ra link',
     part: 'Video',
@@ -90,15 +88,15 @@ export const T = {
     go: 'TẢI',
     busy: 'Đang lấy thông tin…',
     save: 'TẢI MP4',
-    saveImg: 'TẢI ẢNH BÌA',
+    saveImg: 'ẢNH BÌA',
+    saveAud: 'ÂM THANH',
     hd: 'TẢI MP4 HD',
-    ytNote: 'Video YouTube (Full HD / 4K) tải bằng bản máy tính.',
+    notes: { ythd: 'Đây là chất lượng YouTube có sẵn liền tiếng. Full HD / 4K cần ghép hình + tiếng → dùng bản máy tính.', ytnovid: 'YouTube chưa cho máy chủ tải video này – tải ảnh bìa ở đây, video dùng bản máy tính.', ytlive: 'Đang phát trực tiếp – ghi live bằng bản máy tính.' },
     langBtn: 'English',
     theme: 'Sáng / tối',
     about: 'Giới thiệu tVideoAuto',
     platH: 'Nền tảng hỗ trợ',
-    tagVideo: 'Video',
-    tagThumb: 'Ảnh bìa',
+    tags: { video: 'Video', audio: 'Âm thanh', image: 'Ảnh bìa' },
     deskOnly: 'Chỉ bản máy tính: ',
     deskMore: ' và hàng nghìn trang khác.',
     allPlat: 'Tất cả nền tảng',
@@ -119,9 +117,10 @@ export const T = {
       ['tVideoAuto bản web có miễn phí không?', 'Có. Không cần đăng ký, không cài app: mở trang trên điện thoại hoặc máy tính, dán link là tải.'],
       ['Có cần đăng nhập TikTok, Facebook, Instagram… không?', 'Không. Bản web chỉ tải nội dung công khai – thứ ai cũng xem được khi chưa đăng nhập. Video riêng tư, trong nhóm kín, Story… dùng bản máy tính (đăng nhập bằng tài khoản của chính bạn).'],
       ['Video tải về nằm ở đâu?', 'Trong thư mục Tải xuống. iPhone / iPad: Safari hỏi Tải về → mở app Tệp › Tải về, bấm Chia sẻ › Lưu video để đưa vào Ảnh. Android: thư mục Download hoặc app Files.'],
-      ['Chất lượng video thế nào?', 'Là file gốc nền tảng cung cấp, không nén lại: Facebook lấy HD nếu có, X lấy bản bitrate cao nhất, Pinterest lấy bản lớn nhất.'],
+      ['Chất lượng video thế nào?', 'Là file gốc nền tảng cung cấp sẵn liền tiếng, không nén lại: Facebook lấy HD nếu có, X lấy bản bitrate cao nhất, YouTube thường là 360p. Chất lượng cao hơn mà phải ghép hình + tiếng thì dùng bản máy tính.'],
+      ['Có tải riêng âm thanh hay ảnh bìa được không?', 'Có, khi nền tảng có sẵn: âm thanh với TikTok (nhạc nền MP3), YouTube và Facebook (M4A); ảnh bìa với mọi nền tảng. Đổi sang MP3 hay cắt đoạn thì dùng bản máy tính.'],
       ['Vì sao video TikTok vẫn có watermark?', 'tVideoAuto tải đúng file TikTok cho tải (như nút Tải trong app) và giữ watermark để tôn trọng tác giả – chúng tôi không làm tính năng xóa watermark.'],
-      ['Vì sao YouTube chỉ tải được ảnh bìa?', 'YouTube chặn tải từ máy chủ và video chất lượng cao cần ghép hình với tiếng. Bản máy tính tVideoAuto tải YouTube Full HD / 4K ngay trên máy bạn.'],
+      ['Vì sao YouTube chỉ có 360p?', 'YouTube chỉ cung cấp sẵn bản liền tiếng ở chất lượng thấp; Full HD / 4K là hình và tiếng tách rời, phải ghép (render). Bản máy tính tVideoAuto ghép ngay trên máy bạn. Đôi khi YouTube không cho máy chủ tải – khi đó vẫn tải được ảnh bìa.'],
       ['Vì sao có link báo không tải được?', 'Video đã bị xóa, riêng tư, giới hạn tuổi / quốc gia, tác giả tắt tải, hoặc nền tảng tạm chặn máy chủ. Thử lại sau ít phút hoặc dùng bản máy tính.'],
       ['Bản web có lưu video hay link của tôi không?', 'Không. File được chuyển thẳng từ nền tảng về máy bạn, không lưu trên máy chủ; link bạn dán không được ghi lại.'],
       ['Tôi có được đăng lại video đã tải không?', 'Chỉ khi bạn là chủ sở hữu hoặc được chủ sở hữu cho phép. Bạn chịu trách nhiệm tuân thủ điều khoản của nền tảng và luật bản quyền.'],
@@ -147,18 +146,16 @@ export const T = {
   },
   en: {
     lang: 'en',
-    title: 'Free TikTok, Facebook, Instagram, Threads & X video downloader | tVideoAuto',
-    desc: 'Download public TikTok, Facebook, Instagram, Threads, X (Twitter), Pinterest and Telegram videos and YouTube thumbnails to your phone or computer – free, no login, no app to install.',
+    title: 'Free TikTok, YouTube, Facebook, Instagram, Threads & X video downloader | tVideoAuto',
+    desc: 'Download public TikTok, YouTube, Facebook, Instagram, Threads, X (Twitter), Pinterest and Telegram videos, audio and thumbnails to your phone or computer – free, no login, no app to install.',
     sub: 'Web',
-    h1: 'Download TikTok, Facebook, Instagram, X videos…',
-    lead: 'Paste a public video link – the platform is detected and the video info appears right away. The MP4 is the original file, no login needed. YouTube links: download the thumbnail.',
+    h1: 'Download TikTok, YouTube, Facebook, Instagram videos…',
+    lead: 'Paste a public video link – the platform is detected and the video info appears right away. Download the MP4, audio and thumbnail (when the platform has them) – original files, no login needed.',
     ph: 'Paste a TikTok, Facebook, Instagram, Threads, X, YouTube link…',
     phOne: (n) => 'Paste a ' + n + ' link…',
     lpTitle: (n) => 'Free ' + n + ' video downloader, no login | tVideoAuto',
     lpH1: (n) => 'Download ' + n + ' videos',
     lpDesc: (n, note) => 'Download public ' + n + ' videos to your phone or computer – free, no app to install. ' + note,
-    ytTitle: 'YouTube thumbnail downloader – HD thumbnails | tVideoAuto',
-    ytH1: 'Download YouTube thumbnails',
     howQ: (n) => 'How do I copy a ' + n + ' link?',
     found: 'Link detected',
     part: 'Video',
@@ -166,15 +163,15 @@ export const T = {
     go: 'DOWNLOAD',
     busy: 'Getting video info…',
     save: 'DOWNLOAD MP4',
-    saveImg: 'DOWNLOAD THUMBNAIL',
+    saveImg: 'THUMBNAIL',
+    saveAud: 'AUDIO',
     hd: 'DOWNLOAD MP4 HD',
-    ytNote: 'YouTube videos (Full HD / 4K) download with the desktop app.',
+    notes: { ythd: 'This is the quality YouTube serves with sound built in. Full HD / 4K needs video + audio merged → use the desktop app.', ytnovid: 'YouTube didn’t let our server download this video – grab the thumbnail here, use the desktop app for the video.', ytlive: 'This is a live stream – record it with the desktop app.' },
     langBtn: 'Tiếng Việt',
     theme: 'Light / dark',
     about: 'About tVideoAuto',
     platH: 'Supported platforms',
-    tagVideo: 'Video',
-    tagThumb: 'Thumbnail',
+    tags: { video: 'Video', audio: 'Audio', image: 'Thumbnail' },
     deskOnly: 'Desktop app only: ',
     deskMore: ' and thousands of other sites.',
     allPlat: 'All platforms',
@@ -195,9 +192,10 @@ export const T = {
       ['Is the tVideoAuto web version free?', 'Yes. No sign-up and nothing to install: open the page on your phone or computer, paste a link and download.'],
       ['Do I need to log in to TikTok, Facebook, Instagram…?', 'No. The web version only downloads public content – what anyone can see without logging in. Private videos, closed groups and Stories need the desktop app (signed in with your own account).'],
       ['Where do downloaded videos go?', 'To your Downloads folder. iPhone / iPad: Safari asks to download → open the Files app › Downloads, then Share › Save Video to add it to Photos. Android: the Download folder or the Files app.'],
-      ['What quality do I get?', 'The original file the platform provides, not re-compressed: HD for Facebook when available, the highest bitrate for X, the largest version for Pinterest.'],
+      ['What quality do I get?', 'The original file the platform provides with sound built in, not re-compressed: HD for Facebook when available, the highest bitrate for X, usually 360p for YouTube. Higher qualities that need video + audio merged use the desktop app.'],
+      ['Can I download just the audio or the thumbnail?', 'Yes, when the platform provides them: audio for TikTok (MP3 sound), YouTube and Facebook (M4A); thumbnails for every platform. Converting to MP3 or trimming needs the desktop app.'],
       ['Why do TikTok videos still have a watermark?', 'tVideoAuto downloads exactly the file TikTok allows (like the Download button in the app) and keeps the watermark out of respect for creators – we don’t offer watermark removal.'],
-      ['Why only thumbnails for YouTube?', 'YouTube blocks downloads from servers, and high-quality video needs video and audio merged. The tVideoAuto desktop app downloads YouTube in Full HD / 4K on your own computer.'],
+      ['Why is YouTube only 360p?', 'YouTube only serves a low-quality version with sound built in; Full HD / 4K come as separate video and audio that must be merged (rendered). The tVideoAuto desktop app merges them on your computer. Sometimes YouTube blocks our server – the thumbnail still works then.'],
       ['Why does a link say it can’t be downloaded?', 'The video was removed, is private, age- or region-restricted, the creator turned off downloads, or the platform is temporarily blocking our server. Try again in a few minutes or use the desktop app.'],
       ['Does the web version keep my videos or links?', 'No. Files stream straight from the platform to your device and are never stored on our server; the links you paste are not recorded.'],
       ['Can I re-post videos I download?', 'Only if you own them or have the owner’s permission. You are responsible for following the platform’s terms and copyright law.'],
@@ -250,7 +248,7 @@ input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:i
 .spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .res{display:none;margin-top:16px;gap:16px;align-items:flex-start}.res.on{display:flex}
 .res img{width:132px;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:var(--line);flex:none}
-.res img.wide{aspect-ratio:16/9;width:240px}#rn{margin:10px 0 0}#rn:empty{display:none}.res h2{font-size:17px;margin:0 0 6px;word-break:break-word}.meta{color:var(--muted);font-size:14px;display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.res img.wide{aspect-ratio:16/9;width:240px}#rs{display:block;line-height:0}#rs .btn{vertical-align:top;margin:0 8px 8px 0;line-height:1.3}#rn{margin:10px 0 0}#rn:empty{display:none}.res h2{font-size:17px;margin:0 0 6px;word-break:break-word}.meta{color:var(--muted);font-size:14px;display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px}
 .desk{margin-top:22px}.desk h2{font-size:19px;margin:0 0 8px;display:flex;gap:8px;align-items:center}.desk ul{margin:0 0 14px;padding-left:20px;color:var(--muted)}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.note{color:var(--muted);font-size:13px}
 .rights{color:var(--warn);font-size:13px;margin:18px 2px 0;display:flex;gap:8px}
@@ -259,7 +257,9 @@ footer{max-width:880px;margin:0 auto;padding:16px;border-top:1px solid var(--lin
 .plats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:0 0 10px;padding:0;list-style:none}
 .plats a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none;font-weight:600}
 .plats a:hover,.plats a[aria-current]{border-color:var(--c)}.plats a[aria-current]{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent)}
-.tag{font:600 11px "Exo 2",sans-serif;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);white-space:nowrap}.tag.img{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+/* nút phụ */.btn.sec{border-color:var(--btn);color:var(--c)}.btn.sec:hover{background:color-mix(in srgb,var(--btn) 10%,transparent)}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.plats a{flex-wrap:wrap}.tag.audio{background:color-mix(in srgb,#a855f7 16%,transparent);color:#9333ea}:root[data-theme=dark] .tag.audio{color:#c084fc}
+.tag{font:600 11px "Exo 2",sans-serif;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);white-space:nowrap}.tag.image{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
 .faq details{border-top:1px solid var(--line);padding:10px 2px}.faq details:first-of-type{border-top:0}
 .faq summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.faq summary::-webkit-details-marker{display:none}
 .faq summary .ic{margin-top:3px;transition:transform .2s;color:var(--muted)}.faq details[open] summary .ic{transform:rotate(180deg)}.faq p{margin:8px 0 2px;color:var(--muted)}
@@ -285,13 +285,13 @@ export function renderPage(lang, slug = '') {
   const canon = abs(t.lang, slug);
   const home = pathOf(t.lang, '');
   const other = pathOf(t.lang === 'en' ? 'vi' : 'en', slug);
-  const title = pl ? (pl.mode === 'thumb' ? t.ytTitle : t.lpTitle(pl.name)) : t.title;
+  const title = pl ? t.lpTitle(pl.name) : t.title;
   const desc = pl ? t.lpDesc(pl.name, pt.note) : t.desc;
-  const h1 = pl ? (pl.mode === 'thumb' ? t.ytH1 : t.lpH1(pl.name)) : t.h1;
+  const h1 = pl ? t.lpH1(pl.name) : t.h1;
   const lead = pl ? pt.note : t.lead;
   const faq = pl ? [[t.howQ(pl.name), pt.how], ...t.faq] : t.faq;
   const cfg = JSON.stringify({
-    lang: t.lang, busy: t.busy, err: t.err, save: t.save, part: t.part, found: t.found, saveImg: t.saveImg, hd: t.hd, ytNote: t.ytNote,
+    lang: t.lang, busy: t.busy, err: t.err, save: t.save, part: t.part, found: t.found, saveImg: t.saveImg, saveAud: t.saveAud, hd: t.hd, notes: t.notes,
     pl: [...PLATS.map((x) => [x.re, x.name]), ...DESK_RE],
   }).replace(/</g, '\\u003c');
   const ld = [
@@ -321,7 +321,7 @@ export function renderPage(lang, slug = '') {
   }
   const chips = PLATS.map(
     (x) =>
-      `<li><a href="${pathOf(t.lang, x.slug)}"${x.slug === slug ? ' aria-current="page"' : ''}>${esc(x.name)}<span class="tag${x.mode === 'thumb' ? ' img' : ''}">${esc(x.mode === 'thumb' ? t.tagThumb : t.tagVideo)}</span></a></li>`,
+      `<li><a href="${pathOf(t.lang, x.slug)}"${x.slug === slug ? ' aria-current="page"' : ''}>${esc(x.name)}<span class="tags">${x.has.map((k) => `<span class="tag ${k}">${esc(t.tags[k])}</span>`).join('')}</span></a></li>`,
   ).join('');
   return `<!doctype html>
 <html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -350,7 +350,7 @@ export function renderPage(lang, slug = '') {
 <div class="row"><a class="btn pri" href="${intro}">${ic('download')}<span>${esc(t.deskBtn)}</span></a><span class="note">${esc(t.deskNote)}</span></div></section></main>
 <footer><a href="https://tinsoftware.net">tinsoftware</a> · <a href="${home}">${esc(t.allPlat)}</a> · <a href="/privacy">${esc(t.privacy)}</a> · <a href="/terms">${esc(t.terms)}</a></footer>
 <script>(()=>{const C=${cfg},$=s=>document.getElementById(s),f=$('f'),u=$('u'),m=$('m'),r=$('r'),go=$('go');
-const SUN=${JSON.stringify(ic('sun'))},MOON=${JSON.stringify(ic('moon'))},WARN=${JSON.stringify(ic('triangle-alert'))},LOAD=${JSON.stringify(ic('loader-circle', 'ic spin'))},DL=${JSON.stringify(ic('download'))},IMG=${JSON.stringify(ic('image'))};
+const SUN=${JSON.stringify(ic('sun'))},MOON=${JSON.stringify(ic('moon'))},WARN=${JSON.stringify(ic('triangle-alert'))},LOAD=${JSON.stringify(ic('loader-circle', 'ic spin'))},DL=${JSON.stringify(ic('download'))},IMG=${JSON.stringify(ic('image'))},AUD=${JSON.stringify(ic('music'))};
 const th=$('th'),setTh=()=>{th.innerHTML=document.documentElement.dataset.theme==='dark'?MOON:SUN};setTh();
 th.onclick=()=>{const d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('tva-theme',n)}catch(e){}setTh()};
 const say=(k,txt)=>{m.className='msg on '+k;m.innerHTML=(k==='busy'?LOAD:k==='ok'?'':WARN)+'<span></span>';m.lastChild.textContent=txt};
@@ -367,8 +367,8 @@ go.disabled=true;say('busy',C.busy);
 try{const res=await fetch('/api/v1/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,lang:C.lang})});const j=await res.json();
 const pn=plat(url);if(!j.ok){say('err',(pn&&j.code==='desktop'?pn+': ':'')+(C.err[j.code]||C.err.upstream));return}
 if(pn)say('ok',C.found+': '+pn);else m.className='msg';$('rt').textContent=j.title||j.id;$('ra').textContent=j.author?(j.author+(j.handle&&j.handle!==j.author?' (@'+j.handle+')':'')):'';$('ra').parentNode.style.display=j.author?'':'none';$('rd').textContent=fmt(j.duration);$('rd').parentNode.style.display=j.duration?'':'none';
-const c=$('rc');c.className=j.platform==='yt'?'wide':'';if(j.cover){c.src=j.cover;c.style.display=''}else c.style.display='none';$('rn').textContent=j.platform==='yt'?C.ytNote:'';
-const rs=$('rs');rs.innerHTML='';(j.files||[]).forEach((x,i)=>{const a=document.createElement('a');a.className='btn pri';a.href=x.url;a.innerHTML=(x.kind==='image'?IMG:DL)+'<span></span>';a.lastChild.textContent=x.kind==='image'?C.saveImg:j.files.length>1?C.part+' '+(i+1)+(x.duration?' · '+fmt(x.duration):''):x.hd?C.hd:C.save;rs.appendChild(a)});r.classList.add('on')}
+const c=$('rc');c.className=j.platform==='yt'?'wide':'';if(j.cover){c.src=j.cover;c.style.display=''}else c.style.display='none';$('rn').textContent=C.notes[j.note]||'';
+const rs=$('rs');rs.innerHTML='';const fs=j.files||[],nv=fs.filter(x=>x.kind==='video').length;let vi=0;fs.forEach(x=>{const a=document.createElement('a');a.className=x.kind==='video'?'btn pri':'btn sec';a.href=x.url;a.innerHTML=(x.kind==='image'?IMG:x.kind==='audio'?AUD:DL)+'<span></span>';a.lastChild.textContent=x.kind==='image'?C.saveImg:x.kind==='audio'?C.saveAud+' ('+String(x.ext).toUpperCase()+')':nv>1?C.part+' '+(++vi)+(x.duration?' · '+fmt(x.duration):''):(x.hd?C.hd:C.save)+(x.q?' '+x.q:'');rs.appendChild(a)});r.classList.add('on')}
 catch(err){say('err',C.err.net)}finally{go.disabled=false}};if(q)f.requestSubmit()})();</script>
 </body></html>`;
 }

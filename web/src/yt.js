@@ -1,11 +1,12 @@
-// tVideoAuto web – YouTube: chỉ ẢNH BÌA (thumbnail công khai ở i.ytimg.com) + tên video / kênh qua oEmbed công khai.
-// Video YouTube không tải trên máy chủ (YouTube chặn IP máy chủ, Full HD phải ghép hình + tiếng; không dùng proxy né chặn)
-// → hướng dẫn dùng bản máy tính.
+// tVideoAuto web – YouTube: video ở chất lượng có sẵn LIỀN TIẾNG (thường 360p – không cần ghép / render), âm thanh M4A, ảnh bìa.
+// Đọc trang xem video công khai bằng UA thật, chỉ dùng định dạng YouTube trả link trực tiếp (`url`). KHÔNG giải mã chữ ký
+// (signatureCipher), không giả ứng dụng YouTube, không proxy né chặn: YouTube không cho máy chủ tải thì vẫn còn ảnh bìa và
+// hướng dẫn dùng bản máy tính. Full HD / 4K (hình + tiếng tách rời, cần ghép) → bản máy tính.
 import { TvaError, UA } from './tiktok.js';
 
 const YT_HOST = /^(?:(?:www|m|music)\.)?(?:youtube\.com|youtube-nocookie\.com)$/i;
 const ID = /^[\w-]{11}$/;
-// thứ tự thử: lớn nhất trước (maxres chỉ có khi video được tải lên ≥ 720p)
+// thứ tự thử ảnh bìa: lớn nhất trước (maxres chỉ có khi video được tải lên ≥ 720p)
 export const YT_THUMBS = ['maxresdefault.jpg', 'sddefault.jpg', 'hqdefault.jpg'];
 
 /** link → { id } · { other } · null */
@@ -27,36 +28,103 @@ export function parseYtUrl(raw) {
   return ID.test(id) ? { id } : { other: true };
 }
 
-export async function fetchYt(id, opt = {}) {
-  if (!ID.test(id)) throw new TvaError('badurl');
-  const f = opt.fetch || fetch;
-  const base = opt.base || 'https://www.youtube.com';
-  const img = opt.imgBase || 'https://i.ytimg.com';
-  let title = '';
-  let author = '';
+/** cắt đối tượng JSON bắt đầu ở vị trí `at` (đếm ngoặc, bỏ qua chuỗi) */
+export function jsonAt(s, at) {
+  const st = s.indexOf('{', at);
+  if (st < 0) return null;
+  let d = 0;
+  let q = false;
+  for (let i = st; i < s.length; i++) {
+    const c = s[i];
+    if (q) {
+      if (c === '\\') i++;
+      else if (c === '"') q = false;
+    } else if (c === '"') q = true;
+    else if (c === '{') d++;
+    else if (c === '}' && --d === 0) {
+      try {
+        return JSON.parse(s.slice(st, i + 1));
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+/** ytInitialPlayerResponse → định dạng có link trực tiếp */
+export function ytStreams(pr) {
+  const sd = (pr && pr.streamingData) || {};
+  const direct = (x) => x && typeof x.url === 'string' && /^https?:\/\//.test(x.url);
+  const muxed = (sd.formats || []).filter((x) => direct(x) && /^video\/mp4/.test(x.mimeType || '')).sort((a, b) => (b.height || 0) - (a.height || 0));
+  const audio = (sd.adaptiveFormats || []).filter((x) => direct(x) && /^audio\/mp4/.test(x.mimeType || '')).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+  return { video: muxed[0] || null, audio: audio[0] || null };
+}
+
+async function oembed(f, base, id) {
   try {
     const r = await f(base + '/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id), {
       headers: { 'User-Agent': UA, Accept: 'application/json' },
     });
     if (r.status === 404 || r.status === 400) throw new TvaError('notfound');
-    if (r.ok) {
-      const j = await r.json();
-      title = String(j.title || '').slice(0, 300);
-      author = String(j.author_name || '');
-    }
-    // 401/403 (tắt nhúng / giới hạn) hoặc lỗi khác: vẫn cho tải ảnh bìa, chỉ thiếu tên
+    if (r.ok) return await r.json();
   } catch (e) {
     if (e instanceof TvaError) throw e;
   }
+  return {};
+}
+
+export async function fetchYt(id, opt = {}) {
+  if (!ID.test(id)) throw new TvaError('badurl');
+  const f = opt.fetch || fetch;
+  const base = opt.base || 'https://www.youtube.com';
+  const img = opt.imgBase || 'https://i.ytimg.com';
+  let pr = null;
+  let why = '';
+  try {
+    const r = await f(base + '/watch?v=' + id + '&hl=' + (opt.lang === 'en' ? 'en' : 'vi'), {
+      redirect: 'manual',
+      headers: { 'User-Agent': UA, 'Accept-Language': opt.lang === 'en' ? 'en-US,en;q=0.8' : 'vi-VN,vi;q=0.9,en;q=0.6' },
+    });
+    if (r.ok) {
+      const html = await r.text();
+      const at = html.indexOf('ytInitialPlayerResponse');
+      pr = at >= 0 ? jsonAt(html, at) : null;
+      if (!pr) why = 'no player response, ' + html.length + ' bytes';
+    } else why = 'watch HTTP ' + r.status;
+  } catch (e) {
+    why = 'watch ' + String(e && e.message);
+  }
+  const ps = (pr && pr.playabilityStatus) || {};
+  const vd = (pr && pr.videoDetails) || {};
+  let title = String(vd.title || '');
+  let author = String(vd.author || '');
+  if (ps.status === 'ERROR') throw new TvaError('notfound', ps.reason || '');
+  if (!title) {
+    const o = await oembed(f, base, id);
+    title = String(o.title || '');
+    author = String(o.author_name || '');
+  }
+  const ok = ps.status === 'OK';
+  const st = ok ? ytStreams(pr) : { video: null, audio: null };
+  if (!ok && !why) why = 'playability ' + (ps.status || '?') + ' ' + (ps.reason || '');
+  if (ok && !st.video) why = 'no direct format';
+  if (why) console.log('yt', id, why);
+  const dur = Number(vd.lengthSeconds) || 0;
+  const files = [];
+  if (st.video) files.push({ index: files.length, url: st.video.url, q: st.video.qualityLabel || (st.video.height ? st.video.height + 'p' : ''), duration: dur });
+  if (st.audio) files.push({ index: files.length, kind: 'audio', ext: 'm4a', url: st.audio.url, duration: dur });
+  files.push({ index: files.length, kind: 'image', urls: YT_THUMBS.map((n) => img + '/vi/' + id + '/' + n) });
   return {
     id,
-    title,
+    title: title.slice(0, 300),
     author,
     handle: '',
     cover: img + '/vi/' + id + '/hqdefault.jpg',
-    duration: 0,
-    image: true,
-    files: [{ index: 0, kind: 'image', urls: YT_THUMBS.map((n) => img + '/vi/' + id + '/' + n) }],
+    duration: dur,
+    // ghi chú cho trang: có video liền tiếng → Full HD cần bản máy tính; không có → YouTube chưa cho máy chủ tải
+    note: st.video ? 'ythd' : vd.isLiveContent && !dur ? 'ytlive' : 'ytnovid',
+    files,
   };
 }
 
@@ -70,4 +138,16 @@ export function allowedYtImage(url, base) {
   }
   if (base && u.origin === new URL(base).origin) return true;
   return u.protocol === 'https:' && u.hostname === 'i.ytimg.com' && /^\/vi\/[\w-]{11}\/\w+\.jpg$/.test(u.pathname);
+}
+
+/** file video / âm thanh chỉ từ máy chủ video của YouTube (*.googlevideo.com) */
+export function allowedYtFile(url, base) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (base && u.origin === new URL(base).origin) return true;
+  return u.protocol === 'https:' && /(?:^|\.)googlevideo\.com$/i.test(u.hostname);
 }
