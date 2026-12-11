@@ -1,6 +1,6 @@
 # tVideoAuto – Giai đoạn 2: bản web + API (Phím tắt iOS) – phương án
 
-> Trạng thái: **bước 1 đang làm** – `web/` (Worker `tvideoauto`, chế độ A: TikTok + X + Facebook công khai, ảnh bìa YouTube, `web/src/worker.js`; video YouTube / Instagram / Threads → bản máy tính hoặc "máy nhà"); phần còn lại thiết kế. Bản web: `https://tvideoauto.tinsoftware.net` (giao diện + API `/api/v1`), link ngắn
+> Trạng thái: **bước 1 đang làm** – `web/` (Worker `tvideoauto`, chế độ A: TikTok, Facebook, Instagram, Threads, X, Pinterest, Telegram, Streamable, Imgur công khai + ảnh bìa YouTube, trang riêng từng nền tảng + FAQ (SEO), `web/src/worker.js`; video YouTube → bản máy tính / máy nhà hoặc "máy nhà"); phần còn lại thiết kế. Bản web: `https://tvideoauto.tinsoftware.net` (giao diện + API `/api/v1`), link ngắn
 > `V.tinsoftware.net`; trang giới thiệu chính vẫn là `https://tinsoftware.net/app/tvideoauto` (mục 0).
 > Giao diện theo `docs/DESIGN.md`. Số liệu Cloudflare tra ngày 04/12/2026, giá Containers kiểm lại 11/12/2026
 > (developers.cloudflare.com – kiểm lại trước khi làm).

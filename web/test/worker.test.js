@@ -7,6 +7,9 @@ import { parseTikTokUrl, fileName, allowedFileHost } from '../src/tiktok.js';
 import { parseXUrl, xToken, allowedXFile } from '../src/x.js';
 import { parseFbUrl, findFbVideo, allowedFbFile } from '../src/fb.js';
 import { parseYtUrl, allowedYtImage } from '../src/yt.js';
+import { parseIgUrl, parseThreadsUrl, allowedMetaFile, findIg } from '../src/meta.js';
+import { parsePinUrl, parseTgUrl, parseStreamableUrl, parseImgurUrl, allowedTgFile, allowedPinFile } from '../src/more.js';
+import { renderPage, sitemap, SLUGS } from '../src/page.js';
 
 let srv, base;
 const MP4 = Buffer.alloc(4096, 7);
@@ -100,6 +103,50 @@ before(async () => {
       res.setHeader('Content-Type', 'image/jpeg');
       return res.end(Buffer.from(req.url));
     }
+    // Instagram giả (trang nhúng, JSON thoát 2 lớp như trang thật)
+    if (req.url === '/p/IGvid0001/embed/captioned/') {
+      const ctx = JSON.stringify({ gql_data: { shortcode_media: { owner: { id: '1', username: 'kenh.ig' }, display_url: base + '/igcover.jpg', video_url: base + '/igfile/a.mp4?x=1&y=2', video_duration: 9.5, edge_media_to_caption: { edges: [{ node: { text: 'Reels mẫu' } }] } } } });
+      return res.end('<html><script>window.__s={"contextJSON":' + JSON.stringify(ctx) + '}</script></html>');
+    }
+    if (req.url === '/p/IGphoto01/embed/captioned/') return res.end('<html><img class="EmbeddedMediaImage" src="' + base + '/x.jpg"></html>');
+    if (req.url === '/p/IGpriv001/embed/captioned/') return res.end('<html><div>Embed unavailable</div></html>');
+    if (req.url.startsWith('/igfile/') || req.url.startsWith('/thfile/') || req.url.startsWith('/pinfile/') || req.url.startsWith('/tgfile/') || req.url.startsWith('/safile/') || req.url.startsWith('/imfile/')) {
+      res.setHeader('Content-Type', 'video/mp4');
+      return res.end(MP4);
+    }
+    // Threads giả
+    if (req.url === '/@kenh.th/post/THvid0001/embed') {
+      return res.end('<html><div><span class="BodyTextContainer">Bài <b>Threads</b> mẫu</span></div><video poster="' + base + '/thc.jpg&amp;a=1"><source src="' + base + '/thfile/1.mp4?a=1&amp;b=2" type="video/mp4"></video><video><source src="' + base + '/thfile/2.mp4"></video></html>');
+    }
+    // Pinterest giả
+    if (req.url === '/pin/880000000000000001/') {
+      const v = { videos: { video_list: { V_HLSV4: { url: base + '/x.m3u8' }, V_720P: { url: 'https://v1.pinimg.com/videos/mc/720p/aa/bb/cc.mp4', duration: 14000 }, V_EXP4: { url: 'https://v1.pinimg.com/videos/mc/expMp4/aa/bb/cc.mp4' } } } };
+      return res.end('<html><head><meta property="og:title" content="Pin mẫu | Pinterest"><meta property="og:image" content="' + base + '/pinc.jpg"></head><script>' + JSON.stringify(v) + '</script></html>');
+    }
+    if (req.url === '/AbCd123') {
+      res.statusCode = 302;
+      res.setHeader('Location', 'https://www.pinterest.com/pin/880000000000000001/sent/?invite_code=x');
+      return res.end();
+    }
+    // Telegram giả
+    if (req.url === '/kenhmau/42?embed=1&mode=tme') {
+      return res.end('<div class="tgme_widget_message"><a class="tgme_widget_message_owner_name" href="#"><span dir="auto">Kênh Mẫu</span></a>' +
+        '<i class="tgme_widget_message_video_thumb" style="background-image:url(\'' + base + '/tgc.jpg\')"></i><video src="' + base + '/tgfile/v.mp4" class="tgme_widget_message_video"></video>' +
+        '<time class="message_video_duration js-message_video_duration">1:05</time><div class="tgme_widget_message_text js-message_text" dir="auto">Video <b>mẫu</b></div></div>');
+    }
+    if (req.url === '/kenhmau/43?embed=1&mode=tme') return res.end('<div class="tgme_widget_message_error">Post not found</div>');
+    // Streamable giả
+    if (req.url === '/videos/abc12') {
+      res.setHeader('Content-Type', 'application/json');
+      return res.end(JSON.stringify({ status: 2, title: 'Clip mẫu', thumbnail_url: '//cdn.example/t.jpg', files: { mp4: { url: base + '/safile/a.mp4', height: 1080, duration: 33.2 } } }));
+    }
+    if (req.url === '/videos/proc1') return res.end(JSON.stringify({ status: 1 }));
+    // Imgur giả
+    if (req.url === '/Abc1234.mp4') {
+      res.setHeader('Content-Type', 'video/mp4');
+      res.statusCode = req.headers.range ? 206 : 200;
+      return res.end(MP4.subarray(0, 1));
+    }
     if (req.url.startsWith('/xfile/')) {
       res.setHeader('Content-Type', 'video/mp4');
       return res.end(req.url.includes('-hd') ? MP4 : Buffer.alloc(10));
@@ -121,7 +168,7 @@ before(async () => {
 });
 after(() => srv.close());
 
-const env = () => ({ TVA_TIKTOK_BASE: base, TVA_X_BASE: base, TVA_FB_BASE: base, TVA_YT_BASE: base, TVA_YTIMG_BASE: base });
+const env = () => ({ TVA_TIKTOK_BASE: base, TVA_X_BASE: base, TVA_FB_BASE: base, TVA_YT_BASE: base, TVA_YTIMG_BASE: base, TVA_IG_BASE: base, TVA_TH_BASE: base, TVA_PIN_BASE: base, TVA_TG_BASE: base, TVA_SA_BASE: base, TVA_IM_BASE: base });
 const call = (path, init) => worker.fetch(new Request('https://tvideoauto.tinsoftware.net' + path, init), env());
 const resolve = async (url) => (await call('/api/v1/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })).json();
 
@@ -170,7 +217,7 @@ test('các lỗi', async () => {
   assert.equal((await resolve('https://www.tiktok.com/@a/video/7300000000000000003')).code, 'notfound');
   assert.equal((await resolve('https://www.tiktok.com/@a/video/7300000000000000005')).code, 'blocked');
   assert.equal((await resolve('https://www.tiktok.com/@a/photo/7300000000000000009')).code, 'photo');
-  assert.equal((await resolve('https://www.threads.net/@a/post/abc')).code, 'desktop');
+  assert.equal((await resolve('https://vimeo.com/123456')).code, 'desktop');
   assert.equal((await resolve('xin chào')).code, 'badurl');
   assert.equal((await resolve('')).code, 'empty');
 });
@@ -242,7 +289,7 @@ test('X: bài nhiều video, lỗi', async () => {
   assert.equal((await resolve('https://x.com/a/status/1800000000000000004')).code, 'private');
   assert.equal((await resolve('https://x.com/a/status/1800000000000000009')).code, 'notfound');
   assert.equal((await resolve('https://x.com/a')).code, 'badurl');
-  assert.equal((await resolve('https://www.instagram.com/reel/abc/')).code, 'desktop');
+  assert.equal((await resolve('https://www.dailymotion.com/video/x8abc')).code, 'desktop');
 });
 
 test('Facebook: nhận dạng link', () => {
@@ -305,6 +352,105 @@ test('YouTube: ảnh bìa', async () => {
   assert.equal(await (await call(j2.files[0].url)).text(), '/vi/noMaxres000/sddefault.jpg');
   assert.equal((await resolve('https://www.youtube.com/watch?v=notFound000')).code, 'notfound');
   assert.equal((await call('/api/v1/file?p=yt&id=../etc/pass')).status, 400);
+});
+
+test('Instagram: nhận dạng, trang nhúng, lỗi', async () => {
+  assert.equal(parseIgUrl('https://www.instagram.com/reel/IGvid0001/?igsh=x').id, 'IGvid0001');
+  assert.equal(parseIgUrl('https://instagram.com/kenh.ig/p/IGvid0001/').id, 'IGvid0001');
+  assert.ok(parseIgUrl('https://www.instagram.com/kenh.ig/').other);
+  assert.equal(parseIgUrl('https://instagram.com.evil.com/p/IGvid0001/'), null);
+  assert.equal(allowedMetaFile('https://scontent-hkg4-1.cdninstagram.com/o1/v/t16/a.mp4'), true);
+  assert.equal(allowedMetaFile('https://cdninstagram.com.evil.com/a.mp4'), false);
+  const j = await resolve('https://www.instagram.com/reel/IGvid0001/');
+  assert.equal(j.ok, true, JSON.stringify(j));
+  assert.equal(j.platform, 'ig');
+  assert.equal(j.title, 'Reels mẫu');
+  assert.equal(j.handle, 'kenh.ig');
+  assert.equal(j.duration, 9.5);
+  assert.equal((await call(j.files[0].url)).status, 200);
+  assert.equal(seen.at(-1).url, '/igfile/a.mp4?x=1&y=2');
+  assert.equal((await resolve('https://www.instagram.com/p/IGphoto01/')).code, 'novideo');
+  assert.equal((await resolve('https://www.instagram.com/p/IGpriv001/')).code, 'private');
+  assert.equal(findIg('{"video_url":"https:\\/\\/a.cdninstagram.com\\/v.mp4?a=1\\u0026b=2"}').videos[0], 'https://a.cdninstagram.com/v.mp4?a=1&b=2');
+});
+
+test('Threads: trang nhúng, nhiều video', async () => {
+  assert.equal(parseThreadsUrl('https://www.threads.net/@kenh.th/post/THvid0001?xmt=1').id, 'kenh.th~THvid0001');
+  assert.equal(parseThreadsUrl('https://www.threads.com/@kenh.th/post/THvid0001').id, 'kenh.th~THvid0001');
+  assert.ok(parseThreadsUrl('https://www.threads.net/@kenh.th').other);
+  const j = await resolve('https://www.threads.net/@kenh.th/post/THvid0001');
+  assert.equal(j.ok, true, JSON.stringify(j));
+  assert.equal(j.title, 'Bài Threads mẫu');
+  assert.equal(j.cover, base + '/thc.jpg&a=1');
+  assert.equal(j.files.length, 2);
+  assert.match(j.files[0].url, /id=kenh\.th~THvid0001&i=0/);
+  assert.equal((await call(j.files[0].url)).status, 200);
+  assert.equal(seen.at(-1).url, '/thfile/1.mp4?a=1&b=2');
+});
+
+test('Pinterest, Telegram, Streamable, Imgur', async () => {
+  assert.equal(parsePinUrl('https://www.pinterest.com/pin/880000000000000001/').id, '880000000000000001');
+  assert.equal(parsePinUrl('https://pinterest.co.uk/pin/ten-pin--880000000000000001/').id, '880000000000000001');
+  assert.ok(parsePinUrl('https://pin.it/AbCd123').short);
+  assert.equal(allowedPinFile('https://v1.pinimg.com/videos/mc/720p/a.mp4'), true);
+  const p = await resolve('https://www.pinterest.com/pin/880000000000000001/');
+  assert.equal(p.ok, true, JSON.stringify(p));
+  assert.equal(p.title, 'Pin mẫu');
+  assert.equal(p.duration, 14);
+  assert.equal((await resolve('https://pin.it/AbCd123')).id, '880000000000000001');
+
+  assert.equal(parseTgUrl('https://t.me/kenhmau/42').id, 'kenhmau-42');
+  assert.equal(parseTgUrl('https://t.me/s/kenhmau/42').id, 'kenhmau-42');
+  assert.ok(parseTgUrl('https://t.me/kenhmau').other);
+  assert.equal(allowedTgFile('https://cdn4.cdn-telegram.org/file/a.mp4'), true);
+  assert.equal(allowedTgFile('https://cdn-telegram.org.evil.com/a.mp4'), false);
+  const g = await resolve('https://t.me/kenhmau/42');
+  assert.equal(g.ok, true, JSON.stringify(g));
+  assert.equal(g.author, 'Kênh Mẫu');
+  assert.equal(g.title, 'Video mẫu');
+  assert.equal(g.duration, 65);
+  assert.equal(g.cover, base + '/tgc.jpg');
+  assert.equal((await call(g.files[0].url)).status, 200);
+  assert.equal((await resolve('https://t.me/kenhmau/43')).code, 'notfound');
+
+  assert.equal(parseStreamableUrl('https://streamable.com/abc12').id, 'abc12');
+  const s = await resolve('https://streamable.com/abc12');
+  assert.equal(s.ok, true, JSON.stringify(s));
+  assert.equal(s.files[0].hd, true);
+  assert.equal(s.duration, 33.2);
+  assert.equal((await call(s.files[0].url)).status, 200);
+  assert.equal((await resolve('https://streamable.com/proc1')).code, 'notready');
+
+  assert.equal(parseImgurUrl('https://i.imgur.com/Abc1234.gifv').id, 'Abc1234');
+  assert.ok(parseImgurUrl('https://imgur.com/gallery/ten-album-Abc1234').other);
+  const im = await resolve('https://imgur.com/Abc1234');
+  assert.equal(im.ok, true, JSON.stringify(im));
+  assert.equal((await resolve('https://imgur.com/Zzz9999')).code, 'notfound');
+});
+
+test('SEO: trang riêng từng nền tảng, sitemap, FAQ', async () => {
+  for (const s of SLUGS) {
+    const r = await call('/' + s);
+    assert.equal(r.status, 200, s);
+    const h = await r.text();
+    assert.match(h, new RegExp('<link rel="canonical" href="https://tvideoauto\\.tinsoftware\\.net/' + s + '">'));
+    assert.match(h, /"@type":"FAQPage"/);
+    assert.equal((await call('/en/' + s)).status, 200);
+  }
+  const fb = await (await call('/facebook')).text();
+  assert.match(fb, /<h1>Tải video Facebook<\/h1>/);
+  assert.match(fb, /Cách lấy link Facebook\?/);
+  const yt = await (await call('/en/youtube')).text();
+  assert.match(yt, /<h1>Download YouTube thumbnails<\/h1>/);
+  assert.match(yt, /hreflang="vi" href="https:\/\/tvideoauto\.tinsoftware\.net\/youtube"/);
+  const sm = await call('/sitemap.xml');
+  assert.match(sm.headers.get('content-type'), /xml/);
+  const x = await sm.text();
+  assert.equal((x.match(/<url>/g) || []).length, (SLUGS.length + 1) * 2);
+  assert.equal(sitemap(), x);
+  const home = renderPage('vi');
+  for (const n of ['TikTok', 'Facebook', 'Instagram', 'Threads', 'Pinterest', 'Telegram']) assert.match(home, new RegExp('href="/' + n.toLowerCase() + '"'));
+  assert.notEqual((await call('/khongco')).status, 200);
 });
 
 test('tên file an toàn', () => {

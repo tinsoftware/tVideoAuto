@@ -2,15 +2,63 @@
 // (TikTok, X, Facebook) + ảnh bìa YouTube,
 // không lưu link / file. API: POST /api/v1/resolve {url, lang} · GET /api/v1/file?id=… · GET /api/v1/status.
 // env.TVA_TIKTOK_BASE / TVA_X_BASE / TVA_FB_BASE / TVA_YT_BASE / TVA_YTIMG_BASE (chỉ khi kiểm thử): máy chủ giả. env.RL (tùy chọn): Rate Limiting binding.
-import { renderPage, INTRO_URL } from './page.js';
 import { TvaError, UA, parseTikTokUrl, expandShort, fetchTikTok, allowedFileHost, fileName } from './tiktok.js';
 import { parseXUrl, fetchX, allowedXFile } from './x.js';
 import { parseFbUrl, expandFb, fetchFb, allowedFbFile } from './fb.js';
 import { parseYtUrl, fetchYt, allowedYtImage } from './yt.js';
+import { parseIgUrl, fetchIg, parseThreadsUrl, fetchThreads, allowedMetaFile } from './meta.js';
+import {
+  parsePinUrl, expandPin, fetchPin, allowedPinFile, parseTgUrl, fetchTg, allowedTgFile,
+  parseStreamableUrl, fetchStreamable, allowedStreamableFile, parseImgurUrl, fetchImgur, allowedImgurFile,
+} from './more.js';
+import { renderPage, INTRO_URL, SLUGS, sitemap } from './page.js';
 
-export const VERSION = '0.3.0';
-export const PLATFORMS = ['tiktok', 'x', 'fb', 'yt'];
-const IDS = { tiktok: /^\d{5,25}$/, x: /^\d{5,25}$/, fb: /^\d{5,25}$/, yt: /^[\w-]{11}$/ };
+export const VERSION = '0.4.0';
+
+// Bảng nền tảng: nhận link (parse) → { id } | { short } | { other } | { photo } | null; mở link rút gọn (expand);
+// lấy thông tin + danh sách file (info); máy chủ file được phép (allowed – chống SSRF); mẫu id (id) cho /api/v1/file.
+// Thêm nền tảng: thêm một mục ở đây + tên / trang riêng trong page.js (PLATS) + kiểm thử với máy chủ giả.
+const NUM = /^\d{5,25}$/;
+const P = {
+  x: { parse: parseXUrl, info: (id, env, lang) => fetchX(id, { base: env.TVA_X_BASE, lang }), allowed: (u, env) => allowedXFile(u, env.TVA_X_BASE), id: NUM },
+  yt: { parse: parseYtUrl, info: (id, env) => fetchYt(id, { base: env.TVA_YT_BASE, imgBase: env.TVA_YTIMG_BASE }), allowed: () => false, id: /^[\w-]{11}$/ },
+  fb: {
+    parse: parseFbUrl,
+    expand: (s, env) => expandFb(s, { base: env.TVA_FB_BASE }),
+    info: (id, env, lang) => fetchFb(id, { base: env.TVA_FB_BASE, lang }),
+    allowed: (u, env) => allowedFbFile(u, env.TVA_FB_BASE),
+    id: NUM,
+  },
+  ig: { parse: parseIgUrl, info: (id, env, lang) => fetchIg(id, { base: env.TVA_IG_BASE, lang }), allowed: (u, env) => allowedMetaFile(u, env.TVA_IG_BASE), id: /^[\w-]{5,40}$/ },
+  th: {
+    parse: parseThreadsUrl,
+    info: (id, env, lang) => fetchThreads(id, { base: env.TVA_TH_BASE, lang }),
+    allowed: (u, env) => allowedMetaFile(u, env.TVA_TH_BASE),
+    id: /^[\w.]{1,40}~[\w-]{5,40}$/,
+  },
+  pin: {
+    parse: parsePinUrl,
+    expand: (s, env) => expandPin(s, { base: env.TVA_PIN_BASE }),
+    info: (id, env) => fetchPin(id, { base: env.TVA_PIN_BASE }),
+    allowed: (u, env) => allowedPinFile(u, env.TVA_PIN_BASE),
+    id: NUM,
+  },
+  tg: { parse: parseTgUrl, info: (id, env) => fetchTg(id, { base: env.TVA_TG_BASE }), allowed: (u, env) => allowedTgFile(u, env.TVA_TG_BASE), id: /^[A-Za-z]\w{3,31}-\d{1,9}$/ },
+  sa: { parse: parseStreamableUrl, info: (id, env) => fetchStreamable(id, { base: env.TVA_SA_BASE }), allowed: (u, env) => allowedStreamableFile(u, env.TVA_SA_BASE), id: /^[a-z0-9]{3,12}$/i },
+  im: { parse: parseImgurUrl, info: (id, env) => fetchImgur(id, { base: env.TVA_IM_BASE }), allowed: (u, env) => allowedImgurFile(u, env.TVA_IM_BASE), id: /^[A-Za-z0-9]{5,10}$/ },
+  tiktok: {
+    parse: parseTikTokUrl,
+    expand: (s, env) => expandShort(s, { base: env.TVA_TIKTOK_BASE }),
+    info: async (id, env, lang) => {
+      const i = await fetchTikTok(id, { base: env.TVA_TIKTOK_BASE, lang });
+      i.files = [{ index: 0, url: i.download, cover: i.cover, duration: i.duration }];
+      return i;
+    },
+    allowed: (u, env) => allowedFileHost(u, env.TVA_TIKTOK_BASE),
+    id: NUM,
+  },
+};
+export const PLATFORMS = Object.keys(P);
 
 const SEC = {
   'X-Content-Type-Options': 'nosniff',
@@ -38,46 +86,24 @@ async function limited(env, req) {
   }
 }
 
-// link → { p: 'tiktok' | 'x', id }; nền tảng chỉ có ở bản máy tính → TvaError('desktop')
+// link → { p, id }; nền tảng chỉ có ở bản máy tính → TvaError('desktop')
 async function target(url, env) {
-  const x = parseXUrl(url);
-  if (x) {
-    if (x.id) return { p: 'x', id: x.id };
+  for (const [p, d] of Object.entries(P)) {
+    const r = d.parse(url);
+    if (!r) continue;
+    if (r.photo) throw new TvaError('photo');
+    if (r.id) return { p, id: r.id };
+    if (r.short && d.expand) return { p, id: await d.expand(r.short, env) };
     throw new TvaError('badurl');
   }
-  const y = parseYtUrl(url);
-  if (y) {
-    if (y.id) return { p: 'yt', id: y.id };
-    throw new TvaError('badurl');
-  }
-  const fb = parseFbUrl(url);
-  if (fb) {
-    if (fb.id) return { p: 'fb', id: fb.id };
-    if (fb.short) return { p: 'fb', id: await expandFb(fb.short, { base: env.TVA_FB_BASE }) };
-    throw new TvaError('badurl');
-  }
-  const p = parseTikTokUrl(url);
-  if (!p) {
-    let u = null;
-    try {
-      u = new URL(String(url).trim());
-    } catch {}
-    throw new TvaError(u && /^https?:$/.test(u.protocol) ? 'desktop' : 'badurl');
-  }
-  if (p.photo) throw new TvaError('photo');
-  if (p.id) return { p: 'tiktok', id: p.id };
-  if (p.short) return { p: 'tiktok', id: await expandShort(p.short, { base: env.TVA_TIKTOK_BASE }) };
-  throw new TvaError('badurl');
+  let u = null;
+  try {
+    u = new URL(String(url).trim());
+  } catch {}
+  throw new TvaError(u && /^https?:$/.test(u.protocol) ? 'desktop' : 'badurl');
 }
 
-async function info(tg, env, lang) {
-  if (tg.p === 'x') return fetchX(tg.id, { base: env.TVA_X_BASE, lang });
-  if (tg.p === 'fb') return fetchFb(tg.id, { base: env.TVA_FB_BASE, lang });
-  if (tg.p === 'yt') return fetchYt(tg.id, { base: env.TVA_YT_BASE, imgBase: env.TVA_YTIMG_BASE });
-  const i = await fetchTikTok(tg.id, { base: env.TVA_TIKTOK_BASE, lang });
-  i.files = [{ index: 0, url: i.download, cover: i.cover, duration: i.duration }];
-  return i;
-}
+const info = (tg, env, lang) => P[tg.p].info(tg.id, env, lang);
 
 async function resolve(req, env) {
   if (await limited(env, req)) return fail('busy', 429);
@@ -102,7 +128,7 @@ async function resolve(req, env) {
       handle: it.handle,
       cover: it.cover,
       duration: it.duration,
-      files: it.files.map((f) => ({ kind: f.kind || 'video', hd: f.hd, duration: f.duration, url: '/api/v1/file?p=' + tg.p + '&id=' + it.id + '&i=' + f.index + '&l=' + lang })),
+      files: it.files.map((f) => ({ kind: f.kind || 'video', hd: f.hd, duration: f.duration, url: '/api/v1/file?p=' + tg.p + '&id=' + encodeURIComponent(it.id) + '&i=' + f.index + '&l=' + lang })),
     });
   } catch (e) {
     if (e instanceof TvaError) {
@@ -126,7 +152,7 @@ async function file(req, env, url) {
     if ((req.headers.get('accept') || '').includes('text/html')) return Response.redirect(url.origin + (lang === 'en' ? '/en' : '/') + '?e=' + code, 302);
     return fail(code, status);
   };
-  if (!PLATFORMS.includes(p) || !IDS[p].test(id)) return bad('badurl', 400);
+  if (!P[p] || !P[p].id.test(id)) return bad('badurl', 400);
   if (await limited(env, req)) return bad('busy', 429);
   let it;
   try {
@@ -136,8 +162,7 @@ async function file(req, env, url) {
   }
   const f = it.files[idx] || it.files[0];
   if (f.kind === 'image') return image(req, env, it, f, bad);
-  const ok =
-    p === 'x' ? allowedXFile(f.url, env.TVA_X_BASE) : p === 'fb' ? allowedFbFile(f.url, env.TVA_FB_BASE) : allowedFileHost(f.url, env.TVA_TIKTOK_BASE);
+  const ok = P[p].allowed(f.url, env);
   if (!ok) return bad('blocked', 502, 'host ' + (() => { try { return new URL(f.url).hostname; } catch { return '?'; } })());
   const h = { 'User-Agent': UA };
   if (p === 'tiktok') {
@@ -205,13 +230,16 @@ export default {
     if (p.startsWith('/api/')) return fail('notfound', 404);
     // chính sách & điều khoản: dùng chung trang của tVideoAuto (đã khai với Google) – bản web có ghi chú riêng ở trang chính
     if (p === '/privacy' || p === '/terms') return Response.redirect(INTRO_URL + p, 302);
-    if (p === '/' || p === '/en') {
+    if (p === '/sitemap.xml') return new Response(sitemap(), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    // trang chính + trang riêng từng nền tảng (SEO): / · /en · /<nền tảng> · /en/<nền tảng>
+    const m = /^(?:\/(en))?(?:\/([a-z-]+))?$/.exec(p === '/' ? '' : p);
+    if (m && (!m[2] || SLUGS.includes(m[2]))) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
-      return new Response(renderPage(p === '/en' ? 'en' : 'vi'), {
+      return new Response(renderPage(m[1] ? 'en' : 'vi', m[2] || ''), {
         headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': CSP, ...SEC },
       });
     }
-    if (p.startsWith('/en/')) return Response.redirect(url.origin + '/en', 301);
+    if (p.startsWith('/en/') && !p.startsWith('/en/fonts')) return Response.redirect(url.origin + '/en', 301);
     if (env.ASSETS) return env.ASSETS.fetch(req);
     return new Response('Not found', { status: 404 });
   },

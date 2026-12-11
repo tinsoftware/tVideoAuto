@@ -73,20 +73,25 @@
 
 ## Bản web (`web/`)
 
-- Cloudflare Worker **`tvideoauto`** (JS thuần, không bước build): `web/src/worker.js` (định tuyến, API `/api/v1/resolve` · `/api/v1/file` ·
-  `/api/v1/status`, `/privacy` `/terms` → trang của tinsoftware.net), `tiktok.js` (đọc khối `__UNIVERSAL_DATA_FOR_REHYDRATION__`, chỉ dùng
-  `downloadAddr` – giữ watermark, tác giả tắt tải thì từ chối; chống SSRF theo danh sách máy chủ CDN TikTok), `x.js` (bài X qua
-  `cdn.syndication.twimg.com/tweet-result` – máy chủ nhúng bài, chọn MP4 bitrate cao nhất, chỉ tải từ `video.twimg.com`), `fb.js` (video Facebook công khai:
-  trang `/watch/?v=<id>`, lấy `browser_native_hd_url` → `sd` → `playable_url…` / og:video trong vùng quanh `"videoId":"<id>"` – tránh video gợi ý;
-  fb.watch / `/share/v|r/` mở chuyển hướng; bắt đăng nhập → `fblogin`; chỉ tải từ `*.fbcdn.net`), `yt.js` (YouTube **chỉ ảnh bìa**
-  `i.ytimg.com/vi/<id>/maxresdefault → sddefault → hqdefault` + tên qua oEmbed; video YouTube → bản máy tính), `page.js` (trang vi `/` · en `/en`,
-  chữ trong `T`; dán link tự nhận nền tảng và tự lấy thông tin; bài nhiều video → nhiều nút), `icons.js` (Lucide).
-  `resolve` trả `files[]` (`kind` video / image, `hd`; `/api/v1/file?p=tiktok|x|fb|yt&id=&i=&l=`); lỗi khi mở file bằng trình duyệt → 302 về trang `?e=<mã>` (không trả JSON
-  vì trình duyệt sẽ lưu thành file). Lỗi ghi `console.log` (xem ở Cloudflare › Workers › tvideoauto › Logs).
-  Video YouTube / Instagram / Threads không làm trên máy chủ (chặn IP / cần đăng nhập) → bản máy tính (`desktop`). Phông `web/public/fonts` chép từ tinsoftware.net.
+- Cloudflare Worker **`tvideoauto`** (JS thuần, không bước build). `web/src/worker.js`: định tuyến, API `/api/v1/resolve` · `/api/v1/file` ·
+  `/api/v1/status`, `/privacy` `/terms` → trang của tinsoftware.net, `/sitemap.xml`; **bảng nền tảng `P`** (mỗi mục: `parse` → `{id}|{short}|{other}`,
+  `expand` link rút gọn, `info` → `files[]`, `allowed` – danh sách máy chủ file chống SSRF, `id` – mẫu id cho `/api/v1/file?p=&id=&i=&l=`).
+  Thêm nền tảng = thêm một mục `P` + một mục `PLATS` trong `page.js` + máy chủ giả trong kiểm thử. Chỉ nhận nền tảng có **sẵn file MP4 liền tiếng công khai**
+  (không ghép / render, không đăng nhập):
+  `tiktok.js` (`__UNIVERSAL_DATA_FOR_REHYDRATION__`, chỉ `downloadAddr` – giữ watermark), `x.js` (`cdn.syndication.twimg.com/tweet-result`),
+  `fb.js` (trang `/watch/?v=`, `browser_native_hd_url`… quanh `"videoId":"<id>"`; bắt đăng nhập → `fblogin`), `meta.js` (Instagram `/p/<mã>/embed/captioned/`,
+  Threads `/@tên/post/<mã>/embed` – trang nhúng công khai; `flat()` gỡ chuỗi JSON thoát lồng nhau), `more.js` (Pinterest trang pin – MP4 `v1.pinimg.com`,
+  Telegram kênh công khai `t.me/<kênh>/<số>?embed=1`, Streamable `api.streamable.com/videos/`, Imgur `i.imgur.com/<id>.mp4`), `yt.js` (YouTube **chỉ ảnh bìa**
+  `i.ytimg.com` maxres → sd → hq + oEmbed). **Video YouTube không làm trên máy chủ** (chặn IP máy chủ, cần né chống bot – trái quy tắc) → bản máy tính / "máy nhà".
+- `page.js`: trang `/` · `/en` + **trang riêng từng nền tảng** `/<slug>` · `/en/<slug>` (`PLATS`: tên, cách lấy link, ghi chú – vi / en) cho SEO: title / description
+  riêng, canonical + hreflang vi / en / x-default, og (ảnh `public/og.png` 1200×630), JSON-LD WebApplication + FAQPage (+ BreadcrumbList), mục *Nền tảng hỗ trợ*,
+  *Câu hỏi thường gặp* (`T.faq`, trang riêng thêm câu "Cách lấy link …"). Slug mới phải thêm vào `run_worker_first` trong `wrangler.jsonc`.
+  Dán link tự nhận nền tảng (`PLATS[].re` + `DESK_RE`) và tự lấy thông tin; bài nhiều video → nhiều nút. Lỗi khi mở file bằng trình duyệt → 302 về trang
+  `?e=<mã>` (không trả JSON – trình duyệt sẽ lưu thành file). Lỗi ghi `console.log` (Cloudflare › Workers › tvideoauto › Logs). `icons.js` (Lucide),
+  phông `web/public/fonts` chép từ tinsoftware.net.
 - Triển khai: Cloudflare Workers Builds nối repo, thư mục gốc `web/`, lệnh `npx wrangler deploy` – đẩy lên main là tự lên.
 - Gọi ra ngoài bằng UA thật `tVideoAuto-web/1.0` (không giả trình duyệt); không lưu link / file. `env.RL` (Rate Limiting) dùng nếu có.
-- Kiểm thử: `cd web && node --test test/*.test.js` (máy chủ giả, `env.TVA_TIKTOK_BASE` / `TVA_X_BASE` / `TVA_FB_BASE` / `TVA_YT_BASE` / `TVA_YTIMG_BASE`); CI chạy ở job Linux.
+- Kiểm thử: `cd web && node --test test/*.test.js` (máy chủ giả cho mọi nền tảng qua `env.TVA_<NỀN TẢNG>_BASE` – TIKTOK, X, FB, YT, YTIMG, IG, TH, PIN, TG, SA, IM); CI chạy ở job Linux.
 
 ## Quy ước mã
 
