@@ -170,4 +170,6 @@
   (bản khối) → `assets/tva_guide.res`, commit cả 3; CI `gen_guide.py --check` báo nếu quên). Nút *Hướng dẫn* ở thanh đầu / **F1** mở cửa sổ
   tự vẽ `tva_guideform` (không cần mạng; giữ số mục `## 4. …` giống nhau ở 2 bản – F1 tra theo số mục);
   CI vẫn chép bản .md sang kho phát hành công khai (`GuideUrlVi` / `GuideUrlEn` – link chia sẻ, dự phòng) và kèm trong zip.
-- CI `.github/workflows/build.yml`: Linux (e2e), Windows (exe + zip portable + Release khi phát hành). Chỉ phát hành bản Windows (đã bỏ job macOS; mã nguồn vẫn giữ phần macOS).
+- CI `.github/workflows/build.yml`: Linux (e2e + `tVideoAuto-linux-x86_64.tar.gz`, GTK2, build trên Ubuntu 24.04), Windows (exe + zip portable, **tạo Release**),
+  macOS (`tVideoAuto-macos.zip` – .app chưa ký, FPC Homebrew + lazbuild từ mã nguồn như tFolderAudit, `continue-on-error`). Linux / macOS chờ Release của
+  Windows rồi thêm file bằng `scripts/release-add.sh` (kho mã nguồn + `tVideoAuto-releases`). App tự cập nhật: Windows / macOS (`AssetKey`); Linux chỉ mở trang.
