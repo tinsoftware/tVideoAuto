@@ -267,6 +267,7 @@ type
     procedure SCleanUpdates(Sender: TObject);
     procedure STgCustom(Sender: TObject);
     procedure CheckClipboard;
+    function ClipIsDone(const Url: string): Boolean;
     procedure ClipDownload(const Url: string);
     procedure ClipLayout(Sender: TObject);
     procedure UpdateProcPreview;
@@ -1425,7 +1426,8 @@ begin
   EProxy := Ed(_('Proxy'), _('VD http://127.0.0.1:8080 hoặc socks5://… · để trống = không dùng.'));
   Sec(_('Gợi ý tải từ bảng tạm'));
   XClip := Cb(_('Theo dõi bảng tạm (clipboard) – sao chép link là có gợi ý tải'),
-    _('Mặc định tắt. Gợi ý hiện ở góc dưới bên phải cửa sổ app, không tự tải, không đổi ô Dán link; bấm TẢI để thêm vào Hàng đợi.'));
+    _('Mặc định tắt. Gợi ý hiện ở góc dưới bên phải cửa sổ app, không tự tải, không đổi ô Dán link; bấm TẢI để thêm vào Hàng đợi.') + ' ' +
+    _('Chỉ link của nền tảng video; gợi ý tự ẩn khi link đã tải / đã vào Hàng đợi hoặc sau 1 giờ.'));
   SClipMax := Sp(_('Số gợi ý hiện cùng lúc'), 1, 5, _('Sao chép nhiều link: giữ các gợi ý mới nhất (1–5).'));
 
   RightsLbl;
@@ -3288,7 +3290,11 @@ begin
   TabBar.Sync;
   ProcProbeTick;
   if Store.Settings.ClipWatch and (FTick mod 2 = 0) then
+  begin
     CheckClipboard;
+    if ClipNotes.Count > 0 then
+      ClipNotes.Prune(@ClipIsDone);   // link đã vào Hàng đợi / đã tải, hoặc quá 1 giờ → ẩn thẻ
+  end;
   v := JobMgr.Version;
   if v <> FLastVer then
   begin
@@ -6388,7 +6394,7 @@ end;
 { theo dõi bảng tạm: mỗi giây xem bảng tạm có link http(s) mới không → thẻ gợi ý (không tự tải) }
 procedure TMainForm.CheckClipboard;
 var
-  txt, u: string;
+  txt, u, site: string;
   {$IFDEF WINDOWS}
   seq: LongWord;
   {$ENDIF}
@@ -6425,13 +6431,28 @@ begin
     Exit;
   for u in LinksInText(txt) do
   begin
-    if (FClipSeen.IndexOf(u) >= 0) or JobMgr.HasUrl(u, True) or ClipNotes.Has(u) then
+    // chỉ link của nền tảng video (bỏ link trang web thường, tài liệu…), chưa tải / chưa có trong Hàng đợi
+    site := ClipSite(u);
+    if (site = '') or (FClipSeen.IndexOf(u) >= 0) or ClipNotes.Has(u) or ClipIsDone(u) then
       Continue;
     FClipSeen.Add(u);
     while FClipSeen.Count > 200 do
       FClipSeen.Delete(0);
-    ClipNotes.Add(u, _(PlatformNames[DetectPlatform(u)]));
+    ClipNotes.Add(u, site);
   end;
+end;
+
+{ link đã có trong Hàng đợi (đang chờ / đang tải / xong) hoặc đã có trong Lịch sử tải }
+function TMainForm.ClipIsDone(const Url: string): Boolean;
+var
+  i: Integer;
+begin
+  if JobMgr.HasUrl(Url, True) then
+    Exit(True);
+  for i := 0 to High(FHist) do
+    if SameText(FHist[i].Url, Url) then
+      Exit(True);
+  Result := False;
 end;
 
 procedure TMainForm.ClipDownload(const Url: string);

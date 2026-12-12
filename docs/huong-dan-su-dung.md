@@ -342,7 +342,10 @@ App tự cài **menu lệnh** (gõ `/` trong Telegram là thấy) – không c�
 
 *Cài đặt › Tải xuống* › tích **Theo dõi bảng tạm** (mặc định tắt). Từ đó, sao chép link ở bất kỳ đâu → góc dưới
 phải cửa sổ app hiện thẻ *Link mới trong bảng tạm* với nút **TẢI** (thêm vào Hàng đợi với tùy chọn đang chọn) và **×** (bỏ qua).
-App không tự tải, không đổi ô dán link, không cướp con trỏ. **Số gợi ý hiện cùng lúc:** 1–5 (mặc định 3, giữ các link mới nhất).
+App không tự tải, không đổi ô dán link, không cướp con trỏ. **Số gợi ý hiện cùng lúc:** 1–5 (mặc định 5, giữ các link mới nhất).
+Chỉ gợi ý link của **nền tảng video** (TikTok, YouTube, Facebook, Instagram, Threads, X, Twitch, Kick, Douyin, Bilibili, Vimeo, Dailymotion,
+Reddit, Pinterest, SoundCloud, Bluesky, Telegram…) – link trang web thường, tài liệu… bị bỏ qua. Gợi ý **tự biến mất** khi link đã vào Hàng đợi /
+đã tải (có trong Lịch sử) hoặc sau **1 giờ**.
 
 ## 13. Tải lên YouTube & nền tảng khác
 

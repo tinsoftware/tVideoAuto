@@ -1,7 +1,8 @@
 { tVideoAuto – gợi ý tải từ bảng tạm (clipboard monitoring).
   Khi bật (Cài đặt › Tải xuống, mặc định tắt): người dùng sao chép link ở bất kỳ đâu → góc dưới bên phải cửa sổ app
   hiện thẻ gợi ý "Link mới trong bảng tạm" với nút TẢI / ×. Không cướp tiêu điểm, không đổi ô Dán link, không tự tải.
-  Nhiều link → giữ tối đa Max thẻ mới nhất (mới ở dưới cùng, sát thanh trạng thái). }
+  Nhiều link → giữ tối đa Max thẻ mới nhất (mới ở dưới cùng, sát thanh trạng thái).
+  Chỉ nhận link của nền tảng video (`ClipSite`); thẻ tự biến mất khi link đã vào Hàng đợi / đã tải (`Prune`) hoặc sau `CLIP_TTL_MIN` phút. }
 unit tva_clipnote;
 
 {$mode objfpc}{$H+}
@@ -13,6 +14,12 @@ uses
 
 type
   TClipUrlEvent = procedure(const Url: string) of object;
+  TClipDoneFunc = function(const Url: string): Boolean of object;
+
+const
+  CLIP_TTL_MIN = 60;   // thẻ gợi ý tự ẩn sau 1 giờ
+
+type
 
   TClipNotes = class;
 
@@ -23,6 +30,7 @@ type
     FUrl, FSite: string;
     FBtnGo, FBtnX: TTvaButton;
     FDone: Boolean;
+    FAdded: TDateTime;
     procedure GoClick(Sender: TObject);
     procedure CloseClick(Sender: TObject);
   protected
@@ -54,12 +62,17 @@ type
     { xếp lại các thẻ – gọi khi cửa sổ đổi cỡ }
     procedure Layout;
     procedure SetMax(AValue: Integer);
+    { bỏ thẻ có link đã tải / đã vào Hàng đợi (IsDone) và thẻ quá CLIP_TTL_MIN phút }
+    procedure Prune(IsDone: TClipDoneFunc);
+    function Count: Integer;
     property BottomGap: Integer read FBottomGap write FBottomGap;   // khoảng cách tới đáy vùng chứa (thanh trạng thái)
     property OnDownload: TClipUrlEvent read FOnDownload write FOnDownload;
   end;
 
 { các link http(s) trong đoạn chữ (bỏ dấu câu cuối, không trùng, tối đa 20) }
 function LinksInText(const T: string): TStringArray;
+{ tên nền tảng video của link (TikTok, YouTube, X…) – '' = không phải nền tảng hỗ trợ (không gợi ý) }
+function ClipSite(const Url: string): string;
 
 implementation
 
@@ -103,6 +116,47 @@ begin
   Result := acc;
 end;
 
+const
+  // tên miền (khớp cả tên miền con) → tên hiển thị; nền tảng video yt-dlp tải được phổ biến
+  CLIP_SITES: array[0..33] of array[0..1] of string = (
+    ('tiktok.com', 'TikTok'), ('douyin.com', 'Douyin'), ('youtube.com', 'YouTube'), ('youtu.be', 'YouTube'),
+    ('facebook.com', 'Facebook'), ('fb.watch', 'Facebook'), ('fb.com', 'Facebook'), ('instagram.com', 'Instagram'),
+    ('threads.net', 'Threads'), ('threads.com', 'Threads'), ('x.com', 'X'), ('twitter.com', 'X'),
+    ('twitch.tv', 'Twitch'), ('kick.com', 'Kick'), ('bilibili.com', 'Bilibili'), ('b23.tv', 'Bilibili'),
+    ('vimeo.com', 'Vimeo'), ('dailymotion.com', 'Dailymotion'), ('dai.ly', 'Dailymotion'), ('reddit.com', 'Reddit'),
+    ('redd.it', 'Reddit'), ('pinterest.com', 'Pinterest'), ('pin.it', 'Pinterest'), ('soundcloud.com', 'SoundCloud'),
+    ('bsky.app', 'Bluesky'), ('t.me', 'Telegram'), ('streamable.com', 'Streamable'), ('imgur.com', 'Imgur'),
+    ('rumble.com', 'Rumble'), ('ok.ru', 'OK'), ('vk.com', 'VK'), ('nicovideo.jp', 'Niconico'),
+    ('weibo.com', 'Weibo'), ('snapchat.com', 'Snapchat'));   {noi18n}
+
+function ClipSite(const Url: string): string;
+var
+  h: string;
+  i, p: Integer;
+begin
+  Result := '';
+  h := LowerCase(Url);
+  p := Pos('://', h);
+  if p = 0 then
+    Exit;
+  Delete(h, 1, p + 2);
+  p := Pos('/', h);
+  if p > 0 then
+    SetLength(h, p - 1);
+  p := Pos('?', h);
+  if p > 0 then
+    SetLength(h, p - 1);
+  p := Pos('@', h);   // user@host
+  if p > 0 then
+    Delete(h, 1, p);
+  p := Pos(':', h);   // cổng
+  if p > 0 then
+    SetLength(h, p - 1);
+  for i := Low(CLIP_SITES) to High(CLIP_SITES) do
+    if (h = CLIP_SITES[i][0]) or AnsiEndsText('.' + CLIP_SITES[i][0], h) then
+      Exit(CLIP_SITES[i][1]);
+end;
+
 { TClipCard }
 
 constructor TClipCard.CreateCard(ANotes: TClipNotes; AParent: TWinControl; const AUrl, ASite: string);
@@ -111,6 +165,7 @@ begin
   FOwnerNotes := ANotes;
   FUrl := AUrl;
   FSite := ASite;
+  FAdded := Now;
   Parent := AParent;
   DoubleBuffered := True;
   Width := S(380);
@@ -177,7 +232,7 @@ begin
   if FDone then
     t := _('Đã thêm vào Hàng đợi');
   if FSite <> '' then
-    t := t + ' · ' + FSite;
+    t := FSite + ' · ' + t;   // tên nền tảng trước – chữ dài bị cắt "…" ở cuối
   rx := FBtnGo.Left - S(10);
   Canvas.TextRect(Types.Rect(x + S(22), S(8), rx, S(30)), x + S(22), S(9), t);
   // link (cắt "…" cho vừa, chừa chỗ nút TẢI)
@@ -224,7 +279,7 @@ begin
   inherited Create(AOwner);
   FHost := AHost;
   FCards := TList.Create;
-  FMax := 3;
+  FMax := 5;
   FTimer := TTimer.Create(Self);
   FTimer.Interval := 500;
   FTimer.Enabled := False;
@@ -315,6 +370,34 @@ begin
     FCards.Delete(0);
   end;
   Layout;
+end;
+
+function TClipNotes.Count: Integer;
+begin
+  Result := FCards.Count;
+end;
+
+procedure TClipNotes.Prune(IsDone: TClipDoneFunc);
+var
+  i: Integer;
+  c: TClipCard;
+  gone: Boolean;
+begin
+  gone := False;
+  for i := FCards.Count - 1 downto 0 do
+  begin
+    c := TClipCard(FCards[i]);
+    if c.FDone then
+      Continue;   // đang báo "Đã thêm vào Hàng đợi" – DoneTick tự ẩn
+    if (Now - c.FAdded > CLIP_TTL_MIN / (24 * 60)) or (Assigned(IsDone) and IsDone(c.Url)) then
+    begin
+      FCards.Delete(i);
+      c.Free;
+      gone := True;
+    end;
+  end;
+  if gone then
+    Layout;
 end;
 
 { mới nhất ở dưới cùng (sát thanh trạng thái), cũ hơn xếp lên trên }

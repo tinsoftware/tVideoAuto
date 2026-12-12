@@ -1085,7 +1085,7 @@ begin
   UpdateCheck := True;
   ShowPromo := True;
   ClipWatch := False;
-  ClipMax := 3;
+  ClipMax := 5;
   HistGroup := 1;   // Lịch sử mặc định nhóm theo ngày
   TgLive := True;
   TgMenu := True;
@@ -1257,7 +1257,7 @@ begin
   UpdateCheck := JBool(O, 'updateCheck', True);
   ShowPromo := JBool(O, 'showPromo', True);
   ClipWatch := JBool(O, 'clipWatch', False);
-  ClipMax := JInt(O, 'clipMax', 3);
+  ClipMax := JInt(O, 'clipMax', 5);
   if ClipMax < 1 then ClipMax := 1 else if ClipMax > 5 then ClipMax := 5;
   TgOn := JBool(O, 'telegramOn', False);
   TgToken := JStr(O, 'telegramToken', '');

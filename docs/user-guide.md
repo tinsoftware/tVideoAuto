@@ -358,7 +358,10 @@ The app sets the bot's **command menu** itself (type `/` in Telegram to see it) 
 *Settings › Download* › tick **Clipboard monitoring** (off by default). From then on, copying a link
 anywhere → a *New link on the clipboard* card appears in the bottom-right corner of the app window with **DOWNLOAD** (adds it to
 the Queue with the current options) and **×** (dismiss). The app never downloads by itself, does not touch the link box and does
-not steal focus. **Suggestions shown at once:** 1–5 (default 3, the newest links are kept).
+not steal focus. **Suggestions shown at once:** 1–5 (default 5, the newest links are kept).
+Only **video platform** links are suggested (TikTok, YouTube, Facebook, Instagram, Threads, X, Twitch, Kick, Douyin, Bilibili, Vimeo,
+Dailymotion, Reddit, Pinterest, SoundCloud, Bluesky, Telegram…) – ordinary web pages, documents… are ignored. A suggestion **disappears
+by itself** once the link is in the Queue / already downloaded (in History), or after **1 hour**.
 
 ## 13. Uploading to YouTube & other platforms
 
