@@ -58,16 +58,26 @@ type
 
   { TTvaPromo – ô giới thiệu app khác của tinsoftware ở góc phải thanh trạng thái (quy ước chung app PC – TS-SKILL,
     kiểu 1 dòng như TPromoSlot của tFolderAudit): vạch ngăn · logo 16 · tên (t đỏ, còn lại xanh) · câu giới thiệu mờ · ↗.
-    Rê chuột: nền đậm hơn + gạch chân câu giới thiệu. Chuột phải → Ẩn ô giới thiệu app (OnHideRequest). }
+    Rê chuột: nền đậm hơn + gạch chân câu giới thiệu. Chuột phải → Ẩn ô giới thiệu app (OnHideRequest).
+    Nhiều app (AddApp) → xoay vòng 30 giây (như tFolderAudit); đang cảnh báo ổ đầy thì giữ app đầu (tFolderAudit). }
+
+  TPromoApp = record
+    LogoRes, Name, Tag, Url: string;
+  end;
 
   TTvaPromo = class(TCustomControl)
   private
-    FLogoRes, FName, FTag, FLine, FUrl: string;
+    FApps: array of TPromoApp;
+    FIdx: Integer;
+    FLogoRes, FName, FTag, FLine, FUrl, FWarnLine: string;
     FHot, FWarn: Boolean;
     FLogo: TPortableNetworkGraphic;
-    FOnHide: TNotifyEvent;
+    FTimer: TTimer;
+    FOnHide, FOnChange: TNotifyEvent;
     procedure HideClick(Sender: TObject);
     procedure UpdateHint;
+    procedure ShowApp(AIdx: Integer);
+    procedure Tick(Sender: TObject);
   protected
     procedure Paint; override;
     procedure MouseEnter; override;
@@ -75,14 +85,17 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
-    { tên thật (VD tFolderAudit), câu giới thiệu, link trang giới thiệu; logo từ tài nguyên LogoRes }
-    procedure Setup(const ALogoRes, AName, ATag, AUrl: string);
-    { ổ lưu sắp đầy → dòng 2 đổi sang câu cảnh báo (chữ cam) }
+    { thêm app vào danh sách giới thiệu: tên thật (VD tFolderAudit), câu giới thiệu, link trang giới thiệu;
+      logo từ tài nguyên LogoRes. App đầu tiên hiện ngay; từ 2 app trở lên thì xoay vòng }
+    procedure AddApp(const ALogoRes, AName, ATag, AUrl: string);
+    { ổ lưu sắp đầy → quay về app đầu (tFolderAudit), câu giới thiệu đổi sang câu cảnh báo (chữ cam), ngừng xoay vòng }
     procedure SetWarn(AValue: Boolean; const ALine: string);
     { bề rộng vừa nội dung (tối đa MaxW – câu giới thiệu được cắt) }
     function PreferredWidth(MaxW: Integer): Integer;
     property Url: string read FUrl;
     property OnHideRequest: TNotifyEvent read FOnHide write FOnHide;
+    { đổi sang app khác (xoay vòng / cảnh báo) – bề rộng có thể đổi, nơi chứa xếp lại thanh trạng thái }
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
   end;
 
   { TTvaUsageBar – thanh dung lượng ổ đĩa }
@@ -657,8 +670,13 @@ var
   mi: TMenuItem;
 begin
   inherited Create(AOwner);
+  FIdx := -1;
   Cursor := crHandPoint;
   ShowHint := True;
+  FTimer := TTimer.Create(Self);
+  FTimer.Enabled := False;
+  FTimer.Interval := 30000;   // nhiều app: đổi sau mỗi 30 giây
+  FTimer.OnTimer := @Tick;
   PopupMenu := TPopupMenu.Create(Self);
   mi := TMenuItem.Create(PopupMenu);
   mi.Caption := _('Ẩn ô giới thiệu app');
@@ -684,17 +702,20 @@ begin
     _('Ứng dụng khác của tinsoftware – bấm để mở trang giới thiệu') + LineEnding + FUrl;
 end;
 
-procedure TTvaPromo.Setup(const ALogoRes, AName, ATag, AUrl: string);
+procedure TTvaPromo.ShowApp(AIdx: Integer);
 var
   rs: TStream;
 begin
-  FLogoRes := ALogoRes;
-  FName := AName;
-  FTag := ATag;
-  FLine := ATag;
-  FUrl := AUrl;
+  if (AIdx < 0) or (AIdx > High(FApps)) then
+    Exit;
+  FIdx := AIdx;
+  FLogoRes := FApps[AIdx].LogoRes;
+  FName := FApps[AIdx].Name;
+  FTag := FApps[AIdx].Tag;
+  FUrl := FApps[AIdx].Url;
+  FLine := IfThen(FWarn, FWarnLine, FTag);
   FreeAndNil(FLogo);
-  rs := ResStream(ALogoRes);
+  rs := ResStream(FLogoRes);
   if rs <> nil then
   try
     FLogo := TPortableNetworkGraphic.Create;
@@ -704,6 +725,29 @@ begin
   end;
   UpdateHint;
   Invalidate;
+  if Assigned(FOnChange) then
+    FOnChange(Self);
+end;
+
+procedure TTvaPromo.AddApp(const ALogoRes, AName, ATag, AUrl: string);
+var
+  n: Integer;
+begin
+  n := Length(FApps);
+  SetLength(FApps, n + 1);
+  FApps[n].LogoRes := ALogoRes;
+  FApps[n].Name := AName;
+  FApps[n].Tag := ATag;
+  FApps[n].Url := AUrl;
+  if FIdx < 0 then
+    ShowApp(0);
+  FTimer.Enabled := (Length(FApps) > 1) and not FWarn;
+end;
+
+procedure TTvaPromo.Tick(Sender: TObject);
+begin
+  if (Length(FApps) > 1) and not FWarn then
+    ShowApp((FIdx + 1) mod Length(FApps));
 end;
 
 procedure TTvaPromo.SetWarn(AValue: Boolean; const ALine: string);
@@ -711,8 +755,17 @@ begin
   if (FWarn = AValue) and (FLine = IfThen(AValue, ALine, FTag)) then
     Exit;
   FWarn := AValue;
-  FLine := IfThen(AValue, ALine, FTag);
-  Invalidate;
+  FWarnLine := IfThen(AValue, ALine, '');
+  FTimer.Enabled := (Length(FApps) > 1) and not FWarn;
+  if FWarn and (FIdx <> 0) then
+    ShowApp(0)   // câu cảnh báo ổ đầy gắn với app đầu (tFolderAudit – tìm thư mục chiếm chỗ)
+  else
+  begin
+    FLine := IfThen(AValue, ALine, FTag);
+    Invalidate;
+    if Assigned(FOnChange) then
+      FOnChange(Self);
+  end;
 end;
 
 function TTvaPromo.PreferredWidth(MaxW: Integer): Integer;
