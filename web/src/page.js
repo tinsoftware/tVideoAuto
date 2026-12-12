@@ -316,6 +316,7 @@ input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:i
 .res img.wide{aspect-ratio:16/9;width:240px}#rs{display:block;line-height:0}#rs .btn{vertical-align:top;margin:0 8px 8px 0;line-height:1.3}#rn{margin:10px 0 0}#rn:empty{display:none}.res h2{font-size:17px;margin:0 0 6px;word-break:break-word}.meta{color:var(--muted);font-size:14px;display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px}
 .desk{margin-top:22px}.desk h2{font-size:19px;margin:0 0 8px;display:flex;gap:8px;align-items:center}.desk ul{margin:0 0 14px;padding-left:20px;color:var(--muted)}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.note{color:var(--muted);font-size:13px}
+.zone{margin:16px 0}.zone:empty{display:none}
 .rights{color:var(--warn);font-size:13px;margin:18px 2px 0;display:flex;gap:8px}
 footer{max-width:1080px;margin:0 auto;padding:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;text-align:center}footer a{color:var(--muted)}
 .sec{margin-top:22px}.sec h2{font-size:19px;margin:0 0 10px;display:flex;gap:8px;align-items:center}
@@ -438,18 +439,18 @@ export function renderPage(lang, slug = '') {
 <style>${CSS}</style></head><body>
 <header><a class="brand" href="${home}"><img src="/favicon.svg" alt="" width="38" height="38"><span><b>t</b><i>VideoAuto</i><small>${esc(t.sub)}</small></span></a>
 <nav class="eco-ics"><a class="eco-ic" href="${other}" hreflang="${t.lang === 'en' ? 'vi' : 'en'}" title="${esc(t.langBtn)}" aria-label="${esc(t.langBtn)}">${ic('languages')}</a><button class="eco-ic" id="th" type="button" title="${esc(t.theme)}" aria-label="${esc(t.theme)}">${ic('sun')}</button><a class="eco-ic" href="${intro}" title="${esc(t.about)}" aria-label="${esc(t.about)}">${ic('info')}</a></nav></header>
-<main>${pl ? `<nav class="crumb"><a href="${home}">tVideoAuto</a> › <span>${esc(pl.name)}</span></nav>` : ''}<h1><span class="app"><b>t</b>VideoAuto</span> • ${esc(h1)}</h1><p class="lead">${esc(lead)}</p>
+<main>${pl ? `<nav class="crumb"><a href="${home}">tVideoAuto</a> › <span>${esc(pl.name)}</span></nav>` : ''}<h1><span class="app"><b>t</b>VideoAuto</span> • ${esc(h1)}</h1><p class="lead">${esc(lead)}</p><!--z:top-->
 <section class="box"><form id="f" autocomplete="off"><div class="in"><input id="u" name="url" type="url" inputmode="url" placeholder="${esc(pl ? t.phOne(pl.name) : t.ph)}" aria-label="${esc(pl ? t.phOne(pl.name) : t.ph)}"><button class="btn ghost" id="pa" type="button">${ic('clipboard-paste')}<span>${esc(t.paste)}</span></button></div>
 <button class="btn pri" id="go" type="submit">${ic('download')}<span>${esc(t.go)}</span></button></form>
 <p class="msg" id="m" role="status"></p>
 <div class="res" id="r"><img id="rc" alt="" referrerpolicy="no-referrer"><div><h2 id="rt"></h2><div class="meta"><span>${ic('user')} <span id="ra"></span></span><span>${ic('clock')} <span id="rd"></span></span></div>
 <div class="row" id="rs"></div><p class="note" id="rn"></p></div></div></section>
-<p class="rights">${ic('shield-check')}<span>${esc(t.rights)} ${esc(t.noStore)}</span></p>${fbs ? fbSection(fbs) : ''}
+<p class="rights">${ic('shield-check')}<span>${esc(t.rights)} ${esc(t.noStore)}</span></p>${fbs ? fbSection(fbs) : ''}<!--z:mid-->
 <section class="box sec" id="platforms"><h2>${ic('layout-grid')}${esc(t.platH)}</h2><ul class="plats">${chips}</ul>
 <p class="note">${esc(t.deskOnly + DESK_NAMES.join(', ') + t.deskMore)}</p></section>
 <section class="box sec faq" id="faq"><h2>${ic('circle-help')}${esc(t.faqH)}</h2>${faq.map(([q, a], i) => `<details${i === 0 && pl ? ' open' : ''}><summary><span>${esc(q)}</span>${ic('chevron-down')}</summary><p>${esc(a)}</p></details>`).join('')}</section>
 <section class="box sec desk"><h2>${ic('laptop')}${esc(t.deskH)}</h2><ul>${t.desk.map((x) => '<li>' + esc(x) + '</li>').join('')}</ul>
-<div class="row"><a class="btn pri" href="${intro}">${ic('download')}<span>${esc(t.deskBtn)}</span></a><span class="note">${esc(t.deskNote)}</span></div></section></main>
+<div class="row"><a class="btn pri" href="${intro}">${ic('download')}<span>${esc(t.deskBtn)}</span></a><span class="note">${esc(t.deskNote)}</span></div></section><!--z:foot--></main>
 <footer><a href="https://tinsoftware.net">tinsoftware</a> · <a href="${home}">${esc(t.allPlat)}</a> · <a href="/privacy">${esc(t.privacy)}</a> · <a href="/terms">${esc(t.terms)}</a></footer>
 <script>(()=>{const C=${cfg},$=s=>document.getElementById(s),f=$('f'),u=$('u'),m=$('m'),r=$('r'),go=$('go');
 const SUN=${JSON.stringify(ic('sun'))},MOON=${JSON.stringify(ic('moon'))},WARN=${JSON.stringify(ic('triangle-alert'))},LOAD=${JSON.stringify(ic('loader-circle', 'ic spin'))},DL=${JSON.stringify(ic('download'))},IMG=${JSON.stringify(ic('image'))},AUD=${JSON.stringify(ic('music'))};

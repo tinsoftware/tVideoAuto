@@ -109,7 +109,7 @@
 - **Quản trị** (tVietCalendar › Quản trị › tVideoAuto › Thiết lập – `cfg.sites.tva`): `basic.js` đọc `GET https://tvietcalendar.tinsoftware.net/api/site?id=tva`
   (`{ basic }`, nhớ 60 s; `env.TVA_SITE_API` thay địa chỉ, mặc định chỉ gọi khi có `env.ASSETS`; lỗi → trang giữ nguyên) rồi áp: `/ads.txt` (trống → 404),
   `/robots.txt` (Worker dựng – không còn file tĩnh; noindex / Disallow thêm), `/sitemap.xml` (smOff / smAdd), mọi trang HTML: noindex, từ khoá, ảnh chia sẻ, mã chèn
-  head / body / chân trang (CSP tự mở host trong mã chèn – `cspWith`, AdSense thêm các host Google), tiêu đề & mô tả SEO chỉ ở trang chủ `/`. Chép theo tinsoftware.net `src/basic.js`.
+  head / body / chân trang (CSP tự mở host trong mã chèn – `cspWith`, AdSense thêm các host Google), tiêu đề & mô tả SEO chỉ ở trang chủ `/`. **Khu vực chèn** (như bản web tFolderAudit): API trả thêm `zones` { top, mid, foot, css, js } đã dựng → `zonesWith` thay dấu `<!--z:top-->` (dưới phần giới thiệu) · `<!--z:mid-->` (dưới ô dán link, trên Nền tảng hỗ trợ) · `<!--z:foot-->` (trước chân trang) trong `page.js`, mọi trang (cả `/en`, trang từng nền tảng). Chép theo tinsoftware.net `src/basic.js`.
 - **Link chia sẻ / rút gọn:** `short.js` – link rút gọn chung (`SHORT_HOSTS`: bit.ly, t.co, tinyurl…) → `unshorten` đọc chuyển hướng (cả meta refresh), chỉ đi tiếp khi
   đích vẫn là dịch vụ rút gọn (không gọi tới trang đích – chống SSRF) rồi nhận dạng lại trong `target()` (`env.TVA_SHORT_BASE` khi kiểm thử); trang tự lấy thông tin cả với link rút gọn.
   Từng nền tảng: TikTok `vt.` / `vm.` / `tiktok.com/t/…`, Facebook `fb.watch` + `/share/v|r|p/`, Instagram `/share/…` (`expandIg`) + `instagr.am`, X + fxtwitter / vxtwitter / fixupx / fixvx,

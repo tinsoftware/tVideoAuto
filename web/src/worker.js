@@ -15,7 +15,7 @@ import {
   parseStreamableUrl, fetchStreamable, allowedStreamableFile, parseImgurUrl, fetchImgur, allowedImgurFile,
 } from './more.js';
 import { renderPage, INTRO_URL, SLUGS, sitemap, SITE } from './page.js';
-import { getBasic, cspWith, robotsTxt, sitemapWith, htmlWith } from './basic.js';
+import { getBasic, getZones, cspWith, robotsTxt, sitemapWith, htmlWith, zonesWith } from './basic.js';
 
 export const VERSION = '0.4.0';
 
@@ -307,9 +307,9 @@ export default {
     const m = /^(?:\/(en))?(?:\/([a-z-]+))?$/.exec(p === '/' ? '' : p);
     if (m && (!m[2] || SLUGS.includes(m[2]))) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
-      const b = await getBasic(env);
-      return new Response(htmlWith(renderPage(m[1] ? 'en' : 'vi', m[2] || ''), b, !m[1] && !m[2]), {
-        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': cspWith(CSP, b), ...SEC },
+      const b = await getBasic(env), z = await getZones(env);
+      return new Response(zonesWith(htmlWith(renderPage(m[1] ? 'en' : 'vi', m[2] || ''), b, !m[1] && !m[2]), z), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': cspWith(CSP, b, z), ...SEC },
       });
     }
     if (p.startsWith('/en/') && !p.startsWith('/en/fonts')) return Response.redirect(url.origin + '/en', 301);

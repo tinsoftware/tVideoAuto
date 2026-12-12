@@ -1,12 +1,14 @@
 /**
  * Quản trị bản web từ tVietCalendar › Quản trị › tVideoAuto › Thiết lập (cfg.sites.tva – GET /api/site?id=tva → { basic }):
  * tiêu đề & mô tả trang chủ, từ khoá, ảnh chia sẻ, noindex, Disallow thêm, ads.txt, mã chèn (head / body / chân trang),
- * sơ đồ trang (bỏ / thêm đường dẫn). Chép theo tinsoftware.net `src/basic.js`. `basic` rỗng / API lỗi → trang giữ nguyên.
+ * sơ đồ trang (bỏ / thêm đường dẫn), **khu vực chèn** `zones` { top, mid, foot, css, js } đã dựng sẵn (như bản web tFolderAudit –
+ * top: dưới phần giới thiệu · mid: dưới ô dán link, trên Nền tảng hỗ trợ · foot: trước chân trang; dấu <!--z:…--> trong page.js).
+ * Chép theo tinsoftware.net `src/basic.js`. `basic` rỗng / API lỗi → trang giữ nguyên.
  */
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const SITE_API = 'https://tvietcalendar.tinsoftware.net/api/site?id=tva';
 const TTL = 60_000;
-let cache = { at: 0, basic: {}, loading: null };
+let cache = { at: 0, basic: {}, zones: null, loading: null };
 
 /** Cấu hình quản trị (nhớ 60 s trong Worker). API: env.TVA_SITE_API, mặc định SITE_API khi chạy thật (có env.ASSETS); '' = tắt */
 export async function getBasic(env = {}) {
@@ -15,19 +17,33 @@ export async function getBasic(env = {}) {
   if (Date.now() - cache.at < TTL && cache.api === api) return cache.basic;
   if (!cache.loading) {
     cache.loading = (async () => {
-      let b = cache.api === api ? cache.basic : {};
+      let b = cache.api === api ? cache.basic : {}, z = cache.api === api ? cache.zones : null;
       try {
         const r = await fetch(api, { headers: { 'User-Agent': 'tVideoAuto-web/1.0', Accept: 'application/json' }, signal: AbortSignal.timeout(3000) });
-        if (r.ok) { const j = await r.json(); b = j && typeof j.basic === 'object' && j.basic ? j.basic : {}; }
-        else if (r.status === 404) b = {};
+        if (r.ok) { const j = await r.json(); b = j && typeof j.basic === 'object' && j.basic ? j.basic : {}; z = j && typeof j.zones === 'object' && j.zones ? j.zones : null; }
+        else if (r.status === 404) { b = {}; z = null; }
       } catch (e) { console.log('site config', String(e?.message || e)); }
-      cache = { at: Date.now(), api, basic: b, loading: null };
+      cache = { at: Date.now(), api, basic: b, zones: z, loading: null };
       return b;
     })();
   }
   return cache.loading;
 }
-export const resetBasic = () => { cache = { at: 0, basic: {}, loading: null }; };
+/** Khu vực chèn đã dựng (cùng lần đọc với getBasic) */
+export async function getZones(env = {}) { await getBasic(env); return cache.zones; }
+export const resetBasic = () => { cache = { at: 0, basic: {}, zones: null, loading: null }; };
+
+const ZONES = ['top', 'mid', 'foot'];
+/** Thay dấu <!--z:top|mid|foot--> bằng khối đã dựng; có khối thì gắn css (trước </head>) + js (trước </body>) một lần */
+export function zonesWith(h, z) {
+  if (!h.includes('<!--z:')) return h;
+  let any = false;
+  for (const k of ZONES) h = h.replace(`<!--z:${k}-->`, () => { const v = z && typeof z[k] === 'string' ? z[k] : ''; if (v) any = true; return v ? `<div class="zone zone-${k}">${v}</div>` : ''; });
+  if (!any) return h;
+  if (z.css) h = h.replace('</head>', () => `<style>${z.css}</style></head>`);
+  if (z.js) h = h.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${z.js}</script></body>`);
+  return h;
+}
 
 /** Host https:// xuất hiện trong mã chèn (src/href) – mở CSP đúng các host này */
 export function codeHosts(code) {
@@ -36,8 +52,8 @@ export function codeHosts(code) {
   return [...out].slice(0, 20);
 }
 /** CSP thêm host của mã chèn (script-src đã có 'unsafe-inline' → không cần nonce) */
-export function cspWith(csp, b) {
-  const list = codeHosts([b?.headCode, b?.bodyCode, b?.footCode].filter(Boolean).join('\n'));
+export function cspWith(csp, b, z = null) {
+  const list = codeHosts([b?.headCode, b?.bodyCode, b?.footCode, z?.top, z?.mid, z?.foot].filter(Boolean).join('\n'));
   // Google AdSense: mã chèn chỉ ghi pagead2.googlesyndication.com nhưng quảng cáo còn tải khung / kiểm tra chất lượng từ các host này
   if (list.some((h) => h.endsWith('googlesyndication.com'))) list.push('https://*.googlesyndication.com', 'https://googleads.g.doubleclick.net', 'https://*.doubleclick.net', 'https://*.adtrafficquality.google', 'https://www.google.com', 'https://*.google.com', 'https://*.google.com.vn', 'https://*.gstatic.com', 'https://*.googleadservices.com', 'https://*.googletagservices.com', 'https://*.googleapis.com');
   const hosts = [...new Set(list)].join(' ');
