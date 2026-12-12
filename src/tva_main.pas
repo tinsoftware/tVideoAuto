@@ -69,6 +69,14 @@ type
     procedure Execute; override;
   end;
 
+  { mở link rút gọn / chia sẻ (đọc chuyển hướng bằng curl) cho gợi ý từ bảng tạm }
+  TExpandThread = class(TThread)
+  public
+    Url, Final: string;
+  protected
+    procedure Execute; override;
+  end;
+
   { TMainForm }
 
   TMainForm = class(TForm)
@@ -144,6 +152,9 @@ type
     FClipInit: Boolean;
     FClipSeq: LongWord;
     FClipSeen: TStringList;   // link đã gợi ý (bỏ qua rồi thì không gợi ý lại)
+    FClipExp: TList;          // TExpandThread đang mở link rút gọn
+    FHistKeys: TStringList;   // VideoKey của Lịch sử (nhận ra video đã tải dù khác dạng link)
+    FHistKeysOf: string;
     LblUpd, LblClean: TLabel;
     // Telegram
     XTg, XTgLive, XTgAuto, XTgFile: TCheckBox;
@@ -268,6 +279,8 @@ type
     procedure STgCustom(Sender: TObject);
     procedure CheckClipboard;
     function ClipIsDone(const Url: string): Boolean;
+    procedure ClipExpand(const Url: string);
+    procedure ClipExpandPoll;
     procedure ClipDownload(const Url: string);
     procedure ClipLayout(Sender: TObject);
     procedure UpdateProcPreview;
@@ -880,6 +893,10 @@ begin
   ClipNotes.SetMax(Store.Settings.ClipMax);
   ClipNotes.OnDownload := @ClipDownload;
   FClipSeen := TStringList.Create;
+  FClipExp := TList.Create;
+  FHistKeys := TStringList.Create;
+  FHistKeys.Sorted := True;
+  FHistKeys.Duplicates := dupIgnore;
   AddHandlerOnResize(@ClipLayout);
 
   Pages := TPageControl.Create(Self);
@@ -1884,6 +1901,32 @@ begin
     added.Free;
   end;
   UpdateProcPreview;
+end;
+
+procedure TExpandThread.Execute;
+var
+  o, cur, nx: string;
+  hop: Integer;
+begin
+  Final := '';
+  if CurlExe = '' then
+    Exit;
+  // đọc từng bước chuyển hướng (không theo -L, không lưu nội dung), dừng khi đã ra khỏi link rút gọn / chia sẻ – không mở trang đích
+  cur := Url;
+  for hop := 1 to 5 do
+  begin
+    if Terminated or (RunCapture(CurlExe, ['-s', '-m', '8', '-o', {$IFDEF WINDOWS}'NUL'{$ELSE}'/dev/null'{$ENDIF},
+      '-w', '%{redirect_url}', '-A', 'tVideoAuto/' + AppVersion, cur], o, 10000) <> 0) then
+      Break;
+    nx := Trim(o);
+    if not (StartsText('http://', nx) or StartsText('https://', nx)) then
+      Break;
+    cur := nx;
+    if not NeedsExpand(cur) then
+      Break;
+  end;
+  if cur <> Url then
+    Final := cur;
 end;
 
 procedure TProbeThread.Execute;
@@ -3292,6 +3335,7 @@ begin
   if Store.Settings.ClipWatch and (FTick mod 2 = 0) then
   begin
     CheckClipboard;
+    ClipExpandPoll;
     if ClipNotes.Count > 0 then
       ClipNotes.Prune(@ClipIsDone);   // link đã vào Hàng đợi / đã tải, hoặc quá 1 giờ → ẩn thẻ
   end;
@@ -3440,7 +3484,19 @@ begin
 end;
 
 procedure TMainForm.FormDestroy(Sender: TObject);
+var
+  i: Integer;
 begin
+  if FClipExp <> nil then
+  begin
+    for i := 0 to FClipExp.Count - 1 do
+    begin
+      TExpandThread(FClipExp[i]).WaitFor;   // curl tự dừng sau tối đa 10 giây
+      TExpandThread(FClipExp[i]).Free;
+    end;
+    FreeAndNil(FClipExp);
+  end;
+  FreeAndNil(FHistKeys);
   if FProbe <> nil then
   begin
     FProbe.WaitFor;
@@ -6432,13 +6488,64 @@ begin
   for u in LinksInText(txt) do
   begin
     // chỉ link của nền tảng video (bỏ link trang web thường, tài liệu…), chưa tải / chưa có trong Hàng đợi
+    if (FClipSeen.IndexOf(u) >= 0) or ClipNotes.Has(u) then
+      Continue;
+    if IsShortLink(u) then
+    begin
+      // bit.ly, t.co… chưa biết đích → mở ở luồng nền, gợi ý khi đích là nền tảng video (ClipExpandPoll)
+      FClipSeen.Add(u);
+      ClipExpand(u);
+      Continue;
+    end;
     site := ClipSite(u);
-    if (site = '') or (FClipSeen.IndexOf(u) >= 0) or ClipNotes.Has(u) or ClipIsDone(u) then
+    if (site = '') or ClipIsDone(u) then
       Continue;
     FClipSeen.Add(u);
     while FClipSeen.Count > 200 do
       FClipSeen.Delete(0);
     ClipNotes.Add(u, site);
+    if NeedsExpand(u) then
+      ClipExpand(u);   // vt.tiktok.com, fb.watch, …/share/… → link thật để nhận ra video đã tải
+  end;
+end;
+
+procedure TMainForm.ClipExpand(const Url: string);
+var
+  t: TExpandThread;
+begin
+  if (FClipExp.Count >= 4) or (CurlExe = '') then
+    Exit;
+  t := TExpandThread.Create(True);
+  t.Url := Url;
+  FClipExp.Add(t);
+  t.Start;
+end;
+
+procedure TMainForm.ClipExpandPoll;
+var
+  i: Integer;
+  t: TExpandThread;
+  f, site: string;
+begin
+  for i := FClipExp.Count - 1 downto 0 do
+  begin
+    t := TExpandThread(FClipExp[i]);
+    if not t.Finished then
+      Continue;
+    FClipExp.Delete(i);
+    f := t.Final;
+    if IsShortLink(t.Url) then
+    begin
+      site := ClipSite(f);
+      if (site <> '') and not IsShortLink(f) and not ClipNotes.Has(f) and (FClipSeen.IndexOf(f) < 0) and not ClipIsDone(f) then
+      begin
+        FClipSeen.Add(f);
+        ClipNotes.Add(f, site);   // gợi ý link thật (TẢI thêm link thật vào Hàng đợi)
+      end;
+    end
+    else if (f <> '') and not SameText(f, t.Url) then
+      ClipNotes.SetAlt(t.Url, f);
+    t.Free;
   end;
 end;
 
@@ -6446,13 +6553,20 @@ end;
 function TMainForm.ClipIsDone(const Url: string): Boolean;
 var
   i: Integer;
+  st: string;
 begin
-  if JobMgr.HasUrl(Url, True) then
+  if JobMgr.HasUrl(Url, True) then   // so theo VideoKey – cùng video dù khác dạng link
     Exit(True);
-  for i := 0 to High(FHist) do
-    if SameText(FHist[i].Url, Url) then
-      Exit(True);
-  Result := False;
+  st := FHistStamp + '#' + IntToStr(Length(FHist));
+  if st <> FHistKeysOf then
+  begin
+    FHistKeys.Clear;
+    for i := 0 to High(FHist) do
+      if FHist[i].Url <> '' then
+        FHistKeys.Add(VideoKey(FHist[i].Url));
+    FHistKeysOf := st;
+  end;
+  Result := FHistKeys.IndexOf(VideoKey(Url)) >= 0;
 end;
 
 procedure TMainForm.ClipDownload(const Url: string);

@@ -41,7 +41,7 @@
 |---|---|---|
 | `tva_brand` | tên, phiên bản, màu, logo SVG, ghi chú pháp lý | không |
 | `tva_sys` | `TLineProcess` (chạy & đọc từng dòng, dừng cả cây tiến trình), `DataDir`, `FindTool`, `SafeFileName`, khóa 1 phiên | không |
-| `tva_model` | `TChannel` (bảng mapping), `TRule`, `TSettings`, `TStore` (JSON + CSV), `ExpandTpl` | không |
+| `tva_model` | `TChannel` (bảng mapping), `TRule`, `TSettings`, `TStore` (JSON + CSV), `ExpandTpl`; `VideoKey` (cùng video dù khác dạng link – `JobMgr.HasUrl` chống trùng theo khoá này), `NormalizeVideoUrl` (fxtwitter / vxtwitter / fixupx → x.com, instagr.am → instagram.com – áp ở `AddUrl`) | không |
 | `tva_ytdlp` | dựng tham số yt-dlp, kiểm tra live, lấy video mới, `archive.txt`, cài / cập nhật công cụ | không |
 | `tva_ffmpeg` | đo thời lượng, đổi MP4, nối, cắt (đều `-c copy`) | không |
 | `tva_proc` | bộ xử lý video: chuỗi `crop=9:16;scale=1080;…` (parse / tóm tắt), chạy một lần ffmpeg, chia phần, nối | không |
@@ -62,7 +62,7 @@
 | `tva_menu` | menu bật lên tự vẽ `TTvaPopup` (thay menu hệ điều hành: nền trắng, chữ cỡ giao diện, biểu tượng Lucide, ✓) | có |
 | `tva_pagesrc` | tìm video trong mã nguồn trang đã lưu / outerHTML (Facebook: bình luận, story, bài nhóm) – `FindVideos`, `FoundUrl`; CLI `--scan-html <file> [--best] [--download]`; mẫu tổng hợp `tests/fb-sample.html` (không commit HTML thật – chứa mã phiên) | không |
 | `tva_browser` | Trình duyệt trong app (chỉ Windows – WebView2 qua `third_party/webview4delphi`, ghim, MIT): đăng nhập, ghi cookie `AppCookiesFile` cho yt-dlp (`CookiesBrowser = 'app'`), *Tìm video trên trang* (outerHTML + phản hồi GraphQL), tự cài WebView2 Runtime rồi mở lại app; `NetscapeCookies` | có |
-| `tva_clipnote` | gợi ý tải từ bảng tạm: thẻ nổi góc dưới phải (`TClipNotes`, tối đa `clipMax` – mặc định 5), `LinksInText`; chỉ link nền tảng video (`ClipSite` – bảng `CLIP_SITES`), thẻ tự ẩn khi link đã vào Hàng đợi / có trong Lịch sử (`Prune` + `ClipIsDone`) hoặc sau `CLIP_TTL_MIN` (60 phút); giả lập `TVA_CLIP="link1;link2"` | có |
+| `tva_clipnote` | gợi ý tải từ bảng tạm: thẻ nổi góc dưới phải (`TClipNotes`, tối đa `clipMax` – mặc định 5), `LinksInText`; chỉ link nền tảng video (`ClipSite` – bảng `CLIP_SITES`), thẻ tự ẩn khi link đã vào Hàng đợi / có trong Lịch sử (`Prune` + `ClipIsDone`, so theo `VideoKey`) hoặc sau `CLIP_TTL_MIN` (60 phút); link rút gọn chung (`IsShortLink` – bit.ly, t.co…) mở bằng `TExpandThread` (curl đọc từng bước chuyển hướng, không theo -L) rồi mới gợi ý, link chia sẻ của nền tảng (`NeedsExpand`) mở để biết link thật (`SetAlt`); giả lập `TVA_CLIP="link1;link2"` | có |
 | `tva_procview` | *Xem trước kết quả* ở thẻ Xử lý video (`TProcPreview`: ảnh GỐC/KẾT QUẢ, dòng thời gian, ghi chú từ `PlanProcess`); giả lập `TVA_PROC="chuỗi|file|giây"` (kèm `TVA_TAB=4`); CLI `--process … --dry-run` | có |
 | `tva_guide` | *Hướng dẫn* nhúng trong exe (`assets/tva_guide.res`): `GuideDoc` (bản khối GDOC_VI / GDOC_EN / GDOC_YT cho cửa sổ tự vẽ), `GuideFile` (giải nén trang HTML GUIDE_* + phông ra `AssetDir` – nút *Mở trong trình duyệt (in)*) | không |
 | `tva_guideform` | cửa sổ *Hướng dẫn* tự vẽ kiểu tFolderAudit (`ShowGuide(gkUser / gkYouTube, mục)`): mục lục, tìm không dấu (Enter / F3), khối lệnh có nút Sao chép, link bấm được, ngôn ngữ hướng dẫn; **F1** ở cửa sổ chính mở mục của thẻ đang xem; `TVA_DLG=guide` (+ `TVA_GUIDE=<số mục>` / `yt`, `TVA_GUIDE_FIND=<chữ>`) | có |
@@ -77,7 +77,7 @@
 
 - Cloudflare Worker **`tvideoauto`** (JS thuần, không bước build). `web/src/worker.js`: định tuyến, API `/api/v1/resolve` · `/api/v1/file` ·
   `/api/v1/status`, `/privacy` `/terms` → trang của tinsoftware.net, `/sitemap.xml`; **bảng nền tảng `P`** (mỗi mục: `parse` → `{id}|{short}|{other}`,
-  `expand` link rút gọn, `info` → `files[]`, `allowed` – danh sách máy chủ file chống SSRF, `id` – mẫu id cho `/api/v1/file?p=&id=&i=&l=`).
+  `expand` link rút gọn / chia sẻ, `info` → `files[]`, `allowed` – danh sách máy chủ file chống SSRF, `id` – mẫu id cho `/api/v1/file?p=&id=&i=&l=`).
   Thêm nền tảng = thêm một mục `P` + một mục `PLATS` trong `page.js` + máy chủ giả trong kiểm thử. Chỉ nhận nền tảng có **sẵn file MP4 liền tiếng công khai**
   (không ghép / render, không đăng nhập):
   `tiktok.js` (`__UNIVERSAL_DATA_FOR_REHYDRATION__`, chỉ `downloadAddr` – giữ watermark), `x.js` (`cdn.syndication.twimg.com/tweet-result`),
@@ -107,6 +107,10 @@
   (`{ basic }`, nhớ 60 s; `env.TVA_SITE_API` thay địa chỉ, mặc định chỉ gọi khi có `env.ASSETS`; lỗi → trang giữ nguyên) rồi áp: `/ads.txt` (trống → 404),
   `/robots.txt` (Worker dựng – không còn file tĩnh; noindex / Disallow thêm), `/sitemap.xml` (smOff / smAdd), mọi trang HTML: noindex, từ khoá, ảnh chia sẻ, mã chèn
   head / body / chân trang (CSP tự mở host trong mã chèn – `cspWith`, AdSense thêm các host Google), tiêu đề & mô tả SEO chỉ ở trang chủ `/`. Chép theo tinsoftware.net `src/basic.js`.
+- **Link chia sẻ / rút gọn:** `short.js` – link rút gọn chung (`SHORT_HOSTS`: bit.ly, t.co, tinyurl…) → `unshorten` đọc chuyển hướng (cả meta refresh), chỉ đi tiếp khi
+  đích vẫn là dịch vụ rút gọn (không gọi tới trang đích – chống SSRF) rồi nhận dạng lại trong `target()` (`env.TVA_SHORT_BASE` khi kiểm thử); trang tự lấy thông tin cả với link rút gọn.
+  Từng nền tảng: TikTok `vt.` / `vm.` / `tiktok.com/t/…`, Facebook `fb.watch` + `/share/v|r|p/`, Instagram `/share/…` (`expandIg`) + `instagr.am`, X + fxtwitter / vxtwitter / fixupx / fixvx,
+  Pinterest `pin.it`, YouTube `youtu.be` / shorts / live. Kiểm thử `test/short.test.js`.
 - Triển khai: Cloudflare Workers Builds nối repo, thư mục gốc `web/`, lệnh `npx wrangler deploy` – đẩy lên main là tự lên.
 - Gọi ra ngoài bằng UA thật `tVideoAuto-web/1.0` (không giả trình duyệt); không lưu link / file. `env.RL` (Rate Limiting) dùng nếu có.
 - Kiểm thử: `cd web && node --test test/*.test.js` (máy chủ giả cho mọi nền tảng qua `env.TVA_<NỀN TẢNG>_BASE` – TIKTOK, X, FB, YT, YTIMG, YTV, IG, TH, PIN, TG, SA, IM; quản trị: `test/basic.test.js`, `TVA_SITE_API`); CI chạy ở job Linux.

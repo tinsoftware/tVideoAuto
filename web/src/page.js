@@ -2,6 +2,7 @@
 // Dựng sẵn trên Worker; script nội tuyến nhỏ gọi /api/v1/resolve. Chữ hiển thị ở T (vi / en) và PLATS.
 import { ic } from './icons.js';
 import { scanFb } from './scan.js';
+import { SHORT_RE } from './short.js';
 
 export const SITE = 'https://tvideoauto.tinsoftware.net';
 export const INTRO_URL = 'https://tinsoftware.net/app/tvideoauto';
@@ -20,7 +21,7 @@ export const PLATS = [
     en: { how: 'Tap Share under the video → Copy link. Works with videos, Watch, Reels and fb.watch links.', note: 'Gets HD when available, plus M4A audio and the cover. Public videos only – private or closed-group videos need the desktop app.' },
   },
   {
-    slug: 'instagram', has: ['video', 'image'], key: 'ig', name: 'Instagram', mode: 'video', re: '^(?:www\\.|m\\.)?instagram\\.com$',
+    slug: 'instagram', has: ['video', 'image'], key: 'ig', name: 'Instagram', mode: 'video', re: '^(?:www\\.|m\\.)?(?:instagram\\.com|instagr\\.am)$',
     vi: { how: 'Bấm biểu tượng chia sẻ của bài / Reels → Sao chép liên kết.', note: 'Chỉ bài và Reels công khai – Story, tài khoản riêng tư dùng bản máy tính.' },
     en: { how: 'Tap the share icon on the post / Reel → Copy link.', note: 'Public posts and Reels only – Stories and private accounts need the desktop app.' },
   },
@@ -30,7 +31,7 @@ export const PLATS = [
     en: { how: 'Tap the share icon under the post → Copy link.', note: 'Public posts only; posts with several videos get several buttons.' },
   },
   {
-    slug: 'x-twitter', has: ['video', 'image'], key: 'x', name: 'X (Twitter)', mode: 'video', re: '^(?:www\\.|mobile\\.)?(?:x|twitter)\\.com$',
+    slug: 'x-twitter', has: ['video', 'image'], key: 'x', name: 'X (Twitter)', mode: 'video', re: '^(?:www\\.|mobile\\.|d\\.)?(?:x|twitter|fxtwitter|vxtwitter|fixupx|fixvx)\\.com$',
     vi: { how: 'Bấm Chia sẻ dưới bài → Sao chép liên kết.', note: 'Tải bản chất lượng cao nhất; bài nhiều video có nhiều nút tải.' },
     en: { how: 'Tap Share under the post → Copy link.', note: 'Downloads the highest quality; posts with several videos get several buttons.' },
   },
@@ -393,7 +394,7 @@ export function renderPage(lang, slug = '') {
   const faq = pl ? [[t.howQ(pl.name), pt.how], ...(fbs ? [[fbs.faqQ, fbs.faqA]] : []), ...t.faq] : t.faq;
   const cfg = JSON.stringify({
     lang: t.lang, busy: t.busy, err: t.err, save: t.save, part: t.part, found: t.found, saveImg: t.saveImg, saveAud: t.saveAud, hd: t.hd, notes: t.notes,
-    pl: [...PLATS.map((x) => [x.re, x.name]), ...DESK_RE],
+    pl: [...PLATS.map((x) => [x.re, x.name]), ...DESK_RE, [SHORT_RE.source, t.lang === 'en' ? 'Short link' : 'Link rút gọn']],
   }).replace(/</g, '\\u003c');
   const ld = [
     {

@@ -31,6 +31,7 @@ type
     FBtnGo, FBtnX: TTvaButton;
     FDone: Boolean;
     FAdded: TDateTime;
+    FAlt: string;   // link thật sau khi mở link rút gọn / chia sẻ (để nhận ra video đã tải)
     procedure GoClick(Sender: TObject);
     procedure CloseClick(Sender: TObject);
   protected
@@ -65,6 +66,8 @@ type
     { bỏ thẻ có link đã tải / đã vào Hàng đợi (IsDone) và thẻ quá CLIP_TTL_MIN phút }
     procedure Prune(IsDone: TClipDoneFunc);
     function Count: Integer;
+    { ghi link thật của thẻ có link rút gọn / chia sẻ }
+    procedure SetAlt(const AUrl, AAlt: string);
     property BottomGap: Integer read FBottomGap write FBottomGap;   // khoảng cách tới đáy vùng chứa (thanh trạng thái)
     property OnDownload: TClipUrlEvent read FOnDownload write FOnDownload;
   end;
@@ -73,6 +76,10 @@ type
 function LinksInText(const T: string): TStringArray;
 { tên nền tảng video của link (TikTok, YouTube, X…) – '' = không phải nền tảng hỗ trợ (không gợi ý) }
 function ClipSite(const Url: string): string;
+{ link của dịch vụ rút gọn chung (bit.ly, t.co, tinyurl…) – chưa biết đích }
+function IsShortLink(const Url: string): Boolean;
+{ link rút gọn / chia sẻ nên mở ra link thật (rút gọn chung + vt.tiktok.com, fb.watch, …/share/…, pin.it, b23.tv…) }
+function NeedsExpand(const Url: string): Boolean;
 
 implementation
 
@@ -118,7 +125,7 @@ end;
 
 const
   // tên miền (khớp cả tên miền con) → tên hiển thị; nền tảng video yt-dlp tải được phổ biến
-  CLIP_SITES: array[0..33] of array[0..1] of string = (
+  CLIP_SITES: array[0..46] of array[0..1] of string = (
     ('tiktok.com', 'TikTok'), ('douyin.com', 'Douyin'), ('youtube.com', 'YouTube'), ('youtu.be', 'YouTube'),
     ('facebook.com', 'Facebook'), ('fb.watch', 'Facebook'), ('fb.com', 'Facebook'), ('instagram.com', 'Instagram'),
     ('threads.net', 'Threads'), ('threads.com', 'Threads'), ('x.com', 'X'), ('twitter.com', 'X'),
@@ -127,31 +134,77 @@ const
     ('redd.it', 'Reddit'), ('pinterest.com', 'Pinterest'), ('pin.it', 'Pinterest'), ('soundcloud.com', 'SoundCloud'),
     ('bsky.app', 'Bluesky'), ('t.me', 'Telegram'), ('streamable.com', 'Streamable'), ('imgur.com', 'Imgur'),
     ('rumble.com', 'Rumble'), ('ok.ru', 'OK'), ('vk.com', 'VK'), ('nicovideo.jp', 'Niconico'),
-    ('weibo.com', 'Weibo'), ('snapchat.com', 'Snapchat'));   {noi18n}
+    ('weibo.com', 'Weibo'), ('snapchat.com', 'Snapchat'),
+    // link chia sẻ / tên miền phụ / trang xem trước hay gặp
+    ('instagr.am', 'Instagram'), ('fxtwitter.com', 'X'), ('vxtwitter.com', 'X'), ('fixupx.com', 'X'), ('fixvx.com', 'X'),
+    ('iesdouyin.com', 'Douyin'), ('bilibili.tv', 'Bilibili'), ('bili2233.cn', 'Bilibili'), ('youtube-nocookie.com', 'YouTube'),
+    ('telegram.me', 'Telegram'), ('xiaohongshu.com', 'Xiaohongshu'), ('xhslink.com', 'Xiaohongshu'), ('fb.me', 'Facebook'));   {noi18n}
+
+  // dịch vụ rút gọn link chung – không biết đích → mở (đọc chuyển hướng) ở luồng nền rồi mới gợi ý
+  SHORT_HOSTS: array[0..21] of string = ('bit.ly', 'bitly.com', 't.co', 'tinyurl.com', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly',
+    'shorturl.at', 'rb.gy', 'cutt.ly', 's.id', 'tiny.cc', 't.ly', 'rebrand.ly', 'lnkd.in', 'shorturl.asia', 'v.gd', 'surl.li',
+    'bom.so', 'urlz.fr', 'goo.su');   {noi18n}
+
+function UrlHost(const Url: string): string;
+var
+  p: Integer;
+begin
+  Result := LowerCase(Url);
+  p := Pos('://', Result);
+  if p = 0 then
+    Exit('');
+  Delete(Result, 1, p + 2);
+  p := Pos('/', Result);
+  if p > 0 then
+    SetLength(Result, p - 1);
+  p := Pos('?', Result);
+  if p > 0 then
+    SetLength(Result, p - 1);
+  p := Pos('@', Result);
+  if p > 0 then
+    Delete(Result, 1, p);
+  p := Pos(':', Result);
+  if p > 0 then
+    SetLength(Result, p - 1);
+  if Copy(Result, 1, 4) = 'www.' then
+    Delete(Result, 1, 4);
+end;
+
+function IsShortLink(const Url: string): Boolean;
+var
+  h: string;
+  i: Integer;
+begin
+  h := UrlHost(Url);
+  for i := Low(SHORT_HOSTS) to High(SHORT_HOSTS) do
+    if h = SHORT_HOSTS[i] then
+      Exit(Length(Url) > Pos(h, LowerCase(Url)) + Length(h) + 1);
+  Result := False;
+end;
+
+function NeedsExpand(const Url: string): Boolean;
+var
+  h, l: string;
+begin
+  if IsShortLink(Url) then
+    Exit(True);
+  h := UrlHost(Url);
+  l := LowerCase(Url);
+  Result := (h = 'vt.tiktok.com') or (h = 'vm.tiktok.com') or ((h = 'tiktok.com') and (Pos('/t/', l) > 0)) or
+    (h = 'fb.watch') or (h = 'fb.me') or (Pos('facebook.com/share/', l) > 0) or (Pos('instagram.com/share/', l) > 0) or
+    (h = 'pin.it') or (h = 'b23.tv') or (h = 'bili2233.cn') or (h = 'dai.ly') or (h = 'v.douyin.com') or (h = 'xhslink.com') or
+    (h = 'on.soundcloud.com');
+end;
 
 function ClipSite(const Url: string): string;
 var
   h: string;
-  i, p: Integer;
+  i: Integer;
 begin
   Result := '';
-  h := LowerCase(Url);
-  p := Pos('://', h);
-  if p = 0 then
+  h := UrlHost(Url);
+  if h = '' then
     Exit;
-  Delete(h, 1, p + 2);
-  p := Pos('/', h);
-  if p > 0 then
-    SetLength(h, p - 1);
-  p := Pos('?', h);
-  if p > 0 then
-    SetLength(h, p - 1);
-  p := Pos('@', h);   // user@host
-  if p > 0 then
-    Delete(h, 1, p);
-  p := Pos(':', h);   // cổng
-  if p > 0 then
-    SetLength(h, p - 1);
   for i := Low(CLIP_SITES) to High(CLIP_SITES) do
     if (h = CLIP_SITES[i][0]) or AnsiEndsText('.' + CLIP_SITES[i][0], h) then
       Exit(CLIP_SITES[i][1]);
@@ -372,6 +425,15 @@ begin
   Layout;
 end;
 
+procedure TClipNotes.SetAlt(const AUrl, AAlt: string);
+var
+  i: Integer;
+begin
+  for i := 0 to FCards.Count - 1 do
+    if SameText(TClipCard(FCards[i]).Url, AUrl) then
+      TClipCard(FCards[i]).FAlt := AAlt;
+end;
+
 function TClipNotes.Count: Integer;
 begin
   Result := FCards.Count;
@@ -389,7 +451,8 @@ begin
     c := TClipCard(FCards[i]);
     if c.FDone then
       Continue;   // đang báo "Đã thêm vào Hàng đợi" – DoneTick tự ẩn
-    if (Now - c.FAdded > CLIP_TTL_MIN / (24 * 60)) or (Assigned(IsDone) and IsDone(c.Url)) then
+    if (Now - c.FAdded > CLIP_TTL_MIN / (24 * 60)) or
+      (Assigned(IsDone) and (IsDone(c.Url) or ((c.FAlt <> '') and IsDone(c.FAlt)))) then
     begin
       FCards.Delete(i);
       c.Free;

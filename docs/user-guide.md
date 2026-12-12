@@ -361,7 +361,10 @@ the Queue with the current options) and **×** (dismiss). The app never download
 not steal focus. **Suggestions shown at once:** 1–5 (default 5, the newest links are kept).
 Only **video platform** links are suggested (TikTok, YouTube, Facebook, Instagram, Threads, X, Twitch, Kick, Douyin, Bilibili, Vimeo,
 Dailymotion, Reddit, Pinterest, SoundCloud, Bluesky, Telegram…) – ordinary web pages, documents… are ignored. A suggestion **disappears
-by itself** once the link is in the Queue / already downloaded (in History), or after **1 hour**.
+by itself** once the link is in the Queue / already downloaded (in History), or after **1 hour** – the same video is recognised whatever
+the link form (youtu.be ↔ youtube.com/watch, fxtwitter ↔ x.com…). **Share / short links** work too: vt.tiktok.com, tiktok.com/t/…, fb.watch,
+facebook.com/share/…, instagram.com/share/…, instagr.am, pin.it, b23.tv…; generic short links (bit.ly, t.co, tinyurl…) are opened (redirects only,
+the page is not downloaded) and suggested only when they lead to a video platform.
 
 ## 13. Uploading to YouTube & other platforms
 

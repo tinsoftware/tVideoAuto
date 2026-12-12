@@ -236,6 +236,11 @@ const
 { "3-9" → 3, 9 · "5" → 5, 5 · trống / sai → False }
 function LiveDelayRange(const S: string; out AMin, AMax: Integer): Boolean;
 function DetectPlatform(const UrlOrHandle: string): TPlatform;
+{ link → khoá nhận dạng video, cùng video dù khác dạng link (youtu.be / watch?v= / shorts, x.com / fxtwitter, instagr.am…):
+  'youtube:<id>' · 'tiktok:<số>' · 'x:<số>' · 'fb:<số>' · 'ig:<mã>'; link khác → link viết thường, bỏ #… và / cuối }
+function VideoKey(const Url: string): string;
+{ đổi trang xem trước / tên miền phụ về tên miền gốc để yt-dlp nhận (fxtwitter.com → x.com, instagr.am → instagram.com) }
+function NormalizeVideoUrl(const Url: string): string;
 function PlatformFromKey(const K: string): TPlatform;
 function QualityFromKey(const K: string): TQuality;
 { tách @handle / ID kênh từ link }
@@ -293,6 +298,135 @@ begin
     AMax := AMin;
   end;
   Result := (AMin >= 0) and (AMax >= AMin) and (AMax <= 600);
+end;
+
+const
+  X_MIRRORS: array[0..6] of string = ('fxtwitter.com', 'vxtwitter.com', 'fixupx.com', 'fixvx.com', 'twittpr.com', 'twitter.com', 'x.com');
+
+{ tên máy (viết thường, bỏ www. / m. / mobile.) và phần sau tên máy (giữ nguyên chữ hoa – mã YouTube / Instagram phân biệt hoa thường) }
+procedure SplitUrl(const Url: string; out Host, Rest: string);
+var
+  p, q: Integer;
+begin
+  Host := '';
+  Rest := '';
+  p := Pos('://', Url);
+  if p = 0 then
+    Exit;
+  Host := Copy(Url, p + 3, MaxInt);
+  q := 1;
+  while (q <= Length(Host)) and not (Host[q] in ['/', '?', '#']) do
+    Inc(q);
+  Rest := Copy(Host, q, MaxInt);
+  Host := LowerCase(Copy(Host, 1, q - 1));
+  p := Pos('@', Host);
+  if p > 0 then
+    Delete(Host, 1, p);
+  p := Pos(':', Host);
+  if p > 0 then
+    SetLength(Host, p - 1);
+  if StartsStr('www.', Host) then
+    Delete(Host, 1, 4)
+  else if StartsStr('m.', Host) then
+    Delete(Host, 1, 2)
+  else if StartsStr('mobile.', Host) then
+    Delete(Host, 1, 7);
+end;
+
+function HostIs(const Host, Domain: string): Boolean;
+begin
+  Result := (Host = Domain) or EndsStr('.' + Domain, Host);
+end;
+
+{ đoạn ngay sau Marker trong S, gồm các ký tự trong Chars }
+function TakeAfter(const S, Marker: string; Chars: TSysCharSet): string;
+var
+  p, q: Integer;
+begin
+  Result := '';
+  p := Pos(Marker, S);
+  if p = 0 then
+    Exit;
+  p := p + Length(Marker);
+  q := p;
+  while (q <= Length(S)) and (S[q] in Chars) do
+    Inc(q);
+  Result := Copy(S, p, q - p);
+end;
+
+function VideoKey(const Url: string): string;
+const
+  YTC = ['A'..'Z', 'a'..'z', '0'..'9', '-', '_'];
+  DIG = ['0'..'9'];
+  YT_M: array[0..5] of string = ('?v=', '&v=', '/shorts/', '/live/', '/embed/', '/v/');
+  FB_M: array[0..4] of string = ('?v=', '&v=', '/videos/', '/reel/', '/reels/');
+  IG_M: array[0..3] of string = ('/p/', '/reel/', '/reels/', '/tv/');
+var
+  host, rest, id, m: string;
+  x: string;
+begin
+  SplitUrl(Trim(Url), host, rest);
+  id := '';
+  if host = 'youtu.be' then
+    id := TakeAfter(rest, '/', YTC)
+  else if HostIs(host, 'youtube.com') or HostIs(host, 'youtube-nocookie.com') then
+  begin
+    for m in YT_M do
+      if id = '' then
+        id := TakeAfter(rest, m, YTC);
+  end;
+  if Length(id) = 11 then
+    Exit('youtube:' + id);
+  if HostIs(host, 'tiktok.com') then
+  begin
+    id := TakeAfter(rest, '/video/', DIG);
+    if id = '' then
+      id := TakeAfter(rest, '/photo/', DIG);
+    if Length(id) >= 6 then
+      Exit('tiktok:' + id);
+  end;
+  for x in X_MIRRORS do
+    if HostIs(host, x) then
+    begin
+      id := TakeAfter(rest, '/status/', DIG);
+      if Length(id) >= 5 then
+        Exit('x:' + id);
+    end;
+  if HostIs(host, 'facebook.com') or HostIs(host, 'fb.com') then
+  begin
+    for m in FB_M do
+      if id = '' then
+        id := TakeAfter(rest, m, DIG);
+    if Length(id) >= 5 then
+      Exit('fb:' + id);
+  end;
+  if HostIs(host, 'instagram.com') or (host = 'instagr.am') then
+  begin
+    for m in IG_M do
+      if id = '' then
+        id := TakeAfter(rest, m, YTC);
+    if Length(id) >= 5 then
+      Exit('ig:' + id);
+  end;
+  Result := LowerCase(Trim(Url));
+  if Pos('#', Result) > 0 then
+    SetLength(Result, Pos('#', Result) - 1);
+  while (Result <> '') and (Result[Length(Result)] = '/') do
+    SetLength(Result, Length(Result) - 1);
+end;
+
+function NormalizeVideoUrl(const Url: string): string;
+var
+  host, rest: string;
+  i: Integer;
+begin
+  Result := Trim(Url);
+  SplitUrl(Result, host, rest);
+  for i := 0 to 4 do   // trang xem trước của X (không gồm twitter.com / x.com)
+    if host = X_MIRRORS[i] then
+      Exit('https://x.com' + rest);
+  if host = 'instagr.am' then
+    Exit('https://www.instagram.com' + rest);
 end;
 
 function DetectPlatform(const UrlOrHandle: string): TPlatform;

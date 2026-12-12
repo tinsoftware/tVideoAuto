@@ -2,7 +2,7 @@
 // nhúng bài trên các trang web). Không đăng nhập, không cookie: bài riêng tư / Story / bị giới hạn → báo dùng bản máy tính.
 import { TvaError, UA } from './tiktok.js';
 
-const IG_HOST = /^(?:www\.|m\.)?instagram\.com$/i;
+const IG_HOST = /^(?:www\.|m\.)?(?:instagram\.com|instagr\.am)$/i;
 const TH_HOST = /^(?:www\.)?threads\.(?:net|com)$/i;
 const META_CDN = /(?:^|\.)(?:cdninstagram\.com|fbcdn\.net)$/i;
 
@@ -15,8 +15,33 @@ export function parseIgUrl(raw) {
     return null;
   }
   if (!/^https?:$/.test(u.protocol) || !IG_HOST.test(u.hostname)) return null;
+  // nút Chia sẻ của app Instagram: /share/<mã>, /share/reel/<mã>, /share/p/<mã> → chuyển hướng sang /reel/<mã thật>/
+  if (/^\/share\/(?:(?:reel|p|tv)\/)?[\w-]{5,40}/.test(u.pathname)) return { short: 'https://www.instagram.com' + u.pathname };
   const m = /^\/(?:[\w.]+\/)?(?:p|reels?|tv)\/([\w-]{5,40})/.exec(u.pathname);
   return m ? { id: m[1] } : { other: true };
+}
+
+/** link chia sẻ /share/… → mã bài (đọc chuyển hướng, chỉ trong instagram.com) */
+export async function expandIg(shortUrl, opt = {}) {
+  const f = opt.fetch || fetch;
+  let cur = opt.base ? opt.base + new URL(shortUrl).pathname : shortUrl;
+  for (let hop = 0; hop < 4; hop++) {
+    const r = await f(cur, { redirect: 'manual', headers: { 'User-Agent': UA } });
+    const loc = r.headers.get('location');
+    if (!loc) break;
+    const n = new URL(loc, cur);
+    const m = /^\/(?:[\w.]+\/)?(?:p|reels?|tv)\/([\w-]{5,40})/.exec(n.pathname);
+    if (m) return m[1];
+    if (!opt.base && !IG_HOST.test(n.hostname)) break;
+    if (/\/accounts\/login/.test(n.pathname)) {
+      const nx = n.searchParams.get('next') || '';
+      const k = /\/(?:p|reels?|tv)\/([\w-]{5,40})/.exec(nx);
+      if (k) return k[1];
+      break;
+    }
+    cur = opt.base ? opt.base + n.pathname + n.search : n.href;
+  }
+  throw new TvaError('notfound', 'ig share: no code');
 }
 
 /** Threads: /@tên/post/<mã> → id "tên~mã" (trang nhúng cần cả tên) */

@@ -3,12 +3,13 @@
 // không lưu link / file. API: POST /api/v1/resolve {url, lang} · GET /api/v1/file?id=… · GET /api/v1/status.
 // env.TVA_TIKTOK_BASE / TVA_X_BASE / TVA_FB_BASE / TVA_YT_BASE / TVA_YTIMG_BASE (chỉ khi kiểm thử): máy chủ giả. env.RL (tùy chọn): Rate Limiting binding.
 import { probeMp4 } from './probe.js';
+import { isShortener, unshorten } from './short.js';
 import { TvaError, UA, parseTikTokUrl, expandShort, fetchTikTok, allowedFileHost, fileName } from './tiktok.js';
 import { parseXUrl, fetchX, allowedXFile } from './x.js';
 import { parseFbUrl, expandFb, fetchFb, allowedFbFile } from './fb.js';
 import { parseYtUrl, fetchYt, allowedYtImage, allowedYtFile } from './yt.js';
 import { hostOk } from './more.js';
-import { parseIgUrl, fetchIg, parseThreadsUrl, fetchThreads, allowedMetaFile } from './meta.js';
+import { parseIgUrl, expandIg, fetchIg, parseThreadsUrl, fetchThreads, allowedMetaFile } from './meta.js';
 import {
   parsePinUrl, expandPin, fetchPin, allowedPinFile, parseTgUrl, fetchTg, allowedTgFile,
   parseStreamableUrl, fetchStreamable, allowedStreamableFile, parseImgurUrl, fetchImgur, allowedImgurFile,
@@ -44,7 +45,7 @@ const P = {
     allowed: (u, env) => allowedFbFile(u, env.TVA_FB_BASE),
     id: NUM,
   },
-  ig: { parse: parseIgUrl, info: (id, env, lang) => fetchIg(id, { base: env.TVA_IG_BASE, lang }), allowed: (u, env) => allowedMetaFile(u, env.TVA_IG_BASE), id: /^[\w-]{5,40}$/ },
+  ig: { parse: parseIgUrl, expand: (s, env) => expandIg(s, { base: env.TVA_IG_BASE }), info: (id, env, lang) => fetchIg(id, { base: env.TVA_IG_BASE, lang }), allowed: (u, env) => allowedMetaFile(u, env.TVA_IG_BASE), id: /^[\w-]{5,40}$/ },
   th: {
     parse: parseThreadsUrl,
     info: (id, env, lang) => fetchThreads(id, { base: env.TVA_TH_BASE, lang }),
@@ -106,6 +107,11 @@ async function limited(env, req) {
 
 // link → { p, id }; nền tảng chỉ có ở bản máy tính → TvaError('desktop')
 async function target(url, env) {
+  // link rút gọn chung (bit.ly, t.co…) → link thật rồi nhận dạng như link dán trực tiếp
+  if (isShortener(url)) {
+    url = await unshorten(url, { base: env.TVA_SHORT_BASE });
+    console.log('short →', new URL(url).hostname);
+  }
   for (const [p, d] of Object.entries(P)) {
     const r = d.parse(url);
     if (!r) continue;

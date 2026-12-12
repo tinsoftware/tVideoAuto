@@ -21,7 +21,7 @@ export function parseFbUrl(raw) {
   if (!FB_HOST.test(u.hostname)) return null;
   const id = idOf(u);
   if (id) return { id };
-  if (/^\/share\/(?:v|r)\/[\w-]+/.test(u.pathname)) return { short: 'https://www.facebook.com' + u.pathname };
+  if (/^\/share\/(?:v|r|p)\/[\w-]+/.test(u.pathname)) return { short: 'https://www.facebook.com' + u.pathname };
   return { other: true };
 }
 

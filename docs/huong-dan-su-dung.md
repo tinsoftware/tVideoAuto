@@ -345,7 +345,9 @@ phải cửa sổ app hiện thẻ *Link mới trong bảng tạm* với nút **
 App không tự tải, không đổi ô dán link, không cướp con trỏ. **Số gợi ý hiện cùng lúc:** 1–5 (mặc định 5, giữ các link mới nhất).
 Chỉ gợi ý link của **nền tảng video** (TikTok, YouTube, Facebook, Instagram, Threads, X, Twitch, Kick, Douyin, Bilibili, Vimeo, Dailymotion,
 Reddit, Pinterest, SoundCloud, Bluesky, Telegram…) – link trang web thường, tài liệu… bị bỏ qua. Gợi ý **tự biến mất** khi link đã vào Hàng đợi /
-đã tải (có trong Lịch sử) hoặc sau **1 giờ**.
+đã tải (có trong Lịch sử) hoặc sau **1 giờ** – nhận ra cùng một video dù khác dạng link (youtu.be ↔ youtube.com/watch, fxtwitter ↔ x.com…).
+**Link chia sẻ / rút gọn** cũng được nhận: vt.tiktok.com, tiktok.com/t/…, fb.watch, facebook.com/share/…, instagram.com/share/…, instagr.am, pin.it,
+b23.tv…; link rút gọn chung (bit.ly, t.co, tinyurl…) được mở ra (chỉ đọc chuyển hướng, không tải trang) và chỉ gợi ý khi đích là nền tảng video.
 
 ## 13. Tải lên YouTube & nền tảng khác
 

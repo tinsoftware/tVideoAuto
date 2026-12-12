@@ -2,7 +2,8 @@
 // với khung nhúng bài X trên các trang web). Không đăng nhập; bài cần đăng nhập / giới hạn tuổi / đã xóa thì từ chối.
 import { TvaError, UA } from './tiktok.js';
 
-const X_HOST = /^(?:www\.|mobile\.)?(?:x\.com|twitter\.com)$/i;
+// x.com, twitter.com + các trang xem trước hay được chia sẻ (fxtwitter, vxtwitter, fixupx, fixvx) – cùng số bài
+const X_HOST = /^(?:www\.|mobile\.|d\.)?(?:x\.com|twitter\.com|fxtwitter\.com|vxtwitter\.com|fixupx\.com|fixvx\.com|twittpr\.com)$/i;
 const X_CDN = /^video\.twimg\.com$/i;
 
 /** link → { id } hoặc null */

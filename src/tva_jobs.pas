@@ -462,7 +462,7 @@ begin
     Store.Unlock;
   end;
   Result.Kind := AKind;
-  Result.Url := Trim(AUrl);
+  Result.Url := NormalizeVideoUrl(AUrl);
   // dán link live TikTok (…/@user/live?enter_from…) → việc ghi live, bỏ tham số thừa
   if AKind = jkVideo then
     MakeTikTokLive(Result, Result.Url);
@@ -621,12 +621,14 @@ end;
 function TJobMgr.HasUrl(const AUrl: string; CountStopped: Boolean): Boolean;
 var
   i: Integer;
+  k: string;
 begin
   Result := False;
   Lock;
   try
+    k := VideoKey(AUrl);   // cùng video dù khác dạng link (youtu.be ↔ watch?v=, fxtwitter ↔ x.com…)
     for i := 0 to Jobs.Count - 1 do
-      if SameText(Job(i).Url, AUrl) and ((Job(i).State <> jsFailed) and (CountStopped or (Job(i).State <> jsStopped))) then
+      if (SameText(Job(i).Url, AUrl) or (VideoKey(Job(i).Url) = k)) and ((Job(i).State <> jsFailed) and (CountStopped or (Job(i).State <> jsStopped))) then
         Exit(True);
   finally
     Unlock;

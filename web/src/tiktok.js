@@ -28,6 +28,8 @@ export function parseTikTokUrl(raw) {
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
   if (TT_SHORT.test(u.hostname)) return { short: 'https://' + u.hostname.toLowerCase() + u.pathname };
   if (!TT_HOST.test(u.hostname)) return null;
+  // link chia sẻ dạng www.tiktok.com/t/<mã>/
+  if (/^\/t\/[\w-]{4,}/.test(u.pathname)) return { short: 'https://www.tiktok.com' + u.pathname };
   const m = /\/(?:video|photo)\/(\d{6,25})/.exec(u.pathname) || /^\/v\/(\d{6,25})/.exec(u.pathname);
   return m ? { id: m[1], photo: u.pathname.includes('/photo/') } : { other: true };
 }
