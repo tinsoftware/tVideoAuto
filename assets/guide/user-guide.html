@@ -356,6 +356,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><strong>Sign-in &amp; cookies</strong></td><td>See <a href="#11-videos-that-need-sign-in-facebook-instagram-private">section 11</a></td></tr>
 <tr><td><strong>Upload &amp; publish</strong></td><td>YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – see <a href="#14-uploading-to-youtube--other-platforms">section 14</a></td></tr>
 <tr><td><strong>Telegram</strong></td><td>Sending links from your phone – see <a href="#12-sending-links-from-your-phone-via-telegram">section 12</a></td></tr>
+<tr><td><strong>AI assistant (MCP)</strong></td><td>PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see <a href="#18-command-line-servers">section 18</a>, <em>AI assistants</em></td></tr>
 <tr><td><strong>Tools &amp; updates</strong></td><td>yt-dlp, ffmpeg: <strong>Install / reinstall</strong> · <strong>Update yt-dlp</strong> · Check for updates on startup · <strong>Check for updates</strong> · <strong>Clean up old versions</strong> (old update files &amp; temp files)</td></tr>
 </tbody></table></div>
 <p><strong>Being polite to platforms:</strong> the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds apart; when a platform says requests are too frequent (HTTP 429 / captcha) the app <strong>backs off</strong> 1 → 2 → 4… minutes (up to 30) and retries. Keep the defaults to avoid being blocked.</p>
@@ -368,7 +369,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ul>
 <h3 id="activate-pro">Activate Pro</h3>
 <ul>
-<li>On first run the app starts a <strong>30-day Pro trial</strong>; when it ends, <strong>PRO</strong> features are locked and the free part (downloads, live recording, watched channels, rules, video tools, Library, uploads…) keeps working. Current PRO feature: 2 or more random variables.</li>
+<li>On first run the app starts a <strong>30-day Pro trial</strong>; when it ends, <strong>PRO</strong> features are locked and the free part (downloads, live recording, watched channels, rules, video tools, Library, uploads…) keeps working. Current PRO features: 2 or more random variables · AI assistant (MCP).</li>
 <li>Open <strong>About</strong> (ⓘ) › <strong>Activate Pro</strong> – the screen shows the status (<em>Pro trial: N days left</em> / <em>Pro – user name</em>), the <strong>machine ID</strong> (<em>Copy machine ID</em> button) and a key box:<ul>
 <li><strong>Short key</strong> <code>TVA-XXXX-XXXX-XXXX-XXXX</code> → <strong>Activate</strong> (online, the server counts the computers using the key).</li>
 <li><strong>Long key</strong> <code>TVA1-…</code> or a <strong><code>.lic</code> file</strong> (<em>Open .lic file…</em> / <em>Paste</em>) → <strong>offline</strong> activation.</li>
@@ -396,6 +397,25 @@ tVideoAuto-cli --process &quot;&lt;chain | preset name&gt;&quot; &lt;file&gt; [f
 tVideoAuto-cli --find-videos [&lt;folder&gt;] [--csv &lt;file.csv&gt;]   # Library: list videos on this computer (default: scan folders)
 tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help</code></pre>
 <p><code>--dry-run</code> only prints the preview (size, kept segment, parts) without processing.</p>
+<h3 id="ai-assistants--mcp-server-pro">AI assistants – MCP server (PRO)</h3>
+<p>Let AI assistants (Claude Desktop / Claude Code, VS Code Copilot agent mode, Cursor…) call tVideoAuto through <strong>MCP (Model Context Protocol)</strong> – the same way as tNetKit and tFolderAudit: <em>"download these links in 1080p with the Shorts rule"</em>, <em>"which channel is live?"</em>, <em>"which jobs failed and why?"</em>. The assistant starts the program itself – nobody types commands.</p>
+<p><strong>On this computer (stdio)</strong> – get the config with the right path in <em>Settings › AI assistant (MCP)</em> (<strong>Copy</strong> buttons) or:</p>
+<pre><code>tVideoAuto-cli --mcp-config
+claude mcp add tvideoauto -- &quot;C:\Tools\tVideoAuto\tVideoAuto-cli.exe&quot; --mcp     # Claude Code</code></pre>
+<p>Claude Desktop: <em>Settings › Developer › Edit Config</em> → paste into <code>claude_desktop_config.json</code>: <code>{ &quot;mcpServers&quot;: { &quot;tvideoauto&quot;: { &quot;command&quot;: &quot;…\\tVideoAuto-cli.exe&quot;, &quot;args&quot;: [&quot;--mcp&quot;] } } }</code>. Read-only tools run inside <code>--mcp</code>; downloads / processing run in the app – if it is not open it starts in the tray (headless: <code>--watch</code>).</p>
+<p><strong>Remote (assistants on the web / phone)</strong> – <em>Settings › AI assistant (MCP)</em> › tick <strong>Receive commands remotely via tvideoauto.tinsoftware.net</strong> › Save › <strong>Copy connection link</strong>, then add it to the assistant as an HTTP MCP server (link like <code>https://tvideoauto.tinsoftware.net/mcp/tva_…</code>, or <code>https://tvideoauto.tinsoftware.net/mcp</code> with <code>Authorization: Bearer tva_…</code>). This computer only calls out (no open ports); the server only relays and stores nothing. The link is a key – if it leaks, click <strong>New token</strong>. Headless: turn on <code>mcpRemote</code>, then <code>tVideoAuto-cli --mcp-remote-url</code> prints the link.</p>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>get_status</code> · <code>list_queue</code> · <code>get_job</code></td><td>app status, queue, one job's details (progress, files, error) – <strong>read-only</strong></td></tr>
+<tr><td><code>get_history</code> · <code>list_channels</code> · <code>find_videos</code> · <code>list_options</code></td><td>History, watched channels, Library (videos on this computer), profiles / rules / processing presets – <strong>read-only</strong></td></tr>
+<tr><td><code>download</code> · <code>process_video</code> · <code>retry_job</code></td><td>add links to the queue, process local videos (new files), retry failed jobs</td></tr>
+<tr><td><code>stop_job</code> · <code>watch_channel</code></td><td>stop a job, watch a channel – <strong>always two steps</strong></td></tr>
+<tr><td><code>upload_video</code></td><td>upload / post with a rule – only with <em>Let AI assistants upload / post videos</em>, <strong>always two steps</strong></td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Two steps:</strong> the first call returns a <strong>plan and a confirmation code</strong> and the assistant must ask you; only after you agree does it call again with the code. Untick <em>Let AI assistants act</em> = read-only. Prompts included: <code>download_videos</code>, <code>channel_report</code>, <code>queue_check</code>.</li>
+<li>Every call is logged in <code>mcp-log.csv</code> (data folder, <strong>Open MCP log</strong> button). Results (video titles, channels, paths) <strong>are sent to that AI provider</strong>. Cookies, passwords and sign-in tokens are never returned.</li>
+<li>PRO feature: when not activated / trial ended, tools reply with how to activate. Test with <code>npx @modelcontextprotocol/inspector tVideoAuto-cli --mcp</code>.</li>
+</ul>
 <h2 id="19-troubleshooting">19. Troubleshooting</h2>
 <div class="tbl"><table><thead><tr><th>Problem</th><th>What to do</th></tr></thead><tbody>
 <tr><td>One platform suddenly fails for every video</td><td><em>Settings › Tools &amp; updates › Update yt-dlp</em></td></tr>

@@ -247,6 +247,7 @@ TR	**Channel watch & live**	Start channel watching when the app opens · Channel
 TR	**Sign-in & cookies**	See [section 11](#11-videos-that-need-sign-in-facebook-instagram-private)
 TR	**Upload & publish**	YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 14](#14-uploading-to-youtube--other-platforms)
 TR	**Telegram**	Sending links from your phone – see [section 12](#12-sending-links-from-your-phone-via-telegram)
+TR	**AI assistant (MCP)**	PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see [section 18](#18-command-line-servers), *AI assistants*
 TR	**Tools & updates**	yt-dlp, ffmpeg: **Install / reinstall** · **Update yt-dlp** · Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files)
 /T
 P	**Being polite to platforms:** the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds apart; when a platform says requests are too frequent (HTTP 429 / captcha) the app **backs off** 1 → 2 → 4… minutes (up to 30) and retries. Keep the defaults to avoid being blocked.
@@ -256,7 +257,7 @@ LI	Running downloads stop during the update – update when the app is idle.
 LI	**Clean up old versions** deletes old versions and temp files from previous updates (the app also cleans up on start).
 LI	**yt-dlp** (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in *Download options*; when a platform suddenly fails: *Settings › Tools & updates › Update yt-dlp*.
 H3	activate-pro	Activate Pro
-LI	On first run the app starts a **30-day Pro trial**; when it ends, **PRO** features are locked and the free part (downloads, live recording, watched channels, rules, video tools, Library, uploads…) keeps working. Current PRO feature: 2 or more random variables.
+LI	On first run the app starts a **30-day Pro trial**; when it ends, **PRO** features are locked and the free part (downloads, live recording, watched channels, rules, video tools, Library, uploads…) keeps working. Current PRO features: 2 or more random variables · AI assistant (MCP).
 LI	Open **About** (ⓘ) › **Activate Pro** – the screen shows the status (*Pro trial: N days left* / *Pro – user name*), the **machine ID** (*Copy machine ID* button) and a key box:
 LI2	**Short key** `TVA-XXXX-XXXX-XXXX-XXXX` → **Activate** (online, the server counts the computers using the key).
 LI2	**Long key** `TVA1-…` or a **`.lic` file** (*Open .lic file…* / *Paste*) → **offline** activation.
@@ -281,6 +282,24 @@ C	tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]   # Library: list v
 C	tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help
 /C
 P	`--dry-run` only prints the preview (size, kept segment, parts) without processing.
+H3	ai-assistants--mcp-server-pro	AI assistants – MCP server (PRO)
+P	Let AI assistants (Claude Desktop / Claude Code, VS Code Copilot agent mode, Cursor…) call tVideoAuto through **MCP (Model Context Protocol)** – the same way as tNetKit and tFolderAudit: *"download these links in 1080p with the Shorts rule"*, *"which channel is live?"*, *"which jobs failed and why?"*. The assistant starts the program itself – nobody types commands.
+P	**On this computer (stdio)** – get the config with the right path in *Settings › AI assistant (MCP)* (**Copy** buttons) or:
+C	tVideoAuto-cli --mcp-config
+C	claude mcp add tvideoauto -- "C:\Tools\tVideoAuto\tVideoAuto-cli.exe" --mcp     # Claude Code
+/C
+P	Claude Desktop: *Settings › Developer › Edit Config* → paste into `claude_desktop_config.json`: `{ "mcpServers": { "tvideoauto": { "command": "…\\tVideoAuto-cli.exe", "args": ["--mcp"] } } }`. Read-only tools run inside `--mcp`; downloads / processing run in the app – if it is not open it starts in the tray (headless: `--watch`).
+P	**Remote (assistants on the web / phone)** – *Settings › AI assistant (MCP)* › tick **Receive commands remotely via tvideoauto.tinsoftware.net** › Save › **Copy connection link**, then add it to the assistant as an HTTP MCP server (link like `https://tvideoauto.tinsoftware.net/mcp/tva_…`, or `https://tvideoauto.tinsoftware.net/mcp` with `Authorization: Bearer tva_…`). This computer only calls out (no open ports); the server only relays and stores nothing. The link is a key – if it leaks, click **New token**. Headless: turn on `mcpRemote`, then `tVideoAuto-cli --mcp-remote-url` prints the link.
+TR	Tool	What it does
+TR	`get_status` · `list_queue` · `get_job`	app status, queue, one job's details (progress, files, error) – **read-only**
+TR	`get_history` · `list_channels` · `find_videos` · `list_options`	History, watched channels, Library (videos on this computer), profiles / rules / processing presets – **read-only**
+TR	`download` · `process_video` · `retry_job`	add links to the queue, process local videos (new files), retry failed jobs
+TR	`stop_job` · `watch_channel`	stop a job, watch a channel – **always two steps**
+TR	`upload_video`	upload / post with a rule – only with *Let AI assistants upload / post videos*, **always two steps**
+/T
+LI	**Two steps:** the first call returns a **plan and a confirmation code** and the assistant must ask you; only after you agree does it call again with the code. Untick *Let AI assistants act* = read-only. Prompts included: `download_videos`, `channel_report`, `queue_check`.
+LI	Every call is logged in `mcp-log.csv` (data folder, **Open MCP log** button). Results (video titles, channels, paths) **are sent to that AI provider**. Cookies, passwords and sign-in tokens are never returned.
+LI	PRO feature: when not activated / trial ended, tools reply with how to activate. Test with `npx @modelcontextprotocol/inspector tVideoAuto-cli --mcp`.
 H2	19-troubleshooting	19. Troubleshooting
 TR	Problem	What to do
 TR	One platform suddenly fails for every video	*Settings › Tools & updates › Update yt-dlp*

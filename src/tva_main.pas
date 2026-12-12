@@ -184,12 +184,16 @@ type
     LblUpd, LblClean: TLabel;
     // Telegram
     XTg, XTgLive, XTgAuto, XTgFile: TCheckBox;
+    // Cài đặt › Trợ lý AI (MCP): đoạn cấu hình Claude Desktop / Claude Code / VS Code, trạng thái, MCP từ xa
+    XMcpOn, XMcpWrite, XMcpUpload, XMcpRemote: TCheckBox;
+    MemoMcp: array[0..2] of TMemo;
+    LblMcp, LblMcpRemote, LblMcpUrl: TLabel;
     ETgToken, ETgChats: TEdit;
     LblTg, LblTgPair: TLabel;
     // cài đặt
     SetBox: TScrollBox;          // trang Cài đặt đang dựng / đang xem
     SetNav: TTvaSubNav;
-    SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Công cụ & cập nhật
+    SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Công cụ & cập nhật
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
     SPar, SLive, SPerSite, SReqGap: TTvaSpin;
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
@@ -346,6 +350,11 @@ type
     procedure SCheckUpdate(Sender: TObject);
     procedure SCleanUpdates(Sender: TObject);
     procedure STgCustom(Sender: TObject);
+    procedure SMcpCopy(Sender: TObject);
+    procedure SMcpLog(Sender: TObject);
+    procedure SMcpToken(Sender: TObject);
+    procedure SMcpCopyUrl(Sender: TObject);
+    procedure ShowMcpUrl;
     procedure CheckClipboard;
     function ClipIsDone(const Url: string): Boolean;
     procedure ClipExpand(const Url: string);
@@ -479,7 +488,7 @@ implementation
 
 uses
   DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_uploaders, tva_dialogs, tva_assets,
-  tva_telegram, tva_proform;
+  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license;
 
 {$IFDEF WINDOWS}
 function GetClipboardSequenceNumber: LongWord; stdcall; external 'user32.dll';
@@ -586,6 +595,9 @@ begin
   JobMgr.RecoverOrphans;
   StartMonitor;
   StartTelegram;
+  if Application.HasOption('mcp-serve') then
+    ForceMcpLocal;   // tVideoAuto-cli --mcp mở app: bật máy chủ 127.0.0.1 dù cài đặt đang tắt
+  StartMcp;          // Trợ lý AI (MCP): máy chủ 127.0.0.1 + MCP từ xa (theo cài đặt)
   if StartedFromTray then
     ChanMonitor.Enabled := True    // khởi động cùng máy = để theo dõi kênh & ghi live
   else if Store.Settings.AutoStart and StartupEnabled then
@@ -596,7 +608,7 @@ begin
   if not ToolsReady then
   begin
     Pages.ActivePage := TsSettings;
-    SetNav.ActivePage := TPanel(SetPages[6].Parent);   // Công cụ & cập nhật – đang cài yt-dlp + ffmpeg
+    SetNav.ActivePage := TPanel(SetPages[7].Parent);   // Công cụ & cập nhật – đang cài yt-dlp + ffmpeg
     StartBg(1);
   end
   else
@@ -1636,6 +1648,73 @@ begin
   Inc(y, S(48));
 
 
+  Page(_('Trợ lý AI (MCP)'), 'bot');
+  Sec(_('Kết nối trợ lý AI (PRO)'));
+  Note(_('Cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto bằng lời: "tải mấy link này bản 1080p", "kênh nào đang live?", "việc nào bị lỗi?".'));
+  Note(_('Trợ lý AI tự chạy tVideoAuto-cli --mcp – không cần gõ lệnh; việc tải chạy trong app (tự mở ở khay nếu chưa chạy).'));
+  XMcpOn := Cb(_('Cho phép trợ lý AI kết nối với tVideoAuto'));
+  XMcpWrite := Cb(_('Cho trợ lý AI thao tác: tải, xử lý video, thử lại / dừng việc, theo dõi kênh'),
+    _('Tắt = chỉ đọc (trạng thái, hàng đợi, Lịch sử, Thư viện). Dừng việc, theo dõi kênh luôn 2 bước: trợ lý AI phải hỏi bạn trước.'));
+  XMcpUpload := Cb(_('Cho trợ lý AI tải lên / đăng video theo quy tắc'),
+    _('Luôn 2 bước có mã xác nhận – trợ lý AI đưa kế hoạch, bạn đồng ý thì mới đăng.'));
+  LblMcp := TLabel.Create(Self);
+  LblMcp.Parent := SetBox;
+  LblMcp.ShowAccelChar := False;
+  LblMcp.AutoSize := False;
+  LblMcp.SetBounds(fx, y, fw, S(22));
+  Inc(y, S(28));
+  for i := 0 to 2 do
+  begin
+    case i of
+      0: Note(_('Claude Desktop – Settings › Developer › Edit Config, dán vào claude_desktop_config.json rồi mở lại Claude:'));
+      1: Note(_('Claude Code – chạy trong cửa sổ lệnh:'));
+    else
+      Note(_('VS Code (Copilot – chế độ Agent) – tạo .vscode/mcp.json:'));
+    end;
+    MemoMcp[i] := TMemo.Create(Self);
+    MemoMcp[i].Parent := SetBox;
+    MemoMcp[i].ReadOnly := True;
+    MemoMcp[i].WordWrap := False;
+    MemoMcp[i].ScrollBars := ssAutoBoth;
+    MemoMcp[i].Font.Size := FS(8);
+    case i of
+      0: MemoMcp[i].Text := McpConfigSnippet(McpCliPath);
+      1: MemoMcp[i].Text := 'claude mcp add tvideoauto -- "' + McpCliPath + '" --mcp';   {noi18n}
+    else
+      MemoMcp[i].Text := '{' + LineEnding + '  "servers": {' + LineEnding + '    "tvideoauto": { "type": "stdio", "command": ' +   {noi18n}
+        StringReplace('"' + McpCliPath + '"', '\', '\\', [rfReplaceAll]) + ', "args": ["--mcp"] }' + LineEnding + '  }' + LineEnding + '}';   {noi18n}
+    end;
+    MemoMcp[i].SetBounds(fx, y, fw - S(110), S(IfThen(i = 0, 120, IfThen(i = 1, 34, 84))));
+    with Bt(_('Sao chép'), 'copy', bkLight, @SMcpCopy, fx + fw - S(100)) do
+      Tag := i;
+    Inc(y, S(IfThen(i = 0, 130, IfThen(i = 1, 44, 94))));
+  end;
+
+  Sec(_('Trợ lý AI trên web / điện thoại (MCP từ xa)'));
+  XMcpRemote := Cb(_('Nhận lệnh từ xa qua tvideoauto.tinsoftware.net'),
+    _('Dùng khi trợ lý AI không chạy trên máy này (Claude trên web / điện thoại…). Máy này chỉ gọi ra máy chủ web (không mở cổng); máy chủ chỉ chuyển lệnh, không lưu.'));
+  LblMcpUrl := TLabel.Create(Self);
+  LblMcpUrl.Parent := SetBox;
+  LblMcpUrl.ShowAccelChar := False;
+  LblMcpUrl.AutoSize := False;
+  LblMcpUrl.Font.Color := HexToColor(HexMy);
+  LblMcpUrl.SetBounds(fx, y, fw, S(22));
+  Inc(y, S(28));
+  Bt(_('Sao chép link kết nối'), 'copy', bkLight, @SMcpCopyUrl, fx);
+  Bt(_('Tạo mã mới'), 'refresh-cw', bkLight, @SMcpToken, fx + S(210));
+  Inc(y, S(44));
+  Note(_('Link chứa mã kết nối riêng – ai có link là điều khiển được tVideoAuto trên máy này. Lộ link: bấm Tạo mã mới (link cũ hết hiệu lực).'));
+  LblMcpRemote := TLabel.Create(Self);
+  LblMcpRemote.Parent := SetBox;
+  LblMcpRemote.ShowAccelChar := False;
+  LblMcpRemote.AutoSize := False;
+  LblMcpRemote.SetBounds(fx, y, fw, S(22));
+  Inc(y, S(28));
+  Note(_('Dữ liệu trả cho trợ lý AI (tên video, kênh, đường dẫn file) được gửi tới nhà cung cấp AI đó. Mỗi lần gọi ghi vào mcp-log.csv.'));
+  Bt(_('Mở nhật ký MCP'), 'file-text', bkLight, @SMcpLog, fx);
+  Inc(y, S(48));
+
+
   Page(_('Công cụ & cập nhật'), 'wrench');
   Sec(_('Công cụ tải (yt-dlp, ffmpeg)'));
   LblTools := TLabel.Create(Self);
@@ -2169,6 +2248,11 @@ begin
   XArchive.Checked := s.AutoArchive;
   XUpdCheck.Checked := s.UpdateCheck;
   XTg.Checked := s.TgOn;
+  XMcpOn.Checked := s.McpOn;
+  XMcpWrite.Checked := s.McpWrite;
+  XMcpUpload.Checked := s.McpUpload;
+  XMcpRemote.Checked := s.McpRemote;
+  ShowMcpUrl;
   if StartsStr('b64:', s.TgToken) or StartsStr('dpapi:', s.TgToken) then
     ETgToken.Text := Unprotect(s.TgToken)
   else
@@ -3474,6 +3558,11 @@ begin
   // TVA_SCROLL=<px>: cuộn trang Cài đặt khi chụp ảnh (VD xem mục Telegram) – sau khi cửa sổ đã hiện
   if (FTick = 3) and (GetEnvironmentVariable('TVA_SCROLL') <> '') and (SetNav.ActivePage <> nil) then
     TScrollBox(SetNav.ActivePage.Controls[0]).VertScrollBar.Position := StrToIntDef(GetEnvironmentVariable('TVA_SCROLL'), 0);
+  if (LblMcp <> nil) and (Pages.ActivePage = TsSettings) then
+  begin
+    LblMcp.Caption := _('Trên máy này: ') + McpLocalStatus + IfThen(ProActive, '', ' · ' + _('cần PRO'));
+    LblMcpRemote.Caption := _('Từ xa: ') + McpRemoteStatus;
+  end;
   if (LblTg <> nil) and (Pages.ActivePage = TsSettings) then
   begin
     LblTg.Caption := _('Trạng thái: ') + TelegramStatus;
@@ -3570,6 +3659,7 @@ begin
     Timer.Enabled := False;
     Screen.Cursor := crHourGlass;
     StopTelegram;
+    StopMcp;
     StopMonitor;
     JobMgr.StopAll(20000);
     Screen.Cursor := crDefault;
@@ -6327,6 +6417,10 @@ begin
     if not s.ClipWatch then
       ClipNotes.Clear;
     s.TgOn := XTg.Checked;
+    s.McpOn := XMcpOn.Checked;
+    s.McpWrite := XMcpWrite.Checked;
+    s.McpUpload := XMcpUpload.Checked;
+    s.McpRemote := XMcpRemote.Checked;
     s.TgToken := IfThen(Trim(ETgToken.Text) <> '', Protect(Trim(ETgToken.Text)), '');
     s.TgChats := Trim(ETgChats.Text);
     s.TgLive := XTgLive.Checked;
@@ -6349,6 +6443,10 @@ begin
   Store.Save;
   SyncQuickOpts;     // H.264 đổi → ô Hồ sơ có thể thành "(Tùy chỉnh)"
   RestartTelegram;
+  if XMcpRemote.Checked and (McpRemoteUrl = '') then
+    McpNewToken;     // bật MCP từ xa lần đầu: tạo mã kết nối
+  RestartMcp;
+  ShowMcpUrl;
   RefreshStatus;
   if (s.Lang <> oldLang) or (s.Zoom <> oldZoom) then
     AskRelaunch
@@ -6789,6 +6887,61 @@ begin
   if LvProc.SelCount > 0 then
     ProcLoadSelected;   // hiện chuỗi riêng của file vừa chọn (cập nhật cả dòng "Áp dụng cho N file")
   UpdateProcPreview;
+end;
+
+procedure TMainForm.ShowMcpUrl;
+var
+  u: string;
+begin
+  u := McpRemoteUrl;
+  if u = '' then
+    LblMcpUrl.Caption := _('Chưa có link – bật ô trên rồi Lưu cài đặt.')
+  else
+    LblMcpUrl.Caption := Copy(u, 1, Length(u) - 32) + DupeString('•', 8);   // không hiện trọn mã trên màn hình
+end;
+
+procedure TMainForm.SMcpCopy(Sender: TObject);
+var
+  i: Integer;
+begin
+  i := (Sender as TComponent).Tag;
+  if (i < 0) or (i > High(MemoMcp)) then
+    Exit;
+  Clipboard.AsText := MemoMcp[i].Text;
+  if not ProActive then
+    ProLockedDlg(_('Trợ lý AI (MCP)'));
+end;
+
+procedure TMainForm.SMcpCopyUrl(Sender: TObject);
+begin
+  if McpRemoteUrl = '' then
+  begin
+    MessageDlg(AppName, _('Chưa có link – bật ô trên rồi Lưu cài đặt.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  Clipboard.AsText := McpRemoteUrl;
+  if not ProActive then
+    ProLockedDlg(_('Trợ lý AI (MCP)'))
+  else
+    MessageDlg(AppName, _('Đã chép link. Dán vào trợ lý AI: thêm máy chủ MCP (connector) kiểu HTTP / "Streamable HTTP".'), mtInformation, [mbOK], 0);
+end;
+
+procedure TMainForm.SMcpToken(Sender: TObject);
+begin
+  if (McpRemoteUrl <> '') and (MessageDlg(AppName, _('Tạo mã mới? Link cũ hết hiệu lực – phải dán link mới vào trợ lý AI.'),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
+    Exit;
+  McpNewToken;
+  RestartMcp;
+  ShowMcpUrl;
+end;
+
+procedure TMainForm.SMcpLog(Sender: TObject);
+begin
+  if not FileExists(McpLogFile) then
+    MessageDlg(AppName, _('Chưa có lần gọi nào.'), mtInformation, [mbOK], 0)
+  else
+    OpenDocument(McpLogFile);
 end;
 
 procedure TMainForm.STgCustom(Sender: TObject);

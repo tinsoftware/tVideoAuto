@@ -28,6 +28,8 @@ function TelegramPairCode: string;
 function TelegramChats: TStringArray;
 { nội dung hướng dẫn mặc định của /thelp (chưa gồm ghi chú bản quyền – luôn tự thêm cuối) }
 function DefaultHelpText: string;
+{ theo dõi kênh (link kênh / link video): ALive = tự ghi live, ANew = tự tải video mới – dùng chung với Trợ lý AI (MCP) }
+function WatchUrl(const Url: string; ALive, ANew: Boolean): string;
 
 implementation
 

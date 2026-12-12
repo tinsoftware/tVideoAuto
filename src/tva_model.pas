@@ -151,6 +151,11 @@ type
     ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
     LiveDelay: string;         // chờ ngẫu nhiên trước khi tự ghi live, giây "3-9" (tránh bị coi là bot) – trống / "0" = không chờ
     TgOn: Boolean;             // nhận link qua bot Telegram
+    McpOn: Boolean;            // Trợ lý AI (MCP) trên máy này: máy chủ 127.0.0.1 cho tVideoAuto-cli --mcp (PRO)
+    McpWrite: Boolean;         // cho phép trợ lý AI thao tác: tải, xử lý, dừng / thử lại việc, theo dõi kênh (mặc định bật)
+    McpUpload: Boolean;        // cho phép trợ lý AI tải lên / đăng video (mặc định tắt)
+    McpRemote: Boolean;        // MCP từ xa qua tvideoauto.tinsoftware.net (máy này nhận lệnh – PRO)
+    McpToken: string;          // mã kết nối MCP từ xa (đã mã hóa bằng Protect)
     TgToken: string;           // mã bot (đã mã hóa – tva_youtube.Protect)
     TgChats: string;           // chat ID được phép, cách nhau dấu phẩy
     TgPair: string;            // mã ghép 6 số (/start <mã>)
@@ -1295,6 +1300,8 @@ begin
   MaxParallel := 3;
   MaxPerSite := 2;
   RequestGap := 2;
+  McpOn := True;
+  McpWrite := True;
   MaxLive := 10;
   PreferH264 := True;
   MonitorOn := True;
@@ -1419,6 +1426,12 @@ begin
   Result.Add('clipWatch', ClipWatch);
   Result.Add('clipMax', ClipMax);
   Result.Add('telegramOn', TgOn);
+  Result.Add('mcpOn', McpOn);
+  Result.Add('mcpWrite', McpWrite);
+  Result.Add('mcpUpload', McpUpload);
+  Result.Add('mcpRemote', McpRemote);
+  if McpToken <> '' then
+    Result.Add('mcpToken', McpToken);
   Result.Add('telegramToken', TgToken);
   Result.Add('telegramChats', TgChats);
   Result.Add('telegramPair', TgPair);
@@ -1515,6 +1528,11 @@ begin
   ClipMax := JInt(O, 'clipMax', 5);
   if ClipMax < 1 then ClipMax := 1 else if ClipMax > 5 then ClipMax := 5;
   TgOn := JBool(O, 'telegramOn', False);
+  McpOn := JBool(O, 'mcpOn', True);
+  McpWrite := JBool(O, 'mcpWrite', True);
+  McpUpload := JBool(O, 'mcpUpload', False);
+  McpRemote := JBool(O, 'mcpRemote', False);
+  McpToken := JStr(O, 'mcpToken', '');
   TgToken := JStr(O, 'telegramToken', '');
   TgChats := JStr(O, 'telegramChats', '');
   TgPair := JStr(O, 'telegramPair', '');

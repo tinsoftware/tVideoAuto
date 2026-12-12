@@ -15,6 +15,7 @@ import {
   parseStreamableUrl, fetchStreamable, allowedStreamableFile, parseImgurUrl, fetchImgur, allowedImgurFile,
 } from './more.js';
 import { renderPage, INTRO_URL, SLUGS, sitemap, SITE } from './page.js';
+import { mcpRoute, McpRelay } from './mcp.js';
 import { getBasic, getZones, cspWith, robotsTxt, sitemapWith, htmlWith, zonesWith } from './basic.js';
 
 export const VERSION = '0.4.0';
@@ -290,6 +291,8 @@ export default {
   async fetch(req, env = {}) {
     const url = new URL(req.url);
     const p = url.pathname.replace(/\/+$/, '') || '/';
+    const mr = await mcpRoute(req, env, p);   // MCP từ xa (trợ lý AI → máy nhà)
+    if (mr) return mr;
     if (p === '/api/v1/status') return json({ ok: true, version: VERSION, platforms: PLATFORMS });
     if (p === '/api/v1/resolve') return req.method === 'POST' ? resolve(req, env) : fail('method', 405);
     if (p === '/api/v1/file') return req.method === 'GET' || req.method === 'HEAD' ? file(req, env, url) : fail('method', 405);
@@ -317,3 +320,6 @@ export default {
     return new Response('Not found', { status: 404 });
   },
 };
+
+// Durable Object của MCP từ xa phải xuất từ file chính
+export { McpRelay };

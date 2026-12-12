@@ -11,7 +11,8 @@ function RunCli: Integer;
 implementation
 
 uses
-  Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library;
+  Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library,
+  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver;
 
 type
   TCliLog = class
@@ -48,7 +49,7 @@ begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
     HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets') or HasOpt('--startup') or
-    HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos');
+    HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-remote-url');
 end;
 
 { --process … --dry-run: in kết quả dự kiến của chuỗi xử lý }
@@ -158,6 +159,10 @@ begin
   WriteLn('      ' + _('tìm video trong mã nguồn trang đã lưu (Facebook bình luận, story…); --best: tải qua mã video (cần cookie)'));
   WriteLn(_('  tVideoAuto --find-videos [<thư mục>] [--csv <file.csv>]'));
   WriteLn('      ' + _('Thư viện: liệt kê file video trên máy (mặc định thư mục lưu, Video, Tải về, Màn hình nền) – chỉ đọc tên, dung lượng, ngày'));
+  WriteLn('  tVideoAuto --mcp                           ' + _('chạy máy chủ MCP qua stdio (trợ lý AI tự gọi – không chạy tay); việc tải chuyển tới app (tự mở ở khay)'));
+  WriteLn('  tVideoAuto --mcp-config                    ' + _('in đoạn cấu hình mcpServers để dán vào trợ lý AI'));
+  WriteLn('  tVideoAuto --mcp-remote-url                ' + _('in link MCP từ xa của máy này (tạo mã nếu chưa có – giữ bí mật)'));
+  WriteLn('  tVideoAuto --watch --mcp-serve             ' + _('máy chủ không giao diện: bật máy chủ MCP 127.0.0.1 dù cài đặt đang tắt'));
   WriteLn('  tVideoAuto --startup on|off|status         ' + _('khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)'));
   WriteLn(_('  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join'));
   WriteLn('');
@@ -285,6 +290,232 @@ begin
   end;
 end;
 
+{ ---------- --mcp: cầu nối stdio ↔ máy chủ MCP 127.0.0.1 trong app đang chạy ---------- }
+
+{ gửi một dòng JSON-RPC; Code = mã HTTP (0 = không kết nối được) }
+function McpPost(Port: Integer; const Token, Body: string; out Code: Integer): string;
+var
+  cl: TFPHTTPClient;
+begin
+  Result := '';
+  Code := 0;
+  cl := TFPHTTPClient.Create(nil);
+  try
+    cl.ConnectTimeout := 3000;
+    cl.IOTimeout := 120000;
+    cl.AddHeader('Authorization', 'Bearer ' + Token);
+    cl.AddHeader('Content-Type', 'application/json');
+    cl.RequestBody := TStringStream.Create(Body);
+    try
+      try
+        Result := cl.Post('http://127.0.0.1:' + IntToStr(Port) + '/mcp');
+        Code := cl.ResponseStatusCode;
+      except
+        Code := 0;
+      end;
+    finally
+      cl.RequestBody.Free;
+      cl.RequestBody := nil;
+    end;
+  finally
+    cl.Free;
+  end;
+end;
+
+function McpAlive: Boolean;
+var
+  p, c: Integer;
+  t: string;
+begin
+  Result := McpLocalInfo(p, t);
+  if Result then
+  begin
+    McpPost(p, t, '{"jsonrpc":"2.0","id":0,"method":"ping"}', c);
+    Result := c = 200;
+  end;
+end;
+
+{ mở app ở khay hệ thống (hoặc --watch trên máy không có giao diện) kèm --mcp-serve, chờ máy chủ MCP lên (≤ 25 giây) }
+function McpLaunch: Boolean;
+var
+  pr: TProcess;
+  gui, bundle: string;
+  i: Integer;
+begin
+  gui := ExeDir + ExeName('tVideoAuto');
+  pr := TProcess.Create(nil);
+  try
+    pr.Options := [];
+    {$IFDEF DARWIN}
+    bundle := ExpandFileName(ExeDir + '../..');
+    if FileExists(gui) and AnsiEndsText('.app', ExcludeTrailingPathDelimiter(bundle)) then
+    begin
+      pr.Executable := '/usr/bin/open';
+      pr.Parameters.AddStrings(['-g', '-a', ExcludeTrailingPathDelimiter(bundle), '--args', '--tray', '--mcp-serve']);
+    end
+    else
+    {$ELSE}
+    bundle := '';
+    {$ENDIF}
+    {$IFDEF LINUX}
+    if FileExists(gui) and ((GetEnvironmentVariable('DISPLAY') <> '') or (GetEnvironmentVariable('WAYLAND_DISPLAY') <> '')) then
+    begin
+      pr.Executable := 'setsid';
+      pr.Parameters.AddStrings(['-f', gui, '--tray', '--mcp-serve']);
+    end
+    else
+    begin
+      // máy chủ không giao diện: chính bản dòng lệnh chạy nền --watch
+      pr.Executable := 'setsid';
+      pr.Parameters.AddStrings(['-f', ParamStr(0), '--watch', '--mcp-serve']);
+    end;
+    {$ELSE}
+    if FileExists(gui) then
+    begin
+      pr.Executable := gui;
+      pr.Parameters.AddStrings(['--tray', '--mcp-serve']);
+      {$IFDEF WINDOWS}
+      pr.Options := [poNewProcessGroup];
+      {$ENDIF}
+    end
+    else
+    begin
+      pr.Executable := ParamStr(0);
+      pr.Parameters.AddStrings(['--watch', '--mcp-serve']);
+      {$IFDEF WINDOWS}
+      pr.Options := [poNewProcessGroup, poNoConsole];
+      {$ENDIF}
+    end;
+    {$ENDIF}
+    if bundle = '' then;
+    try
+      pr.Execute;
+    except
+      Exit(False);
+    end;
+  finally
+    pr.Free;
+  end;
+  for i := 1 to 50 do
+  begin
+    Sleep(500);
+    if McpAlive then
+      Exit(True);
+  end;
+  Result := False;
+end;
+
+function McpIdOf(const Line: string): string;
+var
+  d: TJSONData;
+begin
+  Result := '';
+  try
+    d := GetJSON(Line);
+    try
+      if (d is TJSONObject) and (TJSONObject(d).Find('id') <> nil) then
+        Result := TJSONObject(d).Find('id').AsJSON;
+    finally
+      d.Free;
+    end;
+  except
+  end;
+end;
+
+procedure McpOut(const S: string);
+begin
+  Write(Output, S + #10);   // JSON-RPC qua stdio: mỗi thông điệp một dòng, chỉ \n
+  Flush(Output);
+end;
+
+{ tên công cụ của thông điệp tools/call ('' nếu không phải) + id (chuỗi JSON) }
+function McpCallTool(const Line: string; out Id: string): string;
+var
+  d, p: TJSONData;
+begin
+  Result := '';
+  Id := '';
+  try
+    d := GetJSON(Line);
+    try
+      if (d is TJSONObject) and (TJSONObject(d).Get('method', '') = 'tools/call') and (TJSONObject(d).Find('id') <> nil) then
+      begin
+        Id := TJSONObject(d).Find('id').AsJSON;
+        p := TJSONObject(d).Find('params');
+        if p is TJSONObject then
+          Result := TJSONObject(p).Get('name', '');
+      end;
+    finally
+      d.Free;
+    end;
+  except
+  end;
+end;
+
+{ --mcp: máy chủ MCP qua stdio (như tNetKit / tFolderAudit). Khởi tạo, danh mục công cụ, công cụ chỉ đọc (Lịch sử, Thư viện,
+  kênh, tùy chọn) chạy ngay trong tiến trình này; công cụ cần Hàng đợi chuyển tới app / --watch đang chạy (máy chủ 127.0.0.1),
+  chưa chạy thì tự mở app ở khay (một lần). }
+function McpStdio: Integer;
+var
+  ln, rep, id, tool: string;
+  port, code: Integer;
+  tok: string;
+  tried, fwd: Boolean;
+begin
+  Result := 0;
+  tried := False;
+  while not EOF(Input) do
+  begin
+    ReadLn(Input, ln);
+    ln := Trim(ln);
+    if ln = '' then
+      Continue;
+    tool := McpCallTool(ln, id);
+    Store.Lock;
+    try
+      fwd := (tool <> '') and McpNeedsApp(tool) and ProActive and Store.Settings.McpOn;
+    finally
+      Store.Unlock;
+    end;
+    if fwd then
+      fwd := McpToolAllowed(tool);   // chưa được phép: trả lời ngay, không mở app
+    if not fwd then
+    begin
+      rep := McpHandle(ln, 'stdio');
+      if rep <> '' then
+        McpOut(rep);
+      Continue;
+    end;
+    code := 0;
+    rep := '';
+    if McpLocalInfo(port, tok) then
+      rep := McpPost(port, tok, ln, code);
+    if (code = 0) and not tried and (tool <> 'get_status') and (tool <> 'list_queue') and (tool <> 'get_job') then
+    begin
+      tried := True;
+      if McpLaunch and McpLocalInfo(port, tok) then
+        rep := McpPost(port, tok, ln, code);
+    end;
+    if code = 200 then
+      McpOut(TrimRight(rep))
+    else if code = 0 then
+    begin
+      if (tool = 'get_status') or (tool = 'list_queue') or (tool = 'get_job') then
+      begin
+        // app chưa chạy: trả trạng thái của máy này (hàng đợi trống)
+        McpStandalone := True;
+        McpOut(McpHandle(ln, 'stdio'));
+        McpStandalone := False;
+      end
+      else
+        McpOut(McpToolErrorReply(id, _('Không mở được tVideoAuto để chạy việc này – hãy mở tVideoAuto rồi thử lại.')));
+    end
+    else if code <> 202 then
+      McpOut(McpToolErrorReply(id, IfThen(code = 401, _('Mã kết nối cục bộ đã đổi – mở lại trợ lý AI.'),
+        Format(_('tVideoAuto trả lỗi HTTP %d.'), [code]))));
+  end;
+end;
+
 function RunCli: Integer;
 var
   lg: TCliLog;
@@ -311,6 +542,28 @@ begin
   Store.Load;
   if ProActive then
     SetRandomLimit(MaxInt);
+  if HasOpt('--mcp') and not HasOpt('--help') then
+    Exit(McpStdio);   // stdout chỉ dành cho JSON-RPC – không in gì khác
+  if HasOpt('--mcp-remote-url') then
+  begin
+    // link MCP từ xa của máy này (máy chủ không giao diện: bật mcpRemote rồi chạy --watch); chưa có mã thì tạo
+    if McpRemoteUrl = '' then
+      McpNewToken;
+    WriteLn(McpRemoteUrl);
+    if not ProActive then
+      WriteLn(McpLockedMsg);
+    Exit;
+  end;
+  if HasOpt('--mcp-config') then
+  begin
+    WriteLn(McpConfigSnippet(McpCliPath));
+    WriteLn;
+    WriteLn(_('Claude Code – lệnh:') + ' claude mcp add tvideoauto -- "' + McpCliPath + '" --mcp');
+    WriteLn(_('VS Code – .vscode/mcp.json ("servers").'));
+    if not ProActive then
+      WriteLn(McpLockedMsg);
+    Exit;
+  end;
   if (OptVal('--out') <> '') and not HasOpt('--process') then
     Store.Settings.OutputDir := OptVal('--out');
   lg := TCliLog.Create;
@@ -568,6 +821,9 @@ begin
       StartMonitor;
       ChanMonitor.Enabled := True;
       StartTelegram;   // bật trong settings.json (telegramOn) – nhận link từ điện thoại
+      if HasOpt('--mcp-serve') then
+        ForceMcpLocal;
+      StartMcp;        // Trợ lý AI (MCP): máy chủ 127.0.0.1 + MCP từ xa (theo cài đặt)
       url := '';
       t0 := Now;
       tacts := EnvUtf8('TVA_TEST_LIVE').Split([',']);

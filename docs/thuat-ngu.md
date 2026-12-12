@@ -140,3 +140,8 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Chia thành nhiều phần | Split into parts (splitter) | |
 | Nối các file | Merge files (merger) | |
 | Chất lượng nén | Encoding quality | |
+| Trợ lý AI (MCP) | AI assistant (MCP) | Model Context Protocol – cùng tên với tNetKit / tFolderAudit |
+| Nhận lệnh từ xa / MCP từ xa | Receive commands remotely / remote MCP | |
+| Mã kết nối · Tạo mã mới | Connection token · New token | |
+| Mã xác nhận (công cụ 2 bước) | Confirmation code (two-step tools) | |
+| Nhật ký MCP | MCP log | `mcp-log.csv` |

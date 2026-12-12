@@ -79,6 +79,15 @@ jobs:
           mkdir -p lib/cli && fpc -O2 -dTVA_CONSOLE -Fusrc -FUlib/cli -FEbin tvacli.lpr
       - name: Chạy thử trọn quy trình (máy chủ video giả)
         run: bash tests/e2e.sh
+      - name: Trợ lý AI – máy chủ MCP (stdio + HTTP 127.0.0.1, công cụ ghi 2 bước)
+        run: |
+          export TVA_DATA=$(mktemp -d) TVA_NO_UPDATE=1
+          python3 scripts/test_mcp.py stdio ./bin/tvacli
+          ./bin/tvacli --watch --mcp-serve > /tmp/mcp-watch.log 2>&1 & W=$!
+          for i in $(seq 1 20); do [ -f "$TVA_DATA/mcp-local.json" ] && break; sleep 0.5; done
+          python3 scripts/test_mcp.py http "$TVA_DATA"; R=$?
+          kill $W || true
+          exit $R
       - name: Chụp ảnh giao diện
         continue-on-error: true
         run: |

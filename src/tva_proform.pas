@@ -49,7 +49,8 @@ type
 
 function ProFeatureList: string;
 begin
-  Result := _('Từ 2 biến ngẫu nhiên trở lên ({random2}, {random3}…) trong tên file, thư mục, tiêu đề, mô tả, thẻ tải lên');
+  Result := _('Từ 2 biến ngẫu nhiên trở lên ({random2}, {random3}…) trong tên file, thư mục, tiêu đề, mô tả, thẻ tải lên') + ' · ' +
+    _('Trợ lý AI (MCP): Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto – trên máy này hoặc từ xa');
 end;
 
 procedure ApplyProState;

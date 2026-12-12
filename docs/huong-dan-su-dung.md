@@ -487,6 +487,7 @@ Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài thì 
 | **Đăng nhập & cookies** | Xem [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
 | **Tải lên & đăng** | YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem [mục 14](#14-tải-lên-youtube--nền-tảng-khác) |
 | **Telegram** | Gửi link từ điện thoại – xem [mục 12](#12-gửi-link-từ-điện-thoại-qua-telegram) |
+| **Trợ lý AI (MCP)** | PRO – cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto: cho phép kết nối · cho thao tác · cho tải lên / đăng · đoạn cấu hình (nút Sao chép) · MCP từ xa – xem [mục 18](#18-bản-dòng-lệnh-máy-chủ), phần *Trợ lý AI* |
 | **Công cụ & cập nhật** | yt-dlp, ffmpeg: **Cài / cài lại** · **Cập nhật yt-dlp** · Tự kiểm tra bản mới khi mở app · **Kiểm tra cập nhật** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) |
 
 **Lịch sự với nền tảng:** app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền
@@ -504,7 +505,7 @@ tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 →
 ### Kích hoạt Pro
 
 - Lần chạy đầu app tự **dùng thử Pro 30 ngày**; hết hạn thì các tính năng **PRO** khóa lại, phần miễn phí (tải video, ghi live,
-  theo dõi kênh, quy tắc, xử lý video, Thư viện, tải lên…) vẫn dùng bình thường. Tính năng PRO hiện có: từ 2 biến ngẫu nhiên trở lên.
+  theo dõi kênh, quy tắc, xử lý video, Thư viện, tải lên…) vẫn dùng bình thường. Tính năng PRO hiện có: từ 2 biến ngẫu nhiên trở lên · Trợ lý AI (MCP).
 - Mở **Giới thiệu** (ⓘ) › **Kích hoạt Pro** – màn hình hiện trạng thái (*Dùng thử Pro: còn N ngày* / *Pro – tên người dùng*),
   **mã máy** (nút *Chép mã máy*) và ô nhập mã:
   - **Mã ngắn** `TVA-XXXX-XXXX-XXXX-XXXX` → **Kích hoạt** (online, máy chủ đếm số máy đã dùng mã).
@@ -541,6 +542,42 @@ tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tool
 ```
 
 `--dry-run` chỉ in bản xem trước (kích thước, đoạn giữ lại, từng phần) mà không xử lý.
+
+### Trợ lý AI – máy chủ MCP (PRO)
+
+Cho trợ lý AI (Claude Desktop / Claude Code, VS Code Copilot chế độ Agent, Cursor…) gọi tVideoAuto qua **MCP (Model Context Protocol)** –
+cùng cách làm với tNetKit và tFolderAudit: *"tải mấy link này bản 1080p vào quy tắc Shorts"*, *"kênh nào đang live?"*, *"việc nào lỗi, vì sao?"*.
+Trợ lý AI tự chạy chương trình – không ai phải gõ lệnh.
+
+**Trên máy này (stdio)** – lấy đoạn cấu hình đúng đường dẫn ở *Cài đặt › Trợ lý AI (MCP)* (nút **Sao chép**) hoặc:
+
+```
+tVideoAuto-cli --mcp-config
+claude mcp add tvideoauto -- "C:\Tools\tVideoAuto\tVideoAuto-cli.exe" --mcp     # Claude Code
+```
+
+Claude Desktop: *Settings › Developer › Edit Config* → dán vào `claude_desktop_config.json`:
+`{ "mcpServers": { "tvideoauto": { "command": "…\\tVideoAuto-cli.exe", "args": ["--mcp"] } } }`.
+Công cụ chỉ đọc chạy ngay trong `--mcp`; việc tải / xử lý chạy trong app – app chưa mở thì tự mở ở khay (máy không giao diện: `--watch`).
+
+**Từ xa (trợ lý AI trên web / điện thoại)** – *Cài đặt › Trợ lý AI (MCP)* › tích **Nhận lệnh từ xa qua tvideoauto.tinsoftware.net** › Lưu ›
+**Sao chép link kết nối** rồi thêm vào trợ lý AI như máy chủ MCP kiểu HTTP (link dạng `https://tvideoauto.tinsoftware.net/mcp/tva_…`; hoặc
+`https://tvideoauto.tinsoftware.net/mcp` kèm `Authorization: Bearer tva_…`). Máy này chỉ gọi ra (không mở cổng), máy chủ chỉ chuyển lệnh, không lưu.
+Link là chìa khoá – lộ thì bấm **Tạo mã mới**. Máy chủ không giao diện: bật `mcpRemote` rồi `tVideoAuto-cli --mcp-remote-url` in link.
+
+| Công cụ | Việc làm |
+|---|---|
+| `get_status` · `list_queue` · `get_job` | trạng thái app, hàng đợi, chi tiết một việc (tiến độ, file, lỗi) – **chỉ đọc** |
+| `get_history` · `list_channels` · `find_videos` · `list_options` | Lịch sử, kênh theo dõi, Thư viện (video trên máy), hồ sơ / quy tắc / mẫu xử lý – **chỉ đọc** |
+| `download` · `process_video` · `retry_job` | thêm link vào hàng đợi, xử lý video trên máy (ra file mới), thử lại việc lỗi |
+| `stop_job` · `watch_channel` | dừng việc, thêm kênh theo dõi – **luôn 2 bước** |
+| `upload_video` | tải lên / đăng theo quy tắc – chỉ khi bật *Cho trợ lý AI tải lên / đăng*, **luôn 2 bước** |
+
+- **2 bước:** lần gọi đầu trả **kế hoạch + mã xác nhận**, trợ lý AI phải hỏi bạn; đồng ý thì gọi lại kèm mã mới làm. Tắt *Cho trợ lý AI thao tác*
+  = chỉ đọc. Kèm mẫu lệnh (prompts): `download_videos`, `channel_report`, `queue_check`.
+- Mỗi lần gọi ghi vào `mcp-log.csv` (thư mục dữ liệu, nút **Mở nhật ký MCP**). Dữ liệu trả về (tên video, kênh, đường dẫn) **được gửi tới nhà
+  cung cấp AI** đó. Không bao giờ trả cookie, mật khẩu, mã đăng nhập.
+- Tính năng PRO: chưa kích hoạt / hết dùng thử thì công cụ trả lời hướng dẫn kích hoạt. Thử bằng `npx @modelcontextprotocol/inspector tVideoAuto-cli --mcp`.
 
 ## 19. Xử lý sự cố
 
