@@ -234,7 +234,16 @@ jobs:
           $tag = "v$ver"
           $zip = 'tVideoAuto-win64.zip'
           # "Có gì mới" = tiêu đề commit từ thẻ trước – Release (2 kho) + tVideoAuto-update.json; app hiện trong khung "Có bản mới"
-          bash -c "scripts/release-notes.sh $tag > notes.md"   # bash ghi thẳng file – giữ nguyên UTF-8
+          # mốc = bản cuối đã lên kho công khai tVideoAuto-releases → gộp mọi thay đổi từ lần phát hành thành công trước
+          $prev = ''
+          if ($env:RELEASES_TOKEN) {
+            $env:GH_TOKEN = $env:RELEASES_TOKEN
+            $prev = (gh api repos/tinsoftware/tVideoAuto-releases/releases/latest --jq .tag_name 2>$null)
+            $env:GH_TOKEN = '${{ github.token }}'
+            if ($LASTEXITCODE -ne 0) { $prev = '' }
+          }
+          Write-Host "Ghi chú phát hành: từ '$prev' tới $tag"
+          bash -c "scripts/release-notes.sh $tag '$prev' > notes.md"   # bash ghi thẳng file – giữ nguyên UTF-8
           if ($LASTEXITCODE -ne 0) { throw 'Không tạo được ghi chú phát hành' }
           $notes = (Get-Content -Raw -Encoding utf8 notes.md).Trim()
           Write-Host $notes

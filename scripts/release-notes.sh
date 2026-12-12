@@ -3,11 +3,16 @@
 # CI (bước GitHub Release) ghi vào Release của kho mã nguồn + tVideoAuto-releases và tVideoAuto-update.json;
 # app hiện trong khung "Có bản mới" (tva_dialogs.UpdateDialog). Cần checkout fetch-depth: 0.
 # Commit chỉ sửa bản web (web/) không vào ghi chú bản máy tính.
-# Dùng: scripts/release-notes.sh <thẻ mới, VD v1.0.13>
+# Mốc so sánh: bản cuối đã có trên tVideoAuto-releases (tham số 2, CI truyền) – lần phát hành hỏng giữa chừng thì
+# thay đổi của nó vẫn gộp vào lần sau; không có / không tìm thấy thẻ đó → thẻ v* gần nhất.
+# Dùng: scripts/release-notes.sh <thẻ mới, VD v1.0.13> [thẻ của bản phát hành trước]
 set -euo pipefail
 tag="${1:?thẻ mới}"
-prev="$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)"
-[ "$prev" = "$tag" ] && prev="$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)"
+prev="${2:-}"
+if [ -z "$prev" ] || ! git rev-parse -q --verify "refs/tags/$prev" >/dev/null || [ "$prev" = "$tag" ]; then
+  prev="$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)"
+  [ "$prev" = "$tag" ] && prev="$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)"
+fi
 range="${prev:+$prev..}HEAD"
 max=40
 mapfile -t lines < <(git log "$range" --no-merges --format='%s' -- . ':!web' ':!.claude' ':!CLAUDE.md' ':!docs/gd2-web.md' |
