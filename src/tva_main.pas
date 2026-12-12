@@ -1,5 +1,5 @@
 { tVideoAuto – cửa sổ chính.
-  Thanh tải nhanh (dán link → TẢI XUỐNG) luôn ở trên; các thẻ: Hàng đợi · Kênh theo dõi · Lịch sử · Quy tắc · Cài đặt.
+  Thanh tải nhanh (dán link → TẢI XUỐNG) luôn ở trên; các thẻ: Hàng đợi · Lịch sử · Thư viện · Kênh theo dõi · Quy tắc · Xử lý video · Cài đặt.
   Chạy nền ở khay hệ thống: đóng cửa sổ vẫn theo dõi kênh & ghi live. Giao diện dựng bằng code (không .lfm). }
 unit tva_main;
 
@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, Types, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform, tva_subnav;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform, tva_subnav, tva_library;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khóa lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -99,6 +99,23 @@ type
     Pages: TPageControl;
     TabBar: TTabBar;
     TsQueue, TsChannels, TsHistory, TsRules, TsProc, TsSettings: TTabSheet;
+    // ---- Thư viện (tva_main_lib.inc)
+    TsLibrary: TTabSheet;
+    LvLib: TListView;
+    LibFilter: TPanel;
+    ELibFind: TEdit;
+    CLibTime, CLibSize: TTvaCombo;
+    FLibChips: array[0..3] of TTvaButton;
+    LblLib: TLabel;
+    BtnLibScan, BtnLibSort, BtnLibDirs: TTvaButton;
+    LibMenu, LibSortMenu, LibDirMenu: TPopupMenu;
+    FLibScan: TLibScan;
+    FLib: TLibItems;
+    FLibRows: array of Integer;    // vị trí trong FLib của từng dòng đang hiện
+    FLibDirs: TStringArray;        // thư mục đã quét
+    FLibHist: TStringList;         // đường dẫn file (chữ thường trên Windows / macOS) → vị trí trong FHist
+    FLibScope: Integer;            // 0 tất cả · 1 đã tải bằng tVideoAuto · 2 thư mục lưu · 3 thư mục khác
+    FLibScanned: Boolean;
     LvQueue, LvChannels, LvHistory, LvRules: TListView;
     FHist: THistItems;
     FLinkMenu: TTvaPopup;          // menu chọn link đã đăng (YouTube + nền tảng khác)
@@ -258,6 +275,35 @@ type
     procedure ChanRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
     procedure FillChanCards;
     function HistSelIdx: TIntegerDynArray;
+    // ---- Thư viện
+    procedure BuildLibrary;
+    procedure LibScan(Sender: TObject);
+    procedure LibPoll;
+    procedure LibFill;
+    procedure LibFilterChange(Sender: TObject);
+    procedure LibFilterResize(Sender: TObject);
+    procedure LibChipClick(Sender: TObject);
+    procedure LibSortClick(Sender: TObject);
+    procedure LibSortPick(Sender: TObject);
+    procedure LibDirsClick(Sender: TObject);
+    procedure LibDirPick(Sender: TObject);
+    procedure LibDirAdd(Sender: TObject);
+    procedure LibDirReset(Sender: TObject);
+    function LibSel: TIntegerDynArray;
+    function LibHistIdx(const Path: string): Integer;
+    function LibInScope(const It: TLibItem; Scope: Integer): Boolean;
+    procedure LibOpen(Sender: TObject);
+    procedure LibOpenDir(Sender: TObject);
+    procedure LibCopyPath(Sender: TObject);
+    procedure LibProcess(Sender: TObject);
+    procedure LibUpload(Sender: TObject);
+    procedure LibSourceLink(Sender: TObject);
+    procedure LibTrash(Sender: TObject);
+    procedure LibExport(Sender: TObject);
+    procedure LibAdvanced(Sender: TObject);
+    procedure LibPopup(Sender: TObject);
+    procedure LibKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure RRandomVars(Sender: TObject);
     function HistCur: Integer;
     function HistSelItem(out Item: THistItem): Boolean;
     function HistGroupOf(const H: THistItem): string;
@@ -906,7 +952,7 @@ begin
   Pages.OnChange := @PagesChange;
   Pages.ShowTabs := False;   // hàng thẻ tự vẽ (TTabBar) ở trên
   TabBar := TTabBar.Create(Self, Pages);
-  TabBar.Icons := ['list-video', 'history', 'radio', 'workflow', 'wand-sparkles', 'settings'];
+  TabBar.Icons := ['list-video', 'history', 'library', 'radio', 'workflow', 'wand-sparkles', 'settings'];
   TabBar.Parent := Self;
   TabBar.Align := alTop;
   TabBar.Top := 10000;       // dưới các thanh trên cùng
@@ -1110,9 +1156,15 @@ begin
   end;
   ApplyHistView;
 
+  // ---- Thư viện: video có trên máy (sau Lịch sử)
+  TsLibrary := Pages.AddTabSheet;
+  TsLibrary.Caption := _('Thư viện');
+  BuildLibrary;
+
   // ---- Quy tắc
-  // Lịch sử nằm ngay sau Hàng đợi (video tải xong chuyển sang đây)
+  // Lịch sử nằm ngay sau Hàng đợi (video tải xong chuyển sang đây), rồi Thư viện
   TsHistory.PageIndex := 1;
+  TsLibrary.PageIndex := 2;
   TsRules := Pages.AddTabSheet;
   TsRules.Caption := _('Quy tắc');
   bar := MkBar(TsRules);
@@ -1120,6 +1172,12 @@ begin
   MkBtn(bar, _('Sửa'), 'pencil', bkLight, @REdit);
   MkBtn(bar, _('Nhân bản'), 'copy', bkLight, @RCopy);
   MkBtn(bar, _('Xóa'), 'trash-2', bkLight, @RDelete);
+  with MkBtn(bar, _('Biến ngẫu nhiên'), 'shuffle', bkLight, @RRandomVars) do
+  begin
+    Tag := 1;
+    Hint := _('{random1}, {random2}… trong tên file / thư mục, tiêu đề, mô tả, thẻ tải lên – mỗi lần lấy ngẫu nhiên một giá trị trong danh sách');
+    ShowHint := True;
+  end;
   LvRules := MkList(TsRules, [_('Tên'), _('Thư mục con'), _('Tên file'), _('MP4'), _('Nối live'), _('Chia phần'),
     _('Xử lý thêm'), _('Nơi đăng')], [180, 220, 240, 50, 95, 115, 200, 260]);
   LvRules.OnDblClick := @REdit;
@@ -1143,9 +1201,13 @@ begin
     if GetEnvironmentVariable('TVA_PROC2') <> '' then   // file thứ 2 với chuỗi riêng (thử mỗi file một chuỗi)
       ProcTestSetup(GetEnvironmentVariable('TVA_PROC2'));
   end;
-  // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..5
+  // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..6
   if GetEnvironmentVariable('TVA_TAB') <> '' then
+  begin
     Pages.ActivePageIndex := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_TAB'), 0), 0, Pages.PageCount - 1);
+    if Pages.ActivePage = TsLibrary then
+      LibScan(nil);
+  end;
   // TVA_SETPAGE=0..6: trang trong thẻ Cài đặt (0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Công cụ)
   if GetEnvironmentVariable('TVA_SETPAGE') <> '' then
     SetNav.ActivePage := TPanel(SetPages[EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_SETPAGE'), 0), 0, High(SetPages))].Parent);
@@ -1168,6 +1230,8 @@ begin
     Application.QueueAsyncCall(@ShotDialog, 4)
   else if GetEnvironmentVariable('TVA_DLG') = 'rule' then
     Application.QueueAsyncCall(@ShotDialog, 5)
+  else if GetEnvironmentVariable('TVA_DLG') = 'random' then
+    Application.QueueAsyncCall(@ShotDialog, 31)
   else if GetEnvironmentVariable('TVA_DLG') = 'profiles' then
     Application.QueueAsyncCall(@ShotDialog, 6)
   else if GetEnvironmentVariable('TVA_DLG') = 'combo' then
@@ -2379,7 +2443,9 @@ begin
   else if Pages.ActivePage = TsChannels then
     RefreshChannels
   else if Pages.ActivePage = TsHistory then
-    RefreshHistory;
+    RefreshHistory
+  else if (Pages.ActivePage = TsLibrary) and not FLibScanned then
+    LibScan(nil);   // lần đầu mở thẻ → quét thư mục mặc định
 end;
 
 procedure TMainForm.RefreshChannels;
@@ -3332,6 +3398,8 @@ begin
   Inc(FTick);
   TabBar.Sync;
   ProcProbeTick;
+  if FLibScan <> nil then
+    LibPoll;
   if Store.Settings.ClipWatch and (FTick mod 2 = 0) then
   begin
     CheckClipboard;
@@ -3497,6 +3565,13 @@ begin
     FreeAndNil(FClipExp);
   end;
   FreeAndNil(FHistKeys);
+  if FLibScan <> nil then
+  begin
+    FLibScan.Cancel;
+    FLibScan.WaitFor;
+    FreeAndNil(FLibScan);
+  end;
+  FreeAndNil(FLibHist);
   if FProbe <> nil then
   begin
     FProbe.WaitFor;
@@ -4468,6 +4543,13 @@ begin
   if Data = 9 then
   begin
     STgCustom(nil);
+    Exit;
+  end;
+  if Data = 31 then
+  begin
+    // TVA_DLG=random: Quy tắc › Biến ngẫu nhiên
+    Pages.ActivePage := TsRules;
+    RRandomVars(nil);
     Exit;
   end;
   if Data = 23 then
@@ -5515,6 +5597,8 @@ begin
   RefreshQueue;
 end;
 
+{$I tva_main_lib.inc}
+
 procedure TMainForm.HRefresh(Sender: TObject);
 begin
   RefreshHistory;
@@ -6311,7 +6395,7 @@ end;
 
 procedure TMainForm.SettingsClick(Sender: TObject);
 begin
-  Pages.ActivePageIndex := 5;   // thẻ Cài đặt
+  Pages.ActivePage := TsSettings;
 end;
 
 { Hướng dẫn sử dụng nhúng trong app (không cần mạng): cửa sổ WebView2 (Windows) hoặc trình duyệt mặc định }
@@ -6323,17 +6407,26 @@ end;
 { F1: mở Hướng dẫn đúng mục của thẻ đang xem (số mục giống nhau ở bản Việt / Anh) }
 procedure TMainForm.FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
 const
-  TabSec: array[0..5] of string = ('4', '5', '6', '8', '9', '14');
+  TabSec: array[0..6] of string = ('4', '5', '6', '7', '9', '10', '15');
 begin
   if (Key = VK_OEM_COMMA) and (Shift = [ssCtrl]) then
   begin
     Key := 0;
     SettingsClick(nil);
   end
+  else if ((Key = VK_F) and (Shift = [ssCtrl, ssShift])) or ((Key = VK_F) and (Shift = [ssCtrl]) and (Pages.ActivePage = TsLibrary)) then
+  begin
+    // Ctrl+Shift+F: Thư viện – tìm video trên máy
+    Key := 0;
+    Pages.ActivePage := TsLibrary;
+    PagesChange(nil);
+    if ELibFind.CanFocus then
+      ELibFind.SetFocus;
+  end
   else if (Key = VK_F1) and (Shift = []) then
   begin
     Key := 0;
-    if Pages.ActivePageIndex in [0..5] then
+    if Pages.ActivePageIndex in [0..6] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
       ShowGuide(gkUser);

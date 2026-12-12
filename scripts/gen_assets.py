@@ -18,10 +18,10 @@ os.makedirs(OUT, exist_ok=True)
 COLORS = {'W': '#FFFFFF', 'D': '#334155', 'G': '#D99A00', 'R': '#DC2626', 'M': '#64748B', 'B': '#2563EB'}
 SIZES = [16, 20, 24, 32, 40]
 ICONS = {
-    'W': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap globe arrow-left arrow-right rotate-cw scissors book-open settings-2 square-play layers',
-    'D': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap pause rotate-ccw toggle-right app-window globe arrow-left arrow-right rotate-cw scissors book-open settings-2 square-play layers key-round cloud-upload send wrench',
-    'M': 'chevron-down chevron-up minus plus list-video history radio workflow wand-sparkles settings',
-    'B': 'check list-video history radio workflow wand-sparkles settings settings-2 download key-round cloud-upload send wrench',
+    'W': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap globe arrow-left arrow-right rotate-cw scissors book-open settings-2 square-play layers shuffle arrow-up-down',
+    'D': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap pause rotate-ccw toggle-right app-window globe arrow-left arrow-right rotate-cw scissors book-open settings-2 square-play layers key-round cloud-upload send wrench shuffle arrow-up-down',
+    'M': 'chevron-down chevron-up minus plus list-video history library radio workflow wand-sparkles settings',
+    'B': 'check list-video history library radio workflow wand-sparkles settings settings-2 download key-round cloud-upload send wrench',
     'R': 'trash-2 triangle-alert',
 }
 

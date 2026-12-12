@@ -11,7 +11,7 @@ function RunCli: Integer;
 implementation
 
 uses
-  Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update;
+  Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library;
 
 type
   TCliLog = class
@@ -48,7 +48,7 @@ begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
     HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets') or HasOpt('--startup') or
-    HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update');
+    HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos');
 end;
 
 { --process … --dry-run: in kết quả dự kiến của chuỗi xử lý }
@@ -84,6 +84,57 @@ begin
       TimeCode(pl.Parts[i].OutTo), _('gốc'), TimeCode(pl.Parts[i].SrcFrom), TimeCode(pl.Parts[i].SrcTo)]));
 end;
 
+{ --find-videos [<thư mục>] [--csv <file>]: Thư viện bản dòng lệnh }
+function FindVideosCli: Integer;
+var
+  dirs: TStringArray;
+  items: TLibItems;
+  d, csv: string;
+  sl: TStringList;
+  i: Integer;
+  total: Int64;
+begin
+  Result := 0;
+  d := OptVal('--find-videos');
+  if (d <> '') and not StartsStr('--', d) then
+  begin
+    if not DirectoryExists(d) then
+    begin
+      WriteLn(_('Không thấy thư mục: ') + d);
+      Exit(1);
+    end;
+    dirs := [d];
+  end
+  else
+    dirs := LibDirsOf(Store.Settings.LibDirs, Store.Settings.OutputDir);
+  for d in dirs do
+    WriteLn('# ' + d);
+  items := nil;
+  ScanVideos(dirs, items);
+  total := 0;
+  csv := OptVal('--csv');
+  sl := TStringList.Create;
+  try
+    if csv <> '' then
+      sl.Add(LibCsvHeader);
+    for i := 0 to High(items) do
+    begin
+      Inc(total, items[i].Size);
+      if csv <> '' then
+        sl.Add(LibCsvLine(items[i], ''))
+      else
+        WriteLn(Format('%10s  %s  %s', [HumanBytes(items[i].Size), FormatDateTime('yyyy-mm-dd hh:nn', items[i].MTime), items[i].Path]));
+    end;
+    if csv <> '' then
+      sl.SaveToFile(csv);
+  finally
+    sl.Free;
+  end;
+  WriteLn(Format(_('%d video · %s'), [Length(items), HumanBytes(total)]));
+  if csv <> '' then
+    WriteLn(_('Đã xuất CSV: ') + csv);
+end;
+
 procedure Help;
 begin
   WriteLn(_(AppTaglineFull) + ' ' + AppVersion);
@@ -105,6 +156,8 @@ begin
   WriteLn('  tVideoAuto --presets                       ' + _('liệt kê mẫu xử lý video đã lưu'));
   WriteLn(_('  tVideoAuto --scan-html <file.html> [--page-url <link trang>] [--best] [--download]'));
   WriteLn('      ' + _('tìm video trong mã nguồn trang đã lưu (Facebook bình luận, story…); --best: tải qua mã video (cần cookie)'));
+  WriteLn(_('  tVideoAuto --find-videos [<thư mục>] [--csv <file.csv>]'));
+  WriteLn('      ' + _('Thư viện: liệt kê file video trên máy (mặc định thư mục lưu, Video, Tải về, Màn hình nền) – chỉ đọc tên, dung lượng, ngày'));
   WriteLn('  tVideoAuto --startup on|off|status         ' + _('khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)'));
   WriteLn(_('  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join'));
   WriteLn('');
@@ -256,6 +309,8 @@ begin
   end;
   I18nInit(OptVal('--lang', GetEnvironmentVariable('TVA_LANG')));
   Store.Load;
+  if ProActive then
+    SetRandomLimit(MaxInt);
   if (OptVal('--out') <> '') and not HasOpt('--process') then
     Store.Settings.OutputDir := OptVal('--out');
   lg := TCliLog.Create;
@@ -363,6 +418,8 @@ begin
         WriteLn(Format(_('Thêm %d kênh, cập nhật %d kênh.'), [a, u]));
       end;
     end
+    else if HasOpt('--find-videos') then
+      Result := FindVideosCli
     else if HasOpt('--scan-html') then
     begin
       // mã nguồn trang người dùng tự lưu → danh sách video (--download: đưa hết vào hàng đợi và tải)

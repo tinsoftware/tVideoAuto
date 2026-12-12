@@ -191,7 +191,7 @@ def scan_file(path):
 
 
 def source_files():
-    fs = sorted(glob.glob(os.path.join(SRC, '*.pas'))) + [os.path.join(ROOT, 'tva.lpr'), os.path.join(ROOT, 'tvacli.lpr')]
+    fs = sorted(glob.glob(os.path.join(SRC, '*.pas')) + [f for f in glob.glob(os.path.join(SRC, '*.inc')) if os.path.basename(f) not in SKIP_FILES]) + [os.path.join(ROOT, 'tva.lpr'), os.path.join(ROOT, 'tvacli.lpr')]
     return [f for f in fs if os.path.basename(f) not in SKIP_FILES and os.path.exists(f)]
 
 

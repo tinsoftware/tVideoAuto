@@ -9,7 +9,7 @@ program tva;
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Interfaces, Forms, Dialogs, SysUtils, tva_sys,
-  tva_brand, tva_cli, tva_startup, tva_ui, tva_i18n, tva_model, tva_update, tva_main;
+  tva_brand, tva_cli, tva_startup, tva_ui, tva_i18n, tva_model, tva_update, tva_license, tva_main;
 
 {$R *.res}
 
@@ -40,6 +40,8 @@ begin
     Halt(ExitCode);
   end;
   Store.Load;
+  if ProActive then
+    SetRandomLimit(MaxInt);   // biến ngẫu nhiên thứ 2 trở đi: Pro / dùng thử
   I18nInit(Store.Settings.Lang);
   TranslateLclStrings;
   if not RelaunchLock then

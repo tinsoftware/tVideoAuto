@@ -22,20 +22,21 @@ English interface names.
 3. [Downloading videos](#3-downloading-videos)
 4. [Queue](#4-queue)
 5. [History](#5-history)
-6. [Watched channels – auto-download new videos, auto-record lives](#6-watched-channels--auto-download-new-videos-auto-record-lives)
-7. [Recording livestreams](#7-recording-livestreams)
-8. [Processing rules – folders, file names, YouTube upload](#8-processing-rules--folders-file-names-youtube-upload)
-9. [Video tools](#9-video-tools)
-10. [Videos that need sign-in (Facebook, Instagram, private…)](#10-videos-that-need-sign-in-facebook-instagram-private)
-11. [Sending links from your phone via Telegram](#11-sending-links-from-your-phone-via-telegram)
-12. [Clipboard download suggestions](#12-clipboard-download-suggestions)
-13. [Uploading to YouTube & other platforms](#13-uploading-to-youtube--other-platforms)
-14. [Settings](#14-settings)
-15. [Updating the app](#15-updating-the-app)
-16. [Data, backup, moving to another computer](#16-data-backup-moving-to-another-computer)
-17. [Command line (servers)](#17-command-line-servers)
-18. [Troubleshooting](#18-troubleshooting)
-19. [FAQ](#19-faq)
+6. [Library – find videos on this computer](#6-library--find-videos-on-this-computer)
+7. [Watched channels – auto-download new videos, auto-record lives](#7-watched-channels--auto-download-new-videos-auto-record-lives)
+8. [Recording livestreams](#8-recording-livestreams)
+9. [Processing rules – folders, file names, YouTube upload](#9-processing-rules--folders-file-names-youtube-upload)
+10. [Video tools](#10-video-tools)
+11. [Videos that need sign-in (Facebook, Instagram, private…)](#11-videos-that-need-sign-in-facebook-instagram-private)
+12. [Sending links from your phone via Telegram](#12-sending-links-from-your-phone-via-telegram)
+13. [Clipboard download suggestions](#13-clipboard-download-suggestions)
+14. [Uploading to YouTube & other platforms](#14-uploading-to-youtube--other-platforms)
+15. [Settings](#15-settings)
+16. [Updating the app](#16-updating-the-app)
+17. [Data, backup, moving to another computer](#17-data-backup-moving-to-another-computer)
+18. [Command line (servers)](#18-command-line-servers)
+19. [Troubleshooting](#19-troubleshooting)
+20. [FAQ](#20-faq)
 
 ---
 
@@ -63,7 +64,7 @@ restarts itself to apply the change.
 | Top bar | Logo, icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **About** (version, **Check for updates**, shortcuts, contact), **Settings** (far right – opens the Settings tab, **Ctrl+,**) |
 | Link row | **PASTE LINK** · link box · **DOWNLOAD** · *Find videos in page source* · *In-app browser* (Windows) · **Rule** box |
 | Quick options bar | **Profile** · **Type** · **Quality** · **Format** · **Thumbnail** · **Subtitles** · save-folder button · open save folder · **Download options** |
-| Tabs | **Queue** · **History** · **Watched channels** · **Rules** · **Video tools** · **Settings** |
+| Tabs | **Queue** · **History** · **Library** · **Watched channels** · **Rules** · **Video tools** · **Settings** |
 | Status bar | **Watching: ON / OFF** button · number of channels being watched · free space on the save drive (% bar) · tFolderAudit link |
 
 **Watching: ON / OFF** (bottom left) turns all channel checks (lives and new videos) on or off. Turn it off when you want the
@@ -84,7 +85,7 @@ Paste into the link box (**one link per line**) → click **DOWNLOAD**. The app 
 |---|---|
 | Video / Reels / Shorts | Downloads the video |
 | TikTok app Share link (`vt.tiktok.com/…`) | Expands it to the real link, then downloads |
-| Live session link (e.g. `tiktok.com/@channel/live`) | **Records the live** (see [section 7](#7-recording-livestreams)) |
+| Live session link (e.g. `tiktok.com/@channel/live`) | **Records the live** (see [section 8](#8-recording-livestreams)) |
 | TikTok channel page (`tiktok.com/@channel`) | Live now → records it; not live → tells you and suggests watching the channel |
 | Channel / playlist | Use the **Download entire channel / playlist** button next to it – skips videos already downloaded |
 
@@ -105,7 +106,7 @@ resolution so the file plays on every computer, TV and phone (turn this off in *
 - **Subtitles:** None · Vietnamese · English · both · all (`.srt` with the same name).
 - **Save folder:** click to change; the button next to it opens the folder in Explorer.
 - **Download options** (last button): all the options above + automatic yt-dlp updates (daily / weekly / off).
-- **Rule** (box next to DOWNLOAD): the processing rule used for videos you add by hand – see [section 8](#8-processing-rules--folders-file-names-youtube-upload).
+- **Rule** (box next to DOWNLOAD): the processing rule used for videos you add by hand – see [section 9](#9-processing-rules--folders-file-names-youtube-upload).
 
 Each job keeps the options it had **when it was added** – changing the bar afterwards does not affect queued jobs.
 
@@ -150,7 +151,7 @@ Every video downloaded / recorded / processed: time, platform, channel, size, lo
 - **Open file · Open folder · Open published link** (YouTube or another platform; posted to several places → a list to pick each link + *Copy all links*; also in the right-click menu) · **Refresh** · **Clear history**
   (clears the list only, files stay).
 - **Upload / publish:** select one or more videos (file still on disk) → pick a **rule** with destinations (YouTube and / or Vimeo,
-  Dailymotion, PeerTube, Telegram – section 13) → each video becomes an *Upload / publish* job in the Queue. Title, description,
+  Dailymotion, PeerTube, Telegram – section 14) → each video becomes an *Upload / publish* job in the Queue. Title, description,
   tags, visibility, playlist and account come from the rule. *Delete the local file after a successful upload* is ticked when the
   rule has it on – untick it to keep the files this time. Videos published before can still be picked (the dialog says they will be
   published again). Cards also have a small *Upload / publish* button per video. When done, History records each link
@@ -161,7 +162,32 @@ Every video downloaded / recorded / processed: time, platform, channel, size, lo
 - **Watch channels:** select one or more videos → adds **their channels** to *Watched channels* (auto-download new videos,
   auto-record lives where the platform has lives). Channels already there are skipped.
 
-## 6. Watched channels – auto-download new videos, auto-record lives
+## 6. Library – find videos on this computer
+
+The **Library** tab (shortcut **Ctrl+Shift+F**) lists the video files **on this computer** – both videos downloaded with tVideoAuto
+and videos from elsewhere – so you can find, sort and reuse them (process, upload) without opening a file manager.
+
+- **Scan folders:** by default the app's save folder, *Videos* (macOS: *Movies*), *Downloads* and *Desktop*. The **Scan folders**
+  button → *Add folder…* (external drive, NAS folder…), click a folder name to remove it from the list, *Reset to default*. The app
+  never scans whole drives on its own; adding a whole drive asks first (it can take a while).
+- **Scanning:** the first time you open the tab the app scans automatically; click **Rescan** when there are new files (click again
+  while scanning = *Stop scan*). Scanning runs in the background and **reads only names, sizes and modified dates** – it never opens
+  file contents and sends nothing anywhere. Hidden / system folders are skipped.
+- **Videos are recognized by file extension:** MP4, MKV, WEBM, MOV, M4V, AVI, FLV, TS, WMV, 3GP, MPG / MPEG, M2TS / MTS, OGV, VOB, F4V.
+- **Filters:** the **Search by file name** box (Vietnamese accents optional; **Ctrl+F** while on the tab) · time *Today / Last 7 days /
+  Last 30 days / Last year* · size *Under 100 MB / 100 MB – 1 GB / Over 1 GB* · scope buttons **All · Downloaded with tVideoAuto**
+  (files in History) **· Save folder · Other folders** with video counts.
+- **Sort:** *Recently modified · Name · Size (largest first) · Folder*, and the reverse orders. The **Source** column shows channel ·
+  platform for videos downloaded with tVideoAuto.
+- **Actions** (toolbar buttons or right-click; select several with Ctrl / Shift): **Open file** (Enter / double-click) · **Open folder** ·
+  *Copy path* · **Video tools** (sends the files to the Video tools tab) · **Upload / publish** (using a rule, as in History – for files
+  not in History the title is the file name) · *Open source link* (videos downloaded with tVideoAuto) · **Move to Trash** (Delete key;
+  restorable from the Trash, never deleted permanently) · **Export CSV** (the list shown – opens in Excel).
+- **Advanced search:** the **Advanced search** button introduces **tFolderAudit** (same developer) – duplicate files by content,
+  folder tree by size, largest files, statistics by file type / age, whole-drive and network-share scans with reports.
+- Command line: `tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]` (see [section 18](#18-command-line-servers)).
+
+## 7. Watched channels – auto-download new videos, auto-record lives
 
 ### Adding a channel
 
@@ -204,7 +230,7 @@ Other quick ways to add: *Watch this channel* in the Queue right-click menu, *Wa
 *Settings › Channel watch & live › Channel watch schedule* – e.g. `Mon-Fri 19:00-23:00; Sat+Sun`. Outside the schedule
 the app rests and checks no channel. *Schedule new-video downloads* (e.g. `01:00-06:00`) downloads new videos at night.
 
-## 7. Recording livestreams
+## 8. Recording livestreams
 
 - **Automatic:** channels with *Auto-detect & record livestreams* are recorded from the first minute. The app waits a random
   **3–9 seconds** before recording (human-like, less likely to be blocked – adjust in *Settings › Channel watch & live*).
@@ -219,7 +245,7 @@ the app rests and checks no channel. *Schedule new-video downloads* (e.g. `01:00
 - The channel's processing rule decides: discarding very short recordings, how long to wait before merging, **splitting into
   N-minute parts**.
 
-## 8. Processing rules – folders, file names, YouTube upload
+## 9. Processing rules – folders, file names, YouTube upload
 
 **Rules** tab – each rule is a way of saving / processing; assign it to watched channels or pick it in the *Rule* box next to
 DOWNLOAD.
@@ -228,7 +254,7 @@ DOWNLOAD.
 |---|---|
 | **Storage & naming** | Rule name · **Subfolder** · **File name** · Convert to MP4 (no re-encoding) |
 | **Livestream** | Discard recordings shorter than (seconds) · Merge if the live drops for less than (minutes) · Split into parts of (minutes) |
-| **Extra processing after download** | Preset / processing chain (see [section 9](#9-video-tools)) · Keep the original file too |
+| **Extra processing after download** | Preset / processing chain (see [section 10](#10-video-tools)) · Keep the original file too |
 | **Upload to YouTube** | Automatically upload · Account · Title · Description · Tags · Visibility · Schedule publishing · Playlist ID · Delete the local file after upload |
 
 **Variables in folder / file name / title** (use the insert-variable buttons; the *Example:* line updates as you type):
@@ -244,7 +270,23 @@ DOWNLOAD.
 e.g. folder `{group}/{channel}/{yyyy}-{mm}`, file name `{channel} {date} {time}` → `Sales/Shop A/2026-12/Shop A 2026-12-03 19h05.mp4`.
 Use `/` for nested folders.
 
-## 9. Video tools
+### Random variables `{random1}`, `{random2}`…
+
+The **Random variables** button on the Rules tab: each variable is **a list of values** (one value per line). Every time a name is
+built, the variable is replaced with **one value picked at random** – so file names, titles and descriptions vary when you publish
+many videos.
+
+- E.g. `{random1}` = *today · this morning · tonight*, upload title `{channel} live {random1}` → *Shop A live this morning*, next
+  time maybe *Shop A live tonight*.
+- Works everywhere variables do: the rule's **Subfolder** and **File name**; the **Save folder** and **File name** of a **watched
+  channel**; the **Title, Description, Tags** when uploading to YouTube / other platforms. The `{random1}`… buttons sit in the
+  *Insert variable* row (hover to see the values).
+- Each occurrence picks its own value (folder and file name may differ). Clear all values of a variable to remove it; a variable
+  with no values becomes an empty string.
+- The free version has **1 variable** (`{random1}`); `{random2}` and beyond are a **PRO** feature (all available during the Pro
+  trial). Without Pro, the second and later variables keep their values but are replaced with an empty string.
+
+## 10. Video tools
 
 **Video tools** tab – process files already on your computer (or automatically after download, through a rule).
 
@@ -303,7 +345,7 @@ The **Result preview** panel under the file list (drag the splitter to resize) s
 In a rule (*Extra processing after download*) pick a preset / chain → every video and live of the channels using that rule is
 processed automatically before uploading to YouTube. Tick *Keep the original file too* to keep the unprocessed version.
 
-## 10. Videos that need sign-in (Facebook, Instagram, private…)
+## 11. Videos that need sign-in (Facebook, Instagram, private…)
 
 Private or age-restricted videos, Instagram, Facebook group posts… need you to be signed in. Pick one option in
 *Settings › Sign-in & cookies*:
@@ -318,7 +360,7 @@ Private or age-restricted videos, Instagram, Facebook group posts… need you to
 **Find videos in page source** (button next to the link box): a saved page (.html) or pasted page source → lists the videos in
 it (Facebook comment videos, stories…). You can also drag an `.html` file onto the window.
 
-## 11. Sending links from your phone via Telegram
+## 12. Sending links from your phone via Telegram
 
 Send a link to your own Telegram bot → the computer running tVideoAuto downloads it and reports back.
 
@@ -353,7 +395,7 @@ The app sets the bot's **command menu** itself (type `/` in Telegram to see it) 
 - The computer only connects out to Telegram, no ports are opened; the bot token is stored encrypted. Where Telegram is blocked:
   fill in **Proxy** under *Settings › Download*.
 
-## 12. Clipboard download suggestions
+## 13. Clipboard download suggestions
 
 *Settings › Download* › tick **Clipboard monitoring** (off by default). From then on, copying a link
 anywhere → a *New link on the clipboard* card appears in the bottom-right corner of the app window with **DOWNLOAD** (adds it to
@@ -366,7 +408,7 @@ the link form (youtu.be ↔ youtube.com/watch, fxtwitter ↔ x.com…). **Share 
 facebook.com/share/…, instagram.com/share/…, instagr.am, pin.it, b23.tv…; generic short links (bit.ly, t.co, tinyurl…) are opened (redirects only,
 the page is not downloaded) and suggested only when they lead to a video platform.
 
-## 13. Uploading to YouTube & other platforms
+## 14. Uploading to YouTube & other platforms
 
 Everyone creates **their own Google key** (free, done once) and can then connect as many channels as they like. Step-by-step
 guide inside the app: *Settings › Upload & publish › Guide*.
@@ -443,25 +485,25 @@ you add the first account.
 - rclone's sign-in keys are stored **encrypted in the account** (not in a shared `rclone.conf`); rclone refreshes them when they expire.
 - Proxy: rclone uses the system proxy (`HTTPS_PROXY` variable).
 
-## 14. Settings
+## 15. Settings
 
 The left column picks a settings group; each group has its own page (long pages scroll inside). Remember to click **SAVE SETTINGS** (top left of the Settings tab) after making changes – it saves every page at once.
 
 | Page | Main options |
 |---|---|
 | **General** | Language, text size · **Start with the computer** (hidden in the tray) · Closing the window = minimize to the system tray · Start minimized · Notify when a channel goes live, has a new video, or a video is uploaded to YouTube |
-| **Download** | Save folder · **Keep at least free (MB)** – below this, no new job starts and running jobs stop safely (default 2048, 0 = off) · Download options · Move finished videos to the History tab · Videos downloaded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Prefer H.264 + AAC · Speed limit · Proxy · Clipboard download suggestions ([section 12](#12-clipboard-download-suggestions)) |
+| **Download** | Save folder · **Keep at least free (MB)** – below this, no new job starts and running jobs stop safely (default 2048, 0 = off) · Download options · Move finished videos to the History tab · Videos downloaded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Prefer H.264 + AAC · Speed limit · Proxy · Clipboard download suggestions ([section 13](#13-clipboard-download-suggestions)) |
 | **Channel watch & live** | Start channel watching when the app opens · Channel watch schedule · Schedule new-video downloads · Livestreams recorded at once · Random wait before recording a live |
-| **Sign-in & cookies** | See [section 10](#10-videos-that-need-sign-in-facebook-instagram-private) |
-| **Upload & publish** | YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 13](#13-uploading-to-youtube--other-platforms) |
-| **Telegram** | Sending links from your phone – see [section 11](#11-sending-links-from-your-phone-via-telegram) |
+| **Sign-in & cookies** | See [section 11](#11-videos-that-need-sign-in-facebook-instagram-private) |
+| **Upload & publish** | YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 14](#14-uploading-to-youtube--other-platforms) |
+| **Telegram** | Sending links from your phone – see [section 12](#12-sending-links-from-your-phone-via-telegram) |
 | **Tools & updates** | yt-dlp, ffmpeg: **Install / reinstall** · **Update yt-dlp** · Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) |
 
 **Being polite to platforms:** the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds
 apart; when a platform says requests are too frequent (HTTP 429 / captcha) the app **backs off** 1 → 2 → 4… minutes (up to 30)
 and retries. Keep the defaults to avoid being blocked.
 
-## 15. Updating the app
+## 16. Updating the app
 
 - The app checks for a new version on startup (at most once a day). When one is available the top bar shows an
   **Update … available** button; click it and the app downloads it, verifies it (SHA-256), replaces its files and **restarts**.
@@ -471,7 +513,7 @@ and retries. Keep the defaults to avoid being blocked.
 - **yt-dlp** (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in
   *Download options*; when a platform suddenly fails: *Settings › Tools & updates › Update yt-dlp*.
 
-## 16. Data, backup, moving to another computer
+## 17. Data, backup, moving to another computer
 
 - Data folder: `%APPDATA%\tVideoAuto\` (portable mode: `data\` next to `tVideoAuto.exe`).
 - Contains `channels.json` (channels), `rules.json` (rules), `settings.json` (settings), `presets.json` (processing presets),
@@ -483,7 +525,7 @@ and retries. Keep the defaults to avoid being blocked.
 - Videos are saved to `Videos\tVideoAuto` by default. Files being downloaded live in `.tva-work\`; if the app is closed abruptly
   they are moved to `_Chưa xử lý` (unprocessed) on the next start.
 
-## 17. Command line (servers)
+## 18. Command line (servers)
 
 `tVideoAuto-cli` shares its data with the desktop app – handy for servers and Task Scheduler.
 
@@ -496,17 +538,18 @@ tVideoAuto-cli --watch                                # watch channels & record 
 tVideoAuto-cli --channels | --add-channel <URL|@channel> [--name ..] [--group ..] [--new] [--no-live]
 tVideoAuto-cli --import channels.csv | --export channels.csv
 tVideoAuto-cli --process "<chain | preset name>" <file> [file…] [--out <folder>] [--dry-run]
+tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]   # Library: list videos on this computer (default: scan folders)
 tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help
 ```
 
 `--dry-run` only prints the preview (size, kept segment, parts) without processing.
 
-## 18. Troubleshooting
+## 19. Troubleshooting
 
 | Problem | What to do |
 |---|---|
 | One platform suddenly fails for every video | *Settings › Tools & updates › Update yt-dlp* |
-| *Sign-in required* / private / age-restricted / Instagram fails | Use the *In-app browser* or cookies – [section 10](#10-videos-that-need-sign-in-facebook-instagram-private) |
+| *Sign-in required* / private / age-restricted / Instagram fails | Use the *In-app browser* or cookies – [section 11](#11-videos-that-need-sign-in-facebook-instagram-private) |
 | *Temporarily rate-limited (429)* / captcha | The app backs off and retries. Lower simultaneous downloads, check channels less often (live ≥ 60 seconds) |
 | YouTube asks to *confirm you're not a bot* | Use cookies (sign in), update yt-dlp, check less often |
 | A channel is live but the app does not record | Check: **Watching: ON**, the channel is not turned off, you are inside its *watch hours* / the *watch schedule*, the channel is not *on hold* (you stopped this session) |
@@ -519,7 +562,7 @@ tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tool
 
 Reporting a problem: select the failed job › **Copy error** (or **Log**) → email it. Never send cookies or your bot token.
 
-## 19. FAQ
+## 20. FAQ
 
 **Is the app free?** Yes. yt-dlp, ffmpeg and deno are open-source and downloaded separately to your computer.
 

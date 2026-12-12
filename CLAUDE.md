@@ -41,7 +41,9 @@
 |---|---|---|
 | `tva_brand` | tên, phiên bản, màu, logo SVG, ghi chú pháp lý | không |
 | `tva_sys` | `TLineProcess` (chạy & đọc từng dòng, dừng cả cây tiến trình), `DataDir`, `FindTool`, `SafeFileName`, khóa 1 phiên | không |
-| `tva_model` | `TChannel` (bảng mapping), `TRule`, `TSettings`, `TStore` (JSON + CSV), `ExpandTpl`; `VideoKey` (cùng video dù khác dạng link – `JobMgr.HasUrl` chống trùng theo khoá này), `NormalizeVideoUrl` (fxtwitter / vxtwitter / fixupx → x.com, instagr.am → instagram.com – áp ở `AddUrl`) | không |
+| `tva_model` | `TChannel` (bảng mapping), `TRule`, `TSettings`, `TStore` (JSON + CSV), `ExpandTpl`; biến ngẫu nhiên `{random1}`… trong `ExpandTpl` (`Settings.RandomVars`, `SetRandomVars` – Store.Load tự nạp; `SetRandomLimit`: miễn phí `FREE_RANDOM_VARS` = 1, Pro không giới hạn – tva.lpr / CLI đặt theo `ProActive` của `tva_license`); `VideoKey` (cùng video dù khác dạng link – `JobMgr.HasUrl` chống trùng theo khoá này), `NormalizeVideoUrl` (fxtwitter / vxtwitter / fixupx → x.com, instagr.am → instagram.com – áp ở `AddUrl`) | không |
+| `tva_library` | Thư viện: `TLibScan` (luồng quét nền theo đuôi file `LIB_EXTS`, bỏ thư mục ẩn / hệ thống, không theo symlink), `DefaultLibDirs` (thư mục lưu + Video + Tải về + Màn hình nền), `FoldText` (không dấu, cả NFD), `TrashFile` (Thùng rác: SHFileOperation / Finder / gio), CSV; CLI `--find-videos [<thư mục>] [--csv <file>]`. Giao diện ở `tva_main_lib.inc` (`{$I}` trong tva_main). Tìm nâng cao → giới thiệu tFolderAudit (chỉ nêu tính năng tFA đang có) | không |
+| `tva_license` | mã kích hoạt Pro (bản quyền chung tKit); hiện chỉ dùng `ProActive` (dùng thử / có mã) để mở biến ngẫu nhiên thứ 2+ – **chưa có màn hình Kích hoạt Pro** | không |
 | `tva_ytdlp` | dựng tham số yt-dlp, kiểm tra live, lấy video mới, `archive.txt`, cài / cập nhật công cụ | không |
 | `tva_ffmpeg` | đo thời lượng, đổi MP4, nối, cắt (đều `-c copy`) | không |
 | `tva_proc` | bộ xử lý video: chuỗi `crop=9:16;scale=1080;…` (parse / tóm tắt), chạy một lần ffmpeg, chia phần, nối | không |
@@ -63,7 +65,7 @@
 | `tva_pagesrc` | tìm video trong mã nguồn trang đã lưu / outerHTML (Facebook: bình luận, story, bài nhóm) – `FindVideos`, `FoundUrl`; CLI `--scan-html <file> [--best] [--download]`; mẫu tổng hợp `tests/fb-sample.html` (không commit HTML thật – chứa mã phiên) | không |
 | `tva_browser` | Trình duyệt trong app (chỉ Windows – WebView2 qua `third_party/webview4delphi`, ghim, MIT): đăng nhập, ghi cookie `AppCookiesFile` cho yt-dlp (`CookiesBrowser = 'app'`), *Tìm video trên trang* (outerHTML + phản hồi GraphQL), tự cài WebView2 Runtime rồi mở lại app; `NetscapeCookies` | có |
 | `tva_clipnote` | gợi ý tải từ bảng tạm: thẻ nổi góc dưới phải (`TClipNotes`, tối đa `clipMax` – mặc định 5), `LinksInText`; chỉ link nền tảng video (`ClipSite` – bảng `CLIP_SITES`), thẻ tự ẩn khi link đã vào Hàng đợi / có trong Lịch sử (`Prune` + `ClipIsDone`, so theo `VideoKey`) hoặc sau `CLIP_TTL_MIN` (60 phút); link rút gọn chung (`IsShortLink` – bit.ly, t.co…) mở bằng `TExpandThread` (curl đọc từng bước chuyển hướng, không theo -L) rồi mới gợi ý, link chia sẻ của nền tảng (`NeedsExpand`) mở để biết link thật (`SetAlt`); giả lập `TVA_CLIP="link1;link2"` | có |
-| `tva_procview` | *Xem trước kết quả* ở thẻ Xử lý video (`TProcPreview`: ảnh GỐC/KẾT QUẢ, dòng thời gian, ghi chú từ `PlanProcess`); giả lập `TVA_PROC="chuỗi|file|giây"` (kèm `TVA_TAB=4`); CLI `--process … --dry-run` | có |
+| `tva_procview` | *Xem trước kết quả* ở thẻ Xử lý video (`TProcPreview`: ảnh GỐC/KẾT QUẢ, dòng thời gian, ghi chú từ `PlanProcess`); giả lập `TVA_PROC="chuỗi|file|giây"` (kèm `TVA_TAB=5`); CLI `--process … --dry-run` | có |
 | `tva_guide` | *Hướng dẫn* nhúng trong exe (`assets/tva_guide.res`): `GuideDoc` (bản khối GDOC_VI / GDOC_EN / GDOC_YT cho cửa sổ tự vẽ), `GuideFile` (giải nén trang HTML GUIDE_* + phông ra `AssetDir` – nút *Mở trong trình duyệt (in)*) | không |
 | `tva_guideform` | cửa sổ *Hướng dẫn* tự vẽ kiểu tFolderAudit (`ShowGuide(gkUser / gkYouTube, mục)`): mục lục, tìm không dấu (Enter / F3), khối lệnh có nút Sao chép, link bấm được, ngôn ngữ hướng dẫn; **F1** ở cửa sổ chính mở mục của thẻ đang xem; `TVA_DLG=guide` (+ `TVA_GUIDE=<số mục>` / `yt`, `TVA_GUIDE_FIND=<chữ>`) | có |
 | `tva_subnav` | cột trái / thanh thẻ con (`TTvaSubNav`, dọc = thẻ Cài đặt) – bản chép `tfa_subnav` | có |
@@ -123,7 +125,7 @@
 - Lõi không phụ thuộc LCL để `tVideoAuto-cli` build bằng `fpc` thường. Biến cục bộ không đặt tên `s`/`Icon`/`Hint`/`Text`/`Monitor`
   trong form (trùng `S()` / thuộc tính TForm).
 - **i18n:** chuỗi hiển thị viết tiếng Việt trong `_('…')`; sửa xong chạy `python3 scripts/i18n.py` rồi **dịch mục mới trong
-  `lang/en.po`** theo `docs/thuat-ngu.md` (commit `.pot`, `.po`, `src/tva_lang_data.inc`). Chuỗi kỹ thuật không dịch: thêm
+  `lang/en.po`** theo `docs/thuat-ngu.md` (commit `.pot`, `.po`, `src/tva_lang_data.inc`; script quét cả `src/*.inc`, VD `tva_main_lib.inc`). Chuỗi kỹ thuật không dịch: thêm
   `{noi18n}` cuối dòng. CI chạy `scripts/i18n.py --check`.
 - Tùy chọn tải của một việc nằm trong `TJob.Opts` (chụp lúc thêm) – tham số yt-dlp mới về định dạng: thêm vào `TDlOpts` +
   `TProfile` (JSON) + hộp sửa hồ sơ, không đọc `Store.Settings` trong luồng tải.
@@ -139,8 +141,8 @@
 - **Mã chỉ-Windows** (`{$IFDEF MSWINDOWS}`, VD `tva_browser`): kiểm tra biên dịch bằng `bash scripts/cross-win64.sh` (biên dịch chéo
   `bin/tVideoAuto.exe` trên Linux, lần đầu ~5 phút; không chạy thử được – không có Windows). `third_party/` không sửa tay.
 - **Chạy thử trọn quy trình** (máy chủ video + live HLS giả, không cần mạng): `bash tests/e2e.sh` (~2 phút).
-- Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..5 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Lịch sử · 2 Kênh theo dõi · 3 Quy tắc · 4 Xử lý video · 5 Cài đặt).
-- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tùy chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueMode` trong settings.json: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết; `TVA_QMENU=0` bỏ menu) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `profiles` (Quản lý hồ sơ tải) · `combo` (mở danh sách ô Chất lượng) · `tghelp` (Tùy chỉnh bot Telegram – nội dung /thelp, menu lệnh) · `about` (Giới thiệu – Kiểm tra bản mới, phím tắt) · `guide` (cửa sổ Hướng dẫn – `TVA_GUIDE=4` mở mục 4, `TVA_GUIDE=yt`, `TVA_GUIDE_FIND=chữ`).
+- Ảnh giao diện: `TVA_DATA=tests/demo TVA_TAB=0..6 xvfb-run ./bin/tVideoAuto` (0 Hàng đợi · 1 Lịch sử · 2 Thư viện · 3 Kênh theo dõi · 4 Quy tắc · 5 Xử lý video · 6 Cài đặt; F1 `TabSec` theo thứ tự này).
+- Hộp thoại khi chụp ảnh / kiểm thử: `TVA_DLG=opts` (Tùy chọn tải) · `channel` (Thêm kênh) · `watch` (chọn hết Lịch sử → Theo dõi kênh) · `queue` (hàng đợi mẫu + menu chuột phải; kiểu xem theo `queueMode` trong settings.json: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết; `TVA_QMENU=0` bỏ menu) · `ytguide` (Hướng dẫn kết nối YouTube) · `rule` (sửa quy tắc đầu tiên – nút chèn biến + ví dụ) · `random` (Quy tắc › Biến ngẫu nhiên) · `profiles` (Quản lý hồ sơ tải) · `combo` (mở danh sách ô Chất lượng) · `tghelp` (Tùy chỉnh bot Telegram – nội dung /thelp, menu lệnh) · `about` (Giới thiệu – Kiểm tra bản mới, phím tắt) · `guide` (cửa sổ Hướng dẫn – `TVA_GUIDE=4` mở mục 4, `TVA_GUIDE=yt`, `TVA_GUIDE_FIND=chữ`).
 - Icon exe: Lazarus lấy `tva.ico` cạnh `tva.lpi` (sinh từ logo bởi `scripts/gen_assets.py`, cùng `assets/brand/tva.icns` cho .app).
 - Thanh đầu đồng bộ tFolderAudit: nút `bkGhost` chỉ biểu tượng (`IconOnly`, tên ở `Hint`) – Ngôn ngữ (VI / EN) · Cỡ chữ · Hướng dẫn ·
   Giới thiệu (có *Kiểm tra bản mới*) · Cài đặt (Ctrl+,, ngoài cùng bên phải – tGKIT mục 5); nút cập nhật (`BtnUpd`, cam) chỉ hiện khi có bản mới.

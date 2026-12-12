@@ -18,20 +18,21 @@ Trang sản phẩm: https://tinsoftware.net/app/tvideoauto · Hỗ trợ: tinsof
 3. [Tải video](#3-tải-video)
 4. [Hàng đợi](#4-hàng-đợi)
 5. [Lịch sử](#5-lịch-sử)
-6. [Kênh theo dõi – tự tải video mới, tự ghi live](#6-kênh-theo-dõi--tự-tải-video-mới-tự-ghi-live)
-7. [Ghi livestream](#7-ghi-livestream)
-8. [Quy tắc xử lý – thư mục, tên file, tải lên YouTube](#8-quy-tắc-xử-lý--thư-mục-tên-file-tải-lên-youtube)
-9. [Xử lý video](#9-xử-lý-video)
-10. [Video cần đăng nhập (Facebook, Instagram, riêng tư…)](#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư)
-11. [Gửi link từ điện thoại qua Telegram](#11-gửi-link-từ-điện-thoại-qua-telegram)
-12. [Gợi ý tải từ bảng tạm](#12-gợi-ý-tải-từ-bảng-tạm)
-13. [Tải lên YouTube & nền tảng khác](#13-tải-lên-youtube--nền-tảng-khác)
-14. [Cài đặt](#14-cài-đặt)
-15. [Cập nhật app](#15-cập-nhật-app)
-16. [Dữ liệu, sao lưu, mang sang máy khác](#16-dữ-liệu-sao-lưu-mang-sang-máy-khác)
-17. [Bản dòng lệnh (máy chủ)](#17-bản-dòng-lệnh-máy-chủ)
-18. [Xử lý sự cố](#18-xử-lý-sự-cố)
-19. [Câu hỏi thường gặp](#19-câu-hỏi-thường-gặp)
+6. [Thư viện – tìm video trên máy](#6-thư-viện--tìm-video-trên-máy)
+7. [Kênh theo dõi – tự tải video mới, tự ghi live](#7-kênh-theo-dõi--tự-tải-video-mới-tự-ghi-live)
+8. [Ghi livestream](#8-ghi-livestream)
+9. [Quy tắc xử lý – thư mục, tên file, tải lên YouTube](#9-quy-tắc-xử-lý--thư-mục-tên-file-tải-lên-youtube)
+10. [Xử lý video](#10-xử-lý-video)
+11. [Video cần đăng nhập (Facebook, Instagram, riêng tư…)](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư)
+12. [Gửi link từ điện thoại qua Telegram](#12-gửi-link-từ-điện-thoại-qua-telegram)
+13. [Gợi ý tải từ bảng tạm](#13-gợi-ý-tải-từ-bảng-tạm)
+14. [Tải lên YouTube & nền tảng khác](#14-tải-lên-youtube--nền-tảng-khác)
+15. [Cài đặt](#15-cài-đặt)
+16. [Cập nhật app](#16-cập-nhật-app)
+17. [Dữ liệu, sao lưu, mang sang máy khác](#17-dữ-liệu-sao-lưu-mang-sang-máy-khác)
+18. [Bản dòng lệnh (máy chủ)](#18-bản-dòng-lệnh-máy-chủ)
+19. [Xử lý sự cố](#19-xử-lý-sự-cố)
+20. [Câu hỏi thường gặp](#20-câu-hỏi-thường-gặp)
 
 ---
 
@@ -58,7 +59,7 @@ lịch sử, công cụ) nằm trong thư mục `data\` ngay bên cạnh.
 | Thanh đầu | Logo, các nút biểu tượng (rê chuột xem tên): ngôn ngữ **VI / EN**, cỡ chữ, **Hướng dẫn** (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút *Mở trong trình duyệt (in)*; phím **F1** mở đúng mục của thẻ đang xem), **Giới thiệu** (phiên bản, **Kiểm tra bản mới**, phím tắt, liên hệ), **Cài đặt** (ngoài cùng bên phải – mở thẻ Cài đặt, **Ctrl+,**) |
 | Hàng dán link | **DÁN LINK** · ô link · **TẢI XUỐNG** · *Tìm video trong mã nguồn trang* · *Trình duyệt trong app* (Windows) · ô **Quy tắc** |
 | Thanh tùy chọn nhanh | **Hồ sơ** · **Loại** · **Chất lượng** · **Định dạng** · **Ảnh bìa** · **Phụ đề** · nút chọn thư mục lưu · mở thư mục lưu · **Tùy chọn tải** |
-| Các thẻ | **Hàng đợi** · **Lịch sử** · **Kênh theo dõi** · **Quy tắc** · **Xử lý video** · **Cài đặt** |
+| Các thẻ | **Hàng đợi** · **Lịch sử** · **Thư viện** · **Kênh theo dõi** · **Quy tắc** · **Xử lý video** · **Cài đặt** |
 | Thanh trạng thái | Nút **Theo dõi: BẬT / TẮT** · số kênh đang theo dõi · dung lượng ổ lưu (thanh %) · giới thiệu tFolderAudit |
 
 **Theo dõi: BẬT / TẮT** (góc dưới trái) bật / tắt toàn bộ việc kiểm tra kênh (live và video mới). Tắt khi bạn muốn máy
@@ -79,7 +80,7 @@ Dán vào ô link (**mỗi dòng một link**) → bấm **TẢI XUỐNG**. App 
 |---|---|
 | Video / Reels / Shorts | Tải video |
 | Link Chia sẻ của app TikTok (`vt.tiktok.com/…`) | Tự mở ra link thật rồi tải |
-| Link phiên live (VD `tiktok.com/@kenh/live`) | **Ghi live** (xem [mục 7](#7-ghi-livestream)) |
+| Link phiên live (VD `tiktok.com/@kenh/live`) | **Ghi live** (xem [mục 8](#8-ghi-livestream)) |
 | Trang kênh TikTok (`tiktok.com/@kenh`) | Kênh đang live → ghi live; không live → báo và gợi ý theo dõi |
 | Kênh / playlist | Dùng nút **Tải toàn bộ kênh / playlist** (bên cạnh) – bỏ qua video đã tải |
 
@@ -100,7 +101,7 @@ trên mọi máy, TV, điện thoại (tắt ở *Cài đặt › Tải xuống*
 - **Phụ đề:** Không tải · Tiếng Việt · English · cả hai · tất cả (file `.srt` cùng tên).
 - **Thư mục lưu:** bấm để đổi; nút bên cạnh mở thư mục trong Explorer.
 - **Tùy chọn tải** (nút cuối hàng): đủ các ô trên + tự cập nhật yt-dlp (mỗi ngày / mỗi tuần / tắt).
-- **Quy tắc** (ô cạnh nút TẢI XUỐNG): quy tắc xử lý dùng cho video thêm tay – xem [mục 8](#8-quy-tắc-xử-lý--thư-mục-tên-file-tải-lên-youtube).
+- **Quy tắc** (ô cạnh nút TẢI XUỐNG): quy tắc xử lý dùng cho video thêm tay – xem [mục 9](#9-quy-tắc-xử-lý--thư-mục-tên-file-tải-lên-youtube).
 
 Mỗi việc giữ tùy chọn **lúc thêm vào** – đổi thanh tùy chọn sau đó không ảnh hưởng việc đang chờ.
 
@@ -141,7 +142,7 @@ Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, k
   bấm dòng tiêu đề để chọn cả nhóm.
 - **Mở file · Mở thư mục · Mở link đã đăng** (YouTube hoặc nền tảng khác; đăng nhiều nơi → hiện danh sách chọn từng link + *Sao chép tất cả link*; cũng có ở menu chuột phải) · **Làm mới** · **Xóa lịch sử** (chỉ xóa danh sách, không xóa file).
 - **Tải lên / đăng:** chọn một hay nhiều video (file còn trên máy) → chọn **quy tắc** có nơi đăng (YouTube và / hoặc Vimeo,
-  Dailymotion, PeerTube, Telegram – mục 13) → mỗi video thành một việc *Tải lên / đăng* ở Hàng đợi. Tiêu đề, mô tả, thẻ, chế độ
+  Dailymotion, PeerTube, Telegram – mục 14) → mỗi video thành một việc *Tải lên / đăng* ở Hàng đợi. Tiêu đề, mô tả, thẻ, chế độ
   hiển thị, playlist và tài khoản lấy theo quy tắc. Ô *Xóa file trên máy sau khi tải lên thành công* tự tick nếu quy tắc có bật –
   bỏ tick để giữ file lần này. Video đã đăng trước đó vẫn chọn được (hộp thoại báo sẽ đăng thêm lần nữa). Trên thẻ còn có nút nhỏ
   *Tải lên / đăng* cho từng video. Xong, Lịch sử ghi link từng nơi (*Đã lên YouTube, Vimeo…*).
@@ -151,7 +152,31 @@ Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, k
 - **Theo dõi kênh:** chọn một hay nhiều video → đưa **kênh của chúng** vào *Kênh theo dõi* (tự tải video mới, tự ghi live nếu
   nền tảng có live). Kênh đã có thì bỏ qua.
 
-## 6. Kênh theo dõi – tự tải video mới, tự ghi live
+## 6. Thư viện – tìm video trên máy
+
+Thẻ **Thư viện** (phím tắt **Ctrl+Shift+F**) liệt kê các file video **đang có trên máy** – cả video tải bằng tVideoAuto lẫn video
+từ nơi khác – để tìm, sắp xếp và dùng tiếp (xử lý, tải lên) mà không phải mở trình quản lý file.
+
+- **Thư mục quét:** mặc định là thư mục lưu của app, *Video* (macOS: *Movies*), *Tải về* (Downloads) và *Màn hình nền*. Nút
+  **Thư mục quét** → *Thêm thư mục…* (ổ ngoài, thư mục NAS…), bấm tên thư mục để bỏ khỏi danh sách, *Về mặc định*. App không tự
+  quét cả ổ đĩa; thêm cả ổ thì app hỏi trước (có thể lâu).
+- **Quét:** lần đầu mở thẻ app tự quét; **Quét lại** khi có file mới (bấm lần nữa khi đang quét = *Dừng quét*). Quét chạy nền,
+  **chỉ đọc tên, dung lượng, ngày sửa** – không mở nội dung file, không gửi gì ra ngoài. Bỏ qua thư mục ẩn / hệ thống.
+- **Nhận ra video theo đuôi file:** MP4, MKV, WEBM, MOV, M4V, AVI, FLV, TS, WMV, 3GP, MPG / MPEG, M2TS / MTS, OGV, VOB, F4V.
+- **Lọc:** ô **Tìm theo tên file** (không cần gõ dấu – *hom nay* khớp *Hôm nay*; **Ctrl+F** khi đang ở thẻ) · thời gian *Hôm nay /
+  7 ngày qua / 30 ngày qua / 1 năm qua* · dung lượng *Dưới 100 MB / 100 MB – 1 GB / Trên 1 GB* · nút phạm vi **Tất cả · Đã tải bằng
+  tVideoAuto** (file có trong Lịch sử) **· Thư mục lưu · Thư mục khác** kèm số video.
+- **Sắp xếp:** *Mới sửa gần đây · Tên · Dung lượng (lớn trước) · Thư mục*, và chiều ngược lại. Cột **Nguồn** ghi kênh · nền tảng
+  với video tải bằng tVideoAuto.
+- **Thao tác** (nút trên thanh hoặc chuột phải, chọn nhiều bằng Ctrl / Shift): **Mở file** (Enter / nhấp đúp) · **Mở thư mục** ·
+  *Sao chép đường dẫn* · **Xử lý video** (gửi sang thẻ Xử lý video) · **Tải lên / đăng** (theo quy tắc, như ở Lịch sử – file
+  không có trong Lịch sử thì tiêu đề lấy theo tên file) · *Mở link gốc* (video tải bằng tVideoAuto) · **Chuyển vào Thùng rác**
+  (phím Delete; lấy lại được từ Thùng rác, không xóa hẳn) · **Xuất CSV** (danh sách đang hiện – mở bằng Excel).
+- **Tìm nâng cao:** nút **Tìm nâng cao** giới thiệu **tFolderAudit** (cùng nhà phát triển) – tìm file trùng lặp theo nội dung,
+  cây thư mục theo dung lượng, file lớn nhất, thống kê theo loại / tuổi file, quét cả ổ đĩa / ổ mạng và xuất báo cáo.
+- Dòng lệnh: `tVideoAuto-cli --find-videos [<thư mục>] [--csv <file.csv>]` (xem [mục 18](#18-bản-dòng-lệnh-máy-chủ)).
+
+## 7. Kênh theo dõi – tự tải video mới, tự ghi live
 
 ### Thêm kênh
 
@@ -194,7 +219,7 @@ Cách thêm nhanh khác: menu chuột phải *Theo dõi kênh này* ở Hàng đ
 *Cài đặt › Theo dõi kênh & live › Lịch theo dõi kênh* – VD `T2-T6 18:00-23:59; T7+CN` hoặc `Mon-Fri 19:00-23:00`.
 Ngoài lịch app tạm nghỉ, không kiểm tra kênh nào. *Lập lịch tải video mới* (VD `01:00-06:00`) để tải video mới vào ban đêm.
 
-## 7. Ghi livestream
+## 8. Ghi livestream
 
 - **Tự động:** kênh bật *Tự phát hiện & ghi livestream* → lên live là ghi từ phút đầu. App chờ ngẫu nhiên **3–9 giây** trước khi
   ghi (giống người thật, ít bị chặn – chỉnh ở *Cài đặt › Theo dõi kênh & live*).
@@ -208,7 +233,7 @@ Ngoài lịch app tạm nghỉ, không kiểm tra kênh nào. *Lập lịch tả
 - Live **luôn được ưu tiên**, không phải xếp hàng sau video. Số live ghi cùng lúc: *Cài đặt › Tải xuống*.
 - Quy tắc xử lý của kênh quyết định: bỏ bản ghi quá ngắn, thời gian chờ nối, **chia thành từng phần N phút**.
 
-## 8. Quy tắc xử lý – thư mục, tên file, tải lên YouTube
+## 9. Quy tắc xử lý – thư mục, tên file, tải lên YouTube
 
 Thẻ **Quy tắc** – mỗi quy tắc là một cách lưu / xử lý; gán cho kênh theo dõi hoặc chọn ở ô *Quy tắc* cạnh nút TẢI XUỐNG.
 
@@ -216,7 +241,7 @@ Thẻ **Quy tắc** – mỗi quy tắc là một cách lưu / xử lý; gán ch
 |---|---|
 | **Lưu trữ & đặt tên** | Tên quy tắc · **Thư mục con** · **Tên file** · Đổi sang MP4 (không nén lại) |
 | **Livestream** | Bỏ bản ghi ngắn hơn (giây) · Nối lại nếu live ngắt dưới (phút) · Chia thành từng phần (phút) |
-| **Xử lý thêm sau khi tải** | Mẫu / chuỗi xử lý (xem [mục 9](#9-xử-lý-video)) · Giữ cả file gốc |
+| **Xử lý thêm sau khi tải** | Mẫu / chuỗi xử lý (xem [mục 10](#10-xử-lý-video)) · Giữ cả file gốc |
 | **Tải lên YouTube** | Tự tải lên · Tài khoản · Tiêu đề · Mô tả · Thẻ · Chế độ hiển thị · Lên lịch công khai · Playlist ID · Xóa file trên máy sau khi tải lên |
 
 **Biến trong thư mục / tên file / tiêu đề** (bấm nút chèn biến, dòng *Ví dụ:* cập nhật ngay khi gõ):
@@ -232,7 +257,22 @@ Thẻ **Quy tắc** – mỗi quy tắc là một cách lưu / xử lý; gán ch
 VD thư mục `{group}/{channel}/{yyyy}-{mm}`, tên file `{channel} {date} {time}` → `Bán hàng/Shop A/2026-12/Shop A 2026-12-03 19h05.mp4`.
 Dùng `/` để tạo nhiều cấp thư mục.
 
-## 9. Xử lý video
+### Biến ngẫu nhiên `{random1}`, `{random2}`…
+
+Nút **Biến ngẫu nhiên** ở thẻ Quy tắc: mỗi biến là **một danh sách giá trị** (mỗi dòng một giá trị). Mỗi lần đặt tên, biến được
+thay bằng **một giá trị chọn ngẫu nhiên** – để tên file, tiêu đề, mô tả đỡ lặp lại khi đăng nhiều video.
+
+- VD `{random1}` = *hôm nay · sáng nay · bữa nay*, tiêu đề tải lên `{channel} live {random1}` → *Shop A live sáng nay*,
+  lần sau có thể là *Shop A live bữa nay*.
+- Dùng được ở mọi chỗ có biến: **Thư mục con**, **Tên file** của quy tắc; **Thư mục lưu**, **Tên file** riêng trong hồ sơ
+  **kênh theo dõi**; **Tiêu đề, Mô tả, Thẻ** khi tải lên YouTube / nền tảng khác. Nút `{random1}`… nằm cùng hàng *Chèn biến*
+  (rê chuột xem các giá trị).
+- Mỗi chỗ xuất hiện lấy giá trị riêng (thư mục và tên file có thể khác nhau). Xóa hết giá trị của một biến = bỏ biến đó; biến chưa
+  có giá trị được thay bằng chuỗi trống.
+- Bản miễn phí dùng **1 biến** (`{random1}`); từ `{random2}` trở đi là tính năng **PRO** (trong thời gian dùng thử Pro dùng được
+  hết). Khi không có Pro, biến thứ 2 trở đi vẫn giữ giá trị nhưng được thay bằng chuỗi trống.
+
+## 10. Xử lý video
 
 Thẻ **Xử lý video** – xử lý file có sẵn trên máy (hoặc tự động sau khi tải, qua quy tắc).
 
@@ -290,7 +330,7 @@ Khung **Xem trước kết quả** dưới danh sách file (kéo thanh chia đ�
 Trong quy tắc (*Xử lý thêm sau khi tải*) chọn mẫu / chuỗi → mọi video, live của kênh gán quy tắc đó được xử lý tự động rồi mới tải
 lên YouTube. Tích *Giữ cả file gốc* nếu muốn giữ bản chưa xử lý.
 
-## 10. Video cần đăng nhập (Facebook, Instagram, riêng tư…)
+## 11. Video cần đăng nhập (Facebook, Instagram, riêng tư…)
 
 Video riêng tư, giới hạn tuổi, Instagram, bài trong nhóm Facebook… cần đăng nhập. Chọn một cách ở
 *Cài đặt › Đăng nhập & cookies*:
@@ -304,7 +344,7 @@ Video riêng tư, giới hạn tuổi, Instagram, bài trong nhóm Facebook… c
 **Tìm video trong mã nguồn trang** (nút cạnh ô dán link): trang đã lưu (.html) hoặc mã nguồn trang dán vào → liệt kê video
 trong đó (video bình luận Facebook, story…). Kéo thả file `.html` vào cửa sổ cũng được.
 
-## 11. Gửi link từ điện thoại qua Telegram
+## 12. Gửi link từ điện thoại qua Telegram
 
 Gửi link cho bot Telegram riêng của bạn → máy tính đang chạy tVideoAuto tự tải và báo lại.
 
@@ -338,7 +378,7 @@ App tự cài **menu lệnh** (gõ `/` trong Telegram là thấy) – không c�
   tự cài lệnh ở @BotFather (`/setcommands`) – app sẽ không ghi đè.
 - Máy chỉ gọi ra Telegram, không mở cổng; mã bot lưu mã hóa. Nơi Telegram bị chặn: điền **Proxy** ở *Cài đặt › Tải xuống*.
 
-## 12. Gợi ý tải từ bảng tạm
+## 13. Gợi ý tải từ bảng tạm
 
 *Cài đặt › Tải xuống* › tích **Theo dõi bảng tạm** (mặc định tắt). Từ đó, sao chép link ở bất kỳ đâu → góc dưới
 phải cửa sổ app hiện thẻ *Link mới trong bảng tạm* với nút **TẢI** (thêm vào Hàng đợi với tùy chọn đang chọn) và **×** (bỏ qua).
@@ -349,7 +389,7 @@ Reddit, Pinterest, SoundCloud, Bluesky, Telegram…) – link trang web thườn
 **Link chia sẻ / rút gọn** cũng được nhận: vt.tiktok.com, tiktok.com/t/…, fb.watch, facebook.com/share/…, instagram.com/share/…, instagr.am, pin.it,
 b23.tv…; link rút gọn chung (bit.ly, t.co, tinyurl…) được mở ra (chỉ đọc chuyển hướng, không tải trang) và chỉ gợi ý khi đích là nền tảng video.
 
-## 13. Tải lên YouTube & nền tảng khác
+## 14. Tải lên YouTube & nền tảng khác
 
 Mỗi người tự tạo **khóa Google riêng** (miễn phí, làm một lần) rồi kết nối bao nhiêu kênh cũng được. Hướng dẫn từng bước: [`huong-dan-youtube.md`](huong-dan-youtube.md), trong app: *Cài đặt › Tải lên & đăng › Hướng dẫn*.
 
@@ -420,24 +460,24 @@ Chép video vừa tải vào ổ mạng / NAS – dùng **rclone** (mã nguồn 
 - Khóa đăng nhập của rclone lưu **mã hóa trong tài khoản** (không dùng file `rclone.conf` chung); rclone tự làm mới khi hết hạn.
 - Proxy: rclone dùng proxy của hệ thống (biến `HTTPS_PROXY`).
 
-## 14. Cài đặt
+## 15. Cài đặt
 
 Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài thì cuộn trong trang). Nhớ bấm **LƯU CÀI ĐẶT** (góc trên trái thẻ Cài đặt) sau khi đổi – lưu cùng lúc mọi trang.
 
 | Trang | Nội dung chính |
 |---|---|
 | **Chung** | Ngôn ngữ, cỡ chữ · **Khởi động cùng máy tính** (chạy ẩn ở khay) · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube |
-| **Tải xuống** | Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm ([mục 12](#12-gợi-ý-tải-từ-bảng-tạm)) |
+| **Tải xuống** | Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm ([mục 13](#13-gợi-ý-tải-từ-bảng-tạm)) |
 | **Theo dõi kênh & live** | Bật theo dõi kênh khi mở app · Lịch theo dõi kênh · Lập lịch tải video mới · Số livestream ghi cùng lúc · Chờ ngẫu nhiên trước khi ghi live |
-| **Đăng nhập & cookies** | Xem [mục 10](#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
-| **Tải lên & đăng** | YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem [mục 13](#13-tải-lên-youtube--nền-tảng-khác) |
-| **Telegram** | Gửi link từ điện thoại – xem [mục 11](#11-gửi-link-từ-điện-thoại-qua-telegram) |
+| **Đăng nhập & cookies** | Xem [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
+| **Tải lên & đăng** | YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem [mục 14](#14-tải-lên-youtube--nền-tảng-khác) |
+| **Telegram** | Gửi link từ điện thoại – xem [mục 12](#12-gửi-link-từ-điện-thoại-qua-telegram) |
 | **Công cụ & cập nhật** | yt-dlp, ffmpeg: **Cài / cài lại** · **Cập nhật yt-dlp** · Tự kiểm tra bản mới khi mở app · **Kiểm tra cập nhật** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) |
 
 **Lịch sự với nền tảng:** app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền
 tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 → 4… phút (tối đa 30) rồi thử lại. Giữ mặc định để ít bị chặn.
 
-## 15. Cập nhật app
+## 16. Cập nhật app
 
 - App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút **Có bản mới …**; bấm vào là app tải,
   kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm nút **Giới thiệu** (ⓘ) › **Kiểm tra bản mới**, hay *Cài đặt › Công cụ & cập nhật › Kiểm tra cập nhật*.
@@ -446,7 +486,7 @@ tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 →
 - **yt-dlp** (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo *Tùy chọn tải*;
   khi một nền tảng đột nhiên tải lỗi: *Cài đặt › Công cụ & cập nhật › Cập nhật yt-dlp*.
 
-## 16. Dữ liệu, sao lưu, mang sang máy khác
+## 17. Dữ liệu, sao lưu, mang sang máy khác
 
 - Thư mục dữ liệu: `%APPDATA%\tVideoAuto\` (bản portable: `data\` cạnh `tVideoAuto.exe`).
 - Gồm `channels.json` (kênh), `rules.json` (quy tắc), `settings.json` (cài đặt), `presets.json` (mẫu xử lý), `archive.txt`
@@ -456,7 +496,7 @@ tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 →
 - Video lưu mặc định ở `Videos\tVideoAuto`. File đang tải nằm trong `.tva-work\`; nếu app bị tắt ngang, lần mở sau chuyển vào
   `_Chưa xử lý`.
 
-## 17. Bản dòng lệnh (máy chủ)
+## 18. Bản dòng lệnh (máy chủ)
 
 `tVideoAuto-cli` dùng chung dữ liệu với bản giao diện – hợp cho máy chủ, Task Scheduler.
 
@@ -469,17 +509,18 @@ tVideoAuto-cli --watch                                # theo dõi kênh & tự g
 tVideoAuto-cli --channels | --add-channel <URL|@kênh> [--name ..] [--group ..] [--new] [--no-live]
 tVideoAuto-cli --import kenh.csv | --export kenh.csv
 tVideoAuto-cli --process "<chuỗi | tên mẫu>" <file> [file…] [--out <thư mục>] [--dry-run]
+tVideoAuto-cli --find-videos [<thư mục>] [--csv <file.csv>]   # Thư viện: liệt kê video trên máy (mặc định thư mục quét)
 tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help
 ```
 
 `--dry-run` chỉ in bản xem trước (kích thước, đoạn giữ lại, từng phần) mà không xử lý.
 
-## 18. Xử lý sự cố
+## 19. Xử lý sự cố
 
 | Hiện tượng | Cách xử lý |
 |---|---|
 | Một nền tảng đột nhiên tải lỗi hàng loạt | *Cài đặt › Công cụ & cập nhật › Cập nhật yt-dlp* |
-| *Cần đăng nhập* / riêng tư / giới hạn tuổi / Instagram lỗi | Dùng *Trình duyệt trong app* hoặc cookies – [mục 10](#10-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
+| *Cần đăng nhập* / riêng tư / giới hạn tuổi / Instagram lỗi | Dùng *Trình duyệt trong app* hoặc cookies – [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
 | *Bị giới hạn tạm thời (429)* / captcha | App tự nghỉ rồi thử lại. Giảm số tải cùng lúc, tăng thời gian kiểm tra kênh (live ≥ 60 giây) |
 | YouTube báo *xác minh bạn không phải bot* | Dùng cookies (đăng nhập), cập nhật yt-dlp, giảm tần suất |
 | Kênh live nhưng app không ghi | Kiểm tra: nút **Theo dõi: BẬT**, kênh không bị tắt, trong *khung giờ* / *lịch theo dõi*, kênh không đang *tạm hoãn* (đã bấm Dừng phiên này) |
@@ -492,7 +533,7 @@ tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tool
 
 Gửi lỗi cho nhà phát triển: chọn việc lỗi › **Sao chép lỗi** (hoặc **Nhật ký**) → gửi kèm qua email. Không gửi cookie / mã bot.
 
-## 19. Câu hỏi thường gặp
+## 20. Câu hỏi thường gặp
 
 **App có miễn phí?** Có. yt-dlp, ffmpeg, deno là phần mềm mã nguồn mở, được tải riêng về máy bạn.
 

@@ -173,6 +173,11 @@ type
     Profile: string;           // hồ sơ tải đang chọn ở thanh tải nhanh ('' = tùy chỉnh)
     QueueCols: string;         // cột thêm đang hiện ở hàng đợi: fmt,dir,added,done (phân cách dấu phẩy)
     Recent: string;            // giá trị đã từng nhập ở hồ sơ kênh: mỗi dòng "loại<TAB>giá trị", mới nhất trước
+    { Biến ngẫu nhiên {random1}, {random2}… dùng trong mẫu tên file / thư mục / tiêu đề tải lên: phần tử i = các giá trị của
+      {random<i+1>}, mỗi dòng một giá trị (JSON "randomVars": [["hôm nay","sáng nay"], …]). Bản miễn phí dùng được 1 biến. }
+    RandomVars: TStringArray;
+    LibDirs: string;           // Thư viện: thư mục quét (mỗi dòng một thư mục; trống = mặc định – thư mục lưu, Video, Tải về, Màn hình nền)
+    LibSort: Integer;          // Thư viện sắp xếp: 0 ngày sửa · 1 tên · 2 dung lượng · 3 thư mục; +10 = tăng dần
     constructor Create;
     { nhớ giá trị đã nhập (group / hours / folder / file) – tối đa 12 mỗi loại }
     procedure Remember(const Kind, V: string);
@@ -250,7 +255,18 @@ function ExtractHandle(P: TPlatform; const Url: string): string;
 procedure ChannelKeysOf(P: TPlatform; const Url, Handle: string; out HKey, UKey: string);
 function NewId: string;
 // thay biến mẫu {channel} {date}… ; Vars dạng key=value
+{ Thay biến {tên} bằng giá trị trong Vars; {random1}, {random2}… lấy ngẫu nhiên một giá trị của biến ngẫu nhiên tương ứng
+  (SetRandomVars). Biến ngẫu nhiên không có / vượt giới hạn bản miễn phí → chuỗi trống. }
 function ExpandTpl(const Tpl: string; Vars: TStrings): string;
+{ nạp biến ngẫu nhiên dùng cho ExpandTpl (Store.Load tự gọi; gọi lại sau khi sửa) }
+procedure SetRandomVars(const Vars: TStringArray);
+{ số biến ngẫu nhiên được dùng: FREE_RANDOM_VARS (mặc định) hoặc MaxInt khi có Pro – app / dòng lệnh đặt lúc khởi động }
+procedure SetRandomLimit(Limit: Integer);
+function RandomLimit: Integer;
+{ các giá trị (khác trống) của một biến ngẫu nhiên – mỗi dòng một giá trị }
+function RandomValues(const V: string): TStringArray;
+const
+  FREE_RANDOM_VARS = 1;   // số biến ngẫu nhiên của bản miễn phí – từ biến thứ 2 là tính năng Pro
 function OptsEqual(const A, B: TDlOpts): Boolean;
 { hồ sơ có sẵn: khóa → tên (msgid) + tùy chọn }
 procedure DefaultProfiles(L: TObjectList);
@@ -566,13 +582,88 @@ begin
     UKey := u + q;
 end;
 
+var
+  GRandLock: TRTLCriticalSection;
+  GRandVars: TStringArray;
+  GRandLimit: Integer = FREE_RANDOM_VARS;
+
+function RandomValues(const V: string): TStringArray;
+var
+  t: string;
+begin
+  Result := nil;
+  for t in StringReplace(V, #13, '', [rfReplaceAll]).Split([#10]) do
+    if Trim(t) <> '' then
+      Insert(Trim(t), Result, Length(Result));
+end;
+
+procedure SetRandomVars(const Vars: TStringArray);
+begin
+  EnterCriticalSection(GRandLock);
+  try
+    GRandVars := Copy(Vars);
+  finally
+    LeaveCriticalSection(GRandLock);
+  end;
+end;
+
+procedure SetRandomLimit(Limit: Integer);
+begin
+  GRandLimit := Limit;
+end;
+
+function RandomLimit: Integer;
+begin
+  Result := GRandLimit;
+end;
+
+{ {randomN} → một giá trị ngẫu nhiên của biến N (mỗi chỗ xuất hiện lấy riêng) }
+function ExpandRandom(const S: string): string;
+var
+  p, q, n: Integer;
+  vals: TStringArray;
+  pick: string;
+begin
+  Result := S;
+  p := Pos('{random', LowerCase(Result));
+  while p > 0 do
+  begin
+    q := p + 7;
+    while (q <= Length(Result)) and (Result[q] in ['0'..'9']) do
+      Inc(q);
+    if (q > p + 7) and (q <= Length(Result)) and (Result[q] = '}') then
+    begin
+      n := StrToIntDef(Copy(Result, p + 7, q - p - 7), 0);
+      pick := '';
+      EnterCriticalSection(GRandLock);
+      try
+        if (n >= 1) and (n <= Length(GRandVars)) and (n <= GRandLimit) then
+        begin
+          vals := RandomValues(GRandVars[n - 1]);
+          if Length(vals) > 0 then
+            pick := vals[Random(Length(vals))];
+        end;
+      finally
+        LeaveCriticalSection(GRandLock);
+      end;
+      Result := Copy(Result, 1, p - 1) + pick + Copy(Result, q + 1, MaxInt);
+      p := PosEx('{random', LowerCase(Result), p + Length(pick));
+    end
+    else
+      p := PosEx('{random', LowerCase(Result), p + 1);
+  end;
+end;
+
 function ExpandTpl(const Tpl: string; Vars: TStrings): string;
 var
   i: Integer;
 begin
   Result := Tpl;
-  for i := 0 to Vars.Count - 1 do
-    Result := StringReplace(Result, '{' + Vars.Names[i] + '}', Vars.ValueFromIndex[i], [rfReplaceAll, rfIgnoreCase]);
+  if Vars <> nil then
+    for i := 0 to Vars.Count - 1 do
+      Result := StringReplace(Result, '{' + Vars.Names[i] + '}', Vars.ValueFromIndex[i], [rfReplaceAll, rfIgnoreCase]);
+  if Pos('{random', LowerCase(Result)) > 0 then
+    Result := ExpandRandom(Result);
 end;
 
 function OptsEqual(const A, B: TDlOpts): Boolean;
@@ -1280,6 +1371,10 @@ begin
 end;
 
 function TSettings.ToJson: TJSONObject;
+var
+  ra, rv: TJSONArray;
+  i: Integer;
+  v: string;
 begin
   Result := TJSONObject.Create;
   Result.Add('outputDir', OutputDir);
@@ -1338,10 +1433,29 @@ begin
   Result.Add('histGroup', HistGroup);
   if Recent <> '' then
     Result.Add('recent', Recent);
+  if Length(RandomVars) > 0 then
+  begin
+    ra := TJSONArray.Create;
+    for i := 0 to High(RandomVars) do
+    begin
+      rv := TJSONArray.Create;
+      for v in RandomValues(RandomVars[i]) do
+        rv.Add(v);
+      ra.Add(rv);
+    end;
+    Result.Add('randomVars', ra);
+  end;
+  if LibDirs <> '' then
+    Result.Add('libDirs', LibDirs);
+  Result.Add('libSort', LibSort);
   Result.Add('profile', Profile);
 end;
 
 procedure TSettings.FromJson(O: TJSONObject);
+var
+  ra: TJSONArray;
+  i, k: Integer;
+  t: string;
 begin
   OutputDir := JStr(O, 'outputDir', OutputDir);
   MaxParallel := JInt(O, 'maxParallel', 3);
@@ -1416,6 +1530,19 @@ begin
   HistGroup := EnsureRange(JInt(O, 'histGroup', 1), 0, 5);
   Recent := JStr(O, 'recent', Recent);
   Profile := JStr(O, 'profile', Profile);
+  RandomVars := nil;
+  ra := O.Find('randomVars', jtArray) as TJSONArray;
+  if ra <> nil then
+    for i := 0 to ra.Count - 1 do
+    begin
+      t := '';
+      if ra.Items[i] is TJSONArray then
+        for k := 0 to TJSONArray(ra.Items[i]).Count - 1 do
+          t := t + TJSONArray(ra.Items[i]).Items[k].AsString + LineEnding;
+      Insert(TrimRight(t), RandomVars, Length(RandomVars));
+    end;
+  LibDirs := JStr(O, 'libDirs', '');
+  LibSort := JInt(O, 'libSort', 0);
 end;
 
 { TStore }
@@ -1650,6 +1777,7 @@ begin
     d := ReadJsonFile(DataDir + 'settings.json');
     if d is TJSONObject then
       Settings.FromJson(TJSONObject(d));
+      SetRandomVars(Settings.RandomVars);
     d.Free;
     d := ReadJsonFile(DataDir + 'channels.json');
     if d is TJSONArray then
@@ -1895,8 +2023,11 @@ begin
 end;
 
 initialization
+  InitCriticalSection(GRandLock);
+  Randomize;
   Store := TStore.Create;
 
 finalization
   Store.Free;
+  DoneCriticalSection(GRandLock);
 end.

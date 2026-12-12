@@ -66,11 +66,16 @@ function PickUploadRule(AOwner: TComponent; Count, Again: Integer; var RuleName:
 function AddUploadAccount(AOwner: TComponent; const Kind: string): Boolean;
 { tên các nơi đăng của quy tắc, VD "YouTube, Vimeo – Tên" }
 function RuleDestText(R: TRule): string;
+{ Quy tắc › Biến ngẫu nhiên: danh sách giá trị của {random1}, {random2}… (bản miễn phí 1 biến, từ biến thứ 2 cần Pro) –
+  ghi Store.Settings.RandomVars, lưu và nạp lại cho ExpandTpl }
+function EditRandomVars(AOwner: TComponent): Boolean;
+{ "{random1} · {random2}" – các biến ngẫu nhiên đã có (cho dòng gợi ý); '' khi chưa có }
+function RandomVarsText: string;
 
 implementation
 
 uses
-  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_uploaders, tva_proc, tva_telegram, LazUTF8;
+  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, LazUTF8;
 
 { TFieldForm }
 
@@ -579,6 +584,7 @@ begin
     f.CFile := f.AddCombo(_('Tên file'), [_('(theo quy tắc)'), '{channel} {date} {time}', '{date} {time} - {title}',
       '{title}', '{channel} - {title}', '{yyyy}{mm}{dd}_{hh}{nn} {channel}', '{channel} {kind} {date} {time}'], 0,
       _('Tham số: {channel} {title} {id} {platform} {group} {kind} {date} {time} {yyyy} {mm} {dd} {hh} {nn} (giờ bắt đầu ghi / ngày đăng).'));
+    f.AddNote(_('Biến ngẫu nhiên {random1}, {random2}… (lấy ngẫu nhiên một giá trị) – quản lý ở thẻ Quy tắc › Biến ngẫu nhiên.'), ClrMuted);
     f.CFile.Style := csDropDown;
     AddUsed(f.CFile, 'file');
     if C.FileTpl <> '' then
@@ -718,7 +724,29 @@ const
     'yyyy', 'mm', 'dd', 'hh', 'nn');
 
 function TplTokenHint(const K: string): string;
+var
+  n: Integer;
+  vals: TStringArray;
 begin
+  if StartsStr('random', K) then
+  begin
+    n := StrToIntDef(Copy(K, 7, 9), 0);
+    vals := nil;
+    Store.Lock;
+    try
+      if (n >= 1) and (n <= Length(Store.Settings.RandomVars)) then
+        vals := RandomValues(Store.Settings.RandomVars[n - 1]);
+    finally
+      Store.Unlock;
+    end;
+    if Length(vals) = 0 then
+      Result := _('Biến ngẫu nhiên – chưa có giá trị: thêm ở thẻ Quy tắc › Biến ngẫu nhiên')
+    else
+      Result := _('Biến ngẫu nhiên – lấy ngẫu nhiên một giá trị: ') + string.Join(' · ', vals);
+    if n > RandomLimit then
+      Result := Result + ' (PRO)';
+    Exit;
+  end;
   case K of
     'channel': Result := _('Tên kênh (tên hiển thị trong bảng kênh)');
     'title': Result := _('Tiêu đề video / live');
@@ -735,6 +763,105 @@ begin
     'nn': Result := _('Phút');
   else
     Result := '';
+  end;
+end;
+
+{ nút chèn các biến ngẫu nhiên đã có (ít nhất {random1}) }
+function RandomTokens: TStringArray;
+var
+  i, n: Integer;
+begin
+  Store.Lock;
+  try
+    n := Max(1, Length(Store.Settings.RandomVars));
+  finally
+    Store.Unlock;
+  end;
+  SetLength(Result, n);
+  for i := 0 to n - 1 do
+    Result[i] := 'random' + IntToStr(i + 1);
+end;
+
+function RandomVarsText: string;
+var
+  i: Integer;
+begin
+  Result := '';
+  Store.Lock;
+  try
+    for i := 0 to High(Store.Settings.RandomVars) do
+      if Length(RandomValues(Store.Settings.RandomVars[i])) > 0 then
+        Result := Result + IfThen(Result <> '', ' · ', '') + '{random' + IntToStr(i + 1) + '}';
+  finally
+    Store.Unlock;
+  end;
+end;
+
+function EditRandomVars(AOwner: TComponent): Boolean;
+var
+  f: TFieldForm;
+  vars: TStringArray;
+  memos: array of TMemo;
+  pro: Boolean;
+  i, n: Integer;
+  t, note: string;
+begin
+  Store.Lock;
+  try
+    vars := Copy(Store.Settings.RandomVars);
+  finally
+    Store.Unlock;
+  end;
+  pro := RandomLimit > FREE_RANDOM_VARS;
+  // ô trống ở cuối để thêm biến mới (bản miễn phí: ô thứ 2 hiện khóa – nhãn PRO)
+  n := Max(Length(vars) + 1, FREE_RANDOM_VARS + 1);
+  if pro then
+    n := Length(vars) + 2;
+  f := TFieldForm.CreateDlg(AOwner, _('Biến ngẫu nhiên'), 640);
+  try
+    f.Section(_('Biến ngẫu nhiên'));
+    f.AddNote(_('Mỗi biến là một danh sách giá trị, mỗi dòng một giá trị. Khi đặt tên file / thư mục và tiêu đề, mô tả, thẻ lúc tải lên,') +
+      ' ' + _('{random1} được thay bằng một giá trị chọn ngẫu nhiên. Dùng được trong quy tắc xử lý và hồ sơ kênh theo dõi.'), ClrMuted);
+    f.AddNote(_('Ví dụ {random1}: hôm nay · sáng nay · bữa nay → tiêu đề "{channel} live {random1}". Xóa hết giá trị = bỏ biến.'), ClrMuted);
+    if not pro then
+      f.AddNote(_('Bản miễn phí dùng 1 biến ngẫu nhiên; từ {random2} trở đi là tính năng PRO.') + ' ' + ProStatusText, ClrWarn);
+    SetLength(memos, n);
+    for i := 0 to n - 1 do
+    begin
+      t := '';
+      if i <= High(vars) then
+        t := string.Join(LineEnding, RandomValues(vars[i]));
+      note := '';
+      if i > High(vars) then
+        note := _('Ô trống – nhập giá trị để thêm biến mới.');
+      if (not pro) and (i >= FREE_RANDOM_VARS) then
+        note := _('Tính năng PRO – bản miễn phí chỉ dùng {random1}.') + IfThen(i <= High(vars),
+          ' ' + _('Giá trị vẫn được giữ, chưa dùng khi đặt tên.'), '');
+      memos[i] := f.AddMemo('{random' + IntToStr(i + 1) + '}', t, 4, note);
+      if (not pro) and (i >= FREE_RANDOM_VARS) and (i > High(vars)) then
+        memos[i].Enabled := False;
+    end;
+    f.Finish;
+    Result := f.ShowModal = mrOk;
+    if Result then
+    begin
+      vars := nil;
+      for i := 0 to n - 1 do
+        Insert(string.Join(LineEnding, RandomValues(memos[i].Text)), vars, Length(vars));
+      // bỏ các biến trống ở cuối (biến trống ở giữa giữ chỗ để {randomN} phía sau không đổi số)
+      while (Length(vars) > 0) and (vars[High(vars)] = '') do
+        SetLength(vars, Length(vars) - 1);
+      Store.Lock;
+      try
+        Store.Settings.RandomVars := vars;
+      finally
+        Store.Unlock;
+      end;
+      Store.Save;
+      SetRandomVars(vars);
+    end;
+  finally
+    f.Free;
   end;
 end;
 
@@ -898,6 +1025,8 @@ begin
     f.EFile := eFile;
     MkLabel(f, f.FBox, _('Chèn biến'), S(20), f.FY - S(2), f.FLabelW - S(8)).Font.Color := ClrMuted;
     f.AddTokens(TplTokens);
+    f.AddTokens(RandomTokens);
+    f.AddNote(_('{random1}, {random2}… lấy ngẫu nhiên một giá trị trong danh sách – quản lý ở thẻ Quy tắc › Biến ngẫu nhiên.'), ClrMuted);
     f.AddNote(' ', ClrOk);
     f.LPrev := f.LastNote;
     f.LPrev.Font.Size := FS(9);
@@ -1850,7 +1979,7 @@ begin
   L(_(RightsNote), False, ClrWarn, S(20));
   Gap;
   L(_('Phím tắt'), True, ClrInk, S(20));
-  L(_('F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt'), False, ClrText, S(20));
+  L(_('F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt · Ctrl+Shift+F Thư viện (tìm video trên máy)'), False, ClrText, S(20));
   Gap;
   L(_('Dòng lệnh: tVideoAuto-cli --help · Nhân tải: yt-dlp, ffmpeg (tự cài khi chạy lần đầu).'), False, ClrMuted, S(18));
   L(_('Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC).'), False, ClrMuted, S(18));
@@ -2435,7 +2564,7 @@ begin
           end;
         'facebook':
           begin
-            f.AddNote(_('Cần Meta app của riêng bạn – làm theo Hướng dẫn (F1) mục 13 › Facebook Page: tạo app, lấy mã ở Graph API Explorer.'), ClrMuted);
+            f.AddNote(_('Cần Meta app của riêng bạn – làm theo Hướng dẫn (F1) mục 14 › Facebook Page: tạo app, lấy mã ở Graph API Explorer.'), ClrMuted);
             e1 := f.AddEdit(_('App ID'), v1, _('developers.facebook.com › My Apps › app của bạn › App settings › Basic.'));
             e2 := f.AddEdit(_('App Secret'), '', _('Chỉ dùng một lần để đổi sang mã dài hạn – app không lưu.'));
             e2.PasswordChar := '*';

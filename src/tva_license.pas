@@ -74,6 +74,8 @@ function MachineName: string;
 function BuildDate: TDateTime;
 
 function ProState: TProState;
+{ đang được dùng tính năng Pro (dùng thử còn hạn / mã còn hạn) }
+function ProActive: Boolean;
 procedure ResetProState;
 function TrialDaysLeft: Integer;
 { Một dòng tình trạng: "Pro – Công ty X · 5 máy · hạn 31/12/2027" / "Dùng thử Pro: còn 12 ngày" … }
@@ -715,6 +717,11 @@ end;
 procedure ResetProState;
 begin
   GStateDone := False;
+end;
+
+function ProActive: Boolean;
+begin
+  Result := ProState in [psTrial, psLicensed];
 end;
 
 function ProState: TProState;

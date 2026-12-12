@@ -26,6 +26,14 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Bảng mapping kênh | channel mapping table | chỉ dùng trong tài liệu kỹ thuật (gd1-desktop.md) |
 | Theo dõi kênh | Watch channels | bật / tắt toàn bộ |
 | Lịch sử | History | |
+| Thư viện | Library | thẻ liệt kê video đang có trên máy (Ctrl+Shift+F); không dùng "Kho video" |
+| Thư mục quét · Quét lại · Dừng quét | Scan folders · Rescan · Stop scan | Thư viện |
+| Đã tải bằng tVideoAuto · Thư mục lưu · Thư mục khác | Downloaded with tVideoAuto · Save folder · Other folders | nút phạm vi ở Thư viện |
+| Ngày sửa · Nguồn | Modified · Source | cột Thư viện |
+| Chuyển vào Thùng rác | Move to Trash | không xóa hẳn; Windows: Recycle Bin – giao diện vẫn ghi "Trash" |
+| Tìm nâng cao | Advanced search | → giới thiệu tFolderAudit |
+| Biến (trong mẫu tên) · Chèn biến | Variable · Insert variable | `{channel}`, `{title}`… |
+| Biến ngẫu nhiên | Random variables | `{random1}`, `{random2}`… – mỗi biến là danh sách giá trị, lấy ngẫu nhiên một giá trị; không gọi "quy tắc random" / "trường random" |
 | Quy tắc xử lý | Processing rule | |
 | Cài đặt | Settings | |
 | Nhóm | Group | |
