@@ -69,6 +69,69 @@ function TrashFile(const FN: string; out Err: string): Boolean;
 { so sánh đường dẫn (Windows / macOS không phân biệt hoa thường) }
 function SamePath(const A, B: string): Boolean;
 
+{ ---------- ảnh bìa (kiểu xem thẻ) ---------- }
+
+type
+  { luồng nền tạo ảnh bìa PNG 192×108 bằng ffmpeg (khung giây thứ 3) cho các file trong hàng chờ – giao diện hỏi Made
+    mỗi nhịp đồng hồ; Want thay hàng chờ (thứ tự = thứ tự đang hiển thị). Ảnh lưu DataDir/library-thumbs/<mã>.png }
+  TLibThumbs = class(TThread)
+  private
+    FLock: TRTLCriticalSection;
+    FQueue: TStringArray;     // "đường dẫn|cỡ|ngày sửa" (khoá ảnh)
+    FMade: Integer;
+    FEvent: PRTLEvent;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure Want(const Items: TLibItems; const Rows: array of Integer; Limit: Integer);
+    procedure Stop;
+    function Made: Integer;   // số ảnh đã tạo (tăng dần) – đổi → giao diện vẽ lại
+  end;
+
+{ file ảnh bìa của video (có thể chưa tạo) }
+function LibThumbFile(const It: TLibItem): string;
+function LibThumbDir: string;
+
+{ ---------- đổi tên theo mẫu / chuyển thư mục ---------- }
+
+const
+  { biến của Đổi tên theo mẫu (không kèm {random1}… và biến lấy từ Lịch sử) }
+  LIB_RENAME_VARS: array[0..10] of string = ('name', 'folder', 'date', 'time', 'yyyy', 'mm', 'dd', 'hh', 'nn', 'n', 'ext');
+
+{ tên mới (chưa có đuôi) theo mẫu: {name} tên cũ · {folder} thư mục chứa · {date} yyyy-mm-dd · {time} hh-nn ·
+  {yyyy} {mm} {dd} {hh} {nn} ngày sửa · {n} số thứ tự (đủ chữ số theo Total) · {ext} đuôi; Extra: biến thêm (channel, title, platform…);
+  {random1}… theo biến ngẫu nhiên. Đã lọc ký tự không hợp lệ trong tên file. }
+function LibTplName(const Tpl: string; const It: TLibItem; N, Total: Integer; Extra: TStrings): string;
+{ file đi kèm cùng tên (ảnh bìa .jpg / .webp, phụ đề .srt / .vi.vtt, .info.json, .nfo…) – đổi tên / chuyển cùng video }
+function LibSidecars(const VideoPath: string): TStringArray;
+{ đường dẫn mới cho file đi kèm khi video đổi từ OldVideo thành NewVideo (giữ phần đuôi sau tên: ".vi.srt") }
+function LibSidecarTarget(const Side, OldVideo, NewVideo: string): string;
+{ chuyển / đổi tên một file: RenameFile, khác ổ đĩa → chép (giữ ngày sửa) + so dung lượng + xoá file cũ.
+  Không ghi đè file có sẵn. }
+function LibMoveFile(const Src, Dst: string; out Err: string): Boolean;
+
+type
+  { luồng nền chuyển / đổi tên nhiều video (kèm file đi kèm) – giao diện hỏi Pos / Done }
+  TLibMover = class(TThread)
+  private
+    FSrc, FDst, FErr: TStringArray;
+    FPos: Integer;
+    FDone: Boolean;
+    FCancel: Boolean;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(const Srcs, Dsts: TStringArray);
+    procedure Cancel;
+    property Progress: Integer read FPos;     // số file đã xử lý
+    property Done: Boolean read FDone;
+    property Srcs: TStringArray read FSrc;
+    property Dsts: TStringArray read FDst;
+    property Errs: TStringArray read FErr;    // '' = thành công (chỉ đọc sau khi Done)
+  end;
+
 implementation
 
 uses
@@ -413,6 +476,353 @@ begin
   if not Result then
     Err := Trim(o);
   {$ENDIF}
+end;
+
+{ ---------- ảnh bìa ---------- }
+
+function LibThumbDir: string;
+begin
+  Result := DataDir + 'library-thumbs' + PathDelim;
+end;
+
+{ mã ảnh: FNV-1a 64 bit của đường dẫn + cỡ + ngày sửa (đổi file → ảnh mới) }
+function ThumbKey(const It: TLibItem): string;
+var
+  h: QWord;
+  k: string;
+  i: Integer;
+begin
+  k := It.Path + '|' + IntToStr(It.Size) + '|' + FormatDateTime('yyyymmddhhnnss', It.MTime);
+  h := QWord($CBF29CE484222325);
+  for i := 1 to Length(k) do
+  begin
+    h := h xor Ord(k[i]);
+    {$PUSH}{$Q-}{$R-}
+    h := h * QWord($100000001B3);
+    {$POP}
+  end;
+  Result := IntToHex(h, 16);
+end;
+
+function LibThumbFile(const It: TLibItem): string;
+begin
+  Result := LibThumbDir + ThumbKey(It) + '.png';
+end;
+
+constructor TLibThumbs.Create;
+begin
+  InitCriticalSection(FLock);
+  FEvent := RTLEventCreate;
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+destructor TLibThumbs.Destroy;
+begin
+  Stop;
+  WaitFor;
+  RTLEventDestroy(FEvent);
+  DoneCriticalSection(FLock);
+  inherited Destroy;
+end;
+
+procedure TLibThumbs.Stop;
+begin
+  Terminate;
+  RTLEventSetEvent(FEvent);
+end;
+
+function TLibThumbs.Made: Integer;
+begin
+  EnterCriticalSection(FLock);
+  Result := FMade;
+  LeaveCriticalSection(FLock);
+end;
+
+procedure TLibThumbs.Want(const Items: TLibItems; const Rows: array of Integer; Limit: Integer);
+var
+  q: TStringArray;
+  n, i: Integer;
+begin
+  q := nil;
+  for n := 0 to High(Rows) do
+  begin
+    if Length(q) >= Limit then
+      Break;
+    i := Rows[n];
+    if (i < 0) or (i > High(Items)) or (Items[i].Path = '') then
+      Continue;
+    if FileExists(LibThumbFile(Items[i])) then
+      Continue;
+    Insert(Items[i].Path + #9 + LibThumbFile(Items[i]), q, Length(q));
+  end;
+  EnterCriticalSection(FLock);
+  FQueue := q;
+  LeaveCriticalSection(FLock);
+  RTLEventSetEvent(FEvent);
+end;
+
+procedure TLibThumbs.Execute;
+const
+  VF = 'scale=192:108:force_original_aspect_ratio=decrease,pad=192:108:(ow-iw)/2:(oh-ih)/2:color=0x1F2937';   {noi18n}
+var
+  job, src, dst, ff, o, tmp: string;
+  p: Integer;
+begin
+  ff := '';
+  while not Terminated do
+  begin
+    job := '';
+    EnterCriticalSection(FLock);
+    if Length(FQueue) > 0 then
+    begin
+      job := FQueue[0];
+      Delete(FQueue, 0, 1);
+    end;
+    LeaveCriticalSection(FLock);
+    if job = '' then
+    begin
+      RTLEventWaitFor(FEvent, 1000);
+      Continue;
+    end;
+    p := System.Pos(#9, job);
+    src := Copy(job, 1, p - 1);
+    dst := Copy(job, p + 1, MaxInt);
+    if FileExists(dst) or not FileExists(src) then
+      Continue;
+    if ff = '' then
+      ff := FindTool('ffmpeg');
+    if ff = '' then
+    begin
+      // chưa có ffmpeg (app tự tải ở lần tải video đầu) – chờ rồi thử lại
+      RTLEventWaitFor(FEvent, 5000);
+      Continue;
+    end;
+    try
+      ForceDirectories(LibThumbDir);
+      tmp := dst + '.tmp.png';
+      RunCapture(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-ss', '3', '-i', src, '-vf', VF, '-frames:v', '1', tmp], o, 30000);
+      if not FileExists(tmp) then
+        RunCapture(ff, ['-y', '-hide_banner', '-loglevel', 'error', '-i', src, '-vf', VF, '-frames:v', '1', tmp], o, 30000);
+      if FileExists(tmp) then
+        SysUtils.RenameFile(tmp, dst)
+      else
+      begin
+        // không đọc được (file hỏng / định dạng lạ) → ảnh rỗng 0 byte để không thử lại mãi
+        with TFileStream.Create(dst, fmCreate) do
+          Free;
+      end;
+    except
+    end;
+    EnterCriticalSection(FLock);
+    Inc(FMade);
+    LeaveCriticalSection(FLock);
+  end;
+end;
+
+{ ---------- đổi tên theo mẫu / chuyển thư mục ---------- }
+
+function LibTplName(const Tpl: string; const It: TLibItem; N, Total: Integer; Extra: TStrings): string;
+var
+  v: TStringList;
+  w: Integer;
+begin
+  v := TStringList.Create;
+  try
+    if Extra <> nil then
+      v.AddStrings(Extra);
+    w := Length(IntToStr(Max(Total, 1)));
+    v.Values['name'] := ChangeFileExt(It.Name, '');
+    v.Values['folder'] := ExtractFileName(ExcludeTrailingPathDelimiter(It.Dir));
+    v.Values['date'] := FormatDateTime('yyyy-mm-dd', It.MTime);
+    v.Values['time'] := FormatDateTime('hh"-"nn', It.MTime);
+    v.Values['yyyy'] := FormatDateTime('yyyy', It.MTime);
+    v.Values['mm'] := FormatDateTime('mm', It.MTime);
+    v.Values['dd'] := FormatDateTime('dd', It.MTime);
+    v.Values['hh'] := FormatDateTime('hh', It.MTime);
+    v.Values['nn'] := FormatDateTime('nn', It.MTime);
+    v.Values['n'] := Format('%.*d', [w, N]);
+    v.Values['ext'] := It.Ext;
+    Result := ExpandTpl(Tpl, v);
+  finally
+    v.Free;
+  end;
+  // bỏ biến không có giá trị còn sót ("{channel}" của file không có trong Lịch sử) và khoảng trắng / gạch thừa
+  while (System.Pos('{', Result) > 0) and (PosEx('}', Result, System.Pos('{', Result)) > 0) do
+    System.Delete(Result, System.Pos('{', Result), PosEx('}', Result, System.Pos('{', Result)) - System.Pos('{', Result) + 1);
+  Result := SafeFileName(Result, 120);
+  while System.Pos('  ', Result) > 0 do
+    Result := StringReplace(Result, '  ', ' ', [rfReplaceAll]);
+  Result := Trim(Result);
+  while (Result <> '') and (Result[1] in ['-', '_', '.', ' ']) do
+    System.Delete(Result, 1, 1);
+  while (Result <> '') and (Result[Length(Result)] in ['-', '_', ' ']) do
+    SetLength(Result, Length(Result) - 1);
+  if Result = '' then
+    Result := ChangeFileExt(It.Name, '');
+end;
+
+const
+  SIDE_EXTS: array[0..13] of string = ('.jpg', '.jpeg', '.png', '.webp', '.srt', '.vtt', '.ass', '.ssa', '.lrc', '.nfo',
+    '.json', '.description', '.txt', '.xml');
+
+function LibSidecars(const VideoPath: string): TStringArray;
+var
+  sr: TSearchRec;
+  dir, stem, rest, x: string;
+  ok: Boolean;
+begin
+  Result := nil;
+  dir := ExtractFilePath(VideoPath);
+  stem := ChangeFileExt(ExtractFileName(VideoPath), '');
+  if stem = '' then
+    Exit;
+  if FindFirst(dir + '*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Attr and faDirectory) <> 0 then
+        Continue;
+      if SamePath(sr.Name, ExtractFileName(VideoPath)) then
+        Continue;
+      if (Length(sr.Name) <= Length(stem) + 1) or not SamePath(Copy(sr.Name, 1, Length(stem) + 1), stem + '.') then
+        Continue;
+      rest := LowerCase(Copy(sr.Name, Length(stem) + 1, MaxInt));   // ".vi.srt"
+      if IsVideoExt(sr.Name) then
+        Continue;
+      // phần giữa (ngôn ngữ phụ đề, "info") ngắn – tránh nhận nhầm "Tên.phần 2.jpg" của video khác
+      if Length(rest) > 24 then
+        Continue;
+      ok := False;
+      for x in SIDE_EXTS do
+        if AnsiEndsStr(x, rest) then
+          ok := True;
+      if ok then
+        Insert(dir + sr.Name, Result, Length(Result));
+    until FindNext(sr) <> 0;
+  finally
+    SysUtils.FindClose(sr);
+  end;
+end;
+
+function LibSidecarTarget(const Side, OldVideo, NewVideo: string): string;
+var
+  oldStem: string;
+begin
+  oldStem := ChangeFileExt(ExtractFileName(OldVideo), '');
+  Result := ExtractFilePath(NewVideo) + ChangeFileExt(ExtractFileName(NewVideo), '') +
+    Copy(ExtractFileName(Side), Length(oldStem) + 1, MaxInt);
+end;
+
+function LibMoveFile(const Src, Dst: string; out Err: string): Boolean;
+var
+  a, b: TFileStream;
+  age: Int64;
+  sz: Int64;
+begin
+  Err := '';
+  Result := False;
+  if Src = Dst then
+    Exit(True);
+  if FileExists(Dst) and not SamePath(Src, Dst) then
+  begin
+    Err := 'exists';   {noi18n}
+    Exit;
+  end;
+  if not FileExists(Src) then
+  begin
+    Err := 'missing';   {noi18n}
+    Exit;
+  end;
+  ForceDirectories(ExtractFilePath(Dst));
+  if SysUtils.RenameFile(Src, Dst) then
+    Exit(True);
+  // khác ổ đĩa / thiết bị → chép rồi xoá
+  age := FileAge(Src);
+  try
+    a := TFileStream.Create(Src, fmOpenRead or fmShareDenyWrite);
+    try
+      sz := a.Size;
+      b := TFileStream.Create(Dst, fmCreate);
+      try
+        if sz > 0 then
+          b.CopyFrom(a, sz);
+      finally
+        b.Free;
+      end;
+    finally
+      a.Free;
+    end;
+  except
+    on E: Exception do
+    begin
+      Err := E.Message;
+      if FileExists(Dst) then
+        SysUtils.DeleteFile(Dst);
+      Exit;
+    end;
+  end;
+  if FileSizeOf(Dst) <> sz then
+  begin
+    Err := 'size';   {noi18n}
+    SysUtils.DeleteFile(Dst);
+    Exit;
+  end;
+  if age <> -1 then
+    FileSetDate(Dst, age);
+  if not SysUtils.DeleteFile(Src) then
+  begin
+    // không xoá được file cũ (đang mở) → bỏ bản chép, giữ nguyên như trước
+    SysUtils.DeleteFile(Dst);
+    Err := 'locked';   {noi18n}
+    Exit;
+  end;
+  Result := True;
+end;
+
+constructor TLibMover.Create(const Srcs, Dsts: TStringArray);
+begin
+  FSrc := Copy(Srcs);
+  FDst := Copy(Dsts);
+  SetLength(FErr, Length(FSrc));
+  FreeOnTerminate := False;
+  inherited Create(False);
+end;
+
+procedure TLibMover.Cancel;
+begin
+  FCancel := True;
+end;
+
+procedure TLibMover.Execute;
+var
+  i: Integer;
+  e, e2, sd: string;
+  sides: TStringArray;
+begin
+  try
+    for i := 0 to High(FSrc) do
+    begin
+      if FCancel then
+      begin
+        FErr[i] := 'cancel';   {noi18n}
+        FPos := i + 1;
+        Continue;
+      end;
+      sides := LibSidecars(FSrc[i]);
+      if LibMoveFile(FSrc[i], FDst[i], e) then
+      begin
+        for sd in sides do
+          if not FileExists(LibSidecarTarget(sd, FSrc[i], FDst[i])) then
+            LibMoveFile(sd, LibSidecarTarget(sd, FSrc[i], FDst[i]), e2);
+        FErr[i] := '';
+      end
+      else
+        FErr[i] := IfThen(e = '', '?', e);
+      FPos := i + 1;
+    end;
+  finally
+    FDone := True;
+  end;
 end;
 
 { ---------- CSV ---------- }

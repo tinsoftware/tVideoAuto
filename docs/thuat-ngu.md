@@ -30,6 +30,12 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Thư mục quét · Quét lại · Dừng quét | Scan folders · Rescan · Stop scan | Thư viện |
 | Đã tải bằng tVideoAuto · Thư mục lưu · Thư mục khác | Downloaded with tVideoAuto · Save folder · Other folders | nút phạm vi ở Thư viện |
 | Ngày sửa · Nguồn | Modified · Source | cột Thư viện |
+| Đổi tên theo mẫu · Mẫu tên · Xem trước | Rename by template · Name template · Preview | Thư viện; biến `{name}` `{folder}` `{n}` `{ext}` |
+| Chuyển vào thư mục | Move to folder | Thư viện – không dùng "Di chuyển tới" |
+| File đi kèm (cùng tên) | Companion files | ảnh bìa / phụ đề / .info.json đổi tên, chuyển theo video |
+| Nhận diện loại thật | Real file type detection | tính năng tFolderAudit (Tìm file › Theo loại) – nhắc ở Tìm nâng cao |
+| Kích hoạt Pro · Mã máy · Mã ngắn · Mã dài | Activate Pro · Machine ID · Short key · Long key | Giới thiệu › Kích hoạt Pro |
+| Dùng thử Pro · Mua / gia hạn Pro · Gỡ mã khỏi máy này | Pro trial · Buy / renew Pro · Remove key from this computer | |
 | Chuyển vào Thùng rác | Move to Trash | không xóa hẳn; Windows: Recycle Bin – giao diện vẫn ghi "Trash" |
 | Tìm nâng cao | Advanced search | → giới thiệu tFolderAudit |
 | Biến (trong mẫu tên) · Chèn biến | Variable · Insert variable | `{channel}`, `{title}`… |

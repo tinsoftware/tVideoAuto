@@ -34,6 +34,9 @@ type
     function AddSpin(const Cap: string; Value, AMin, AMax: Integer; const ANote: string = ''): TTvaSpin;
     function AddMemo(const Cap, Value: string; Lines: Integer; const ANote: string = ''): TMemo;
     procedure AddNote(const AText: string; Clr: TColor);
+    { nút "Kích hoạt Pro…" (mở màn hình Kích hoạt Pro) dưới ghi chú tính năng PRO }
+    procedure AddProButton;
+    procedure ProBtnClick(Sender: TObject);
     procedure Finish;
     property LastNote: TLabel read FLastNote;
     property OkButton: TControl read FBtnOk;
@@ -72,10 +75,17 @@ function EditRandomVars(AOwner: TComponent): Boolean;
 { "{random1} · {random2}" – các biến ngẫu nhiên đã có (cho dòng gợi ý); '' khi chưa có }
 function RandomVarsText: string;
 
+type
+  TTplPreviewFn = function(const Tpl: string): string of object;
+
+{ Thư viện › Đổi tên theo mẫu: ô mẫu + nút chèn biến + xem trước (Preview trả các dòng "tên cũ → tên mới");
+  True → Tpl = mẫu đã chọn }
+function LibRenameDialog(AOwner: TComponent; Count: Integer; var Tpl: string; Preview: TTplPreviewFn): Boolean;
+
 implementation
 
 uses
-  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, LazUTF8;
+  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, tva_proform, LazUTF8;
 
 { TFieldForm }
 
@@ -174,6 +184,29 @@ begin
     S(18) * (1 + (Length(UnicodeString(AText)) * S(7)) div Max(S(100), FFieldW)));
   Inc(FY, l.Height + S(4));
   FLastNote := l;
+end;
+
+procedure TFieldForm.AddProButton;
+var
+  b: TTvaButton;
+begin
+  b := TTvaButton.Create(Self);
+  b.Parent := FBox;
+  b.Kind := bkLight;
+  b.Icon := 'key-round';
+  b.Caption := _('Kích hoạt Pro…');
+  b.Height := S(30);
+  b.FitWidth;
+  b.SetBounds(S(20) + FLabelW, FY, b.Width, S(30));
+  b.OnClick := @ProBtnClick;
+  Inc(FY, S(40));
+end;
+
+procedure TFieldForm.ProBtnClick(Sender: TObject);
+begin
+  ShowProActivate(Self);
+  if ProActive then
+    MessageDlg(AppName, _('Đã mở khóa PRO – đóng rồi mở lại hộp thoại này để dùng.'), mtInformation, [mbOK], 0);
 end;
 
 function TFieldForm.AddEdit(const Cap, Value: string; const ANote: string): TEdit;
@@ -797,6 +830,133 @@ begin
   end;
 end;
 
+type
+  TLibRenameForm = class(TFieldForm)
+  public
+    ETpl: TEdit;
+    MPrev: TMemo;
+    Prev: TTplPreviewFn;
+    procedure TplChange(Sender: TObject);
+    procedure TokClick(Sender: TObject);
+    procedure AddTokens(const Toks: array of string);
+  protected
+    function Validate: Boolean; override;
+  end;
+
+const
+  LibRenTokens: array[0..13] of string = ('name', 'folder', 'date', 'time', 'n', 'yyyy', 'mm', 'dd', 'hh', 'nn', 'ext',
+    'channel', 'title', 'platform');
+
+function LibTokHint(const K: string): string;
+begin
+  case K of
+    'name': Result := _('Tên file hiện tại (không có đuôi)');
+    'folder': Result := _('Tên thư mục chứa file');
+    'date': Result := _('Ngày sửa file: 2026-12-04');
+    'time': Result := _('Giờ sửa file: 20-15');
+    'n': Result := _('Số thứ tự theo thứ tự đang hiển thị: 01, 02… (đủ chữ số)');
+    'ext': Result := _('Đuôi file: mp4');
+    'channel', 'title', 'platform': Result := TplTokenHint(K) + ' – ' + _('chỉ có ở video tải bằng tVideoAuto');
+  else
+    Result := TplTokenHint(K);
+  end;
+end;
+
+procedure TLibRenameForm.TplChange(Sender: TObject);
+begin
+  if Assigned(Prev) then
+    MPrev.Text := Prev(ETpl.Text);
+end;
+
+procedure TLibRenameForm.TokClick(Sender: TObject);
+var
+  tok: string;
+  p: Integer;
+begin
+  tok := (Sender as TTvaButton).Caption;
+  p := ETpl.SelStart;
+  ETpl.SelText := tok;
+  ETpl.SetFocus;
+  ETpl.SelStart := p + Length(tok);
+  ETpl.SelLength := 0;
+  TplChange(nil);
+end;
+
+procedure TLibRenameForm.AddTokens(const Toks: array of string);
+var
+  b: TTvaButton;
+  x: Integer;
+  k: string;
+begin
+  x := S(20) + FLabelW;
+  for k in Toks do
+  begin
+    b := TTvaButton.Create(Self);
+    b.Parent := FBox;
+    b.Kind := bkLight;
+    b.Caption := '{' + k + '}';
+    b.Height := S(24);
+    b.FitWidth;
+    b.Width := b.Width - S(10);
+    if x + b.Width > S(20) + FLabelW + FFieldW then
+    begin
+      x := S(20) + FLabelW;
+      Inc(FY, S(28));
+    end;
+    b.SetBounds(x, FY, b.Width, S(24));
+    b.Hint := LibTokHint(k);
+    b.ShowHint := True;
+    b.OnClick := @TokClick;
+    Inc(x, b.Width + S(4));
+  end;
+  Inc(FY, S(32));
+end;
+
+function TLibRenameForm.Validate: Boolean;
+begin
+  Result := Trim(ETpl.Text) <> '';
+  if not Result then
+    MessageDlg(AppName, _('Nhập mẫu tên mới, VD {date} {name}.'), mtWarning, [mbOK], 0);
+end;
+
+function LibRenameDialog(AOwner: TComponent; Count: Integer; var Tpl: string; Preview: TTplPreviewFn): Boolean;
+var
+  f: TLibRenameForm;
+  rt: TStringArray;
+  toks: array of string;
+  k: string;
+begin
+  f := TLibRenameForm.CreateDlg(AOwner, Format(_('Đổi tên theo mẫu – %d video'), [Count]), 720);
+  try
+    f.Prev := Preview;
+    f.Section(_('Mẫu tên mới'));
+    f.ETpl := f.AddEdit(_('Mẫu tên'), IfThen(Tpl <> '', Tpl, '{date} {name}'),
+      _('Không cần ghi đuôi file – giữ nguyên đuôi cũ. Ảnh bìa, phụ đề cùng tên (.jpg, .srt, .vi.vtt…) đổi theo.'));
+    toks := nil;
+    for k in LibRenTokens do
+      Insert(k, toks, Length(toks));
+    rt := RandomTokens;
+    for k in rt do
+      Insert(k, toks, Length(toks));
+    f.AddTokens(toks);
+    f.Section(_('Xem trước'));
+    f.MPrev := f.AddMemo(_('Tên cũ → tên mới'), '', 10,
+      _('Trùng tên với file có sẵn → tự thêm (2), (3)… Không ghi đè file nào. Video tải bằng tVideoAuto: Lịch sử cập nhật đường dẫn mới.'));
+    f.MPrev.ReadOnly := True;
+    f.MPrev.ScrollBars := ssAutoVertical;
+    f.MPrev.WordWrap := False;
+    f.ETpl.OnChange := @f.TplChange;
+    f.TplChange(nil);
+    f.Finish;
+    (f.OkButton as TTvaButton).Caption := _('Đổi tên');
+    Result := f.ShowModal = mrOk;
+    if Result then
+      Tpl := Trim(f.ETpl.Text);
+  finally
+    f.Free;
+  end;
+end;
+
 function EditRandomVars(AOwner: TComponent): Boolean;
 var
   f: TFieldForm;
@@ -824,7 +984,10 @@ begin
       ' ' + _('{random1} được thay bằng một giá trị chọn ngẫu nhiên. Dùng được trong quy tắc xử lý và hồ sơ kênh theo dõi.'), ClrMuted);
     f.AddNote(_('Ví dụ {random1}: hôm nay · sáng nay · bữa nay → tiêu đề "{channel} live {random1}". Xóa hết giá trị = bỏ biến.'), ClrMuted);
     if not pro then
+    begin
       f.AddNote(_('Bản miễn phí dùng 1 biến ngẫu nhiên; từ {random2} trở đi là tính năng PRO.') + ' ' + ProStatusText, ClrWarn);
+      f.AddProButton;
+    end;
     SetLength(memos, n);
     for i := 0 to n - 1 do
     begin
@@ -1779,7 +1942,9 @@ type
     procedure LinkClick(Sender: TObject);
     procedure MailClick(Sender: TObject);
     procedure CloseClick(Sender: TObject);
+    procedure ProClick(Sender: TObject);
   public
+    LblPro: TLabel;
     constructor CreateDlg(AOwner: TComponent);
   end;
 
@@ -1937,6 +2102,15 @@ begin
   btn.FitWidth;
   btn.SetBounds(S(24), S(12), btn.Width, S(36));
   btn.OnClick := @UpdClick;
+  x := btn.Left + btn.Width + S(8);
+  btn := TTvaButton.Create(Self);
+  btn.Parent := ft;
+  btn.Caption := _('Kích hoạt Pro');
+  btn.Icon := 'key-round';
+  btn.Height := S(36);
+  btn.FitWidth;
+  btn.SetBounds(x, S(12), btn.Width, S(36));
+  btn.OnClick := @ProClick;
   btn := TTvaButton.Create(Self);
   btn.Parent := ft;
   btn.Kind := bkPrimary;
@@ -1957,6 +2131,7 @@ begin
 
   y := S(14);
   L(_('Phiên bản ') + AppVersion + ' · ' + OSName, True, ClrInk, S(20));
+  LblPro := L(ProStatusText, False, ClrPrimary, S(20));
   L(_('Tải video HD đa nền tảng, tự phát hiện & ghi livestream, theo dõi kênh tự tải video mới, xử lý và tải lên YouTube theo quy tắc.'),
     False, ClrText, S(20));
   // tác giả: một dòng
@@ -2014,6 +2189,13 @@ end;
 procedure TAboutForm.CloseClick(Sender: TObject);
 begin
   ModalResult := mrOk;
+end;
+
+procedure TAboutForm.ProClick(Sender: TObject);
+begin
+  ShowProActivate(Self);
+  if LblPro <> nil then
+    LblPro.Caption := ProStatusText;
 end;
 
 { Tùy chỉnh bot Telegram }

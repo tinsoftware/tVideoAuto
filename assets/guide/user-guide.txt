@@ -74,8 +74,13 @@ LI	**Scanning:** the first time you open the tab the app scans automatically; cl
 LI	**Videos are recognized by file extension:** MP4, MKV, WEBM, MOV, M4V, AVI, FLV, TS, WMV, 3GP, MPG / MPEG, M2TS / MTS, OGV, VOB, F4V.
 LI	**Filters:** the **Search by file name** box (Vietnamese accents optional; **Ctrl+F** while on the tab) · time *Today / Last 7 days / Last 30 days / Last year* · size *Under 100 MB / 100 MB – 1 GB / Over 1 GB* · scope buttons **All · Downloaded with tVideoAuto** (files in History) **· Save folder · Other folders** with video counts.
 LI	**Sort:** *Recently modified · Name · Size (largest first) · Folder*, and the reverse orders. The **Source** column shows channel · platform for videos downloaded with tVideoAuto.
+LI	**View:** **Cards (thumbnails)** (default) or **Table**. Thumbnails come from History (videos downloaded with tVideoAuto); for other videos the app makes one in the background with ffmpeg (frame at 3 seconds, stored in the data folder `library-thumbs`) – cards show it when ready.
+LI	**Group by:** *None · Folder · Modified* (*Today*, *Yesterday*, date). Click a group header (card view) to select the whole group.
 LI	**Actions** (toolbar buttons or right-click; select several with Ctrl / Shift): **Open file** (Enter / double-click) · **Open folder** · *Copy path* · **Video tools** (sends the files to the Video tools tab) · **Upload / publish** (using a rule, as in History – for files not in History the title is the file name) · *Open source link* (videos downloaded with tVideoAuto) · **Move to Trash** (Delete key; restorable from the Trash, never deleted permanently) · **Export CSV** (the list shown – opens in Excel).
-LI	**Advanced search:** the **Advanced search** button introduces **tFolderAudit** (same developer) – duplicate files by content, folder tree by size, largest files, statistics by file type / age, whole-drive and network-share scans with reports.
+LI	**Rename by template:** select videos → **Rename by template** → type a template with variables (click the buttons to insert): `{name}` old name · `{folder}` containing folder name · `{date}` modified date (2026-12-04) · `{time}` modified time (20-15) · `{yyyy}` `{mm}` `{dd}` `{hh}` `{nn}` · `{n}` counter in the displayed order (01, 02…) · `{ext}` extension · `{channel}` `{title}` `{platform}` (only for videos downloaded with tVideoAuto) · `{random1}`… (random variables). No extension needed – the old one is kept. The **Preview** box shows *old name → new name* before renaming. E.g. `{date} {channel} - {title}`, `Trip {n}`.
+LI	**Move to folder:** select videos → **Move to folder** → pick the destination. On another drive the app copies the file, checks the size and only then deletes the old one (the modified date is kept).
+LI	Rename and move both take **companion files with the same name** along (thumbnails `.jpg` / `.webp`, subtitles `.srt` / `.en.vtt`, `.info.json`…) and **never overwrite**: a taken name gets *(2)*, *(3)*…; videos downloaded with tVideoAuto get their new path in **History** (open file and upload keep working). Runs in the background – the status line shows progress; files open in another program are skipped and reported.
+LI	**Advanced search:** the **Advanced search** button introduces **tFolderAudit** (same developer) – duplicate files by content, **real file type detection** by file content (also finds videos whose extension was changed, files without an extension, disguised files – *Find files › By type*), folder tree by size, largest files, statistics by file type / age, whole-drive and network-share scans with reports.
 LI	Command line: `tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]` (see [section 18](#18-command-line-servers)).
 H2	7-watched-channels--auto-download-new-videos-auto-record-lives	7. Watched channels – auto-download new videos, auto-record lives
 H3	adding-a-channel	Adding a channel
@@ -134,7 +139,7 @@ P	The **Random variables** button on the Rules tab: each variable is **a list of
 LI	E.g. `{random1}` = *today · this morning · tonight*, upload title `{channel} live {random1}` → *Shop A live this morning*, next time maybe *Shop A live tonight*.
 LI	Works everywhere variables do: the rule's **Subfolder** and **File name**; the **Save folder** and **File name** of a **watched channel**; the **Title, Description, Tags** when uploading to YouTube / other platforms. The `{random1}`… buttons sit in the *Insert variable* row (hover to see the values).
 LI	Each occurrence picks its own value (folder and file name may differ). Clear all values of a variable to remove it; a variable with no values becomes an empty string.
-LI	The free version has **1 variable** (`{random1}`); `{random2}` and beyond are a **PRO** feature (all available during the Pro trial). Without Pro, the second and later variables keep their values but are replaced with an empty string.
+LI	The free version has **1 variable** (`{random1}`); `{random2}` and beyond are a **PRO** feature (all available during the Pro trial). Without Pro, the second and later variables keep their values but are replaced with an empty string. The **Activate Pro…** button in the *Random variables* dialog opens the Activate Pro screen ([section 16](#16-updating-the-app)).
 H2	10-video-tools	10. Video tools
 P	**Video tools** tab – process files already on your computer (or automatically after download, through a rule).
 OL	1.	**Add files** (or drag files onto the window, or pick them from *History › Video tools*).
@@ -250,6 +255,13 @@ LI	The app checks for a new version on startup (at most once a day). When one is
 LI	Running downloads stop during the update – update when the app is idle.
 LI	**Clean up old versions** deletes old versions and temp files from previous updates (the app also cleans up on start).
 LI	**yt-dlp** (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in *Download options*; when a platform suddenly fails: *Settings › Tools & updates › Update yt-dlp*.
+H3	activate-pro	Activate Pro
+LI	On first run the app starts a **30-day Pro trial**; when it ends, **PRO** features are locked and the free part (downloads, live recording, watched channels, rules, video tools, Library, uploads…) keeps working. Current PRO feature: 2 or more random variables.
+LI	Open **About** (ⓘ) › **Activate Pro** – the screen shows the status (*Pro trial: N days left* / *Pro – user name*), the **machine ID** (*Copy machine ID* button) and a key box:
+LI2	**Short key** `TVA-XXXX-XXXX-XXXX-XXXX` → **Activate** (online, the server counts the computers using the key).
+LI2	**Long key** `TVA1-…` or a **`.lic` file** (*Open .lic file…* / *Paste*) → **offline** activation.
+LI2	No Internet on this computer: **Copy activation page link** (with the machine ID) → open it on a phone / another computer, enter the short key → get a long key bound to this computer and paste it into the box.
+LI	**Remove key from this computer** before moving the key to another computer. **Buy / renew Pro** opens the tVideoAuto page on tinsoftware.net.
 H2	17-data-backup-moving-to-another-computer	17. Data, backup, moving to another computer
 LI	Data folder: `%APPDATA%\tVideoAuto\` (portable mode: `data\` next to `tVideoAuto.exe`).
 LI	Contains `channels.json` (channels), `rules.json` (rules), `settings.json` (settings), `presets.json` (processing presets), `archive.txt` (downloaded videos – duplicate protection), `history.jsonl` (history), `tools\` (yt-dlp, ffmpeg), `youtube\` (YouTube sign-in, encrypted).

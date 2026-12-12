@@ -116,6 +116,15 @@ type
     FLibHist: TStringList;         // đường dẫn file (chữ thường trên Windows / macOS) → vị trí trong FHist
     FLibScope: Integer;            // 0 tất cả · 1 đã tải bằng tVideoAuto · 2 thư mục lưu · 3 thư mục khác
     FLibScanned: Boolean;
+    FLibList: TJobList;            // kiểu xem thẻ (ảnh bìa)
+    BtnLibView, BtnLibGroup: TTvaButton;
+    LibViewMenu, LibGroupMenu: TPopupMenu;
+    FLibThumbs: TLibThumbs;        // luồng tạo ảnh bìa (chỉ chạy khi xem thẻ)
+    FLibThumbMade: Integer;
+    FLibMover: TLibMover;          // đang đổi tên / chuyển thư mục
+    FLibMoveWhat: string;
+    FLibGroups: TStringList;       // tên nhóm (Objects = số video)
+    FLibOrder: array of Integer;   // thứ tự hiển thị: vị trí trong FLib, -1-k = tiêu đề nhóm k
     LvQueue, LvChannels, LvHistory, LvRules: TListView;
     FHist: THistItems;
     FLinkMenu: TTvaPopup;          // menu chọn link đã đăng (YouTube + nền tảng khác)
@@ -303,6 +312,20 @@ type
     procedure LibAdvanced(Sender: TObject);
     procedure LibPopup(Sender: TObject);
     procedure LibKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure LibViewClick(Sender: TObject);
+    procedure LibViewPick(Sender: TObject);
+    procedure LibGroupClick(Sender: TObject);
+    procedure LibGroupPick(Sender: TObject);
+    procedure ApplyLibView;
+    function LibGroupOf(const It: TLibItem): string;
+    procedure LibCards;
+    procedure LibRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
+    procedure LibRename(Sender: TObject);
+    procedure LibMove(Sender: TObject);
+    procedure LibMoveStart(const Srcs, Dsts: TStringArray; const What: string);
+    procedure LibMovePoll;
+    function LibExtraVars(const It: TLibItem): TStringList;
+    procedure LibRemapHist;
     procedure RRandomVars(Sender: TObject);
     function HistCur: Integer;
     function HistSelItem(out Item: THistItem): Boolean;
@@ -456,7 +479,7 @@ implementation
 
 uses
   DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_uploaders, tva_dialogs, tva_assets,
-  tva_telegram;
+  tva_telegram, tva_proform;
 
 {$IFDEF WINDOWS}
 function GetClipboardSequenceNumber: LongWord; stdcall; external 'user32.dll';
@@ -1232,6 +1255,10 @@ begin
     Application.QueueAsyncCall(@ShotDialog, 5)
   else if GetEnvironmentVariable('TVA_DLG') = 'random' then
     Application.QueueAsyncCall(@ShotDialog, 31)
+  else if GetEnvironmentVariable('TVA_DLG') = 'pro' then
+    Application.QueueAsyncCall(@ShotDialog, 32)
+  else if GetEnvironmentVariable('TVA_DLG') = 'rename' then
+    Application.QueueAsyncCall(@ShotDialog, 33)
   else if GetEnvironmentVariable('TVA_DLG') = 'profiles' then
     Application.QueueAsyncCall(@ShotDialog, 6)
   else if GetEnvironmentVariable('TVA_DLG') = 'combo' then
@@ -2663,6 +2690,8 @@ var
 begin
   h := HistLoad(2000);
   FHist := h;
+  if FLibHist <> nil then
+    LibRemapHist;   // vị trí trong FHist đổi → bản đồ Thư viện dựng lại
   if FileExists(HistFile) then
     FHistStamp := IntToStr(FileAge(HistFile)) + ':' + IntToStr(FileSizeOf(HistFile))
   else
@@ -3400,6 +3429,15 @@ begin
   ProcProbeTick;
   if FLibScan <> nil then
     LibPoll;
+  if FLibMover <> nil then
+    LibMovePoll;
+  // ảnh bìa Thư viện mới tạo xong → vẽ lại thẻ (mỗi 2 giây)
+  if (FLibThumbs <> nil) and (FTick mod 4 = 0) and (FLibThumbs.Made <> FLibThumbMade) then
+  begin
+    FLibThumbMade := FLibThumbs.Made;
+    if FLibList.Visible and (Pages.ActivePage = TsLibrary) then
+      LibCards;
+  end;
   if Store.Settings.ClipWatch and (FTick mod 2 = 0) then
   begin
     CheckClipboard;
@@ -3565,6 +3603,14 @@ begin
     FreeAndNil(FClipExp);
   end;
   FreeAndNil(FHistKeys);
+  FreeAndNil(FLibThumbs);
+  FreeAndNil(FLibGroups);
+  if FLibMover <> nil then
+  begin
+    FLibMover.Cancel;
+    FLibMover.WaitFor;
+    FreeAndNil(FLibMover);
+  end;
   if FLibScan <> nil then
   begin
     FLibScan.Cancel;
@@ -4550,6 +4596,33 @@ begin
     // TVA_DLG=random: Quy tắc › Biến ngẫu nhiên
     Pages.ActivePage := TsRules;
     RRandomVars(nil);
+    Exit;
+  end;
+  if Data = 32 then
+  begin
+    // TVA_DLG=pro: màn hình Kích hoạt Pro
+    ShowProActivate(Self);
+    Exit;
+  end;
+  if Data = 33 then
+  begin
+    // TVA_DLG=rename: Thư viện › chọn hết › Đổi tên theo mẫu (chờ quét xong)
+    if Pages.ActivePage <> TsLibrary then
+      Pages.ActivePage := TsLibrary;
+    if not FLibScanned then
+      LibScan(nil);
+    if FLibScan <> nil then
+    begin
+      Sleep(100);
+      LibPoll;
+      Application.QueueAsyncCall(@ShotDialog, 33);
+      Exit;
+    end;
+    if FLibList.Visible then
+      FLibList.SelectAll
+    else
+      LvLib.SelectAll;
+    LibRename(nil);
     Exit;
   end;
   if Data = 23 then

@@ -168,11 +168,25 @@ từ nơi khác – để tìm, sắp xếp và dùng tiếp (xử lý, tải l�
   tVideoAuto** (file có trong Lịch sử) **· Thư mục lưu · Thư mục khác** kèm số video.
 - **Sắp xếp:** *Mới sửa gần đây · Tên · Dung lượng (lớn trước) · Thư mục*, và chiều ngược lại. Cột **Nguồn** ghi kênh · nền tảng
   với video tải bằng tVideoAuto.
+- **Kiểu xem:** **Thẻ (ảnh bìa)** (mặc định) hoặc **Bảng**. Ảnh bìa lấy từ Lịch sử (video tải bằng tVideoAuto); video khác app tạo
+  ảnh ở nền bằng ffmpeg (khung giây thứ 3, lưu trong thư mục dữ liệu `library-thumbs`) – thẻ tự hiện ảnh khi tạo xong.
+- **Nhóm theo:** *Không nhóm · Thư mục · Ngày sửa* (*Hôm nay*, *Hôm qua*, ngày). Bấm tiêu đề nhóm (kiểu thẻ) để chọn cả nhóm.
 - **Thao tác** (nút trên thanh hoặc chuột phải, chọn nhiều bằng Ctrl / Shift): **Mở file** (Enter / nhấp đúp) · **Mở thư mục** ·
   *Sao chép đường dẫn* · **Xử lý video** (gửi sang thẻ Xử lý video) · **Tải lên / đăng** (theo quy tắc, như ở Lịch sử – file
   không có trong Lịch sử thì tiêu đề lấy theo tên file) · *Mở link gốc* (video tải bằng tVideoAuto) · **Chuyển vào Thùng rác**
   (phím Delete; lấy lại được từ Thùng rác, không xóa hẳn) · **Xuất CSV** (danh sách đang hiện – mở bằng Excel).
+- **Đổi tên theo mẫu:** chọn các video → **Đổi tên theo mẫu** → nhập mẫu bằng biến (bấm nút để chèn): `{name}` tên cũ · `{folder}`
+  tên thư mục chứa · `{date}` ngày sửa (2026-12-04) · `{time}` giờ sửa (20-15) · `{yyyy}` `{mm}` `{dd}` `{hh}` `{nn}` · `{n}` số thứ tự
+  theo thứ tự đang hiện (01, 02…) · `{ext}` đuôi · `{channel}` `{title}` `{platform}` (chỉ có ở video tải bằng tVideoAuto) ·
+  `{random1}`… (biến ngẫu nhiên). Không cần ghi đuôi – giữ đuôi cũ. Khung **Xem trước** hiện *tên cũ → tên mới* trước khi đổi.
+  VD `{date} {channel} - {title}`, `Chuyến đi {n}`.
+- **Chuyển vào thư mục:** chọn các video → **Chuyển vào thư mục** → chọn thư mục đích. Khác ổ đĩa thì app chép xong, so dung lượng
+  rồi mới xóa file cũ (giữ ngày sửa).
+- Đổi tên và chuyển đều **kèm file đi kèm cùng tên** (ảnh bìa `.jpg` / `.webp`, phụ đề `.srt` / `.vi.vtt`, `.info.json`…),
+  **không ghi đè**: trùng tên thì thêm *(2)*, *(3)*…; video tải bằng tVideoAuto được cập nhật đường dẫn mới trong **Lịch sử**
+  (vẫn mở file, tải lên được). Chạy nền – dòng trạng thái hiện tiến độ; file đang mở ở chương trình khác thì bỏ qua và báo lại.
 - **Tìm nâng cao:** nút **Tìm nâng cao** giới thiệu **tFolderAudit** (cùng nhà phát triển) – tìm file trùng lặp theo nội dung,
+  **nhận diện loại thật** theo nội dung file (tìm cả video đã bị đổi đuôi, file không đuôi, file giả dạng – *Tìm file › Theo loại*),
   cây thư mục theo dung lượng, file lớn nhất, thống kê theo loại / tuổi file, quét cả ổ đĩa / ổ mạng và xuất báo cáo.
 - Dòng lệnh: `tVideoAuto-cli --find-videos [<thư mục>] [--csv <file.csv>]` (xem [mục 18](#18-bản-dòng-lệnh-máy-chủ)).
 
@@ -270,7 +284,8 @@ thay bằng **một giá trị chọn ngẫu nhiên** – để tên file, tiêu
 - Mỗi chỗ xuất hiện lấy giá trị riêng (thư mục và tên file có thể khác nhau). Xóa hết giá trị của một biến = bỏ biến đó; biến chưa
   có giá trị được thay bằng chuỗi trống.
 - Bản miễn phí dùng **1 biến** (`{random1}`); từ `{random2}` trở đi là tính năng **PRO** (trong thời gian dùng thử Pro dùng được
-  hết). Khi không có Pro, biến thứ 2 trở đi vẫn giữ giá trị nhưng được thay bằng chuỗi trống.
+  hết). Khi không có Pro, biến thứ 2 trở đi vẫn giữ giá trị nhưng được thay bằng chuỗi trống. Nút **Kích hoạt Pro…** trong hộp
+  *Biến ngẫu nhiên* mở màn hình Kích hoạt Pro ([mục 16](#16-cập-nhật-app)).
 
 ## 10. Xử lý video
 
@@ -485,6 +500,18 @@ tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 →
 - **Dọn dẹp bản cũ** xóa bản cũ và file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).
 - **yt-dlp** (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo *Tùy chọn tải*;
   khi một nền tảng đột nhiên tải lỗi: *Cài đặt › Công cụ & cập nhật › Cập nhật yt-dlp*.
+
+### Kích hoạt Pro
+
+- Lần chạy đầu app tự **dùng thử Pro 30 ngày**; hết hạn thì các tính năng **PRO** khóa lại, phần miễn phí (tải video, ghi live,
+  theo dõi kênh, quy tắc, xử lý video, Thư viện, tải lên…) vẫn dùng bình thường. Tính năng PRO hiện có: từ 2 biến ngẫu nhiên trở lên.
+- Mở **Giới thiệu** (ⓘ) › **Kích hoạt Pro** – màn hình hiện trạng thái (*Dùng thử Pro: còn N ngày* / *Pro – tên người dùng*),
+  **mã máy** (nút *Chép mã máy*) và ô nhập mã:
+  - **Mã ngắn** `TVA-XXXX-XXXX-XXXX-XXXX` → **Kích hoạt** (online, máy chủ đếm số máy đã dùng mã).
+  - **Mã dài** `TVA1-…` hoặc **file `.lic`** (*Mở file .lic…* / *Dán*) → kích hoạt **không cần mạng**.
+  - Máy không có Internet: **Chép link trang kích hoạt** (kèm mã máy) → mở trên điện thoại / máy khác, nhập mã ngắn → nhận mã dài
+    gắn máy này rồi dán vào ô.
+- **Gỡ mã khỏi máy này** khi chuyển mã sang máy khác. **Mua / gia hạn Pro** mở trang tVideoAuto trên tinsoftware.net.
 
 ## 17. Dữ liệu, sao lưu, mang sang máy khác
 

@@ -38,13 +38,15 @@ function HistFile: string;
 function HistMakeThumb(const Src, VideoFile: string): string;
 { ghi link YouTube (+ đã xóa file) vào bản ghi có sẵn – khớp theo thời gian + đường dẫn file }
 function HistSetUpload(const ATime, AFile, AUpload, ALinks, AErr: string; ADeleted: Boolean): Boolean;
+{ file đã đổi tên / chuyển thư mục (Thư viện): sửa "file" của mọi bản ghi có đường dẫn Olds[i] thành News[i]; trả số bản ghi đã sửa }
+function HistRenameFiles(const Olds, News: array of string): Integer;
 { gộp danh sách link "Tên|link" (cùng tên → thay link mới) }
 function HistMergeLinks(const Old, New_: string): string;
 
 implementation
 
 uses
-  StrUtils, tva_sys;
+  StrUtils, Math, tva_sys;
 
 var
   HLock: TRTLCriticalSection;
@@ -274,6 +276,69 @@ begin
       Result := Result + IfThen(i > 0, #10, '') + sl[i];
   finally
     sl.Free;
+  end;
+end;
+
+function HistRenameFiles(const Olds, News: array of string): Integer;
+var
+  sl, map: TStringList;
+  i, k: Integer;
+  d: TJSONData;
+  o: TJSONObject;
+  fn: string;
+begin
+  Result := 0;
+  if Length(Olds) = 0 then
+    Exit;
+  EnterCriticalSection(HLock);
+  sl := TStringList.Create;
+  map := TStringList.Create;
+  try
+    if not FileExists(HistFile) then
+      Exit;
+    map.Sorted := True;
+    map.Duplicates := dupIgnore;
+    {$IFNDEF LINUX}
+    map.CaseSensitive := False;
+    {$ELSE}
+    map.CaseSensitive := True;
+    {$ENDIF}
+    for i := 0 to Min(High(Olds), High(News)) do
+      map.AddObject(Olds[i], TObject(PtrInt(i)));
+    sl.LoadFromFile(HistFile);
+    for i := 0 to sl.Count - 1 do
+    begin
+      if sl[i] = '' then
+        Continue;
+      try
+        d := GetJSON(sl[i]);
+      except
+        Continue;
+      end;
+      try
+        if not (d is TJSONObject) then
+          Continue;
+        o := TJSONObject(d);
+        fn := o.Get('file', '');
+        if fn = '' then
+          Continue;
+        k := map.IndexOf(fn);
+        if k < 0 then
+          Continue;
+        o.Delete('file');
+        o.Add('file', News[PtrInt(map.Objects[k])]);
+        sl[i] := o.AsJSON;
+        Inc(Result);
+      finally
+        d.Free;
+      end;
+    end;
+    if Result > 0 then
+      sl.SaveToFile(HistFile);
+  finally
+    map.Free;
+    sl.Free;
+    LeaveCriticalSection(HLock);
   end;
 end;
 

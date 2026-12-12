@@ -157,8 +157,13 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Nhận ra video theo đuôi file:</strong> MP4, MKV, WEBM, MOV, M4V, AVI, FLV, TS, WMV, 3GP, MPG / MPEG, M2TS / MTS, OGV, VOB, F4V.</li>
 <li><strong>Lọc:</strong> ô <strong>Tìm theo tên file</strong> (không cần gõ dấu – <em>hom nay</em> khớp <em>Hôm nay</em>; <strong>Ctrl+F</strong> khi đang ở thẻ) · thời gian <em>Hôm nay / 7 ngày qua / 30 ngày qua / 1 năm qua</em> · dung lượng <em>Dưới 100 MB / 100 MB – 1 GB / Trên 1 GB</em> · nút phạm vi <strong>Tất cả · Đã tải bằng tVideoAuto</strong> (file có trong Lịch sử) <strong>· Thư mục lưu · Thư mục khác</strong> kèm số video.</li>
 <li><strong>Sắp xếp:</strong> <em>Mới sửa gần đây · Tên · Dung lượng (lớn trước) · Thư mục</em>, và chiều ngược lại. Cột <strong>Nguồn</strong> ghi kênh · nền tảng với video tải bằng tVideoAuto.</li>
+<li><strong>Kiểu xem:</strong> <strong>Thẻ (ảnh bìa)</strong> (mặc định) hoặc <strong>Bảng</strong>. Ảnh bìa lấy từ Lịch sử (video tải bằng tVideoAuto); video khác app tạo ảnh ở nền bằng ffmpeg (khung giây thứ 3, lưu trong thư mục dữ liệu <code>library-thumbs</code>) – thẻ tự hiện ảnh khi tạo xong.</li>
+<li><strong>Nhóm theo:</strong> <em>Không nhóm · Thư mục · Ngày sửa</em> (<em>Hôm nay</em>, <em>Hôm qua</em>, ngày). Bấm tiêu đề nhóm (kiểu thẻ) để chọn cả nhóm.</li>
 <li><strong>Thao tác</strong> (nút trên thanh hoặc chuột phải, chọn nhiều bằng Ctrl / Shift): <strong>Mở file</strong> (Enter / nhấp đúp) · <strong>Mở thư mục</strong> · <em>Sao chép đường dẫn</em> · <strong>Xử lý video</strong> (gửi sang thẻ Xử lý video) · <strong>Tải lên / đăng</strong> (theo quy tắc, như ở Lịch sử – file không có trong Lịch sử thì tiêu đề lấy theo tên file) · <em>Mở link gốc</em> (video tải bằng tVideoAuto) · <strong>Chuyển vào Thùng rác</strong> (phím Delete; lấy lại được từ Thùng rác, không xóa hẳn) · <strong>Xuất CSV</strong> (danh sách đang hiện – mở bằng Excel).</li>
-<li><strong>Tìm nâng cao:</strong> nút <strong>Tìm nâng cao</strong> giới thiệu <strong>tFolderAudit</strong> (cùng nhà phát triển) – tìm file trùng lặp theo nội dung, cây thư mục theo dung lượng, file lớn nhất, thống kê theo loại / tuổi file, quét cả ổ đĩa / ổ mạng và xuất báo cáo.</li>
+<li><strong>Đổi tên theo mẫu:</strong> chọn các video → <strong>Đổi tên theo mẫu</strong> → nhập mẫu bằng biến (bấm nút để chèn): <code>{name}</code> tên cũ · <code>{folder}</code> tên thư mục chứa · <code>{date}</code> ngày sửa (2026-12-04) · <code>{time}</code> giờ sửa (20-15) · <code>{yyyy}</code> <code>{mm}</code> <code>{dd}</code> <code>{hh}</code> <code>{nn}</code> · <code>{n}</code> số thứ tự theo thứ tự đang hiện (01, 02…) · <code>{ext}</code> đuôi · <code>{channel}</code> <code>{title}</code> <code>{platform}</code> (chỉ có ở video tải bằng tVideoAuto) · <code>{random1}</code>… (biến ngẫu nhiên). Không cần ghi đuôi – giữ đuôi cũ. Khung <strong>Xem trước</strong> hiện <em>tên cũ → tên mới</em> trước khi đổi. VD <code>{date} {channel} - {title}</code>, <code>Chuyến đi {n}</code>.</li>
+<li><strong>Chuyển vào thư mục:</strong> chọn các video → <strong>Chuyển vào thư mục</strong> → chọn thư mục đích. Khác ổ đĩa thì app chép xong, so dung lượng rồi mới xóa file cũ (giữ ngày sửa).</li>
+<li>Đổi tên và chuyển đều <strong>kèm file đi kèm cùng tên</strong> (ảnh bìa <code>.jpg</code> / <code>.webp</code>, phụ đề <code>.srt</code> / <code>.vi.vtt</code>, <code>.info.json</code>…), <strong>không ghi đè</strong>: trùng tên thì thêm <em>(2)</em>, <em>(3)</em>…; video tải bằng tVideoAuto được cập nhật đường dẫn mới trong <strong>Lịch sử</strong> (vẫn mở file, tải lên được). Chạy nền – dòng trạng thái hiện tiến độ; file đang mở ở chương trình khác thì bỏ qua và báo lại.</li>
+<li><strong>Tìm nâng cao:</strong> nút <strong>Tìm nâng cao</strong> giới thiệu <strong>tFolderAudit</strong> (cùng nhà phát triển) – tìm file trùng lặp theo nội dung, <strong>nhận diện loại thật</strong> theo nội dung file (tìm cả video đã bị đổi đuôi, file không đuôi, file giả dạng – <em>Tìm file › Theo loại</em>), cây thư mục theo dung lượng, file lớn nhất, thống kê theo loại / tuổi file, quét cả ổ đĩa / ổ mạng và xuất báo cáo.</li>
 <li>Dòng lệnh: <code>tVideoAuto-cli --find-videos [&lt;thư mục&gt;] [--csv &lt;file.csv&gt;]</code> (xem <a href="#18-bản-dòng-lệnh-máy-chủ">mục 18</a>).</li>
 </ul>
 <h2 id="7-kênh-theo-dõi--tự-tải-video-mới-tự-ghi-live">7. Kênh theo dõi – tự tải video mới, tự ghi live</h2>
@@ -223,7 +228,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>VD <code>{random1}</code> = <em>hôm nay · sáng nay · bữa nay</em>, tiêu đề tải lên <code>{channel} live {random1}</code> → <em>Shop A live sáng nay</em>, lần sau có thể là <em>Shop A live bữa nay</em>.</li>
 <li>Dùng được ở mọi chỗ có biến: <strong>Thư mục con</strong>, <strong>Tên file</strong> của quy tắc; <strong>Thư mục lưu</strong>, <strong>Tên file</strong> riêng trong hồ sơ <strong>kênh theo dõi</strong>; <strong>Tiêu đề, Mô tả, Thẻ</strong> khi tải lên YouTube / nền tảng khác. Nút <code>{random1}</code>… nằm cùng hàng <em>Chèn biến</em> (rê chuột xem các giá trị).</li>
 <li>Mỗi chỗ xuất hiện lấy giá trị riêng (thư mục và tên file có thể khác nhau). Xóa hết giá trị của một biến = bỏ biến đó; biến chưa có giá trị được thay bằng chuỗi trống.</li>
-<li>Bản miễn phí dùng <strong>1 biến</strong> (<code>{random1}</code>); từ <code>{random2}</code> trở đi là tính năng <strong>PRO</strong> (trong thời gian dùng thử Pro dùng được hết). Khi không có Pro, biến thứ 2 trở đi vẫn giữ giá trị nhưng được thay bằng chuỗi trống.</li>
+<li>Bản miễn phí dùng <strong>1 biến</strong> (<code>{random1}</code>); từ <code>{random2}</code> trở đi là tính năng <strong>PRO</strong> (trong thời gian dùng thử Pro dùng được hết). Khi không có Pro, biến thứ 2 trở đi vẫn giữ giá trị nhưng được thay bằng chuỗi trống. Nút <strong>Kích hoạt Pro…</strong> trong hộp <em>Biến ngẫu nhiên</em> mở màn hình Kích hoạt Pro (<a href="#16-cập-nhật-app">mục 16</a>).</li>
 </ul>
 <h2 id="10-xử-lý-video">10. Xử lý video</h2>
 <p>Thẻ <strong>Xử lý video</strong> – xử lý file có sẵn trên máy (hoặc tự động sau khi tải, qua quy tắc).</p>
@@ -359,6 +364,16 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Các video đang tải sẽ dừng khi cập nhật – nên cập nhật lúc rảnh.</li>
 <li><strong>Dọn dẹp bản cũ</strong> xóa bản cũ và file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).</li>
 <li><strong>yt-dlp</strong> (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo <em>Tùy chọn tải</em>; khi một nền tảng đột nhiên tải lỗi: <em>Cài đặt › Công cụ &amp; cập nhật › Cập nhật yt-dlp</em>.</li>
+</ul>
+<h3 id="kích-hoạt-pro">Kích hoạt Pro</h3>
+<ul>
+<li>Lần chạy đầu app tự <strong>dùng thử Pro 30 ngày</strong>; hết hạn thì các tính năng <strong>PRO</strong> khóa lại, phần miễn phí (tải video, ghi live, theo dõi kênh, quy tắc, xử lý video, Thư viện, tải lên…) vẫn dùng bình thường. Tính năng PRO hiện có: từ 2 biến ngẫu nhiên trở lên.</li>
+<li>Mở <strong>Giới thiệu</strong> (ⓘ) › <strong>Kích hoạt Pro</strong> – màn hình hiện trạng thái (<em>Dùng thử Pro: còn N ngày</em> / <em>Pro – tên người dùng</em>), <strong>mã máy</strong> (nút <em>Chép mã máy</em>) và ô nhập mã:<ul>
+<li><strong>Mã ngắn</strong> <code>TVA-XXXX-XXXX-XXXX-XXXX</code> → <strong>Kích hoạt</strong> (online, máy chủ đếm số máy đã dùng mã).</li>
+<li><strong>Mã dài</strong> <code>TVA1-…</code> hoặc <strong>file <code>.lic</code></strong> (<em>Mở file .lic…</em> / <em>Dán</em>) → kích hoạt <strong>không cần mạng</strong>.</li>
+<li>Máy không có Internet: <strong>Chép link trang kích hoạt</strong> (kèm mã máy) → mở trên điện thoại / máy khác, nhập mã ngắn → nhận mã dài gắn máy này rồi dán vào ô.</li>
+</ul></li>
+<li><strong>Gỡ mã khỏi máy này</strong> khi chuyển mã sang máy khác. <strong>Mua / gia hạn Pro</strong> mở trang tVideoAuto trên tinsoftware.net.</li>
 </ul>
 <h2 id="17-dữ-liệu-sao-lưu-mang-sang-máy-khác">17. Dữ liệu, sao lưu, mang sang máy khác</h2>
 <ul>

@@ -1,7 +1,10 @@
 { tVideoAuto – thẻ Thư viện (phần của tva_main, {$I}): tìm video có trên máy theo thư mục.
   Tìm cơ bản: tên (không dấu), đuôi file video, ngày sửa, dung lượng; liên kết Lịch sử (video tải bằng tVideoAuto → kênh, link gốc).
   Quét bằng luồng nền TLibScan (tva_library) – chỉ đọc tên / dung lượng / ngày, không gửi gì ra ngoài.
-  Tìm nâng cao (file trùng lặp, file lớn nhất, theo loại / tuổi file, ổ mạng) → tFolderAudit (TfaUrl). }
+  Kiểu xem thẻ (ảnh bìa: Lịch sử hoặc TLibThumbs tạo bằng ffmpeg) / bảng; nhóm theo thư mục / ngày sửa;
+  Đổi tên theo mẫu, Chuyển vào thư mục (TLibMover – luồng nền, kèm file đi kèm, sửa đường dẫn trong Lịch sử).
+  Tìm nâng cao (file trùng lặp, nhận diện loại thật – video đã đổi đuôi, file lớn nhất, theo loại / tuổi file, ổ mạng)
+  → tFolderAudit (TfaUrl). }
 
 procedure TMainForm.BuildLibrary;
 var
@@ -11,6 +14,7 @@ begin
   FLibHist := TStringList.Create;
   FLibHist.Sorted := True;
   FLibHist.Duplicates := dupIgnore;
+  FLibGroups := TStringList.Create;
   bar := MkBar(TsLibrary);
   BtnLibScan := MkBtn(bar, _('Quét lại'), 'scan-search', bkPrimary, @LibScan);
   BtnLibScan.Hint := _('Tìm lại file video trong các thư mục quét (chạy nền, chỉ đọc tên, dung lượng, ngày)');
@@ -25,14 +29,26 @@ begin
     Hint := _('Tải các video đang chọn lên YouTube và nền tảng khác theo một quy tắc');
     ShowHint := True;
   end;
+  with MkBtn(bar, _('Đổi tên theo mẫu'), 'text-cursor-input', bkLight, @LibRename) do
+  begin
+    Hint := _('Đổi tên hàng loạt các video đang chọn theo mẫu {name} {date} {n}… (kèm ảnh bìa, phụ đề cùng tên)');
+    ShowHint := True;
+  end;
+  with MkBtn(bar, _('Chuyển vào thư mục'), 'folder-output', bkLight, @LibMove) do
+  begin
+    Hint := _('Chuyển các video đang chọn (kèm ảnh bìa, phụ đề cùng tên) sang thư mục khác');
+    ShowHint := True;
+  end;
   MkBtn(bar, _('Chuyển vào Thùng rác'), 'trash-2', bkLight, @LibTrash);
   MkBtn(bar, _('Xuất CSV'), 'file-down', bkLight, @LibExport);
+  BtnLibView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @LibViewClick);
+  BtnLibGroup := MkBtn(bar, _('Nhóm theo'), 'layers', bkLight, @LibGroupClick);
+
   BtnLibSort := MkBtn(bar, _('Sắp xếp'), 'arrow-up-down', bkLight, @LibSortClick);
-  BtnLibSort.Tag := 1;
   with MkBtn(bar, _('Tìm nâng cao'), 'external-link', bkLight, @LibAdvanced) do
   begin
     Tag := 1;   // luôn hiện chữ – gợi ý tFolderAudit
-    Hint := _('tFolderAudit (cùng nhà phát triển): tìm file trùng lặp, file lớn nhất, thống kê theo loại / tuổi file, quét ổ mạng');
+    Hint := _('tFolderAudit (cùng nhà phát triển): tìm file trùng lặp, nhận diện video đã đổi đuôi file, file lớn nhất, thống kê theo loại / tuổi file, quét ổ mạng');
     ShowHint := True;
   end;
 
@@ -86,15 +102,39 @@ begin
   LvLib := MkList(TsLibrary, [_('Tên file'), _('Thư mục'), _('Dung lượng'), _('Ngày sửa'), _('Định dạng'), _('Nguồn')],
     [320, 300, 90, 130, 80, 220]);
   LvLib.MultiSelect := True;
+  LvLib.OnCustomDrawSubItem := @HistCustomDraw;   // dòng tiêu đề nhóm (Data = nil) chữ đậm, nền xám
   LvLib.OnDblClick := @LibOpen;
   LvLib.OnKeyDown := @LibKeyDown;
   LvLib.OnMouseDown := @ListMouseDown;
   LibMenu := MkMenu([_('Mở file'), _('Mở thư mục'), _('Sao chép đường dẫn'), '-', _('Xử lý video'), _('Tải lên / đăng'),
-    _('Mở link gốc'), '-', _('Chuyển vào Thùng rác')],
-    [@LibOpen, @LibOpenDir, @LibCopyPath, nil, @LibProcess, @LibUpload, @LibSourceLink, nil, @LibTrash]);
-  MenuIcons(LibMenu, ['play', 'folder-open', 'copy', '', 'wand-sparkles', 'file-up', 'external-link', '', 'trash-2']);
+    _('Mở link gốc'), '-', _('Đổi tên theo mẫu…'), _('Chuyển vào thư mục…'), _('Chuyển vào Thùng rác')],
+    [@LibOpen, @LibOpenDir, @LibCopyPath, nil, @LibProcess, @LibUpload, @LibSourceLink, nil, @LibRename, @LibMove, @LibTrash]);
+  MenuIcons(LibMenu, ['play', 'folder-open', 'copy', '', 'wand-sparkles', 'file-up', 'external-link', '', 'text-cursor-input',
+    'folder-output', 'trash-2']);
   LibMenu.OnPopup := @LibPopup;
   LvLib.PopupMenu := LibMenu;
+  FLibList := TJobList.Create(Self);
+  FLibList.Parent := TsLibrary;
+  FLibList.Align := alClient;
+  FLibList.Thumbs := ThumbImages;
+  FLibList.EmptyText := _('Chưa có video – bấm Quét lại hoặc bỏ bớt bộ lọc.');
+  FLibList.OnAction := @LibRowAction;
+  FLibList.OnDblClick := @LibOpen;
+  FLibList.PopupMenu := LibMenu;
+  LibViewMenu := MkMenu([_('Thẻ (ảnh bìa)'), _('Bảng')], [@LibViewPick, @LibViewPick]);
+  MenuIcons(LibViewMenu, ['layout-grid', 'table-2']);
+  LibGroupMenu := MkMenu([_('Không nhóm'), _('Thư mục'), _('Ngày sửa')], [@LibGroupPick, @LibGroupPick, @LibGroupPick]);
+  MenuIcons(LibGroupMenu, ['', 'folder-tree', 'calendar-days']);
+  for i := 0 to 1 do
+  begin
+    LibViewMenu.Items[i].Tag := i;
+    LibViewMenu.Items[i].RadioItem := True;
+  end;
+  for i := 0 to 2 do
+  begin
+    LibGroupMenu.Items[i].Tag := i;
+    LibGroupMenu.Items[i].RadioItem := True;
+  end;
   LibSortMenu := MkMenu([_('Mới sửa gần đây'), _('Tên (A → Z)'), _('Dung lượng (lớn trước)'), _('Thư mục'), '-',
     _('Cũ nhất trước'), _('Tên (Z → A)'), _('Dung lượng (nhỏ trước)')],
     [@LibSortPick, @LibSortPick, @LibSortPick, @LibSortPick, nil, @LibSortPick, @LibSortPick, @LibSortPick]);
@@ -107,7 +147,7 @@ begin
     LibSortMenu.Items[i].RadioItem := LibSortMenu.Items[i].Caption <> '-';
   LibDirMenu := TTvaPopup.Create(Self);
   FLibScope := 0;
-  LibFill;
+  ApplyLibView;
 end;
 
 function TMainForm.LibHistIdx(const Path: string): Integer;
@@ -142,21 +182,12 @@ begin
   end;
 end;
 
-procedure TMainForm.LibScan(Sender: TObject);
+{ bản đồ file → Lịch sử (video tải bằng tVideoAuto) }
+procedure TMainForm.LibRemapHist;
 var
   i: Integer;
   p: string;
 begin
-  if FLibScan <> nil then
-  begin
-    // đang quét → bấm lần nữa = dừng
-    FLibScan.Cancel;
-    Exit;
-  end;
-  FLibScanned := True;
-  // bản đồ file → Lịch sử (video tải bằng tVideoAuto)
-  if Length(FHist) = 0 then
-    FHist := HistLoad(2000);
   FLibHist.Clear;
   for i := 0 to High(FHist) do
     if (FHist[i].FilePath <> '') and not FHist[i].Deleted then
@@ -168,6 +199,20 @@ begin
       if FLibHist.IndexOf(p) < 0 then
         FLibHist.AddObject(p, TObject(PtrInt(i)));
     end;
+end;
+
+procedure TMainForm.LibScan(Sender: TObject);
+begin
+  if FLibScan <> nil then
+  begin
+    // đang quét → bấm lần nữa = dừng
+    FLibScan.Cancel;
+    Exit;
+  end;
+  FLibScanned := True;
+  if Length(FHist) = 0 then
+    FHist := HistLoad(2000);
+  LibRemapHist;
   FLibDirs := LibDirsOf(Store.Settings.LibDirs, Store.Settings.OutputDir);
   FLibScan := TLibScan.Create(FLibDirs);
   BtnLibScan.Caption := _('Dừng quét');
@@ -233,7 +278,7 @@ var
   ok: Boolean;
   it: TListItem;
   h: Integer;
-  rows: array of Integer;
+  rows, gi: array of Integer;
   caps: array[0..3] of string;
 begin
   q := FoldText(Trim(ELibFind.Text));
@@ -290,37 +335,90 @@ begin
   end;
   LibFilterResize(LibFilter);
   total := 0;
-  LvLib.Items.BeginUpdate;
-  try
-    LvLib.Items.Clear;
+  for n := 0 to High(rows) do
+    Inc(total, FLib[rows[n]].Size);
+  // nhóm: thứ tự xuất hiện theo kiểu sắp xếp (ngày), thư mục xếp A → Z; -1-k = tiêu đề nhóm k
+  FLibGroups.Clear;
+  FLibOrder := nil;
+  if Store.Settings.LibGroup = 0 then
+    FLibOrder := Copy(rows)
+  else
+  begin
+    if Store.Settings.LibGroup = 1 then
+    begin
+      FLibGroups.Sorted := True;
+      FLibGroups.CaseSensitive := False;
+    end
+    else
+      FLibGroups.Sorted := False;
     for n := 0 to High(rows) do
     begin
-      i := rows[n];
-      Inc(total, FLib[i].Size);
-      it := LvLib.Items.Add;
-      it.Caption := FLib[i].Name;
-      it.Data := Pointer(PtrInt(i + 1));
-      it.SubItems.Add(FLib[i].Dir);
-      it.SubItems.Add(HumanBytes(FLib[i].Size));
-      it.SubItems.Add(FormatDateTime('yyyy-mm-dd hh:nn', FLib[i].MTime));
-      it.SubItems.Add(UpperCase(FLib[i].Ext));
-      h := LibHistIdx(FLib[i].Path);
-      src := '';
-      if h >= 0 then
-        src := Trim(FHist[h].Channel + IfThen((FHist[h].Channel <> '') and (FHist[h].Platform <> ''), ' · ', '') +
-          FHist[h].Platform);
-      if (h >= 0) and (src = '') then
-        src := AppName;
-      it.SubItems.Add(src);
+      q := LibGroupOf(FLib[rows[n]]);
+      j := FLibGroups.IndexOf(q);
+      if j < 0 then
+        FLibGroups.AddObject(q, TObject(PtrInt(1)))
+      else
+        FLibGroups.Objects[j] := TObject(PtrInt(FLibGroups.Objects[j]) + 1);
     end;
-  finally
-    LvLib.Items.EndUpdate;
+    SetLength(gi, Length(rows));
+    for n := 0 to High(rows) do
+      gi[n] := FLibGroups.IndexOf(LibGroupOf(FLib[rows[n]]));
+    for j := 0 to FLibGroups.Count - 1 do
+    begin
+      Insert(-1 - j, FLibOrder, Length(FLibOrder));
+      for n := 0 to High(rows) do
+        if gi[n] = j then
+          Insert(rows[n], FLibOrder, Length(FLibOrder));
+    end;
+  end;
+  if FLibList.Visible then
+  begin
+    LvLib.Items.Clear;
+    LibCards;
+  end
+  else
+  begin
+    FLibList.SetRows(nil);
+    LvLib.Items.BeginUpdate;
+    try
+      LvLib.Items.Clear;
+      for n := 0 to High(FLibOrder) do
+      begin
+        i := FLibOrder[n];
+        if i < 0 then
+        begin
+          it := LvLib.Items.Add;
+          it.Caption := FLibGroups[-1 - i];
+          it.Data := nil;
+          it.SubItems.Add('—  ' + Format(_('%d video'), [PtrInt(FLibGroups.Objects[-1 - i])]));
+          Continue;
+        end;
+        it := LvLib.Items.Add;
+        it.Caption := FLib[i].Name;
+        it.Data := Pointer(PtrInt(i + 1));
+        it.SubItems.Add(FLib[i].Dir);
+        it.SubItems.Add(HumanBytes(FLib[i].Size));
+        it.SubItems.Add(FormatDateTime('yyyy-mm-dd hh:nn', FLib[i].MTime));
+        it.SubItems.Add(UpperCase(FLib[i].Ext));
+        h := LibHistIdx(FLib[i].Path);
+        src := '';
+        if h >= 0 then
+          src := Trim(FHist[h].Channel + IfThen((FHist[h].Channel <> '') and (FHist[h].Platform <> ''), ' · ', '') +
+            FHist[h].Platform);
+        if (h >= 0) and (src = '') then
+          src := AppName;
+        it.SubItems.Add(src);
+      end;
+    finally
+      LvLib.Items.EndUpdate;
+    end;
   end;
   for k := 0 to LibSortMenu.Items.Count - 1 do
     LibSortMenu.Items[k].Checked := (LibSortMenu.Items[k].Caption <> '-') and (LibSortMenu.Items[k].Tag = mode);
   for k := 0 to LibSortMenu.Items.Count - 1 do
     if LibSortMenu.Items[k].Checked then
       BtnLibSort.Caption := _('Sắp xếp') + ': ' + StripHotkey(LibSortMenu.Items[k].Caption);
+  BtnLibSort.Hint := '';
   BarResize(BtnLibSort.Parent);
   if not FLibScanned then
     LblLib.Caption := _('Bấm Quét lại để tìm video trong các thư mục quét.')
@@ -492,9 +590,16 @@ end;
 
 function TMainForm.LibSel: TIntegerDynArray;
 var
-  i: Integer;
+  i, k: Integer;
 begin
   Result := nil;
+  if FLibList.Visible then
+  begin
+    for k in FLibList.SelectedIds do
+      if (k >= 1) and (k <= Length(FLib)) then
+        Insert(k - 1, Result, Length(Result));
+    Exit;
+  end;
   for i := 0 to LvLib.Items.Count - 1 do
     if LvLib.Items[i].Selected and (LvLib.Items[i].Data <> nil) then
       Insert(PtrInt(LvLib.Items[i].Data) - 1, Result, Length(Result));
@@ -708,6 +813,7 @@ procedure TMainForm.LibAdvanced(Sender: TObject);
 begin
   if MessageDlg(AppName, _('Tìm nâng cao dùng tFolderAudit – app máy tính cùng nhà phát triển tinsoftware:') + LineEnding +
     '• ' + _('tìm file trùng lặp (so nội dung), xử lý có cảnh báo: cách ly, Thùng rác') + LineEnding +
+    '• ' + _('nhận diện loại thật theo nội dung: tìm cả video đã đổi đuôi file, file không đuôi, file giả dạng') + LineEnding +
     '• ' + _('cây thư mục theo dung lượng, file lớn nhất, thống kê theo loại file / tuổi file') + LineEnding +
     '• ' + _('quét cả ổ đĩa, ổ mạng nhiều luồng, xuất báo cáo HTML / PDF / CSV') + LineEnding + LineEnding +
     _('Mở trang giới thiệu tFolderAudit?'), mtInformation, [mbYes, mbNo], 0) = mrYes then
@@ -730,7 +836,13 @@ procedure TMainForm.LibKeyDown(Sender: TObject; var Key: Word; Shift: TShiftStat
 begin
   if Sender = ELibFind then
   begin
-    if (Key = VK_DOWN) and (LvLib.Items.Count > 0) then
+    if (Key = VK_DOWN) and FLibList.Visible then
+    begin
+      Key := 0;
+      FLibList.SetFocus;
+      FLibList.SelectFirst;
+    end
+    else if (Key = VK_DOWN) and (LvLib.Items.Count > 0) then
     begin
       Key := 0;
       LvLib.SetFocus;
@@ -759,6 +871,445 @@ begin
     Key := 0;
     LvLib.SelectAll;
   end;
+end;
+
+{ ---------- kiểu xem / nhóm ---------- }
+
+{ kiểu xem Thư viện: 0 thẻ (ảnh bìa, mặc định) · 1 bảng }
+procedure TMainForm.ApplyLibView;
+var
+  v, g, i: Integer;
+begin
+  v := EnsureRange(Store.Settings.LibView, 0, 1);
+  g := EnsureRange(Store.Settings.LibGroup, 0, 2);
+  FLibList.Visible := v = 0;
+  LvLib.Visible := v <> 0;
+  LvLib.Parent.Visible := v <> 0;   // khung bọc bảng
+  for i := 0 to 1 do
+    LibViewMenu.Items[i].Checked := i = v;
+  for i := 0 to 2 do
+    LibGroupMenu.Items[i].Checked := i = g;
+  BtnLibView.Caption := _('Kiểu xem') + ': ' + StripHotkey(LibViewMenu.Items[v].Caption);
+  BtnLibGroup.Caption := _('Nhóm theo') + ': ' + StripHotkey(LibGroupMenu.Items[g].Caption);
+  BtnLibView.Hint := '';    // chú thích khi chỉ còn biểu tượng = chữ mới
+  BtnLibGroup.Hint := '';
+  BarResize(BtnLibView.Parent);
+  if (v = 0) and (FLibThumbs = nil) then
+    FLibThumbs := TLibThumbs.Create
+  else if (v <> 0) and (FLibThumbs <> nil) then
+    FreeAndNil(FLibThumbs);
+  LibFill;
+end;
+
+procedure TMainForm.LibViewClick(Sender: TObject);
+var
+  p: TPoint;
+begin
+  p := BtnLibView.ClientToScreen(Point(0, BtnLibView.Height));
+  LibViewMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.LibViewPick(Sender: TObject);
+begin
+  Store.Lock;
+  Store.Settings.LibView := (Sender as TMenuItem).Tag;
+  Store.Unlock;
+  Store.Save;
+  ApplyLibView;
+end;
+
+procedure TMainForm.LibGroupClick(Sender: TObject);
+var
+  p: TPoint;
+begin
+  p := BtnLibGroup.ClientToScreen(Point(0, BtnLibGroup.Height));
+  LibGroupMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.LibGroupPick(Sender: TObject);
+begin
+  Store.Lock;
+  Store.Settings.LibGroup := (Sender as TMenuItem).Tag;
+  Store.Unlock;
+  Store.Save;
+  ApplyLibView;
+end;
+
+function TMainForm.LibGroupOf(const It: TLibItem): string;
+begin
+  if Store.Settings.LibGroup = 1 then
+    Result := ExcludeTrailingPathDelimiter(It.Dir)
+  else if Trunc(It.MTime) = Date then
+    Result := _('Hôm nay')
+  else if Trunc(It.MTime) = Date - 1 then
+    Result := _('Hôm qua')
+  else
+    Result := FormatDateTime('dd"/"mm"/"yyyy', It.MTime);
+end;
+
+{ kiểu xem thẻ: ảnh bìa (Lịch sử → ảnh đã tạo trong library-thumbs), tên, thư mục, ngày · dung lượng · nguồn }
+procedure TMainForm.LibCards;
+var
+  rows: TJobRows;
+  r: TJobRow;
+  n, i, h: Integer;
+  st, th: string;
+  want: array of Integer;
+begin
+  rows := nil;
+  want := nil;
+  for n := 0 to High(FLibOrder) do
+  begin
+    i := FLibOrder[n];
+    r := Default(TJobRow);
+    if i < 0 then
+    begin
+      r.Id := -1000 - n;
+      r.Header := True;
+      r.Title := FLibGroups[-1 - i];
+      r.Info := Format(_('%d video'), [PtrInt(FLibGroups.Objects[-1 - i])]);
+      Insert(r, rows, Length(rows));
+      Continue;
+    end;
+    r.Id := i + 1;
+    r.Custom := True;
+    r.NoBar := True;
+    r.Kind := jkVideo;
+    r.KindHint := _('Video');
+    r.State := jsDone;
+    r.Title := FLib[i].Name;
+    if Store.Settings.LibGroup = 1 then
+      r.Sub := FLib[i].Path
+    else
+      r.Sub := FLib[i].Dir;
+    r.StateText := FormatDateTime('hh:nn dd"/"mm"/"yyyy', FLib[i].MTime);
+    st := HumanBytes(FLib[i].Size);
+    h := LibHistIdx(FLib[i].Path);
+    th := '';
+    if h >= 0 then
+    begin
+      if FHist[h].Channel <> '' then
+        st := st + '  ·  ' + FHist[h].Channel;
+      if FHist[h].Platform <> '' then
+        r.Badges := _(PlatformNames[PlatformFromKey(FHist[h].Platform)])
+      else if Pos('://', FHist[h].Url) > 0 then
+        r.Badges := _(PlatformNames[DetectPlatform(FHist[h].Url)])
+      else
+        r.Badges := AppName;
+      if (FHist[h].Title <> '') and (FHist[h].Title <> ChangeFileExt(FLib[i].Name, '')) then
+        r.ErrHint := FHist[h].Title;
+      th := FHist[h].Thumb;
+    end;
+    r.Badges := UpperCase(FLib[i].Ext) + IfThen(r.Badges <> '', '|' + r.Badges, '');
+    r.Info := st;
+    if (th = '') or not FileExists(th) then
+    begin
+      th := LibThumbFile(FLib[i]);
+      if not FileExists(th) then
+      begin
+        th := '';
+        Insert(i, want, Length(want));
+      end
+      else if FileSizeOf(th) = 0 then
+        th := '';   // không tạo được ảnh (file hỏng / định dạng lạ)
+    end;
+    r.Thumb := ThumbIndex(th);
+    r.Main := raOpen;
+    r.Minis := nil;
+    Insert(raUpload, r.Minis, Length(r.Minis));
+    Insert(raDir, r.Minis, Length(r.Minis));
+    if (h >= 0) and (Pos('://', FHist[h].Url) > 0) then
+      Insert(raBrowser, r.Minis, Length(r.Minis));
+    Insert(r, rows, Length(rows));
+  end;
+  FLibList.SetRows(rows);
+  // ảnh bìa còn thiếu: tạo ở nền theo thứ tự đang hiển thị (tối đa 300 mỗi lượt)
+  if (FLibThumbs <> nil) and (Length(want) > 0) then
+    FLibThumbs.Want(FLib, want, 300);
+end;
+
+procedure TMainForm.LibRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
+begin
+  case Act of
+    raOpen: LibOpen(nil);
+    raUpload: LibUpload(nil);
+    raDir: LibOpenDir(nil);
+    raBrowser: LibSourceLink(nil);
+  end;
+end;
+
+{ ---------- đổi tên theo mẫu / chuyển thư mục ---------- }
+
+{ biến lấy từ Lịch sử (video tải bằng tVideoAuto): channel, title, platform, id }
+function TMainForm.LibExtraVars(const It: TLibItem): TStringList;
+var
+  h: Integer;
+begin
+  Result := TStringList.Create;
+  h := LibHistIdx(It.Path);
+  if h < 0 then
+    Exit;
+  Result.Values['channel'] := FHist[h].Channel;
+  Result.Values['title'] := FHist[h].Title;
+  if FHist[h].Platform <> '' then
+    Result.Values['platform'] := PlatformNames[PlatformFromKey(FHist[h].Platform)]
+  else if Pos('://', FHist[h].Url) > 0 then
+    Result.Values['platform'] := PlatformNames[DetectPlatform(FHist[h].Url)];
+end;
+
+var
+  GLibRenSel: TIntegerDynArray;   // video đang đổi tên (cho xem trước trong hộp thoại)
+  GLibSeed: Cardinal;             // {random1}… cho cùng kết quả ở xem trước và lúc đổi thật
+
+{ tên mới của từng video theo mẫu – trùng tên (file có sẵn hoặc trong cùng lượt) → thêm (2), (3)… }
+function LibPlanNames(F: TMainForm; const Tpl: string; const Sel: TIntegerDynArray): TStringArray;
+var
+  taken: TStringList;
+  k, n: Integer;
+  base, dst, stem: string;
+  ex: TStringList;
+begin
+  Result := nil;
+  SetLength(Result, Length(Sel));
+  RandSeed := GLibSeed;
+  taken := TStringList.Create;
+  try
+    taken.Sorted := True;
+    {$IFNDEF LINUX}
+    taken.CaseSensitive := False;
+    {$ELSE}
+    taken.CaseSensitive := True;
+    {$ENDIF}
+    for k := 0 to High(Sel) do
+    begin
+      ex := F.LibExtraVars(F.FLib[Sel[k]]);
+      try
+        stem := LibTplName(Tpl, F.FLib[Sel[k]], k + 1, Length(Sel), ex);
+      finally
+        ex.Free;
+      end;
+      base := F.FLib[Sel[k]].Dir;
+      base := IncludeTrailingPathDelimiter(base);
+      dst := base + stem + ExtractFileExt(F.FLib[Sel[k]].Name);
+      n := 1;
+      while ((taken.IndexOf(dst) >= 0) or (FileExists(dst) and not SamePath(dst, F.FLib[Sel[k]].Path))) and (n < 1000) do
+      begin
+        Inc(n);
+        dst := base + stem + ' (' + IntToStr(n) + ')' + ExtractFileExt(F.FLib[Sel[k]].Name);
+      end;
+      taken.Add(dst);
+      Result[k] := dst;
+    end;
+  finally
+    taken.Free;
+    Randomize;
+  end;
+end;
+
+type
+  TLibPrev = class
+    F: TMainForm;
+    function Preview(const Tpl: string): string;
+  end;
+
+function TLibPrev.Preview(const Tpl: string): string;
+var
+  dst: TStringArray;
+  k: Integer;
+begin
+  Result := '';
+  if Trim(Tpl) = '' then
+    Exit;
+  dst := LibPlanNames(F, Tpl, Copy(GLibRenSel, 0, 50));
+  for k := 0 to High(dst) do
+    Result := Result + F.FLib[GLibRenSel[k]].Name + '  →  ' + ExtractFileName(dst[k]) + LineEnding;
+  if Length(GLibRenSel) > 50 then
+    Result := Result + Format(_('… và %d video khác'), [Length(GLibRenSel) - 50]);
+end;
+
+procedure TMainForm.LibRename(Sender: TObject);
+var
+  sel: TIntegerDynArray;
+  tpl: string;
+  pv: TLibPrev;
+  dst, src, s2, d2: TStringArray;
+  k: Integer;
+begin
+  if FLibMover <> nil then
+    Exit;
+  sel := LibSel;
+  if not LibPick(sel) then
+    Exit;
+  GLibRenSel := sel;
+  GLibSeed := Cardinal(Random(MaxInt));
+  tpl := Store.Settings.LibRenameTpl;
+  pv := TLibPrev.Create;
+  try
+    pv.F := Self;
+    if not LibRenameDialog(Self, Length(sel), tpl, @pv.Preview) then
+      Exit;
+  finally
+    pv.Free;
+  end;
+  Store.Lock;
+  Store.Settings.LibRenameTpl := tpl;
+  Store.Unlock;
+  Store.Save;
+  dst := LibPlanNames(Self, tpl, sel);
+  src := nil;
+  s2 := nil;
+  d2 := nil;
+  for k := 0 to High(sel) do
+    if FLib[sel[k]].Path <> dst[k] then
+    begin
+      Insert(FLib[sel[k]].Path, s2, Length(s2));
+      Insert(dst[k], d2, Length(d2));
+    end;
+  if Length(s2) = 0 then
+  begin
+    MessageDlg(AppName, _('Tên mới giống tên cũ – không có gì để đổi.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  LibMoveStart(s2, d2, _('Đổi tên'));
+end;
+
+procedure TMainForm.LibMove(Sender: TObject);
+var
+  sel: TIntegerDynArray;
+  dlg: TSelectDirectoryDialog;
+  dir, dst: string;
+  src, d2: TStringArray;
+  k, n: Integer;
+  taken: TStringList;
+  sz: Int64;
+begin
+  if FLibMover <> nil then
+    Exit;
+  sel := LibSel;
+  if not LibPick(sel) then
+    Exit;
+  dlg := TSelectDirectoryDialog.Create(Self);
+  try
+    dlg.Title := Format(_('Chuyển %d video vào thư mục'), [Length(sel)]);
+    if FLibDirs <> nil then
+      dlg.InitialDir := FLibDirs[0];
+    if not dlg.Execute then
+      Exit;
+    dir := IncludeTrailingPathDelimiter(dlg.FileName);
+  finally
+    dlg.Free;
+  end;
+  src := nil;
+  d2 := nil;
+  sz := 0;
+  taken := TStringList.Create;
+  try
+    taken.Sorted := True;
+    for k in sel do
+    begin
+      if SamePath(FLib[k].Dir, dir) then
+        Continue;
+      dst := dir + FLib[k].Name;
+      n := 1;
+      while ((taken.IndexOf(dst) >= 0) or FileExists(dst)) and (n < 1000) do
+      begin
+        Inc(n);
+        dst := dir + ChangeFileExt(FLib[k].Name, '') + ' (' + IntToStr(n) + ')' + ExtractFileExt(FLib[k].Name);
+      end;
+      taken.Add(dst);
+      Insert(FLib[k].Path, src, Length(src));
+      Insert(dst, d2, Length(d2));
+      Inc(sz, FLib[k].Size);
+    end;
+  finally
+    taken.Free;
+  end;
+  if Length(src) = 0 then
+  begin
+    MessageDlg(AppName, _('Các video đã ở sẵn trong thư mục này.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if MessageDlg(AppName, Format(_('Chuyển %d video (%s) vào %s?'), [Length(src), HumanBytes(sz), dir]) + LineEnding +
+    _('Ảnh bìa, phụ đề cùng tên chuyển theo. Trùng tên → thêm (2), (3)… không ghi đè. Khác ổ đĩa thì chép xong mới xóa file cũ.'),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  LibMoveStart(src, d2, _('Chuyển'));
+end;
+
+procedure TMainForm.LibMoveStart(const Srcs, Dsts: TStringArray; const What: string);
+begin
+  FLibMoveWhat := What;
+  FLibMover := TLibMover.Create(Srcs, Dsts);
+  LibMovePoll;
+end;
+
+{ nhịp đồng hồ: tiến độ đổi tên / chuyển; xong → cập nhật danh sách, Lịch sử, báo lỗi }
+procedure TMainForm.LibMovePoll;
+var
+  k, i, ok, bad: Integer;
+  firstErr, e: string;
+  olds, news: array of string;
+  it: TLibItem;
+begin
+  if FLibMover = nil then
+    Exit;
+  if not FLibMover.Done then
+  begin
+    LblLib.Caption := Format(_('%s… %d / %d video'), [FLibMoveWhat, FLibMover.Progress, Length(FLibMover.Srcs)]);
+    Exit;
+  end;
+  ok := 0;
+  bad := 0;
+  firstErr := '';
+  olds := nil;
+  news := nil;
+  for k := 0 to High(FLibMover.Srcs) do
+  begin
+    e := FLibMover.Errs[k];
+    if e = '' then
+    begin
+      Inc(ok);
+      Insert(FLibMover.Srcs[k], olds, Length(olds));
+      Insert(FLibMover.Dsts[k], news, Length(news));
+      for i := 0 to High(FLib) do
+        if FLib[i].Path = FLibMover.Srcs[k] then
+        begin
+          it := FLib[i];
+          it.Path := FLibMover.Dsts[k];
+          it.Name := ExtractFileName(it.Path);
+          it.Dir := ExtractFilePath(it.Path);
+          FLib[i] := it;
+          Break;
+        end;
+    end
+    else if e <> 'cancel' then
+    begin
+      Inc(bad);
+      if firstErr = '' then
+      begin
+        case e of
+          'exists': e := _('đã có file trùng tên');
+          'missing': e := _('file không còn');
+          'locked': e := _('file đang mở ở chương trình khác');
+          'size': e := _('chép không đủ dung lượng');
+        end;
+        firstErr := ExtractFileName(FLibMover.Srcs[k]) + ': ' + e;
+      end;
+    end;
+  end;
+  FreeAndNil(FLibMover);
+  // Lịch sử: đường dẫn mới cho video tải bằng tVideoAuto
+  if (Length(olds) > 0) and (HistRenameFiles(olds, news) > 0) then
+  begin
+    RefreshHistory;
+    LibRemapHist;
+  end;
+  LibFill;
+  if bad > 0 then
+    MessageDlg(AppName, Format(_('%s xong %d video; %d video không được.'), [FLibMoveWhat, ok, bad]) + LineEnding + firstErr,
+      mtWarning, [mbOK], 0)
+  else
+    Notify(AppName, Format(_('%s xong %d video.'), [FLibMoveWhat, ok]));
 end;
 
 { Quy tắc › Biến ngẫu nhiên }

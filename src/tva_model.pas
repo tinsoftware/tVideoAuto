@@ -178,6 +178,9 @@ type
     RandomVars: TStringArray;
     LibDirs: string;           // Thư viện: thư mục quét (mỗi dòng một thư mục; trống = mặc định – thư mục lưu, Video, Tải về, Màn hình nền)
     LibSort: Integer;          // Thư viện sắp xếp: 0 ngày sửa · 1 tên · 2 dung lượng · 3 thư mục; +10 = tăng dần
+    LibView: Integer;          // Thư viện kiểu xem: 0 thẻ (ảnh bìa) · 1 bảng
+    LibGroup: Integer;         // Thư viện nhóm theo: 0 không · 1 thư mục · 2 ngày sửa
+    LibRenameTpl: string;      // mẫu Đổi tên theo mẫu gần nhất
     constructor Create;
     { nhớ giá trị đã nhập (group / hours / folder / file) – tối đa 12 mỗi loại }
     procedure Remember(const Kind, V: string);
@@ -1448,6 +1451,10 @@ begin
   if LibDirs <> '' then
     Result.Add('libDirs', LibDirs);
   Result.Add('libSort', LibSort);
+  Result.Add('libView', LibView);
+  Result.Add('libGroup', LibGroup);
+  if LibRenameTpl <> '' then
+    Result.Add('libRenameTpl', LibRenameTpl);
   Result.Add('profile', Profile);
 end;
 
@@ -1543,6 +1550,9 @@ begin
     end;
   LibDirs := JStr(O, 'libDirs', '');
   LibSort := JInt(O, 'libSort', 0);
+  LibView := JInt(O, 'libView', 0);
+  LibGroup := JInt(O, 'libGroup', 0);
+  LibRenameTpl := JStr(O, 'libRenameTpl', '');
 end;
 
 { TStore }
