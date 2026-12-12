@@ -528,6 +528,8 @@ and retries. Keep the defaults to avoid being blocked.
 - The app checks for a new version on startup (at most once a day). When one is available the top bar shows an
   **Update … available** button; click it and the app downloads it, verifies it (SHA-256), replaces its files and **restarts**.
   Or click **About** (ⓘ) › **Check for updates**, or *Settings › Tools & updates › Check for updates*.
+- The **new version** box shows **What's new** – the list of changes in that version (also on the release page) – then choose **Update now**
+  (or **Open download page** when this computer can't update itself) or **Later**; tick **Skip this version** to stop reminders for it.
 - Running downloads stop during the update – update when the app is idle.
 - **Clean up old versions** deletes old versions and temp files from previous updates (the app also cleans up on start).
 - **yt-dlp** (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in

@@ -138,6 +138,8 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # lấy cả thẻ v* để ghi chú "Có gì mới" (scripts/release-notes.sh)
       - name: Ghi số phiên bản ${{ needs.version.outputs.ver }}
         shell: bash
         run: sed -i "s/AppVersion *= *'[^']*'/AppVersion   = '${{ needs.version.outputs.ver }}'/" src/tva_brand.pas && grep AppVersion src/tva_brand.pas | head -1
@@ -231,7 +233,11 @@ jobs:
           $ver = '${{ needs.version.outputs.ver }}'
           $tag = "v$ver"
           $zip = 'tVideoAuto-win64.zip'
-          $notes = "tVideoAuto $tag – bản Windows 64-bit portable. Giải nén, chạy tVideoAuto.exe; lần đầu app tự tải yt-dlp + ffmpeg."
+          # "Có gì mới" = tiêu đề commit từ thẻ trước – Release (2 kho) + tVideoAuto-update.json; app hiện trong khung "Có bản mới"
+          bash -c "scripts/release-notes.sh $tag > notes.md"   # bash ghi thẳng file – giữ nguyên UTF-8
+          if ($LASTEXITCODE -ne 0) { throw 'Không tạo được ghi chú phát hành' }
+          $notes = (Get-Content -Raw -Encoding utf8 notes.md).Trim()
+          Write-Host $notes
           $sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
           $size = (Get-Item $zip).Length
           # tệp cập nhật dạng tinsoftware.net (nguồn 3 của app – trang tinsoftware.net/tVideoAuto-update.json đọc lại tệp này)
@@ -242,7 +248,7 @@ jobs:
           }
           # 1. kho mã nguồn (nguồn 2 – dùng được khi kho còn công khai)
           Write-Manifest '${{ github.repository }}'
-          gh release create $tag $zip tVideoAuto-update.json --title "tVideoAuto $tag" --notes $notes --latest --target $env:GITHUB_SHA
+          gh release create $tag $zip tVideoAuto-update.json --title "tVideoAuto $tag" --notes-file notes.md --latest --target $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tVideoAuto-update.json --clobber }
           # 2. kho chỉ chứa bản phát hành, luôn công khai (nguồn 1) – cần secret RELEASES_TOKEN (fine-grained, Contents: write
           #    chỉ cho kho tinsoftware/tVideoAuto-releases)
@@ -261,7 +267,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Không tạo được README trong $rel (kiểm tra quyền Contents: Read and write của RELEASES_TOKEN)" }
           }
           Write-Manifest $rel
-          gh release create $tag $zip tVideoAuto-update.json --repo $rel --title "tVideoAuto $tag" --notes $notes --latest
+          gh release create $tag $zip tVideoAuto-update.json --repo $rel --title "tVideoAuto $tag" --notes-file notes.md --latest
           if ($LASTEXITCODE -ne 0) { gh release upload $tag $zip tVideoAuto-update.json --repo $rel --clobber }
           if ($LASTEXITCODE -ne 0) { throw "Không đăng được lên $rel" }
           # hướng dẫn sử dụng – nút "Hướng dẫn" trong app mở trang này trên kho công khai; chỉ ghi khi nội dung đổi

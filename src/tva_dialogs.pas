@@ -58,6 +58,11 @@ function OptsSummary(const O: TDlOpts): string;
 function ManageProfiles(AOwner: TComponent): Boolean;
 { OnUpdate: nút Kiểm tra bản mới · OnGuide: link Hướng dẫn sử dụng (giống tFolderAudit) }
 procedure ShowAbout(AOwner: TComponent; OnUpdate: TNotifyEvent = nil; OnGuide: TNotifyEvent = nil);
+{ ghi chú phát hành (markdown đơn giản: tiêu đề #, gạch đầu dòng -, **đậm**, `mã`) → chữ thường để đọc trong khung }
+function PlainNotes(const S: string): string;
+{ khung "Có bản mới": Có gì mới (ghi chú thay đổi của bản phát hành, cuộn được) + Cập nhật ngay / Để sau, ô Bỏ qua bản này.
+  CanSelf = False → nút "Mở trang tải về". Trả 1 = cập nhật / mở trang · 0 = để sau · 2 = bỏ qua bản này }
+function UpdateDialog(AOwner: TComponent; const Ver, Notes: string; CanSelf: Boolean): Integer;
 { Cài đặt › Telegram › Tùy chỉnh bot: nội dung /thelp + tự cài menu lệnh (ghi thẳng vào Store.Settings) }
 function EditTelegramHelp(AOwner: TComponent): Boolean;
 { Hướng dẫn tự tạo Google OAuth Client (từng bước, nút mở đúng trang) + nhập tệp client_secret.json.
@@ -2266,6 +2271,87 @@ begin
       Store.Unlock;
     end;
     Store.Save;
+  finally
+    f.Free;
+  end;
+end;
+
+function PlainNotes(const S: string): string;
+var
+  sl: TStringList;
+  i: Integer;
+  ln: string;
+begin
+  sl := TStringList.Create;
+  try
+    sl.Text := StringReplace(S, #13, '', [rfReplaceAll]);
+    for i := 0 to sl.Count - 1 do
+    begin
+      ln := TrimRight(sl[i]);
+      while (ln <> '') and (ln[1] = '#') do
+        Delete(ln, 1, 1);
+      if (Copy(TrimLeft(ln), 1, 2) = '- ') or (Copy(TrimLeft(ln), 1, 2) = '* ') then
+        ln := Copy(ln, 1, Length(ln) - Length(TrimLeft(ln))) + '• ' + Copy(TrimLeft(ln), 3, MaxInt);
+      ln := StringReplace(StringReplace(ln, '**', '', [rfReplaceAll]), '`', '', [rfReplaceAll]);
+      if Trim(ln) = '---' then
+        ln := '';
+      sl[i] := Trim(ln);
+    end;
+    // gộp nhiều dòng trống liền nhau
+    for i := sl.Count - 1 downto 1 do
+      if (sl[i] = '') and (sl[i - 1] = '') then
+        sl.Delete(i);
+    Result := Trim(sl.Text);
+  finally
+    sl.Free;
+  end;
+end;
+
+function UpdateDialog(AOwner: TComponent; const Ver, Notes: string; CanSelf: Boolean): Integer;
+var
+  f: TFieldForm;
+  m: TMemo;
+  skip: TCheckBox;
+  b: TTvaButton;
+  txt: string;
+begin
+  f := TFieldForm.CreateDlg(AOwner, AppName, S(640));
+  try
+    f.Section(Format(_('Có bản mới tVideoAuto %s'), [Ver]));
+    f.AddNote(Format(_('Đang dùng bản %s.'), [AppVersion]) + ' ' +
+      IfThen(CanSelf, _('Cập nhật ngay: app tải bản mới, kiểm tra SHA-256 rồi tự mở lại.'),
+        _('Máy này cập nhật bằng tay: mở trang tải về.')), ClrMuted);
+    // ghi chú đầu khung chiếm cả bề ngang (không thụt theo cột nhãn)
+    f.FLastNote.SetBounds(S(20), f.FLastNote.Top, f.ClientWidth - S(56), S(36));
+    f.FY := f.FLastNote.Top + S(44);
+    MkLabel(f, f.FBox, _('Có gì mới'), S(20), f.FY, S(400)).Font.Style := [fsBold];
+    Inc(f.FY, S(26));
+    txt := PlainNotes(Notes);
+    if txt = '' then
+      txt := _('(Bản phát hành này chưa có ghi chú thay đổi.)');
+    m := TMemo.Create(f);
+    m.Parent := f.FBox;
+    m.ReadOnly := True;
+    m.WordWrap := True;
+    m.ScrollBars := ssAutoVertical;
+    m.Text := txt;
+    m.SetBounds(S(20), f.FY, f.ClientWidth - S(56), S(220));
+    Inc(f.FY, S(232));
+    skip := f.AddCheck(_('Bỏ qua bản này (không nhắc lại)'), False);
+    skip.Left := S(20);
+    f.Finish;
+    b := f.OkButton as TTvaButton;
+    b.Caption := IfThen(CanSelf, _('Cập nhật ngay'), _('Mở trang tải về'));
+    b.Icon := IfThen(CanSelf, 'download', 'external-link');
+    b.FitWidth;
+    (f.FBtnCancel as TTvaButton).Caption := _('Để sau');
+    (f.FBtnCancel as TTvaButton).FitWidth;
+    if f.ShowModal = mrOk then
+      Result := 1
+    else if skip.Checked then
+      Result := 2
+    else
+      Result := 0;
   finally
     f.Free;
   end;

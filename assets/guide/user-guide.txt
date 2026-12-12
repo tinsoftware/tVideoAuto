@@ -253,6 +253,7 @@ TR	**Tools & updates**	yt-dlp, ffmpeg: **Install / reinstall** · **Update yt-dl
 P	**Being polite to platforms:** the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds apart; when a platform says requests are too frequent (HTTP 429 / captcha) the app **backs off** 1 → 2 → 4… minutes (up to 30) and retries. Keep the defaults to avoid being blocked.
 H2	16-updating-the-app	16. Updating the app
 LI	The app checks for a new version on startup (at most once a day). When one is available the top bar shows an **Update … available** button; click it and the app downloads it, verifies it (SHA-256), replaces its files and **restarts**. Or click **About** (ⓘ) › **Check for updates**, or *Settings › Tools & updates › Check for updates*.
+LI	The **new version** box shows **What's new** – the list of changes in that version (also on the release page) – then choose **Update now** (or **Open download page** when this computer can't update itself) or **Later**; tick **Skip this version** to stop reminders for it.
 LI	Running downloads stop during the update – update when the app is idle.
 LI	**Clean up old versions** deletes old versions and temp files from previous updates (the app also cleans up on start).
 LI	**yt-dlp** (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in *Download options*; when a platform suddenly fails: *Settings › Tools & updates › Update yt-dlp*.

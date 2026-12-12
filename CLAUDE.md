@@ -52,7 +52,7 @@
 | `tva_proc` | bộ xử lý video: chuỗi `crop=9:16;scale=1080;…` (parse / tóm tắt), chạy một lần ffmpeg, chia phần, nối | không |
 | `tva_tiktok` | live TikTok qua API web (`api-live/user/room`, dự phòng `webcast/room/info`) bằng curl: trạng thái, giờ bắt đầu, link FLV | không |
 | `tva_polite` | giãn cách yêu cầu / giới hạn mỗi nền tảng, nghỉ lùi dần khi bị 429 / captcha (không né phát hiện) | không |
-| `tva_update` | tự cập nhật từ GitHub Releases (`UpdateRepo`), SHA-256, thay file + `--relaunch` | không |
+| `tva_update` | tự cập nhật từ GitHub Releases (`UpdateRepo`), SHA-256, thay file + `--relaunch`; `Notes` = nội dung Release / `notes` (≤ 6000 ký tự) → khung **Có bản mới** (`tva_dialogs.UpdateDialog`: Có gì mới cuộn được, Cập nhật ngay / Để sau, Bỏ qua bản này; `PlainNotes` bỏ ký hiệu markdown; `TVA_DLG=update`) | không |
 | `tva_telegram` | bot Telegram (long polling bằng curl): ghép `/start <mã>`, nhận link / lệnh, báo xong / live, gửi file ≤ 50 MB | không |
 | `tva_startup` | khởi động cùng máy (Run / LaunchAgent / autostart), tham số `--tray` | không |
 | `tva_youtube` | OAuth Desktop (loopback 127.0.0.1 + PKCE), tải lên resumable qua curl, DPAPI | không |
@@ -184,4 +184,4 @@
   CI vẫn chép bản .md sang kho phát hành công khai (`GuideUrlVi` / `GuideUrlEn` – link chia sẻ, dự phòng) và kèm trong zip.
 - CI `.github/workflows/build.yml`: Linux (e2e + `tVideoAuto-linux-x86_64.tar.gz`, GTK2, build trên Ubuntu 24.04), Windows (exe + zip portable, **tạo Release**),
   macOS (`tVideoAuto-macos.zip` – .app chưa ký, FPC Homebrew + lazbuild từ mã nguồn như tFolderAudit, `continue-on-error`). Linux / macOS chờ Release của
-  Windows rồi thêm file bằng `scripts/release-add.sh` (kho mã nguồn + `tVideoAuto-releases`). App tự cập nhật: Windows / macOS (`AssetKey`); Linux chỉ mở trang.
+  Windows rồi thêm file bằng `scripts/release-add.sh` (kho mã nguồn + `tVideoAuto-releases`). Ghi chú phát hành **Có gì mới** tự sinh bởi `scripts/release-notes.sh` (tiêu đề commit từ thẻ `v*` trước, bỏ commit chỉ sửa `web/` / gộp) → Release 2 kho + `tVideoAuto-update.json` → app hiện trong khung Có bản mới – **viết tiêu đề commit dễ hiểu với người dùng**. App tự cập nhật: Windows / macOS (`AssetKey`); Linux chỉ mở trang.

@@ -314,7 +314,7 @@ msgstr ""
 msgid "%d kênh."
 msgstr ""
 
-#: src/tva_cli.pas:645 src/tva_dialogs.pas:438
+#: src/tva_cli.pas:645 src/tva_dialogs.pas:443
 msgid "Kênh này đã có trong Kênh theo dõi: %s"
 msgstr ""
 
@@ -322,7 +322,7 @@ msgstr ""
 msgid "Đã thêm: "
 msgstr ""
 
-#: src/tva_cli.pas:671 src/tva_main.pas:5581
+#: src/tva_cli.pas:671 src/tva_main.pas:5593
 msgid "Thêm %d kênh, cập nhật %d kênh."
 msgstr ""
 
@@ -386,1311 +386,1351 @@ msgstr ""
 msgid "Đã thêm vào Hàng đợi"
 msgstr ""
 
-#: src/tva_dialogs.pas:119 src/tva_dialogs.pas:1657
+#: src/tva_dialogs.pas:124 src/tva_dialogs.pas:1662
 msgid "Lưu"
 msgstr ""
 
-#: src/tva_dialogs.pas:126 src/tva_dialogs.pas:1663 src/tva_dialogs.pas:2649 src/tva_pagedlg.pas:147
+#: src/tva_dialogs.pas:131 src/tva_dialogs.pas:1668 src/tva_dialogs.pas:2735 src/tva_pagedlg.pas:147
 msgid "Hủy"
 msgstr ""
 
-#: src/tva_dialogs.pas:197 src/tva_proform.pas:377
+#: src/tva_dialogs.pas:202 src/tva_proform.pas:377
 msgid "Kích hoạt Pro…"
 msgstr ""
 
-#: src/tva_dialogs.pas:209
+#: src/tva_dialogs.pas:214
 msgid "Đã mở khóa PRO – đóng rồi mở lại hộp thoại này để dùng."
 msgstr ""
 
-#: src/tva_dialogs.pas:399
+#: src/tva_dialogs.pas:404
 msgid "đã có: %s"
 msgstr ""
 
-#: src/tva_dialogs.pas:401
+#: src/tva_dialogs.pas:406
 msgid "trùng link ở trên"
 msgstr ""
 
-#: src/tva_dialogs.pas:415 src/tva_dialogs.pas:431
+#: src/tva_dialogs.pas:420 src/tva_dialogs.pas:436
 msgid "Nhập link kênh hoặc @tên kênh."
 msgstr ""
 
-#: src/tva_dialogs.pas:417
+#: src/tva_dialogs.pas:422
 msgid "Các kênh này đều đã có trong Kênh theo dõi:"
 msgstr ""
 
-#: src/tva_dialogs.pas:439
+#: src/tva_dialogs.pas:444
 msgid "Mỗi kênh chỉ có một dòng – bật cả ghi live và tải video mới trong cùng dòng đó."
 msgstr ""
 
-#: src/tva_dialogs.pas:447 src/tva_main.pas:6369
+#: src/tva_dialogs.pas:452 src/tva_main.pas:6381
 msgid "Lịch / khung giờ chưa đúng. Ví dụ đúng: T2-T6 18:00-23:59; T7+CN · 01:00-06:00"
 msgstr ""
 
-#: src/tva_dialogs.pas:458 src/tva_main.pas:2628 src/tva_main.pas:3150
+#: src/tva_dialogs.pas:463 src/tva_main.pas:2630 src/tva_main.pas:3152
 msgid "hôm nay"
 msgstr ""
 
-#: src/tva_dialogs.pas:530
+#: src/tva_dialogs.pas:535
 msgid "(không – theo ô Chất lượng bên dưới + tùy chọn tải chung)"
 msgstr ""
 
-#: src/tva_dialogs.pas:553
+#: src/tva_dialogs.pas:558
 msgid "Nhân bản kênh"
 msgstr ""
 
-#: src/tva_dialogs.pas:555
+#: src/tva_dialogs.pas:560
 msgid "Thêm kênh theo dõi"
 msgstr ""
 
-#: src/tva_dialogs.pas:555
+#: src/tva_dialogs.pas:560
 msgid "Sửa kênh"
 msgstr ""
 
-#: src/tva_dialogs.pas:560 src/tva_main.pas:1058 src/tva_main.pas:1105 src/tva_main.pas:1154
+#: src/tva_dialogs.pas:565 src/tva_main.pas:1058 src/tva_main.pas:1105 src/tva_main.pas:1154
 msgid "Kênh"
 msgstr ""
 
-#: src/tva_dialogs.pas:563 src/tva_dialogs.pas:570
+#: src/tva_dialogs.pas:568 src/tva_dialogs.pas:575
 msgid "Link / @tên kênh"
 msgstr ""
 
-#: src/tva_dialogs.pas:564
+#: src/tva_dialogs.pas:569
 msgid "Mỗi dòng một link – mỗi link thành một kênh với cấu hình bên dưới. Kênh đã có trong Kênh theo dõi sẽ được bỏ qua."
 msgstr ""
 
-#: src/tva_dialogs.pas:565 src/tva_dialogs.pas:573 src/tva_main.pas:1105 src/tva_main.pas:1166
+#: src/tva_dialogs.pas:570 src/tva_dialogs.pas:578 src/tva_main.pas:1105 src/tva_main.pas:1166
 msgid "Nền tảng"
 msgstr ""
 
-#: src/tva_dialogs.pas:565
+#: src/tva_dialogs.pas:570
 msgid "Dùng cho dòng chỉ ghi @tên kênh (không có link)."
 msgstr ""
 
-#: src/tva_dialogs.pas:566 src/tva_dialogs.pas:574
+#: src/tva_dialogs.pas:571 src/tva_dialogs.pas:579
 msgid "Tên hiển thị"
 msgstr ""
 
-#: src/tva_dialogs.pas:566
+#: src/tva_dialogs.pas:571
 msgid "Để trống = @tên kênh. Nhiều link thì mỗi kênh lấy @tên kênh của mình."
 msgstr ""
 
-#: src/tva_dialogs.pas:571
+#: src/tva_dialogs.pas:576
 msgid "VD: https://www.tiktok.com/@tenkenh · @tenkenh (TikTok) · https://www.youtube.com/@kenh · https://www.twitch.tv/kenh"
 msgstr ""
 
-#: src/tva_dialogs.pas:574
+#: src/tva_dialogs.pas:579
 msgid "Dùng đặt tên thư mục / file. Để trống = @tên kênh."
 msgstr ""
 
-#: src/tva_dialogs.pas:576 src/tva_main.pas:1105
+#: src/tva_dialogs.pas:581 src/tva_main.pas:1105
 msgid "Nhóm"
 msgstr ""
 
-#: src/tva_dialogs.pas:577
+#: src/tva_dialogs.pas:582
 msgid "VD: Bán hàng, Đối tác A – thư mục cấp 1 khi quy tắc có {group}."
 msgstr ""
 
-#: src/tva_dialogs.pas:580
+#: src/tva_dialogs.pas:585
 msgid "Đang dùng (bỏ chọn để tạm dừng kênh này)"
 msgstr ""
 
-#: src/tva_dialogs.pas:583
+#: src/tva_dialogs.pas:588
 msgid "Tải thành công gần nhất:"
 msgstr ""
 
-#: src/tva_dialogs.pas:585
+#: src/tva_dialogs.pas:590
 msgid "Chưa có lần tải thành công nào."
 msgstr ""
 
-#: src/tva_dialogs.pas:586
+#: src/tva_dialogs.pas:591
 msgid "Tự động"
 msgstr ""
 
-#: src/tva_dialogs.pas:587
+#: src/tva_dialogs.pas:592
 msgid "Tự phát hiện & ghi livestream"
 msgstr ""
 
-#: src/tva_dialogs.pas:588
+#: src/tva_dialogs.pas:593
 msgid "Kênh lên live là ghi ngay từ phút đầu – hữu ích với live không xem lại được."
 msgstr ""
 
-#: src/tva_dialogs.pas:589
+#: src/tva_dialogs.pas:594
 msgid "Kiểm tra live mỗi (giây)"
 msgstr ""
 
-#: src/tva_dialogs.pas:590
+#: src/tva_dialogs.pas:595
 msgid "60 giây là hợp lý. Kiểm tra quá dày dễ bị nền tảng chặn tạm thời."
 msgstr ""
 
-#: src/tva_dialogs.pas:591
+#: src/tva_dialogs.pas:596
 msgid "Tự tải video mới đăng"
 msgstr ""
 
-#: src/tva_dialogs.pas:592
+#: src/tva_dialogs.pas:597
 msgid "Lần kiểm tra đầu chỉ đánh dấu video đã có – không tải lại cả kênh. Muốn tải hết: nút \"Tải toàn bộ kênh\"."
 msgstr ""
 
-#: src/tva_dialogs.pas:593
+#: src/tva_dialogs.pas:598
 msgid "Kiểm tra video mới mỗi (phút)"
 msgstr ""
 
-#: src/tva_dialogs.pas:594
+#: src/tva_dialogs.pas:599
 msgid "Khung giờ theo dõi"
 msgstr ""
 
-#: src/tva_dialogs.pas:595
+#: src/tva_dialogs.pas:600
 msgid "VD 19:00-23:59;05:00-08:00 · qua nửa đêm: 22:00-02:00 · theo thứ: T2-T6 19:00-23:00; T7+CN · để trống = cả ngày."
 msgstr ""
 
-#: src/tva_dialogs.pas:598
+#: src/tva_dialogs.pas:603
 msgid "Tải & xử lý"
 msgstr ""
 
-#: src/tva_dialogs.pas:599 src/tva_dialogs.pas:1540 src/tva_dialogs.pas:1623
+#: src/tva_dialogs.pas:604 src/tva_dialogs.pas:1545 src/tva_dialogs.pas:1628
 msgid "Hồ sơ tải"
 msgstr ""
 
-#: src/tva_dialogs.pas:600
+#: src/tva_dialogs.pas:605
 msgid "Loại, chất lượng, định dạng, ảnh bìa, phụ đề theo hồ sơ. Thêm / sửa hồ sơ: ô Hồ sơ › Quản lý hồ sơ… (dưới ô dán link)."
 msgstr ""
 
-#: src/tva_dialogs.pas:601 src/tva_dialogs.pas:1427 src/tva_dialogs.pas:1544 src/tva_main.pas:908
+#: src/tva_dialogs.pas:606 src/tva_dialogs.pas:1432 src/tva_dialogs.pas:1549 src/tva_main.pas:908
 msgid "Chất lượng"
 msgstr ""
 
-#: src/tva_dialogs.pas:602
+#: src/tva_dialogs.pas:607
 msgid "Tối đa theo nguồn – không nâng được chất lượng cao hơn bản gốc."
 msgstr ""
 
-#: src/tva_dialogs.pas:605
+#: src/tva_dialogs.pas:610
 msgid "Quy tắc xử lý"
 msgstr ""
 
-#: src/tva_dialogs.pas:605
+#: src/tva_dialogs.pas:610
 msgid "Thư mục, tên file, nối / chia phần live, tải lên YouTube – sửa ở thẻ Quy tắc."
 msgstr ""
 
-#: src/tva_dialogs.pas:607 src/tva_dialogs.pas:2763 src/tva_dialogs.pas:2782 src/tva_main_lib.inc:329
+#: src/tva_dialogs.pas:612 src/tva_dialogs.pas:2849 src/tva_dialogs.pas:2868 src/tva_main_lib.inc:329
 msgid "Thư mục lưu"
 msgstr ""
 
-#: src/tva_dialogs.pas:607 src/tva_dialogs.pas:617
+#: src/tva_dialogs.pas:612 src/tva_dialogs.pas:622
 msgid "(theo quy tắc)"
 msgstr ""
 
-#: src/tva_dialogs.pas:607
+#: src/tva_dialogs.pas:612
 msgid "(thư mục chính – không tạo thư mục con)"
 msgstr ""
 
-#: src/tva_dialogs.pas:610
+#: src/tva_dialogs.pas:615
 msgid "Bên trong thư mục chính (Cài đặt › Tải xuống). Dùng / để tạo nhiều cấp."
 msgstr ""
 
-#: src/tva_dialogs.pas:617 src/tva_dialogs.pas:1186 src/tva_main.pas:1216 src/tva_main.pas:1919
+#: src/tva_dialogs.pas:622 src/tva_dialogs.pas:1191 src/tva_main.pas:1216 src/tva_main.pas:1921
 msgid "Tên file"
 msgstr ""
 
-#: src/tva_dialogs.pas:619
+#: src/tva_dialogs.pas:624
 msgid "Tham số: {channel} {title} {id} {platform} {group} {kind} {date} {time} {yyyy} {mm} {dd} {hh} {nn} (giờ bắt đầu ghi / ngày đăng)."
 msgstr ""
 
-#: src/tva_dialogs.pas:620
+#: src/tva_dialogs.pas:625
 msgid "Biến ngẫu nhiên {random1}, {random2}… (lấy ngẫu nhiên một giá trị) – quản lý ở thẻ Quy tắc › Biến ngẫu nhiên."
 msgstr ""
 
-#: src/tva_dialogs.pas:625 src/tva_main.pas:1059
+#: src/tva_dialogs.pas:630 src/tva_main.pas:1059
 msgid "Ghi chú"
 msgstr ""
 
-#: src/tva_dialogs.pas:740
+#: src/tva_dialogs.pas:745
 msgid "Không xử lý thêm."
 msgstr ""
 
-#: src/tva_dialogs.pas:776
+#: src/tva_dialogs.pas:781
 msgid "Biến ngẫu nhiên – chưa có giá trị: thêm ở thẻ Quy tắc › Biến ngẫu nhiên"
 msgstr ""
 
-#: src/tva_dialogs.pas:778
+#: src/tva_dialogs.pas:783
 msgid "Biến ngẫu nhiên – lấy ngẫu nhiên một giá trị: "
 msgstr ""
 
-#: src/tva_dialogs.pas:784
+#: src/tva_dialogs.pas:789
 msgid "Tên kênh (tên hiển thị trong bảng kênh)"
 msgstr ""
 
-#: src/tva_dialogs.pas:785
+#: src/tva_dialogs.pas:790
 msgid "Tiêu đề video / live"
 msgstr ""
 
-#: src/tva_dialogs.pas:786
+#: src/tva_dialogs.pas:791
 msgid "Ngày đăng (video) hoặc ngày bắt đầu ghi (live): 2026-12-04"
 msgstr ""
 
-#: src/tva_dialogs.pas:787
+#: src/tva_dialogs.pas:792
 msgid "Giờ: 20h15"
 msgstr ""
 
-#: src/tva_dialogs.pas:788
+#: src/tva_dialogs.pas:793
 msgid "Mã video trên nền tảng"
 msgstr ""
 
-#: src/tva_dialogs.pas:789
+#: src/tva_dialogs.pas:794
 msgid "Nền tảng: TikTok, YouTube…"
 msgstr ""
 
-#: src/tva_dialogs.pas:790
+#: src/tva_dialogs.pas:795
 msgid "Nhóm của kênh – trống thì bỏ cấp thư mục đó"
 msgstr ""
 
-#: src/tva_dialogs.pas:791
+#: src/tva_dialogs.pas:796
 msgid "Video hoặc Live"
 msgstr ""
 
-#: src/tva_dialogs.pas:792
+#: src/tva_dialogs.pas:797
 msgid "Năm"
 msgstr ""
 
-#: src/tva_dialogs.pas:793
+#: src/tva_dialogs.pas:798
 msgid "Tháng"
 msgstr ""
 
-#: src/tva_dialogs.pas:794 src/tva_main.pas:1166
+#: src/tva_dialogs.pas:799 src/tva_main.pas:1166
 msgid "Ngày"
 msgstr ""
 
-#: src/tva_dialogs.pas:795
+#: src/tva_dialogs.pas:800
 msgid "Giờ (00–23)"
 msgstr ""
 
-#: src/tva_dialogs.pas:796
+#: src/tva_dialogs.pas:801
 msgid "Phút"
 msgstr ""
 
-#: src/tva_dialogs.pas:853
+#: src/tva_dialogs.pas:858
 msgid "Tên file hiện tại (không có đuôi)"
 msgstr ""
 
-#: src/tva_dialogs.pas:854
+#: src/tva_dialogs.pas:859
 msgid "Tên thư mục chứa file"
 msgstr ""
 
-#: src/tva_dialogs.pas:855
+#: src/tva_dialogs.pas:860
 msgid "Ngày sửa file: 2026-12-04"
 msgstr ""
 
-#: src/tva_dialogs.pas:856
+#: src/tva_dialogs.pas:861
 msgid "Giờ sửa file: 20-15"
 msgstr ""
 
-#: src/tva_dialogs.pas:857
+#: src/tva_dialogs.pas:862
 msgid "Số thứ tự theo thứ tự đang hiển thị: 01, 02… (đủ chữ số)"
 msgstr ""
 
-#: src/tva_dialogs.pas:858
+#: src/tva_dialogs.pas:863
 msgid "Đuôi file: mp4"
 msgstr ""
 
-#: src/tva_dialogs.pas:859
+#: src/tva_dialogs.pas:864
 msgid "chỉ có ở video tải bằng tVideoAuto"
 msgstr ""
 
-#: src/tva_dialogs.pas:919
+#: src/tva_dialogs.pas:924
 msgid "Nhập mẫu tên mới, VD {date} {name}."
 msgstr ""
 
-#: src/tva_dialogs.pas:929
+#: src/tva_dialogs.pas:934
 msgid "Đổi tên theo mẫu – %d video"
 msgstr ""
 
-#: src/tva_dialogs.pas:932
+#: src/tva_dialogs.pas:937
 msgid "Mẫu tên mới"
 msgstr ""
 
-#: src/tva_dialogs.pas:933
+#: src/tva_dialogs.pas:938
 msgid "Mẫu tên"
 msgstr ""
 
-#: src/tva_dialogs.pas:934
+#: src/tva_dialogs.pas:939
 msgid "Không cần ghi đuôi file – giữ nguyên đuôi cũ. Ảnh bìa, phụ đề cùng tên (.jpg, .srt, .vi.vtt…) đổi theo."
 msgstr ""
 
-#: src/tva_dialogs.pas:942
+#: src/tva_dialogs.pas:947
 msgid "Xem trước"
 msgstr ""
 
-#: src/tva_dialogs.pas:943
+#: src/tva_dialogs.pas:948
 msgid "Tên cũ → tên mới"
 msgstr ""
 
-#: src/tva_dialogs.pas:944
+#: src/tva_dialogs.pas:949
 msgid "Trùng tên với file có sẵn → tự thêm (2), (3)… Không ghi đè file nào. Video tải bằng tVideoAuto: Lịch sử cập nhật đường dẫn mới."
 msgstr ""
 
-#: src/tva_dialogs.pas:951 src/tva_main_lib.inc:1173
+#: src/tva_dialogs.pas:956 src/tva_main_lib.inc:1173
 msgid "Đổi tên"
 msgstr ""
 
-#: src/tva_dialogs.pas:980 src/tva_dialogs.pas:982 src/tva_main.pas:1210
+#: src/tva_dialogs.pas:985 src/tva_dialogs.pas:987 src/tva_main.pas:1210
 msgid "Biến ngẫu nhiên"
 msgstr ""
 
-#: src/tva_dialogs.pas:983
+#: src/tva_dialogs.pas:988
 msgid "Mỗi biến là một danh sách giá trị, mỗi dòng một giá trị. Khi đặt tên file / thư mục và tiêu đề, mô tả, thẻ lúc tải lên,"
 msgstr ""
 
-#: src/tva_dialogs.pas:984
+#: src/tva_dialogs.pas:989
 msgid "{random1} được thay bằng một giá trị chọn ngẫu nhiên. Dùng được trong quy tắc xử lý và hồ sơ kênh theo dõi."
 msgstr ""
 
-#: src/tva_dialogs.pas:985
+#: src/tva_dialogs.pas:990
 msgid "Ví dụ {random1}: hôm nay · sáng nay · bữa nay → tiêu đề \"{channel} live {random1}\". Xóa hết giá trị = bỏ biến."
 msgstr ""
 
-#: src/tva_dialogs.pas:988
+#: src/tva_dialogs.pas:993
 msgid "Bản miễn phí dùng 1 biến ngẫu nhiên; từ {random2} trở đi là tính năng PRO."
 msgstr ""
 
-#: src/tva_dialogs.pas:999
+#: src/tva_dialogs.pas:1004
 msgid "Ô trống – nhập giá trị để thêm biến mới."
 msgstr ""
 
-#: src/tva_dialogs.pas:1001
+#: src/tva_dialogs.pas:1006
 msgid "Tính năng PRO – bản miễn phí chỉ dùng {random1}."
 msgstr ""
 
-#: src/tva_dialogs.pas:1002
+#: src/tva_dialogs.pas:1007
 msgid "Giá trị vẫn được giữ, chưa dùng khi đặt tên."
 msgstr ""
 
-#: src/tva_dialogs.pas:1042
+#: src/tva_dialogs.pas:1047
 msgid "Kênh mẫu"
 msgstr ""
 
-#: src/tva_dialogs.pas:1043
+#: src/tva_dialogs.pas:1048
 msgid "Bán hàng"
 msgstr ""
 
-#: src/tva_dialogs.pas:1044
+#: src/tva_dialogs.pas:1049
 msgid "Tiêu đề video"
 msgstr ""
 
-#: src/tva_dialogs.pas:1069
+#: src/tva_dialogs.pas:1074
 msgid "Ví dụ: "
 msgstr ""
 
-#: src/tva_dialogs.pas:1137
+#: src/tva_dialogs.pas:1142
 msgid "Bước \"Nối các file\" chỉ dùng ở thẻ Xử lý video, không dùng trong quy tắc tự động."
 msgstr ""
 
-#: src/tva_dialogs.pas:1168
+#: src/tva_dialogs.pas:1173
 msgid "(chưa chọn)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1180
+#: src/tva_dialogs.pas:1185
 msgid "Thêm quy tắc xử lý"
 msgstr ""
 
-#: src/tva_dialogs.pas:1180
+#: src/tva_dialogs.pas:1185
 msgid "Sửa quy tắc xử lý"
 msgstr ""
 
-#: src/tva_dialogs.pas:1182
+#: src/tva_dialogs.pas:1187
 msgid "Lưu trữ & đặt tên"
 msgstr ""
 
-#: src/tva_dialogs.pas:1183
+#: src/tva_dialogs.pas:1188
 msgid "Tên quy tắc"
 msgstr ""
 
-#: src/tva_dialogs.pas:1184 src/tva_main.pas:1216
+#: src/tva_dialogs.pas:1189 src/tva_main.pas:1216
 msgid "Thư mục con"
 msgstr ""
 
-#: src/tva_dialogs.pas:1185
+#: src/tva_dialogs.pas:1190
 msgid "Dấu / tạo thư mục con, VD {group}/{channel}/{yyyy}-{mm}. Biến trống (kênh không có nhóm) → bỏ cấp đó."
 msgstr ""
 
-#: src/tva_dialogs.pas:1186
+#: src/tva_dialogs.pas:1191
 msgid "Không cần ghi đuôi file. Ký tự không hợp lệ tự được thay."
 msgstr ""
 
-#: src/tva_dialogs.pas:1189
+#: src/tva_dialogs.pas:1194
 msgid "Chèn biến"
 msgstr ""
 
-#: src/tva_dialogs.pas:1192
+#: src/tva_dialogs.pas:1197
 msgid "{random1}, {random2}… lấy ngẫu nhiên một giá trị trong danh sách – quản lý ở thẻ Quy tắc › Biến ngẫu nhiên."
 msgstr ""
 
-#: src/tva_dialogs.pas:1203
+#: src/tva_dialogs.pas:1208
 msgid "Đổi sang MP4 (không nén lại, giữ nguyên chất lượng)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1204 src/tva_jobs.pas:327 src/tva_main.pas:2752 src/tva_main.pas:2886
+#: src/tva_dialogs.pas:1209 src/tva_jobs.pas:327 src/tva_main.pas:2754 src/tva_main.pas:2888
 msgid "Livestream"
 msgstr ""
 
-#: src/tva_dialogs.pas:1205
+#: src/tva_dialogs.pas:1210
 msgid "Bỏ bản ghi ngắn hơn (giây)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1206
+#: src/tva_dialogs.pas:1211
 msgid "Live thử, rớt mạng vài giây… 0 = giữ tất cả."
 msgstr ""
 
-#: src/tva_dialogs.pas:1207
+#: src/tva_dialogs.pas:1212
 msgid "Nối lại nếu live ngắt dưới (phút)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1208
+#: src/tva_dialogs.pas:1213
 msgid "Live bị ngắt rồi lên lại trong khoảng này → ghi tiếp và nối thành một file. 0 = không chờ."
 msgstr ""
 
-#: src/tva_dialogs.pas:1209
+#: src/tva_dialogs.pas:1214
 msgid "Chia thành từng phần (phút)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1210
+#: src/tva_dialogs.pas:1215
 msgid "Live dài nhiều giờ → các phần dễ xem, dễ tải lên. 0 = không chia."
 msgstr ""
 
-#: src/tva_dialogs.pas:1211
+#: src/tva_dialogs.pas:1216
 msgid "Xử lý thêm sau khi tải"
 msgstr ""
 
-#: src/tva_dialogs.pas:1214
+#: src/tva_dialogs.pas:1219
 msgid "(không xử lý)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1232
+#: src/tva_dialogs.pas:1237
 msgid "Mẫu xử lý"
 msgstr ""
 
-#: src/tva_dialogs.pas:1232
+#: src/tva_dialogs.pas:1237
 msgid "Quản lý mẫu ở thẻ Xử lý video."
 msgstr ""
 
-#: src/tva_dialogs.pas:1234
+#: src/tva_dialogs.pas:1239
 msgid "Chuỗi xử lý"
 msgstr ""
 
-#: src/tva_dialogs.pas:1235
+#: src/tva_dialogs.pas:1240
 msgid "VD crop=9:16;scale=1080;speed=2 – các bước: trim crop scale rotate flip speed mute audio split quality."
 msgstr ""
 
-#: src/tva_dialogs.pas:1240
+#: src/tva_dialogs.pas:1245
 msgid "Giữ cả file gốc (chỉ tải lên YouTube bản đã xử lý)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1241
+#: src/tva_dialogs.pas:1246
 msgid "Tải lên YouTube"
 msgstr ""
 
-#: src/tva_dialogs.pas:1242
+#: src/tva_dialogs.pas:1247
 msgid "Tự tải lên YouTube sau khi xử lý xong"
 msgstr ""
 
-#: src/tva_dialogs.pas:1243
+#: src/tva_dialogs.pas:1248
 msgid "Tài khoản"
 msgstr ""
 
-#: src/tva_dialogs.pas:1243
+#: src/tva_dialogs.pas:1248
 msgid "Kết nối tài khoản ở thẻ Cài đặt › Tải lên & đăng."
 msgstr ""
 
-#: src/tva_dialogs.pas:1244 src/tva_main.pas:1058 src/tva_main.pas:1154
+#: src/tva_dialogs.pas:1249 src/tva_main.pas:1058 src/tva_main.pas:1154
 msgid "Tiêu đề"
 msgstr ""
 
-#: src/tva_dialogs.pas:1244
+#: src/tva_dialogs.pas:1249
 msgid "Biến như tên file (bấm nút biến ở trên khi đang ở ô này). Tối đa 100 ký tự."
 msgstr ""
 
-#: src/tva_dialogs.pas:1246
+#: src/tva_dialogs.pas:1251
 msgid "Mô tả"
 msgstr ""
 
-#: src/tva_dialogs.pas:1247
+#: src/tva_dialogs.pas:1252
 msgid "Thẻ (tags)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1247
+#: src/tva_dialogs.pas:1252
 msgid "Phân cách bằng dấu phẩy."
 msgstr ""
 
-#: src/tva_dialogs.pas:1248
+#: src/tva_dialogs.pas:1253
 msgid "Chế độ hiển thị"
 msgstr ""
 
-#: src/tva_dialogs.pas:1248 src/tva_dialogs.pas:2542
+#: src/tva_dialogs.pas:1253 src/tva_dialogs.pas:2628
 msgid "Riêng tư"
 msgstr ""
 
-#: src/tva_dialogs.pas:1248 src/tva_dialogs.pas:2540
+#: src/tva_dialogs.pas:1253 src/tva_dialogs.pas:2626
 msgid "Không công khai"
 msgstr ""
 
-#: src/tva_dialogs.pas:1248 src/tva_dialogs.pas:2538
+#: src/tva_dialogs.pas:1253 src/tva_dialogs.pas:2624
 msgid "Công khai"
 msgstr ""
 
-#: src/tva_dialogs.pas:1249
+#: src/tva_dialogs.pas:1254
 msgid "Dự án Google Cloud chưa được YouTube duyệt (audit) thì video luôn bị khóa ở Riêng tư."
 msgstr ""
 
-#: src/tva_dialogs.pas:1262
+#: src/tva_dialogs.pas:1267
 msgid "Lên lịch công khai"
 msgstr ""
 
-#: src/tva_dialogs.pas:1262
+#: src/tva_dialogs.pas:1267
 msgid "Không – theo chế độ hiển thị"
 msgstr ""
 
-#: src/tva_dialogs.pas:1262
+#: src/tva_dialogs.pas:1267
 msgid "Công khai sau … giờ"
 msgstr ""
 
-#: src/tva_dialogs.pas:1263
+#: src/tva_dialogs.pas:1268
 msgid "Công khai vào lúc … (lần tới)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1264
+#: src/tva_dialogs.pas:1269
 msgid "Video lên ở Riêng tư, đến giờ YouTube tự chuyển sang Công khai (chỉ áp dụng cho YouTube)."
 msgstr ""
 
-#: src/tva_dialogs.pas:1265
+#: src/tva_dialogs.pas:1270
 msgid "Số giờ / giờ công khai"
 msgstr ""
 
-#: src/tva_dialogs.pas:1266
+#: src/tva_dialogs.pas:1271
 msgid "Sau … giờ: số giờ 1–720, VD 3. Vào lúc: giờ:phút theo giờ máy, VD 20:00 – còn dưới 15 phút thì sang hôm sau."
 msgstr ""
 
-#: src/tva_dialogs.pas:1267
+#: src/tva_dialogs.pas:1272
 msgid "Playlist ID"
 msgstr ""
 
-#: src/tva_dialogs.pas:1267
+#: src/tva_dialogs.pas:1272
 msgid "Tùy chọn – VD PLxxxx… (lấy từ link playlist)."
 msgstr ""
 
-#: src/tva_dialogs.pas:1268 src/tva_main.pas:1598
+#: src/tva_dialogs.pas:1273 src/tva_main.pas:1600
 msgid "Đăng lên nền tảng khác"
 msgstr ""
 
-#: src/tva_dialogs.pas:1273
+#: src/tva_dialogs.pas:1278
 msgid "Chưa có tài khoản Vimeo / Dailymotion / PeerTube / Telegram – thêm ở Cài đặt › Tải lên & đăng."
 msgstr ""
 
-#: src/tva_dialogs.pas:1275
+#: src/tva_dialogs.pas:1280
 msgid "Dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị ở trên. Tích chọn là tự đăng sau khi xử lý xong (không cần bật YouTube)."
 msgstr ""
 
-#: src/tva_dialogs.pas:1276 src/tva_dialogs.pas:2923
+#: src/tva_dialogs.pas:1281 src/tva_dialogs.pas:3009
 msgid "Xóa file trên máy sau khi tải lên thành công"
 msgstr ""
 
-#: src/tva_dialogs.pas:1277
+#: src/tva_dialogs.pas:1282
 msgid "Chỉ xóa khi đã đăng xong ở mọi nơi đã chọn."
 msgstr ""
 
-#: src/tva_dialogs.pas:1305
+#: src/tva_dialogs.pas:1310
 msgid "Số giờ / giờ công khai chưa đúng (VD 3 hoặc 20:00) – quy tắc đã lưu không lên lịch."
 msgstr ""
 
-#: src/tva_dialogs.pas:1357
+#: src/tva_dialogs.pas:1362
 msgid "Không tạo được thư mục: "
 msgstr ""
 
-#: src/tva_dialogs.pas:1365 src/tva_main.pas:2342
+#: src/tva_dialogs.pas:1370 src/tva_main.pas:2344
 msgid "Âm thanh"
 msgstr ""
 
-#: src/tva_dialogs.pas:1368
+#: src/tva_dialogs.pas:1373
 msgid "định dạng tự động"
 msgstr ""
 
-#: src/tva_dialogs.pas:1376
+#: src/tva_dialogs.pas:1381
 msgid "ảnh bìa"
 msgstr ""
 
-#: src/tva_dialogs.pas:1379
+#: src/tva_dialogs.pas:1384
 msgid "phụ đề"
 msgstr ""
 
-#: src/tva_dialogs.pas:1421 src/tva_main.pas:1527
+#: src/tva_dialogs.pas:1426 src/tva_main.pas:1529
 msgid "Tùy chọn tải"
 msgstr ""
 
-#: src/tva_dialogs.pas:1423 src/tva_main.pas:868 src/tva_main.pas:1516 src/tva_main.pas:1526
+#: src/tva_dialogs.pas:1428 src/tva_main.pas:868 src/tva_main.pas:1518 src/tva_main.pas:1528
 msgid "Tải xuống"
 msgstr ""
 
-#: src/tva_dialogs.pas:1424 src/tva_dialogs.pas:1542 src/tva_main.pas:906 src/tva_main.pas:1058
+#: src/tva_dialogs.pas:1429 src/tva_dialogs.pas:1547 src/tva_main.pas:906 src/tva_main.pas:1058
 msgid "Loại"
 msgstr ""
 
-#: src/tva_dialogs.pas:1424 src/tva_dialogs.pas:1542 src/tva_dialogs.pas:2757 src/tva_jobs.pas:325
+#: src/tva_dialogs.pas:1429 src/tva_dialogs.pas:1547 src/tva_dialogs.pas:2843 src/tva_jobs.pas:325
 msgid "Video"
 msgstr ""
 
-#: src/tva_dialogs.pas:1424 src/tva_dialogs.pas:1542 src/tva_main.pas:907 src/tva_model.pas:689
+#: src/tva_dialogs.pas:1429 src/tva_dialogs.pas:1547 src/tva_main.pas:907 src/tva_model.pas:689
 msgid "Âm thanh MP3"
 msgstr ""
 
-#: src/tva_dialogs.pas:1424 src/tva_dialogs.pas:1542 src/tva_main.pas:907
+#: src/tva_dialogs.pas:1429 src/tva_dialogs.pas:1547 src/tva_main.pas:907
 msgid "Âm thanh M4A"
 msgstr ""
 
-#: src/tva_dialogs.pas:1424 src/tva_dialogs.pas:1542 src/tva_main.pas:907
+#: src/tva_dialogs.pas:1429 src/tva_dialogs.pas:1547 src/tva_main.pas:907
 msgid "Âm thanh WAV"
 msgstr ""
 
-#: src/tva_dialogs.pas:1425
+#: src/tva_dialogs.pas:1430
 msgid "MP3 hợp mọi máy; M4A giữ nguyên chất lượng gốc (không nén lại); WAV không nén – file lớn, để biên tập."
 msgstr ""
 
-#: src/tva_dialogs.pas:1428
+#: src/tva_dialogs.pas:1433
 msgid "Video không có chất lượng đã chọn thì lấy mức cao nhất thấp hơn. Hình và tiếng được ghép tự động."
 msgstr ""
 
-#: src/tva_dialogs.pas:1431 src/tva_dialogs.pas:1546
+#: src/tva_dialogs.pas:1436 src/tva_dialogs.pas:1551
 msgid "Định dạng video"
 msgstr ""
 
-#: src/tva_dialogs.pas:1431 src/tva_dialogs.pas:1546
+#: src/tva_dialogs.pas:1436 src/tva_dialogs.pas:1551
 msgid "Tự động (theo quy tắc – thường là MP4)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1432
+#: src/tva_dialogs.pas:1437
 msgid "Chỉ đổi vỏ, không nén lại – không giảm chất lượng. MP4 mở được mọi nơi; MKV chứa được mọi loại hình / tiếng (4K/8K AV1, VP9). Không dùng AVI: cũ, phải nén lại."
 msgstr ""
 
-#: src/tva_dialogs.pas:1433 src/tva_dialogs.pas:1549
+#: src/tva_dialogs.pas:1438 src/tva_dialogs.pas:1554
 msgid "Tải ảnh bìa (thumbnail)"
 msgstr ""
 
-#: src/tva_dialogs.pas:1434
+#: src/tva_dialogs.pas:1439
 msgid "Lưu file .jpg cùng tên cạnh video. Âm thanh MP3 / M4A luôn được gắn ảnh bìa & tên bài vào file."
 msgstr ""
 
-#: src/tva_dialogs.pas:1435 src/tva_dialogs.pas:1550 src/tva_main.pas:919
+#: src/tva_dialogs.pas:1440 src/tva_dialogs.pas:1555 src/tva_main.pas:919
 msgid "Phụ đề"
 msgstr ""
 
-#: src/tva_dialogs.pas:1436
+#: src/tva_dialogs.pas:1441
 msgid "Lưu file .srt cùng tên cạnh video (VLC, TV tự nhận). Tiếng Việt / English lấy cả phụ đề tự tạo của YouTube."
 msgstr ""
 
-#: src/tva_dialogs.pas:1437
+#: src/tva_dialogs.pas:1442
 msgid "Lưu trữ & cập nhật"
 msgstr ""
 
-#: src/tva_dialogs.pas:1439 src/tva_main.pas:1059 src/tva_main.pas:1883
+#: src/tva_dialogs.pas:1444 src/tva_main.pas:1059 src/tva_main.pas:1885
 msgid "Lưu tại"
 msgstr ""
 
-#: src/tva_dialogs.pas:1439 src/tva_main.pas:1518
+#: src/tva_dialogs.pas:1444 src/tva_main.pas:1520
 msgid "Quy tắc tạo thư mục con bên trong (theo nền tảng / nhóm / kênh / tháng)."
 msgstr ""
 
-#: src/tva_dialogs.pas:1446 src/tva_main.pas:1889
+#: src/tva_dialogs.pas:1451 src/tva_main.pas:1891
 msgid "Chọn thư mục"
 msgstr ""
 
-#: src/tva_dialogs.pas:1450
+#: src/tva_dialogs.pas:1455
 msgid "Tự cập nhật yt-dlp"
 msgstr ""
 
-#: src/tva_dialogs.pas:1450
+#: src/tva_dialogs.pas:1455
 msgid "Mỗi ngày"
 msgstr ""
 
-#: src/tva_dialogs.pas:1450
+#: src/tva_dialogs.pas:1455
 msgid "Mỗi tuần"
 msgstr ""
 
-#: src/tva_dialogs.pas:1450
+#: src/tva_dialogs.pas:1455
 msgid "Tắt"
 msgstr ""
 
-#: src/tva_dialogs.pas:1451
+#: src/tva_dialogs.pas:1456
 msgid "Nền tảng hay đổi cách phát video – yt-dlp mới nhất giúp tải ổn định."
 msgstr ""
 
-#: src/tva_dialogs.pas:1508
+#: src/tva_dialogs.pas:1513
 msgid "Hãy đặt tên hồ sơ."
 msgstr ""
 
-#: src/tva_dialogs.pas:1538
+#: src/tva_dialogs.pas:1543
 msgid "Thêm hồ sơ tải"
 msgstr ""
 
-#: src/tva_dialogs.pas:1538
+#: src/tva_dialogs.pas:1543
 msgid "Sửa hồ sơ tải"
 msgstr ""
 
-#: src/tva_dialogs.pas:1541
+#: src/tva_dialogs.pas:1546
 msgid "Tên hồ sơ"
 msgstr ""
 
-#: src/tva_dialogs.pas:1541
+#: src/tva_dialogs.pas:1546
 msgid "VD: Đăng lại Facebook, Lưu trữ 4K, Nhạc cho xe."
 msgstr ""
 
-#: src/tva_dialogs.pas:1545
+#: src/tva_dialogs.pas:1550
 msgid "Video không có chất lượng đã chọn thì lấy mức cao nhất thấp hơn."
 msgstr ""
 
-#: src/tva_dialogs.pas:1547 src/tva_main.pas:1544
+#: src/tva_dialogs.pas:1552 src/tva_main.pas:1546
 msgid "Ưu tiên H.264 + AAC khi cùng độ phân giải"
 msgstr ""
 
-#: src/tva_dialogs.pas:1548 src/tva_main.pas:1544
+#: src/tva_dialogs.pas:1553 src/tva_main.pas:1546
 msgid "Mở được trên mọi máy / TV, đăng lại không lỗi. Bỏ chọn để lấy bản AV1/VP9 nhẹ hơn."
 msgstr ""
 
-#: src/tva_dialogs.pas:1674
+#: src/tva_dialogs.pas:1679
 msgid "Hồ sơ = bộ tùy chọn tải có tên. Chọn ở thanh tải nhanh hoặc gán cho từng kênh theo dõi. Bỏ dấu chọn để ẩn khỏi ô chọn nhanh."
 msgstr ""
 
-#: src/tva_dialogs.pas:1687
+#: src/tva_dialogs.pas:1692
 msgid "Thêm"
 msgstr ""
 
-#: src/tva_dialogs.pas:1688 src/tva_joblist.pas:355 src/tva_joblist.pas:640 src/tva_main.pas:1095
+#: src/tva_dialogs.pas:1693 src/tva_joblist.pas:355 src/tva_joblist.pas:640 src/tva_main.pas:1095
 msgid "Sửa"
 msgstr ""
 
-#: src/tva_dialogs.pas:1689 src/tva_main.pas:1096 src/tva_main.pas:1109 src/tva_main.pas:1208
+#: src/tva_dialogs.pas:1694 src/tva_main.pas:1096 src/tva_main.pas:1109 src/tva_main.pas:1208
 msgid "Nhân bản"
 msgstr ""
 
-#: src/tva_dialogs.pas:1690 src/tva_main.pas:1098 src/tva_main.pas:1110 src/tva_main.pas:1209
+#: src/tva_dialogs.pas:1695 src/tva_main.pas:1098 src/tva_main.pas:1110 src/tva_main.pas:1209
 msgid "Xóa"
 msgstr ""
 
-#: src/tva_dialogs.pas:1691 src/tva_main.pas:1839
+#: src/tva_dialogs.pas:1696 src/tva_main.pas:1841
 msgid "Lên"
 msgstr ""
 
-#: src/tva_dialogs.pas:1692 src/tva_main.pas:1840
+#: src/tva_dialogs.pas:1697 src/tva_main.pas:1842
 msgid "Xuống"
 msgstr ""
 
-#: src/tva_dialogs.pas:1693
+#: src/tva_dialogs.pas:1698
 msgid "Đặt lại mặc định"
 msgstr ""
 
-#: src/tva_dialogs.pas:1758
+#: src/tva_dialogs.pas:1763
 msgid "đang ẩn"
 msgstr ""
 
-#: src/tva_dialogs.pas:1824
+#: src/tva_dialogs.pas:1829
 msgid "Xóa hồ sơ \"%s\"? Kênh đang dùng hồ sơ này sẽ quay về tùy chọn tải chung."
 msgstr ""
 
-#: src/tva_dialogs.pas:1861
+#: src/tva_dialogs.pas:1866
 msgid "Khôi phục các hồ sơ có sẵn (hiện lại, đúng thứ tự, đúng tùy chọn gốc)? Hồ sơ bạn tự tạo vẫn giữ."
 msgstr ""
 
-#: src/tva_dialogs.pas:2068
+#: src/tva_dialogs.pas:2073
 msgid "Giới thiệu "
 msgstr ""
 
-#: src/tva_dialogs.pas:2099
+#: src/tva_dialogs.pas:2104
 msgid "Kiểm tra bản mới"
 msgstr ""
 
-#: src/tva_dialogs.pas:2108 src/tva_proform.pas:102 src/tva_proform.pas:114
+#: src/tva_dialogs.pas:2113 src/tva_proform.pas:102 src/tva_proform.pas:114
 msgid "Kích hoạt Pro"
 msgstr ""
 
-#: src/tva_dialogs.pas:2118 src/tva_dialogs.pas:2404 src/tva_proform.pas:146 src/tva_proform.pas:377
+#: src/tva_dialogs.pas:2123 src/tva_dialogs.pas:2490 src/tva_proform.pas:146 src/tva_proform.pas:377
 msgid "Đóng"
 msgstr ""
 
-#: src/tva_dialogs.pas:2133
+#: src/tva_dialogs.pas:2138
 msgid "Phiên bản "
 msgstr ""
 
-#: src/tva_dialogs.pas:2135
+#: src/tva_dialogs.pas:2140
 msgid "Tải video HD đa nền tảng, tự phát hiện & ghi livestream, theo dõi kênh tự tải video mới, xử lý và tải lên YouTube theo quy tắc."
 msgstr ""
 
-#: src/tva_dialogs.pas:2139
+#: src/tva_dialogs.pas:2144
 msgid "Phát triển bởi "
 msgstr ""
 
-#: src/tva_dialogs.pas:2146
+#: src/tva_dialogs.pas:2151
 msgid "Hướng dẫn sử dụng (F1)"
 msgstr ""
 
-#: src/tva_dialogs.pas:2149
+#: src/tva_dialogs.pas:2154
 msgid "Quyền riêng tư"
 msgstr ""
 
-#: src/tva_dialogs.pas:2151
+#: src/tva_dialogs.pas:2156
 msgid "Dữ liệu lưu tại: "
 msgstr ""
 
-#: src/tva_dialogs.pas:2151
+#: src/tva_dialogs.pas:2156
 msgid "  (portable – cạnh file exe)"
 msgstr ""
 
-#: src/tva_dialogs.pas:2153
+#: src/tva_dialogs.pas:2158
 msgid "Bản quyền nội dung"
 msgstr ""
 
-#: src/tva_dialogs.pas:2156
+#: src/tva_dialogs.pas:2161
 msgid "Phím tắt"
 msgstr ""
 
-#: src/tva_dialogs.pas:2157
+#: src/tva_dialogs.pas:2162
 msgid "F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt · Ctrl+Shift+F Thư viện (tìm video trên máy)"
 msgstr ""
 
-#: src/tva_dialogs.pas:2159
+#: src/tva_dialogs.pas:2164
 msgid "Dòng lệnh: tVideoAuto-cli --help · Nhân tải: yt-dlp, ffmpeg (tự cài khi chạy lần đầu)."
 msgstr ""
 
-#: src/tva_dialogs.pas:2160
+#: src/tva_dialogs.pas:2165
 msgid "Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC)."
 msgstr ""
 
-#: src/tva_dialogs.pas:2222
+#: src/tva_dialogs.pas:2227
 msgid "Nội dung quá dài (%d ký tự) – tối đa 3500."
 msgstr ""
 
-#: src/tva_dialogs.pas:2235
+#: src/tva_dialogs.pas:2240
 msgid "Tùy chỉnh bot Telegram"
 msgstr ""
 
-#: src/tva_dialogs.pas:2237
+#: src/tva_dialogs.pas:2242
 msgid "Nội dung hướng dẫn (/thelp)"
 msgstr ""
 
-#: src/tva_dialogs.pas:2238
+#: src/tva_dialogs.pas:2243
 msgid "Nội dung"
 msgstr ""
 
-#: src/tva_dialogs.pas:2239
+#: src/tva_dialogs.pas:2244
 msgid "Bot gửi nội dung này khi nhận /thelp, /start hoặc tin nhắn không có link. Ghi chú bản quyền luôn được thêm ở cuối."
 msgstr ""
 
-#: src/tva_dialogs.pas:2244
+#: src/tva_dialogs.pas:2249
 msgid "Khôi phục mặc định"
 msgstr ""
 
-#: src/tva_dialogs.pas:2251
+#: src/tva_dialogs.pas:2256
 msgid "Menu lệnh"
 msgstr ""
 
-#: src/tva_dialogs.pas:2252
+#: src/tva_dialogs.pas:2257
 msgid "Tự cài menu lệnh \"/\" cho bot"
 msgstr ""
 
-#: src/tva_dialogs.pas:2253
+#: src/tva_dialogs.pas:2258
 msgid "Bỏ chọn nếu bạn tự cài danh sách lệnh ở @BotFather (/setcommands) – app sẽ không ghi đè mỗi lần kết nối."
 msgstr ""
 
-#: src/tva_dialogs.pas:2349
-msgid "Mở trang"
+#: src/tva_dialogs.pas:2320
+msgid "Có bản mới tVideoAuto %s"
 msgstr ""
 
-#: src/tva_dialogs.pas:2367
-msgid "Kết nối YouTube – hướng dẫn"
+#: src/tva_dialogs.pas:2321
+msgid "Đang dùng bản %s."
 msgstr ""
 
-#: src/tva_dialogs.pas:2380
-msgid "Kết nối YouTube – mỗi người dùng tự tạo khóa Google riêng (miễn phí, làm 1 lần)"
+#: src/tva_dialogs.pas:2322
+msgid "Cập nhật ngay: app tải bản mới, kiểm tra SHA-256 rồi tự mở lại."
 msgstr ""
 
-#: src/tva_dialogs.pas:2392
-msgid "Nhập file JSON"
+#: src/tva_dialogs.pas:2323
+msgid "Máy này cập nhật bằng tay: mở trang tải về."
 msgstr ""
 
-#: src/tva_dialogs.pas:2399
-msgid "Bước 5: chọn file client_secret_….json vừa tải về"
+#: src/tva_dialogs.pas:2327
+msgid "Có gì mới"
 msgstr ""
 
-#: src/tva_dialogs.pas:2416
-msgid "tVideoAuto tải video lên kênh YouTube của chính bạn qua YouTube Data API. Google yêu cầu mỗi ứng dụng có một khóa OAuth;"
+#: src/tva_dialogs.pas:2331
+msgid "(Bản phát hành này chưa có ghi chú thay đổi.)"
 msgstr ""
 
-#: src/tva_dialogs.pas:2417
-msgid "bạn tự tạo khóa trong tài khoản Google của mình – hạn mức tải lên là của riêng bạn, tinsoftware không nhận tài khoản hay mật khẩu nào."
+#: src/tva_dialogs.pas:2340
+msgid "Bỏ qua bản này (không nhắc lại)"
 msgstr ""
 
-#: src/tva_dialogs.pas:2420
-msgid "Tạo dự án Google Cloud"
+#: src/tva_dialogs.pas:2344
+msgid "Cập nhật ngay"
 msgstr ""
 
-#: src/tva_dialogs.pas:2421
-msgid "Đăng nhập Google (tài khoản nào cũng được), đặt tên dự án, VD \"tVideoAuto của tôi\" › Create. Không cần thẻ thanh toán."
+#: src/tva_dialogs.pas:2344
+msgid "Mở trang tải về"
 msgstr ""
 
-#: src/tva_dialogs.pas:2422
-msgid "Bật YouTube Data API v3"
-msgstr ""
-
-#: src/tva_dialogs.pas:2423
-msgid "Chọn đúng dự án vừa tạo ở thanh trên cùng › bấm Enable (Bật)."
-msgstr ""
-
-#: src/tva_dialogs.pas:2424
-msgid "Khai báo ứng dụng (Google Auth Platform)"
-msgstr ""
-
-#: src/tva_dialogs.pas:2425
-msgid "Bấm Get started: App name \"tVideoAuto\", email hỗ trợ = email của bạn › Audience: External › email liên hệ › đồng ý › Create."
-msgstr ""
-
-#: src/tva_dialogs.pas:2426
-msgid "Đối tượng sử dụng (Audience)"
-msgstr ""
-
-#: src/tva_dialogs.pas:2427
-msgid "Nên bấm Publish app (In production) – đăng nhập không hết hạn. Nếu giữ Testing: thêm vào Test users email mọi tài khoản Google có kênh,"
-msgstr ""
-
-#: src/tva_dialogs.pas:2428
-msgid "và phải kết nối lại sau 7 ngày."
-msgstr ""
-
-#: src/tva_dialogs.pas:2429
-msgid "Tạo khóa (OAuth client) loại Desktop app"
-msgstr ""
-
-#: src/tva_dialogs.pas:2430
-msgid "Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm \"Nhập file JSON\" ở dưới"
-msgstr ""
-
-#: src/tva_dialogs.pas:2431
-msgid "(hoặc chép Client ID + Client secret vào Cài đặt)."
-msgstr ""
-
-#: src/tva_dialogs.pas:2432
-msgid "Kết nối kênh YouTube"
-msgstr ""
-
-#: src/tva_dialogs.pas:2433
-msgid "Cài đặt › Tải lên & đăng › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo \"chưa xác minh\" vì khóa là của chính bạn:"
-msgstr ""
-
-#: src/tva_dialogs.pas:2434
-msgid "bấm Nâng cao › Đi tới tVideoAuto › chọn hết quyền › Tiếp tục."
+#: src/tva_dialogs.pas:2347 src/tva_main.pas:4642
+msgid "Để sau"
 msgstr ""
 
 #: src/tva_dialogs.pas:2435
+msgid "Mở trang"
+msgstr ""
+
+#: src/tva_dialogs.pas:2453
+msgid "Kết nối YouTube – hướng dẫn"
+msgstr ""
+
+#: src/tva_dialogs.pas:2466
+msgid "Kết nối YouTube – mỗi người dùng tự tạo khóa Google riêng (miễn phí, làm 1 lần)"
+msgstr ""
+
+#: src/tva_dialogs.pas:2478
+msgid "Nhập file JSON"
+msgstr ""
+
+#: src/tva_dialogs.pas:2485
+msgid "Bước 5: chọn file client_secret_….json vừa tải về"
+msgstr ""
+
+#: src/tva_dialogs.pas:2502
+msgid "tVideoAuto tải video lên kênh YouTube của chính bạn qua YouTube Data API. Google yêu cầu mỗi ứng dụng có một khóa OAuth;"
+msgstr ""
+
+#: src/tva_dialogs.pas:2503
+msgid "bạn tự tạo khóa trong tài khoản Google của mình – hạn mức tải lên là của riêng bạn, tinsoftware không nhận tài khoản hay mật khẩu nào."
+msgstr ""
+
+#: src/tva_dialogs.pas:2506
+msgid "Tạo dự án Google Cloud"
+msgstr ""
+
+#: src/tva_dialogs.pas:2507
+msgid "Đăng nhập Google (tài khoản nào cũng được), đặt tên dự án, VD \"tVideoAuto của tôi\" › Create. Không cần thẻ thanh toán."
+msgstr ""
+
+#: src/tva_dialogs.pas:2508
+msgid "Bật YouTube Data API v3"
+msgstr ""
+
+#: src/tva_dialogs.pas:2509
+msgid "Chọn đúng dự án vừa tạo ở thanh trên cùng › bấm Enable (Bật)."
+msgstr ""
+
+#: src/tva_dialogs.pas:2510
+msgid "Khai báo ứng dụng (Google Auth Platform)"
+msgstr ""
+
+#: src/tva_dialogs.pas:2511
+msgid "Bấm Get started: App name \"tVideoAuto\", email hỗ trợ = email của bạn › Audience: External › email liên hệ › đồng ý › Create."
+msgstr ""
+
+#: src/tva_dialogs.pas:2512
+msgid "Đối tượng sử dụng (Audience)"
+msgstr ""
+
+#: src/tva_dialogs.pas:2513
+msgid "Nên bấm Publish app (In production) – đăng nhập không hết hạn. Nếu giữ Testing: thêm vào Test users email mọi tài khoản Google có kênh,"
+msgstr ""
+
+#: src/tva_dialogs.pas:2514
+msgid "và phải kết nối lại sau 7 ngày."
+msgstr ""
+
+#: src/tva_dialogs.pas:2515
+msgid "Tạo khóa (OAuth client) loại Desktop app"
+msgstr ""
+
+#: src/tva_dialogs.pas:2516
+msgid "Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm \"Nhập file JSON\" ở dưới"
+msgstr ""
+
+#: src/tva_dialogs.pas:2517
+msgid "(hoặc chép Client ID + Client secret vào Cài đặt)."
+msgstr ""
+
+#: src/tva_dialogs.pas:2518
+msgid "Kết nối kênh YouTube"
+msgstr ""
+
+#: src/tva_dialogs.pas:2519
+msgid "Cài đặt › Tải lên & đăng › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo \"chưa xác minh\" vì khóa là của chính bạn:"
+msgstr ""
+
+#: src/tva_dialogs.pas:2520
+msgid "bấm Nâng cao › Đi tới tVideoAuto › chọn hết quyền › Tiếp tục."
+msgstr ""
+
+#: src/tva_dialogs.pas:2521
 msgid "Thêm nhiều kênh, nhiều tài khoản"
 msgstr ""
 
-#: src/tva_dialogs.pas:2436
+#: src/tva_dialogs.pas:2522
 msgid "Bấm Kết nối tài khoản lần nữa cho mỗi kênh: tài khoản Google khác, hoặc kênh thương hiệu khác trong cùng tài khoản (chọn ở màn hình chọn kênh)."
 msgstr ""
 
-#: src/tva_dialogs.pas:2437
+#: src/tva_dialogs.pas:2523
 msgid "Không cần tạo khóa mới."
 msgstr ""
 
-#: src/tva_dialogs.pas:2438
+#: src/tva_dialogs.pas:2524
 msgid "Chọn kênh đích cho từng video"
 msgstr ""
 
-#: src/tva_dialogs.pas:2439
+#: src/tva_dialogs.pas:2525
 msgid "Mỗi kênh YouTube một quy tắc (thẻ Quy tắc › Tải lên YouTube › chọn tài khoản). Video thêm tay: chọn quy tắc cạnh ô dán link;"
 msgstr ""
 
-#: src/tva_dialogs.pas:2440
+#: src/tva_dialogs.pas:2526
 msgid "kênh theo dõi: gán quy tắc cho kênh."
 msgstr ""
 
-#: src/tva_dialogs.pas:2442
+#: src/tva_dialogs.pas:2528
 msgid "Lưu ý của YouTube"
 msgstr ""
 
-#: src/tva_dialogs.pas:2444
+#: src/tva_dialogs.pas:2530
 msgid "• Hạn mức tải lên tính theo dự án (dùng chung cho mọi kênh đã kết nối) – xem trang Quotas của YouTube Data API v3."
 msgstr ""
 
-#: src/tva_dialogs.pas:2445
+#: src/tva_dialogs.pas:2531
 msgid "• Dự án chưa được YouTube duyệt (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit."
 msgstr ""
 
-#: src/tva_dialogs.pas:2451
+#: src/tva_dialogs.pas:2537
 msgid "Hạn mức"
 msgstr ""
 
-#: src/tva_dialogs.pas:2459
+#: src/tva_dialogs.pas:2545
 msgid "Đơn audit"
 msgstr ""
 
-#: src/tva_dialogs.pas:2487
+#: src/tva_dialogs.pas:2573
 msgid "Chọn file client_secret_….json"
 msgstr ""
 
-#: src/tva_dialogs.pas:2488
+#: src/tva_dialogs.pas:2574
 msgid "File JSON"
 msgstr ""
 
-#: src/tva_dialogs.pas:2498
+#: src/tva_dialogs.pas:2584
 msgid "File này không có Client ID / Client secret. Hãy tải đúng file JSON của khóa loại Desktop app (bước 5)."
 msgstr ""
 
-#: src/tva_dialogs.pas:2505
+#: src/tva_dialogs.pas:2591
 msgid "Đã nhập khóa. Bấm Đóng rồi \"Kết nối tài khoản\"."
 msgstr ""
 
-#: src/tva_dialogs.pas:2634
+#: src/tva_dialogs.pas:2720
 msgid "Trình duyệt sẽ mở trang đăng nhập %s – đăng nhập, bấm Cho phép (rclone) rồi quay lại đây."
 msgstr ""
 
-#: src/tva_dialogs.pas:2635
+#: src/tva_dialogs.pas:2721
 msgid "Lần đầu app tải rclone về (khoảng 25 MB)."
 msgstr ""
 
-#: src/tva_dialogs.pas:2637
+#: src/tva_dialogs.pas:2723
 msgid "Đang kết nối %s…"
 msgstr ""
 
-#: src/tva_dialogs.pas:2712
+#: src/tva_dialogs.pas:2798
 msgid "Thêm tài khoản %s"
 msgstr ""
 
-#: src/tva_dialogs.pas:2718
+#: src/tva_dialogs.pas:2804
 msgid "Token (mã truy cập)"
 msgstr ""
 
-#: src/tva_dialogs.pas:2719
+#: src/tva_dialogs.pas:2805
 msgid "developer.vimeo.com › Create an app › Generate an access token: chọn Authenticated (you), tích quyền Upload + Edit."
 msgstr ""
 
-#: src/tva_dialogs.pas:2721
+#: src/tva_dialogs.pas:2807
 msgid "Gói Vimeo miễn phí giới hạn dung lượng; chế độ Không công khai có thể cần gói trả phí."
 msgstr ""
 
-#: src/tva_dialogs.pas:2725
+#: src/tva_dialogs.pas:2811
 msgid "Khóa API (API key)"
 msgstr ""
 
-#: src/tva_dialogs.pas:2726
+#: src/tva_dialogs.pas:2812
 msgid "Dailymotion Studio › Organization settings › API keys › tạo Private API key, bật hết quyền Manage videos."
 msgstr ""
 
-#: src/tva_dialogs.pas:2727
+#: src/tva_dialogs.pas:2813
 msgid "Bí mật (API secret)"
 msgstr ""
 
-#: src/tva_dialogs.pas:2729
+#: src/tva_dialogs.pas:2815
 msgid "ID kênh"
 msgstr ""
 
-#: src/tva_dialogs.pas:2729
+#: src/tva_dialogs.pas:2815
 msgid "Mã kênh Dailymotion (VD x2abcd) – thấy trong Studio hoặc link kênh."
 msgstr ""
 
-#: src/tva_dialogs.pas:2730
+#: src/tva_dialogs.pas:2816
 msgid "Danh mục"
 msgstr ""
 
-#: src/tva_dialogs.pas:2730
+#: src/tva_dialogs.pas:2816
 msgid "Dailymotion bắt buộc chọn danh mục khi đăng."
 msgstr ""
 
-#: src/tva_dialogs.pas:2731
+#: src/tva_dialogs.pas:2817
 msgid "Thử nghiệm: Dailymotion đang chuyển sang API mới – báo tinsoftware nếu đăng lỗi."
 msgstr ""
 
-#: src/tva_dialogs.pas:2735
+#: src/tva_dialogs.pas:2821
 msgid "Máy chủ PeerTube"
 msgstr ""
 
-#: src/tva_dialogs.pas:2735
+#: src/tva_dialogs.pas:2821
 msgid "VD https://peertube.example.org – máy chủ bạn có tài khoản."
 msgstr ""
 
-#: src/tva_dialogs.pas:2736 src/tva_dialogs.pas:2779
+#: src/tva_dialogs.pas:2822 src/tva_dialogs.pas:2865
 msgid "Tên đăng nhập"
 msgstr ""
 
-#: src/tva_dialogs.pas:2737 src/tva_dialogs.pas:2780
+#: src/tva_dialogs.pas:2823 src/tva_dialogs.pas:2866
 msgid "Mật khẩu"
 msgstr ""
 
-#: src/tva_dialogs.pas:2737
+#: src/tva_dialogs.pas:2823
 msgid "Chỉ dùng một lần để kết nối – app không lưu mật khẩu."
 msgstr ""
 
-#: src/tva_dialogs.pas:2742
+#: src/tva_dialogs.pas:2828
 msgid "Kênh / nhóm"
 msgstr ""
 
-#: src/tva_dialogs.pas:2742
+#: src/tva_dialogs.pas:2828
 msgid "@tenkenh (kênh công khai) hoặc ID dạng -100… (kênh riêng tư)."
 msgstr ""
 
-#: src/tva_dialogs.pas:2743
+#: src/tva_dialogs.pas:2829
 msgid "Mã bot riêng"
 msgstr ""
 
-#: src/tva_dialogs.pas:2743
+#: src/tva_dialogs.pas:2829
 msgid "Để trống = dùng bot ở Cài đặt › Telegram. Thêm bot vào kênh làm quản trị viên có quyền đăng bài."
 msgstr ""
 
-#: src/tva_dialogs.pas:2745
+#: src/tva_dialogs.pas:2831
 msgid "Telegram chỉ cho bot gửi file tối đa 50 MB – hợp với video ngắn hoặc chia phần."
 msgstr ""
 
-#: src/tva_dialogs.pas:2749
+#: src/tva_dialogs.pas:2835
 msgid "Cần Meta app của riêng bạn – làm theo Hướng dẫn (F1) mục 14 › Facebook Page: tạo app, lấy mã ở Graph API Explorer."
 msgstr ""
 
-#: src/tva_dialogs.pas:2750
+#: src/tva_dialogs.pas:2836
 msgid "App ID"
 msgstr ""
 
-#: src/tva_dialogs.pas:2750
+#: src/tva_dialogs.pas:2836
 msgid "developers.facebook.com › My Apps › app của bạn › App settings › Basic."
 msgstr ""
 
-#: src/tva_dialogs.pas:2751
+#: src/tva_dialogs.pas:2837
 msgid "App Secret"
 msgstr ""
 
-#: src/tva_dialogs.pas:2751
+#: src/tva_dialogs.pas:2837
 msgid "Chỉ dùng một lần để đổi sang mã dài hạn – app không lưu."
 msgstr ""
 
-#: src/tva_dialogs.pas:2753
+#: src/tva_dialogs.pas:2839
 msgid "Mã truy cập"
 msgstr ""
 
-#: src/tva_dialogs.pas:2754
+#: src/tva_dialogs.pas:2840
 msgid "User access token: Graph API Explorer › chọn app › Get User Access Token với quyền pages_show_list, pages_read_engagement, pages_manage_posts."
 msgstr ""
 
-#: src/tva_dialogs.pas:2756
+#: src/tva_dialogs.pas:2842
 msgid "Page"
 msgstr ""
 
-#: src/tva_dialogs.pas:2756
+#: src/tva_dialogs.pas:2842
 msgid "Tên hoặc ID Page cần đăng – để trống nếu bạn chỉ quản lý 1 Page."
 msgstr ""
 
-#: src/tva_dialogs.pas:2757
+#: src/tva_dialogs.pas:2843
 msgid "Đăng dạng"
 msgstr ""
 
-#: src/tva_dialogs.pas:2757
+#: src/tva_dialogs.pas:2843
 msgid "Tự động: video dọc 3–90 giây → Reels, còn lại → Video"
 msgstr ""
 
-#: src/tva_dialogs.pas:2757
+#: src/tva_dialogs.pas:2843
 msgid "Reels"
 msgstr ""
 
-#: src/tva_dialogs.pas:2758
+#: src/tva_dialogs.pas:2844
 msgid "Reels: video dọc 9:16, 3–90 giây; Facebook giới hạn 30 Reels đăng qua API mỗi 24 giờ."
 msgstr ""
 
-#: src/tva_dialogs.pas:2759
+#: src/tva_dialogs.pas:2845
 msgid "Riêng tư / Không công khai trong quy tắc → lưu bản nháp trên Page (chưa đăng)."
 msgstr ""
 
-#: src/tva_dialogs.pas:2763
+#: src/tva_dialogs.pas:2849
 msgid "Thư mục trong %s (tự tạo). Dùng / cho nhiều cấp, VD tVideoAuto/2026."
 msgstr ""
 
-#: src/tva_dialogs.pas:2765
+#: src/tva_dialogs.pas:2851
 msgid "Tạo link chia sẻ sau khi chép (ai có link đều xem được)"
 msgstr ""
 
-#: src/tva_dialogs.pas:2766
+#: src/tva_dialogs.pas:2852
 msgid "Bỏ chọn = file chỉ mình bạn xem; Lịch sử ghi chỗ lưu thay cho link."
 msgstr ""
 
-#: src/tva_dialogs.pas:2768
+#: src/tva_dialogs.pas:2854
 msgid "Bấm Kết nối → trình duyệt mở trang đăng nhập Google. App chỉ được quyền với file do chính nó tạo (drive.file)."
 msgstr ""
 
-#: src/tva_dialogs.pas:2771
+#: src/tva_dialogs.pas:2857
 msgid "Bấm Kết nối → trình duyệt mở trang đăng nhập %s, bấm Cho phép rồi quay lại app."
 msgstr ""
 
-#: src/tva_dialogs.pas:2773
+#: src/tva_dialogs.pas:2859
 msgid "Chép bằng rclone (mã nguồn mở, tự tải về thư mục tools lần đầu). Khóa đăng nhập lưu mã hóa trên máy."
 msgstr ""
 
-#: src/tva_dialogs.pas:2777
+#: src/tva_dialogs.pas:2863
 msgid "Máy chủ"
 msgstr ""
 
-#: src/tva_dialogs.pas:2777
+#: src/tva_dialogs.pas:2863
 msgid "VD ftp.example.com hoặc 192.168.1.10:21"
 msgstr ""
 
-#: src/tva_dialogs.pas:2778
+#: src/tva_dialogs.pas:2864
 msgid "VD nas.local hoặc 192.168.1.10:22"
 msgstr ""
 
-#: src/tva_dialogs.pas:2780
+#: src/tva_dialogs.pas:2866
 msgid "Lưu mã hóa trên máy."
 msgstr ""
 
-#: src/tva_dialogs.pas:2782
+#: src/tva_dialogs.pas:2868
 msgid "Đường dẫn trên máy chủ (tự tạo), VD tVideoAuto hoặc /volume1/video."
 msgstr ""
 
-#: src/tva_dialogs.pas:2783
+#: src/tva_dialogs.pas:2869
 msgid "Chép bằng rclone (mã nguồn mở, tự tải về thư mục tools lần đầu)."
 msgstr ""
 
-#: src/tva_dialogs.pas:2789
+#: src/tva_dialogs.pas:2875
 msgid "Kết nối"
 msgstr ""
 
-#: src/tva_dialogs.pas:2848
+#: src/tva_dialogs.pas:2934
 msgid "Đã kết nối %s. Chọn tài khoản này trong quy tắc (Quy tắc › Sửa › Đăng lên nền tảng khác)."
 msgstr ""
 
-#: src/tva_dialogs.pas:2853 src/tva_uploaders.pas:1104
+#: src/tva_dialogs.pas:2939 src/tva_uploaders.pas:1104
 msgid "Đã hủy kết nối."
 msgstr ""
 
-#: src/tva_dialogs.pas:2909
+#: src/tva_dialogs.pas:2995
 msgid "Chưa có quy tắc nào có nơi đăng. Vào thẻ Quy tắc › Sửa › Tải lên YouTube / Đăng lên nền tảng khác."
 msgstr ""
 
-#: src/tva_dialogs.pas:2917
+#: src/tva_dialogs.pas:3003
 msgid "Tải lên / đăng video"
 msgstr ""
 
-#: src/tva_dialogs.pas:2919
+#: src/tva_dialogs.pas:3005
 msgid "Tải lên %d video"
 msgstr ""
 
-#: src/tva_dialogs.pas:2920
+#: src/tva_dialogs.pas:3006
 msgid "Theo quy tắc"
 msgstr ""
 
-#: src/tva_dialogs.pas:2921
+#: src/tva_dialogs.pas:3007
 msgid "Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist và tài khoản lấy theo quy tắc (sửa ở thẻ Quy tắc). Việc tải lên chạy ở Hàng đợi."
 msgstr ""
 
-#: src/tva_dialogs.pas:2924
+#: src/tva_dialogs.pas:3010
 msgid "Mặc định theo quy tắc đang chọn. Bỏ chọn để giữ file lần này. Lịch sử vẫn ghi đường dẫn cũ và link YouTube."
 msgstr ""
 
-#: src/tva_dialogs.pas:2927
+#: src/tva_dialogs.pas:3013
 msgid "%d video đã đăng trước đó – sẽ đăng thêm lần nữa lên các nơi của quy tắc."
 msgstr ""
 
-#: src/tva_dialogs.pas:2930 src/tva_joblist.pas:639
+#: src/tva_dialogs.pas:3016 src/tva_joblist.pas:639
 msgid "Tải lên"
 msgstr ""
 
-#: src/tva_guideform.pas:644 src/tva_guideform.pas:988 src/tva_main.pas:1688
+#: src/tva_guideform.pas:644 src/tva_guideform.pas:988 src/tva_main.pas:1690
 msgid "Sao chép"
 msgstr ""
 
@@ -1830,19 +1870,19 @@ msgstr ""
 msgid "Đang tải lên YouTube"
 msgstr ""
 
-#: src/tva_jobs.pas:315 src/tva_main.pas:2527
+#: src/tva_jobs.pas:315 src/tva_main.pas:2529
 msgid "Xong"
 msgstr ""
 
-#: src/tva_jobs.pas:316 src/tva_main.pas:2524 src/tva_main.pas:2896 src/tva_main.pas:7219
+#: src/tva_jobs.pas:316 src/tva_main.pas:2526 src/tva_main.pas:2898 src/tva_main.pas:7228
 msgid "Lỗi"
 msgstr ""
 
-#: src/tva_jobs.pas:317 src/tva_main.pas:2525
+#: src/tva_jobs.pas:317 src/tva_main.pas:2527
 msgid "Đã dừng"
 msgstr ""
 
-#: src/tva_jobs.pas:326 src/tva_main.pas:2754 src/tva_main.pas:2887
+#: src/tva_jobs.pas:326 src/tva_main.pas:2756 src/tva_main.pas:2889
 msgid "Kênh / playlist"
 msgstr ""
 
@@ -2150,15 +2190,15 @@ msgstr ""
 msgid "có"
 msgstr ""
 
-#: src/tva_main.pas:605 src/tva_main.pas:941 src/tva_main.pas:6557
+#: src/tva_main.pas:605 src/tva_main.pas:941 src/tva_main.pas:6569
 msgid "Theo dõi: BẬT"
 msgstr ""
 
-#: src/tva_main.pas:605 src/tva_main.pas:6557
+#: src/tva_main.pas:605 src/tva_main.pas:6569
 msgid "Theo dõi: TẮT"
 msgstr ""
 
-#: src/tva_main.pas:791 src/tva_main.pas:1505
+#: src/tva_main.pas:791 src/tva_main.pas:1507
 msgid "Cỡ chữ & giao diện"
 msgstr ""
 
@@ -2174,7 +2214,7 @@ msgstr ""
 msgid "Giới thiệu, kiểm tra bản mới, phím tắt"
 msgstr ""
 
-#: src/tva_main.pas:812 src/tva_main.pas:1504
+#: src/tva_main.pas:812 src/tva_main.pas:1506
 msgid "Theo hệ thống"
 msgstr ""
 
@@ -2262,7 +2302,7 @@ msgstr ""
 msgid "Hiện ô giới thiệu app tinsoftware"
 msgstr ""
 
-#: src/tva_main.pas:999 src/tva_main.pas:3244
+#: src/tva_main.pas:999 src/tva_main.pas:3246
 msgid "Hàng đợi"
 msgstr ""
 
@@ -2278,7 +2318,7 @@ msgstr ""
 msgid "Xóa mục đã xong"
 msgstr ""
 
-#: src/tva_main.pas:1012 src/tva_main.pas:1118 src/tva_main.pas:1168 src/tva_main.pas:2984
+#: src/tva_main.pas:1012 src/tva_main.pas:1118 src/tva_main.pas:1168 src/tva_main.pas:2986
 msgid "Kiểu xem"
 msgstr ""
 
@@ -2322,7 +2362,7 @@ msgstr ""
 msgid "Tiến độ"
 msgstr ""
 
-#: src/tva_main.pas:1058 src/tva_main.pas:1154 src/tva_main.pas:1919 src/tva_main_lib.inc:102
+#: src/tva_main.pas:1058 src/tva_main.pas:1154 src/tva_main.pas:1921 src/tva_main_lib.inc:102
 msgid "Dung lượng"
 msgstr ""
 
@@ -2394,7 +2434,7 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
-#: src/tva_main.pas:1105 src/tva_main.pas:3118
+#: src/tva_main.pas:1105 src/tva_main.pas:3120
 msgid "Video mới"
 msgstr ""
 
@@ -2438,7 +2478,7 @@ msgstr ""
 msgid "Tải các video đang chọn (file còn trên máy) lên YouTube và nền tảng khác theo một quy tắc"
 msgstr ""
 
-#: src/tva_main.pas:1147 src/tva_main.pas:1160 src/tva_main.pas:1295 src/tva_main.pas:1556
+#: src/tva_main.pas:1147 src/tva_main.pas:1160 src/tva_main.pas:1297 src/tva_main.pas:1558
 msgid "Theo dõi kênh"
 msgstr ""
 
@@ -2454,7 +2494,7 @@ msgstr ""
 msgid "Xóa lịch sử"
 msgstr ""
 
-#: src/tva_main.pas:1154 src/tva_main.pas:1919 src/tva_pagedlg.pas:92
+#: src/tva_main.pas:1154 src/tva_main.pas:1921 src/tva_pagedlg.pas:92
 msgid "Thời lượng"
 msgstr ""
 
@@ -2466,7 +2506,7 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#: src/tva_main.pas:1165 src/tva_main.pas:2985 src/tva_main_lib.inc:45 src/tva_main_lib.inc:893
+#: src/tva_main.pas:1165 src/tva_main.pas:2987 src/tva_main_lib.inc:45 src/tva_main_lib.inc:893
 msgid "Nhóm theo"
 msgstr ""
 
@@ -2522,1108 +2562,1088 @@ msgstr ""
 msgid "Cài đặt"
 msgstr ""
 
-#: src/tva_main.pas:1291
+#: src/tva_main.pas:1293
 msgid "Mở tVideoAuto"
 msgstr ""
 
-#: src/tva_main.pas:1302
+#: src/tva_main.pas:1304
 msgid "Thoát (dừng ghi live)"
 msgstr ""
 
-#: src/tva_main.pas:1492
+#: src/tva_main.pas:1494
 msgid "Lưu cài đặt"
 msgstr ""
 
-#: src/tva_main.pas:1502
+#: src/tva_main.pas:1504
 msgid "Chung"
 msgstr ""
 
-#: src/tva_main.pas:1503
+#: src/tva_main.pas:1505
 msgid "Giao diện"
 msgstr ""
 
-#: src/tva_main.pas:1504
+#: src/tva_main.pas:1506
 msgid "Ngôn ngữ"
 msgstr ""
 
-#: src/tva_main.pas:1504
+#: src/tva_main.pas:1506
 msgid "Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng."
 msgstr ""
 
-#: src/tva_main.pas:1509
+#: src/tva_main.pas:1511
 msgid "Khởi động"
 msgstr ""
 
-#: src/tva_main.pas:1510
+#: src/tva_main.pas:1512
 msgid "Khởi động cùng máy tính"
 msgstr ""
 
-#: src/tva_main.pas:1511
+#: src/tva_main.pas:1513
 msgid "Bật máy là tVideoAuto tự chạy ẩn ở khay hệ thống và theo dõi các kênh trong bảng Kênh theo dõi – kênh lên live là ghi ngay."
 msgstr ""
 
-#: src/tva_main.pas:1512
+#: src/tva_main.pas:1514
 msgid "Đóng cửa sổ = thu xuống khay hệ thống (vẫn theo dõi & ghi live)"
 msgstr ""
 
-#: src/tva_main.pas:1513
+#: src/tva_main.pas:1515
 msgid "Mở app ở dạng thu nhỏ"
 msgstr ""
 
-#: src/tva_main.pas:1514
+#: src/tva_main.pas:1516
 msgid "Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube"
 msgstr ""
 
-#: src/tva_main.pas:1517
+#: src/tva_main.pas:1519
 msgid "Lưu trữ"
 msgstr ""
 
-#: src/tva_main.pas:1518
+#: src/tva_main.pas:1520
 msgid "Thư mục lưu video"
 msgstr ""
 
-#: src/tva_main.pas:1519 src/tva_main.pas:1574
+#: src/tva_main.pas:1521 src/tva_main.pas:1576
 msgid "Chọn…"
 msgstr ""
 
-#: src/tva_main.pas:1521
+#: src/tva_main.pas:1523
 msgid "Giữ trống tối thiểu (MB)"
 msgstr ""
 
-#: src/tva_main.pas:1522
+#: src/tva_main.pas:1524
 msgid "Ổ lưu còn trống ít hơn → không bắt đầu việc mới và dừng an toàn việc đang tải / ghi (ghi tới hết ổ làm hỏng file)."
 msgstr ""
 
-#: src/tva_main.pas:1524
+#: src/tva_main.pas:1526
 msgid "Mặc định 2048 MB (2 GB) · thấp nhất 200 MB · 0 = tắt. Ghi live dài nên để từ 2 GB."
 msgstr ""
 
-#: src/tva_main.pas:1533
+#: src/tva_main.pas:1535
 msgid "Thay đổi…"
 msgstr ""
 
-#: src/tva_main.pas:1536
+#: src/tva_main.pas:1538
 msgid "Loại (video / MP3 / M4A / WAV), chất lượng tới 8K, định dạng MP4 / MKV, ảnh bìa, phụ đề, tự cập nhật yt-dlp."
 msgstr ""
 
-#: src/tva_main.pas:1537
+#: src/tva_main.pas:1539
 msgid "Video tải xong tự chuyển sang thẻ Lịch sử"
 msgstr ""
 
-#: src/tva_main.pas:1538
+#: src/tva_main.pas:1540
 msgid "Sau 30 giây (kịp thấy dấu xong) việc đã xong rời Hàng đợi, chỉ còn ở Lịch sử. Việc lỗi / dừng vẫn ở lại để thử lại."
 msgstr ""
 
-#: src/tva_main.pas:1539
+#: src/tva_main.pas:1541
 msgid "Số video tải cùng lúc"
 msgstr ""
 
-#: src/tva_main.pas:1540
+#: src/tva_main.pas:1542
 msgid "Tối đa tải cùng lúc trên một nền tảng"
 msgstr ""
 
-#: src/tva_main.pas:1541
+#: src/tva_main.pas:1543
 msgid "Tránh dồn nhiều yêu cầu vào cùng một nền tảng (VD TikTok) dễ bị giới hạn tạm thời. 0 = không giới hạn riêng."
 msgstr ""
 
-#: src/tva_main.pas:1542
+#: src/tva_main.pas:1544
 msgid "Giãn cách giữa các lần hỏi cùng nền tảng (giây)"
 msgstr ""
 
-#: src/tva_main.pas:1543
+#: src/tva_main.pas:1545
 msgid "Áp dụng khi kiểm tra kênh và tải cả kênh. Nền tảng báo gọi quá dày (HTTP 429 / captcha) → app tự nghỉ 1 → 2 → 4… phút."
 msgstr ""
 
-#: src/tva_main.pas:1545
+#: src/tva_main.pas:1547
 msgid "Giới hạn tốc độ"
 msgstr ""
 
-#: src/tva_main.pas:1545
+#: src/tva_main.pas:1547
 msgid "VD 5M = 5 MB/giây · để trống = không giới hạn."
 msgstr ""
 
-#: src/tva_main.pas:1546
+#: src/tva_main.pas:1548
 msgid "Proxy"
 msgstr ""
 
-#: src/tva_main.pas:1546
+#: src/tva_main.pas:1548
 msgid "VD http://127.0.0.1:8080 hoặc socks5://… · để trống = không dùng."
 msgstr ""
 
-#: src/tva_main.pas:1547
+#: src/tva_main.pas:1549
 msgid "Gợi ý tải từ bảng tạm"
 msgstr ""
 
-#: src/tva_main.pas:1548
+#: src/tva_main.pas:1550
 msgid "Theo dõi bảng tạm (clipboard) – sao chép link là có gợi ý tải"
 msgstr ""
 
-#: src/tva_main.pas:1549
+#: src/tva_main.pas:1551
 msgid "Mặc định tắt. Gợi ý hiện ở góc dưới bên phải cửa sổ app, không tự tải, không đổi ô Dán link; bấm TẢI để thêm vào Hàng đợi."
 msgstr ""
 
-#: src/tva_main.pas:1550
+#: src/tva_main.pas:1552
 msgid "Chỉ link của nền tảng video; gợi ý tự ẩn khi link đã tải / đã vào Hàng đợi hoặc sau 1 giờ."
 msgstr ""
 
-#: src/tva_main.pas:1551
+#: src/tva_main.pas:1553
 msgid "Số gợi ý hiện cùng lúc"
 msgstr ""
 
-#: src/tva_main.pas:1551
+#: src/tva_main.pas:1553
 msgid "Sao chép nhiều link: giữ các gợi ý mới nhất (1–5)."
 msgstr ""
 
-#: src/tva_main.pas:1555
+#: src/tva_main.pas:1557
 msgid "Theo dõi kênh & live"
 msgstr ""
 
-#: src/tva_main.pas:1557
+#: src/tva_main.pas:1559
 msgid "Bật theo dõi kênh khi mở app"
 msgstr ""
 
-#: src/tva_main.pas:1558
+#: src/tva_main.pas:1560
 msgid "Lịch theo dõi kênh"
 msgstr ""
 
-#: src/tva_main.pas:1559
+#: src/tva_main.pas:1561
 msgid "Chỉ kiểm tra live & video mới trong lịch này, VD T2-T6 18:00-23:59; T7+CN (cả ngày) · Mon-Fri 19:00-23:00. Trống = luôn theo dõi. Từng kênh còn có khung giờ riêng."
 msgstr ""
 
-#: src/tva_main.pas:1560
+#: src/tva_main.pas:1562
 msgid "Lập lịch tải video mới"
 msgstr ""
 
-#: src/tva_main.pas:1560
+#: src/tva_main.pas:1562
 msgid "Chỉ tải video mới trong khung giờ, VD 01:00-06:00 (đêm, mạng rảnh). Live luôn ghi ngay. Trống = mọi lúc."
 msgstr ""
 
-#: src/tva_main.pas:1562
+#: src/tva_main.pas:1564
 msgid "Ghi livestream"
 msgstr ""
 
-#: src/tva_main.pas:1563
+#: src/tva_main.pas:1565
 msgid "Số livestream ghi cùng lúc"
 msgstr ""
 
-#: src/tva_main.pas:1563
+#: src/tva_main.pas:1565
 msgid "Live luôn được ưu tiên, không phải chờ video thường."
 msgstr ""
 
-#: src/tva_main.pas:1564
+#: src/tva_main.pas:1566
 msgid "Chờ ngẫu nhiên trước khi ghi live (giây)"
 msgstr ""
 
-#: src/tva_main.pas:1565
+#: src/tva_main.pas:1567
 msgid "Khi tự phát hiện live: chờ ngẫu nhiên trong khoảng này rồi mới ghi (giống người thật, ít bị chặn). VD 3-9 · 0 = ghi ngay."
 msgstr ""
 
-#: src/tva_main.pas:1568
+#: src/tva_main.pas:1570
 msgid "Đăng nhập & cookies"
 msgstr ""
 
-#: src/tva_main.pas:1569
+#: src/tva_main.pas:1571
 msgid "Đăng nhập nền tảng (cookies)"
 msgstr ""
 
-#: src/tva_main.pas:1570
+#: src/tva_main.pas:1572
 msgid "Lấy cookies từ trình duyệt"
 msgstr ""
 
-#: src/tva_main.pas:1570
+#: src/tva_main.pas:1572
 msgid "Không dùng"
 msgstr ""
 
-#: src/tva_main.pas:1571
+#: src/tva_main.pas:1573
 msgid "Trình duyệt trong app"
 msgstr ""
 
-#: src/tva_main.pas:1572
+#: src/tva_main.pas:1574
 msgid "Cần cho video riêng tư / giới hạn tuổi, Instagram, một số live. Nên dùng trình duyệt ĐÃ ĐÓNG (Chrome đang mở có thể khóa file)."
 msgstr ""
 
-#: src/tva_main.pas:1573
+#: src/tva_main.pas:1575
 msgid "Hoặc file cookies.txt"
 msgstr ""
 
-#: src/tva_main.pas:1573
+#: src/tva_main.pas:1575
 msgid "Định dạng Netscape (xuất bằng tiện ích trình duyệt). Ưu tiên hơn lựa chọn trên."
 msgstr ""
 
-#: src/tva_main.pas:1578
+#: src/tva_main.pas:1580
 msgid "Tải lên & đăng"
 msgstr ""
 
-#: src/tva_main.pas:1579
+#: src/tva_main.pas:1581
 msgid "YouTube (tải lên tự động)"
 msgstr ""
 
-#: src/tva_main.pas:1580
+#: src/tva_main.pas:1582
 msgid "Google OAuth Client ID"
 msgstr ""
 
-#: src/tva_main.pas:1580
+#: src/tva_main.pas:1582
 msgid "Khóa Google của riêng bạn (loại Desktop app) – bấm \"Hướng dẫn\" để tạo từng bước và nhập file JSON."
 msgstr ""
 
-#: src/tva_main.pas:1581
+#: src/tva_main.pas:1583
 msgid "Client Secret"
 msgstr ""
 
-#: src/tva_main.pas:1591
+#: src/tva_main.pas:1593
 msgid "Kết nối tài khoản"
 msgstr ""
 
-#: src/tva_main.pas:1592 src/tva_main.pas:1608
+#: src/tva_main.pas:1594 src/tva_main.pas:1610
 msgid "Gỡ tài khoản"
 msgstr ""
 
-#: src/tva_main.pas:1593
+#: src/tva_main.pas:1595
 msgid "Hướng dẫn"
 msgstr ""
 
-#: src/tva_main.pas:1595
+#: src/tva_main.pas:1597
 msgid "Một khóa kết nối được nhiều kênh / tài khoản – bấm \"Kết nối tài khoản\" cho từng kênh. Hạn mức tải lên tính chung theo dự án Google;"
 msgstr ""
 
-#: src/tva_main.pas:1596
+#: src/tva_main.pas:1598
 msgid "dự án chưa được YouTube duyệt (audit) chỉ đăng được ở chế độ Riêng tư."
 msgstr ""
 
-#: src/tva_main.pas:1607
+#: src/tva_main.pas:1609
 msgid "Thêm tài khoản"
 msgstr ""
 
-#: src/tva_main.pas:1610
+#: src/tva_main.pas:1612
 msgid "Vimeo, Dailymotion, PeerTube, kênh / nhóm Telegram, Facebook Page; chép file lên Google Drive, OneDrive, Dropbox, FTP / SFTP."
 msgstr ""
 
-#: src/tva_main.pas:1611
+#: src/tva_main.pas:1613
 msgid "Chọn nơi đăng trong quy tắc (Quy tắc › Sửa › Đăng lên nền tảng khác); dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị với YouTube."
 msgstr ""
 
-#: src/tva_main.pas:1612
+#: src/tva_main.pas:1614
 msgid "Mã bí mật lưu mã hóa trên máy."
 msgstr ""
 
-#: src/tva_main.pas:1614
+#: src/tva_main.pas:1616
 msgid "Kênh / nhóm Telegram"
 msgstr ""
 
-#: src/tva_main.pas:1621
+#: src/tva_main.pas:1623
 msgid "Telegram"
 msgstr ""
 
-#: src/tva_main.pas:1622
+#: src/tva_main.pas:1624
 msgid "Telegram – gửi link từ điện thoại"
 msgstr ""
 
-#: src/tva_main.pas:1623
+#: src/tva_main.pas:1625
 msgid "Nhận link qua bot Telegram"
 msgstr ""
 
-#: src/tva_main.pas:1624
+#: src/tva_main.pas:1626
 msgid "Gửi link cho bot → máy tính này tự tải. Máy chỉ gọi ra Telegram (không mở cổng). Dùng được cả với bản dòng lệnh --watch."
 msgstr ""
 
-#: src/tva_main.pas:1625
+#: src/tva_main.pas:1627
 msgid "Mã bot (token)"
 msgstr ""
 
-#: src/tva_main.pas:1625
+#: src/tva_main.pas:1627
 msgid "Tạo bot riêng: nhắn @BotFather › /newbot › chép mã vào đây. Mã được lưu mã hóa trên máy."
 msgstr ""
 
-#: src/tva_main.pas:1635
+#: src/tva_main.pas:1637
 msgid "Tài khoản được phép (chat ID)"
 msgstr ""
 
-#: src/tva_main.pas:1635
+#: src/tva_main.pas:1637
 msgid "Tự điền khi ghép. Xóa một số để thu hồi quyền. Cách nhau bằng dấu phẩy."
 msgstr ""
 
-#: src/tva_main.pas:1636
+#: src/tva_main.pas:1638
 msgid "Báo khi kênh theo dõi bắt đầu live"
 msgstr ""
 
-#: src/tva_main.pas:1637
+#: src/tva_main.pas:1639
 msgid "Báo khi tải xong video của kênh theo dõi"
 msgstr ""
 
-#: src/tva_main.pas:1638
+#: src/tva_main.pas:1640
 msgid "Gửi kèm file về Telegram (tối đa 50 MB – giới hạn của Telegram)"
 msgstr ""
 
-#: src/tva_main.pas:1645
+#: src/tva_main.pas:1647
 msgid "Nơi Telegram bị chặn: điền Proxy ở mục Tải xuống."
 msgstr ""
 
-#: src/tva_main.pas:1647
+#: src/tva_main.pas:1649
 msgid "Tùy chỉnh bot…"
 msgstr ""
 
-#: src/tva_main.pas:1651 src/tva_main.pas:6912 src/tva_main.pas:6924 src/tva_mcp.pas:224
+#: src/tva_main.pas:1653 src/tva_main.pas:6924 src/tva_main.pas:6936 src/tva_mcp.pas:224
 msgid "Trợ lý AI (MCP)"
 msgstr ""
 
-#: src/tva_main.pas:1652
+#: src/tva_main.pas:1654
 msgid "Kết nối trợ lý AI (PRO)"
 msgstr ""
 
-#: src/tva_main.pas:1653
+#: src/tva_main.pas:1655
 msgid "Cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto bằng lời: \"tải mấy link này bản 1080p\", \"kênh nào đang live?\", \"việc nào bị lỗi?\"."
 msgstr ""
 
-#: src/tva_main.pas:1654
+#: src/tva_main.pas:1656
 msgid "Trợ lý AI tự chạy tVideoAuto-cli --mcp – không cần gõ lệnh; việc tải chạy trong app (tự mở ở khay nếu chưa chạy)."
 msgstr ""
 
-#: src/tva_main.pas:1655
+#: src/tva_main.pas:1657
 msgid "Cho phép trợ lý AI kết nối với tVideoAuto"
 msgstr ""
 
-#: src/tva_main.pas:1656
+#: src/tva_main.pas:1658
 msgid "Cho trợ lý AI thao tác: tải, xử lý video, thử lại / dừng việc, theo dõi kênh"
 msgstr ""
 
-#: src/tva_main.pas:1657
+#: src/tva_main.pas:1659
 msgid "Tắt = chỉ đọc (trạng thái, hàng đợi, Lịch sử, Thư viện). Dừng việc, theo dõi kênh luôn 2 bước: trợ lý AI phải hỏi bạn trước."
 msgstr ""
 
-#: src/tva_main.pas:1658
+#: src/tva_main.pas:1660
 msgid "Cho trợ lý AI tải lên / đăng video theo quy tắc"
 msgstr ""
 
-#: src/tva_main.pas:1659
+#: src/tva_main.pas:1661
 msgid "Luôn 2 bước có mã xác nhận – trợ lý AI đưa kế hoạch, bạn đồng ý thì mới đăng."
 msgstr ""
 
-#: src/tva_main.pas:1669
+#: src/tva_main.pas:1671
 msgid "Claude Desktop – Settings › Developer › Edit Config, dán vào claude_desktop_config.json rồi mở lại Claude:"
 msgstr ""
 
-#: src/tva_main.pas:1670
+#: src/tva_main.pas:1672
 msgid "Claude Code – chạy trong cửa sổ lệnh:"
 msgstr ""
 
-#: src/tva_main.pas:1672
+#: src/tva_main.pas:1674
 msgid "VS Code (Copilot – chế độ Agent) – tạo .vscode/mcp.json:"
 msgstr ""
 
-#: src/tva_main.pas:1693
+#: src/tva_main.pas:1695
 msgid "Trợ lý AI trên web / điện thoại (MCP từ xa)"
 msgstr ""
 
-#: src/tva_main.pas:1694
+#: src/tva_main.pas:1696
 msgid "Nhận lệnh từ xa qua tvideoauto.tinsoftware.net"
 msgstr ""
 
-#: src/tva_main.pas:1695
+#: src/tva_main.pas:1697
 msgid "Dùng khi trợ lý AI không chạy trên máy này (Claude trên web / điện thoại…). Máy này chỉ gọi ra máy chủ web (không mở cổng); máy chủ chỉ chuyển lệnh, không lưu."
 msgstr ""
 
-#: src/tva_main.pas:1703
+#: src/tva_main.pas:1705
 msgid "Sao chép link kết nối"
 msgstr ""
 
-#: src/tva_main.pas:1704
+#: src/tva_main.pas:1706
 msgid "Tạo mã mới"
 msgstr ""
 
-#: src/tva_main.pas:1706
+#: src/tva_main.pas:1708
 msgid "Link chứa mã kết nối riêng – ai có link là điều khiển được tVideoAuto trên máy này. Lộ link: bấm Tạo mã mới (link cũ hết hiệu lực)."
 msgstr ""
 
-#: src/tva_main.pas:1713
+#: src/tva_main.pas:1715
 msgid "Dữ liệu trả cho trợ lý AI (tên video, kênh, đường dẫn file) được gửi tới nhà cung cấp AI đó. Mỗi lần gọi ghi vào mcp-log.csv."
 msgstr ""
 
-#: src/tva_main.pas:1714
+#: src/tva_main.pas:1716
 msgid "Mở nhật ký MCP"
 msgstr ""
 
-#: src/tva_main.pas:1718
+#: src/tva_main.pas:1720
 msgid "Công cụ & cập nhật"
 msgstr ""
 
-#: src/tva_main.pas:1719
+#: src/tva_main.pas:1721
 msgid "Công cụ tải (yt-dlp, ffmpeg)"
 msgstr ""
 
-#: src/tva_main.pas:1726
+#: src/tva_main.pas:1728
 msgid "Cài / cài lại"
 msgstr ""
 
-#: src/tva_main.pas:1727
+#: src/tva_main.pas:1729
 msgid "Cập nhật yt-dlp"
 msgstr ""
 
-#: src/tva_main.pas:1729
+#: src/tva_main.pas:1731
 msgid "Tự cập nhật yt-dlp: chỉnh trong Tùy chọn tải (mục Lưu trữ & cập nhật)."
 msgstr ""
 
-#: src/tva_main.pas:1738
+#: src/tva_main.pas:1740
 msgid "Cập nhật tVideoAuto"
 msgstr ""
 
-#: src/tva_main.pas:1739
+#: src/tva_main.pas:1741
 msgid "Tự kiểm tra bản mới khi mở app (tối đa 1 lần / ngày)"
 msgstr ""
 
-#: src/tva_main.pas:1740
+#: src/tva_main.pas:1742
 msgid "Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), có kiểm tra mã SHA-256 trước khi cài."
 msgstr ""
 
-#: src/tva_main.pas:1741
+#: src/tva_main.pas:1743
 msgid "Kiểm tra cập nhật"
 msgstr ""
 
-#: src/tva_main.pas:1749
+#: src/tva_main.pas:1751
 msgid "Dọn dẹp bản cũ"
 msgstr ""
 
-#: src/tva_main.pas:1803
+#: src/tva_main.pas:1805
 msgid "Thêm file"
 msgstr ""
 
-#: src/tva_main.pas:1804
+#: src/tva_main.pas:1806
 msgid "Bỏ khỏi danh sách"
 msgstr ""
 
-#: src/tva_main.pas:1805
+#: src/tva_main.pas:1807
 msgid "Xóa danh sách"
 msgstr ""
 
-#: src/tva_main.pas:1809
+#: src/tva_main.pas:1811
 msgid "hoặc kéo thả file video vào cửa sổ"
 msgstr ""
 
-#: src/tva_main.pas:1824
+#: src/tva_main.pas:1826
 msgid "Mẫu có sẵn"
 msgstr ""
 
-#: src/tva_main.pas:1830
+#: src/tva_main.pas:1832
 msgid "Lưu chuỗi hiện tại thành mẫu"
 msgstr ""
 
-#: src/tva_main.pas:1831
+#: src/tva_main.pas:1833
 msgid "Xóa mẫu đang chọn"
 msgstr ""
 
-#: src/tva_main.pas:1834
+#: src/tva_main.pas:1836
 msgid "Chuỗi xử lý (chạy lần lượt, gộp một lần nén)"
 msgstr ""
 
-#: src/tva_main.pas:1841
+#: src/tva_main.pas:1843
 msgid "Xóa bước"
 msgstr ""
 
-#: src/tva_main.pas:1844 src/tva_main.pas:1859
+#: src/tva_main.pas:1846 src/tva_main.pas:1861
 msgid "Thêm bước"
 msgstr ""
 
-#: src/tva_main.pas:1857
+#: src/tva_main.pas:1859
 msgid "Chọn hoặc gõ giá trị: 9:16 · 1080 · 2 · 0:30-1:45 · 10 (phút) / 3x (phần)…"
 msgstr ""
 
-#: src/tva_main.pas:1865
+#: src/tva_main.pas:1867
 msgid "Chuỗi dạng chữ (dùng cho quy tắc & dòng lệnh)"
 msgstr ""
 
-#: src/tva_main.pas:1887
+#: src/tva_main.pas:1889
 msgid "Để trống = lưu cạnh file gốc"
 msgstr ""
 
-#: src/tva_main.pas:1892
+#: src/tva_main.pas:1894
 msgid "Xử lý"
 msgstr ""
 
-#: src/tva_main.pas:1919 src/tva_main_lib.inc:102 src/tva_main_lib.inc:126 src/tva_main_lib.inc:138
+#: src/tva_main.pas:1921 src/tva_main_lib.inc:102 src/tva_main_lib.inc:126 src/tva_main_lib.inc:138
 msgid "Thư mục"
 msgstr ""
 
-#: src/tva_main.pas:1919
+#: src/tva_main.pas:1921
 msgid "Chuỗi xử lý riêng"
 msgstr ""
 
-#: src/tva_main.pas:1933
+#: src/tva_main.pas:1935
 msgid "(chọn mẫu…)"
 msgstr ""
 
-#: src/tva_main.pas:1962 src/tva_procview.pas:252
+#: src/tva_main.pas:1964 src/tva_procview.pas:252
 msgid "Chưa có bước nào – chọn mẫu có sẵn hoặc thêm bước."
 msgstr ""
 
-#: src/tva_main.pas:1967
+#: src/tva_main.pas:1969
 msgid "Áp dụng cho %d file đang chọn."
 msgstr ""
 
-#: src/tva_main.pas:1971
+#: src/tva_main.pas:1973
 msgid "Chưa chọn file nào – chọn file trong danh sách để áp dụng chuỗi này."
 msgstr ""
 
-#: src/tva_main.pas:2133
+#: src/tva_main.pas:2135
 msgid "(chưa có bước)"
 msgstr ""
 
-#: src/tva_main.pas:2147
+#: src/tva_main.pas:2149
 msgid "lỗi"
 msgstr ""
 
-#: src/tva_main.pas:2149 src/tva_procview.pas:720
+#: src/tva_main.pas:2151 src/tva_procview.pas:720
 msgid "%d phần × ~%s"
 msgstr ""
 
-#: src/tva_main.pas:2264
+#: src/tva_main.pas:2266
 msgid "Mã ghép: %s – nhắn \"/start %s\" cho bot để cho phép tài khoản Telegram của bạn."
 msgstr ""
 
-#: src/tva_main.pas:2343
+#: src/tva_main.pas:2345
 msgid "Tốt nhất"
 msgstr ""
 
-#: src/tva_main.pas:2467 src/tva_main.pas:4189
+#: src/tva_main.pas:2469 src/tva_main.pas:4191
 msgid "tự động"
 msgstr ""
 
-#: src/tva_main.pas:2489 src/tva_main.pas:4221
+#: src/tva_main.pas:2491 src/tva_main.pas:4223
 msgid "Đã tạm hoãn ghi live kênh này – tự theo dõi lại khi phiên live kết thúc"
 msgstr ""
 
-#: src/tva_main.pas:2497
+#: src/tva_main.pas:2499
 msgid "%d phần sẽ được nối"
 msgstr ""
 
-#: src/tva_main.pas:2521 src/tva_main_lib.inc:327 src/tva_pagedlg.pas:281 src/tva_proform.pas:290
+#: src/tva_main.pas:2523 src/tva_main_lib.inc:327 src/tva_pagedlg.pas:281 src/tva_proform.pas:290
 msgid "Tất cả"
 msgstr ""
 
-#: src/tva_main.pas:2522
+#: src/tva_main.pas:2524
 msgid "Đang chạy"
 msgstr ""
 
-#: src/tva_main.pas:2523
+#: src/tva_main.pas:2525
 msgid "Chờ"
 msgstr ""
 
-#: src/tva_main.pas:2607
+#: src/tva_main.pas:2609
 msgid "cả ngày"
 msgstr ""
 
-#: src/tva_main.pas:2610 src/tva_main.pas:3122
+#: src/tva_main.pas:2612 src/tva_main.pas:3124
 msgid "ĐÃ TẮT – không theo dõi"
 msgstr ""
 
-#: src/tva_main.pas:2612 src/tva_main.pas:3127
+#: src/tva_main.pas:2614 src/tva_main.pas:3129
 msgid "Đang kiểm tra…"
 msgstr ""
 
-#: src/tva_main.pas:2614 src/tva_main.pas:3133 src/tva_monitor.pas:131
+#: src/tva_main.pas:2616 src/tva_main.pas:3135 src/tva_monitor.pas:131
 msgid "ĐANG LIVE"
 msgstr ""
 
-#: src/tva_main.pas:2686
+#: src/tva_main.pas:2688
 msgid "Link đã đăng"
 msgstr ""
 
-#: src/tva_main.pas:2712
+#: src/tva_main.pas:2714
 msgid "Không rõ ngày"
 msgstr ""
 
-#: src/tva_main.pas:2714 src/tva_main_lib.inc:72 src/tva_main_lib.inc:943
+#: src/tva_main.pas:2716 src/tva_main_lib.inc:72 src/tva_main_lib.inc:943
 msgid "Hôm nay"
 msgstr ""
 
-#: src/tva_main.pas:2716 src/tva_main_lib.inc:945
+#: src/tva_main.pas:2718 src/tva_main_lib.inc:945
 msgid "Hôm qua"
 msgstr ""
 
-#: src/tva_main.pas:2720
+#: src/tva_main.pas:2722
 msgid "(Không rõ kênh)"
 msgstr ""
 
-#: src/tva_main.pas:2743
+#: src/tva_main.pas:2745
 msgid "(Chưa có nhóm)"
 msgstr ""
 
-#: src/tva_main.pas:2825 src/tva_main_lib.inc:393 src/tva_main_lib.inc:970
+#: src/tva_main.pas:2827 src/tva_main_lib.inc:393 src/tva_main_lib.inc:970
 msgid "%d video"
 msgstr ""
 
-#: src/tva_main.pas:2849
+#: src/tva_main.pas:2851
 msgid "Đã xóa sau khi tải lên YouTube – %s"
 msgstr ""
 
-#: src/tva_main.pas:2851
+#: src/tva_main.pas:2853
 msgid "Không còn trên máy – %s"
 msgstr ""
 
-#: src/tva_main.pas:2903 src/tva_main.pas:4191
+#: src/tva_main.pas:2905 src/tva_main.pas:4193
 msgid "Đã lên %s"
 msgstr ""
 
-#: src/tva_main.pas:2913
+#: src/tva_main.pas:2915
 msgid "Đã xử lý"
 msgstr ""
 
-#: src/tva_main.pas:2913
+#: src/tva_main.pas:2915
 msgid "Đã tải"
 msgstr ""
 
-#: src/tva_main.pas:3138
+#: src/tva_main.pas:3140
 msgid "Đang theo dõi"
 msgstr ""
 
-#: src/tva_main.pas:3148
+#: src/tva_main.pas:3150
 msgid "Chưa tải video nào"
 msgstr ""
 
-#: src/tva_main.pas:3190 src/tva_main.pas:3191
+#: src/tva_main.pas:3192 src/tva_main.pas:3193
 msgid "%d phút"
 msgstr ""
 
-#: src/tva_main.pas:3194
+#: src/tva_main.pas:3196
 msgid "(chưa chọn tài khoản)"
 msgstr ""
 
-#: src/tva_main.pas:3224
+#: src/tva_main.pas:3226
 msgid "%d kênh đang theo dõi"
 msgstr ""
 
-#: src/tva_main.pas:3226
+#: src/tva_main.pas:3228
 msgid "Đã tắt theo dõi kênh"
 msgstr ""
 
-#: src/tva_main.pas:3228
+#: src/tva_main.pas:3230
 msgid "Ngoài lịch theo dõi (%s) – tạm nghỉ"
 msgstr ""
 
-#: src/tva_main.pas:3230
+#: src/tva_main.pas:3232
 msgid "đang ghi %d live"
 msgstr ""
 
-#: src/tva_main.pas:3232
+#: src/tva_main.pas:3234
 msgid "đang tải %d"
 msgstr ""
 
-#: src/tva_main.pas:3234
+#: src/tva_main.pas:3236
 msgid "%d đang chờ"
 msgstr ""
 
-#: src/tva_main.pas:3237
+#: src/tva_main.pas:3239
 msgid "Ổ lưu sắp đầy (giữ trống tối thiểu %s) – không bắt đầu việc mới"
 msgstr ""
 
-#: src/tva_main.pas:3262
+#: src/tva_main.pas:3264
 msgid "Ổ sắp đầy – tìm thư mục chiếm chỗ"
 msgstr ""
 
-#: src/tva_main.pas:3266
+#: src/tva_main.pas:3268
 msgid "Ổ lưu: trống %s / %s"
 msgstr ""
 
-#: src/tva_main.pas:3268
+#: src/tva_main.pas:3270
 msgid "Ổ lưu: trống %s"
 msgstr ""
 
-#: src/tva_main.pas:3288
+#: src/tva_main.pas:3290
 msgid "Chưa kết nối tài khoản YouTube nào."
 msgstr ""
 
-#: src/tva_main.pas:3291 src/tva_main.pas:3299
+#: src/tva_main.pas:3293 src/tva_main.pas:3301
 msgid "Đã kết nối: "
 msgstr ""
 
-#: src/tva_main.pas:3299
+#: src/tva_main.pas:3301
 msgid "Chưa có tài khoản nào."
 msgstr ""
 
-#: src/tva_main.pas:3332 src/tva_main.pas:6526
+#: src/tva_main.pas:3334 src/tva_main.pas:6538
 msgid "Gỡ tài khoản số:"
 msgstr ""
 
-#: src/tva_main.pas:3348
+#: src/tva_main.pas:3350
 msgid "Đang có một việc chạy nền, chờ xong rồi thử lại."
 msgstr ""
 
-#: src/tva_main.pas:3353
+#: src/tva_main.pas:3355
 msgid "Đang tải yt-dlp, ffmpeg, deno… (lần đầu mất 1–3 phút)"
 msgstr ""
 
-#: src/tva_main.pas:3354
+#: src/tva_main.pas:3356
 msgid "Đang cập nhật yt-dlp…"
 msgstr ""
 
-#: src/tva_main.pas:3355
+#: src/tva_main.pas:3357
 msgid "Đã mở trình duyệt – đăng nhập Google và cho phép tVideoAuto tải video lên…"
 msgstr ""
 
-#: src/tva_main.pas:3356
+#: src/tva_main.pas:3358
 msgid "Đang kiểm tra công cụ…"
 msgstr ""
 
-#: src/tva_main.pas:3563
+#: src/tva_main.pas:3565
 msgid "Trên máy này: "
 msgstr ""
 
-#: src/tva_main.pas:3563
+#: src/tva_main.pas:3565
 msgid "cần PRO"
 msgstr ""
 
-#: src/tva_main.pas:3564
+#: src/tva_main.pas:3566
 msgid "Từ xa: "
 msgstr ""
 
-#: src/tva_main.pas:3568
+#: src/tva_main.pas:3570
 msgid "Trạng thái: "
 msgstr ""
 
-#: src/tva_main.pas:3642
+#: src/tva_main.pas:3644
 msgid "tVideoAuto vẫn chạy nền ở khay hệ thống – theo dõi kênh & ghi live. Chuột phải biểu tượng để thoát."
 msgstr ""
 
-#: src/tva_main.pas:3647
+#: src/tva_main.pas:3649
 msgid "Đang ghi %d livestream. Thoát sẽ dừng ghi (phần đã ghi vẫn được lưu). Thoát?"
 msgstr ""
 
-#: src/tva_main.pas:3673
+#: src/tva_main.pas:3675
 msgid "Cài bản mới không thành công: %s"
 msgstr ""
 
-#: src/tva_main.pas:3674
+#: src/tva_main.pas:3676
 msgid "tVideoAuto sẽ mở lại bản đang dùng. Bạn có thể tải bản mới từ trang phát hành."
 msgstr ""
 
-#: src/tva_main.pas:3737
+#: src/tva_main.pas:3739
 msgid "Dán link video (bắt đầu bằng https://)."
 msgstr ""
 
-#: src/tva_main.pas:3752
+#: src/tva_main.pas:3754
 msgid "Dán link kênh hoặc playlist rồi bấm nút này để tải toàn bộ."
 msgstr ""
 
-#: src/tva_main.pas:4000
+#: src/tva_main.pas:4002
 msgid "Lỗi không rõ – xem Nhật ký."
 msgstr ""
 
-#: src/tva_main.pas:4003
+#: src/tva_main.pas:4005
 msgid "Chi tiết: "
 msgstr ""
 
-#: src/tva_main.pas:4170
+#: src/tva_main.pas:4172
 msgid "tự động (theo dõi kênh)"
 msgstr ""
 
-#: src/tva_main.pas:4193
+#: src/tva_main.pas:4195
 msgid "Đã lên YouTube"
 msgstr ""
 
-#: src/tva_main.pas:4199
+#: src/tva_main.pas:4201
 msgid "%d/%d video"
 msgstr ""
 
-#: src/tva_main.pas:4205
+#: src/tva_main.pas:4207
 msgid "còn %s"
 msgstr ""
 
-#: src/tva_main.pas:4282
+#: src/tva_main.pas:4284
 msgid "Chọn mục đang chờ / đã dừng / lỗi để tải ngay."
 msgstr ""
 
-#: src/tva_main.pas:4405
+#: src/tva_main.pas:4407
 msgid "Việc này đang chạy. Dừng lại? (Phần đã ghi / tải vẫn được giữ.)"
 msgstr ""
 
-#: src/tva_main.pas:4406
+#: src/tva_main.pas:4408
 msgid "%d việc đang chạy. Dừng lại? (Phần đã ghi / tải vẫn được giữ.)"
 msgstr ""
 
-#: src/tva_main.pas:4551
+#: src/tva_main.pas:4553
 msgid "Video mẫu %d"
 msgstr ""
 
-#: src/tva_main.pas:4639
+#: src/tva_main.pas:4641
 msgid "Đã cài xong WebView2. Cần mở lại tVideoAuto để dùng Trình duyệt trong app – các video đang tải sẽ dừng."
 msgstr ""
 
-#: src/tva_main.pas:4640
+#: src/tva_main.pas:4642
 msgid "Mở lại ngay"
 msgstr ""
 
-#: src/tva_main.pas:4640 src/tva_main.pas:7088 src/tva_main.pas:7092
-msgid "Để sau"
-msgstr ""
-
-#: src/tva_main.pas:4665
+#: src/tva_main.pas:4667
 msgid "Bộ nhớ tạm chưa có link – hãy sao chép link video / live (bắt đầu bằng https://) rồi bấm lại."
 msgstr ""
 
-#: src/tva_main.pas:4905
+#: src/tva_main.pas:4917
 msgid "(Tùy chỉnh)"
 msgstr ""
 
-#: src/tva_main.pas:4909
+#: src/tva_main.pas:4921
 msgid "Quản lý hồ sơ…"
 msgstr ""
 
-#: src/tva_main.pas:4987
+#: src/tva_main.pas:4999
 msgid "Chọn thư mục lưu video"
 msgstr ""
 
-#: src/tva_main.pas:5085
+#: src/tva_main.pas:5097
 msgid "Đổi thư mục lưu – đang lưu vào: %s"
 msgstr ""
 
-#: src/tva_main.pas:5233
+#: src/tva_main.pas:5245
 msgid "Nhật ký (đã chép vào bộ nhớ tạm)"
 msgstr ""
 
-#: src/tva_main.pas:5331
+#: src/tva_main.pas:5343
 msgid "Đã thêm %d kênh."
 msgstr ""
 
-#: src/tva_main.pas:5333
+#: src/tva_main.pas:5345
 msgid "Bỏ qua %d:"
 msgstr ""
 
-#: src/tva_main.pas:5408
+#: src/tva_main.pas:5420
 msgid "%d kênh đang được kiểm tra – đã tạm dừng, thử xóa lại sau vài giây."
 msgstr ""
 
-#: src/tva_main.pas:5422
+#: src/tva_main.pas:5434
 msgid "Xóa kênh \"%s\" khỏi danh sách theo dõi? (Video đã tải vẫn giữ.)"
 msgstr ""
 
-#: src/tva_main.pas:5424
+#: src/tva_main.pas:5436
 msgid "Xóa %d kênh đã chọn khỏi danh sách theo dõi? (Video đã tải vẫn giữ.)"
 msgstr ""
 
-#: src/tva_main.pas:5449
+#: src/tva_main.pas:5461
 msgid "Xóa TẤT CẢ %d kênh khỏi danh sách theo dõi?"
 msgstr ""
 
-#: src/tva_main.pas:5450
+#: src/tva_main.pas:5462
 msgid "Video đã tải vẫn giữ. Nên Xuất CSV trước để có thể nhập lại khi cần."
 msgstr ""
 
-#: src/tva_main.pas:5538
+#: src/tva_main.pas:5550
 msgid "Bật theo dõi kênh"
 msgstr ""
 
-#: src/tva_main.pas:5540
+#: src/tva_main.pas:5552
 msgid "Tắt theo dõi kênh (tạm dừng)"
 msgstr ""
 
-#: src/tva_main.pas:5550
+#: src/tva_main.pas:5562
 msgid "Tải toàn bộ video của \"%s\"? Video đã tải trước đó sẽ được bỏ qua."
 msgstr ""
 
-#: src/tva_main.pas:5555
+#: src/tva_main.pas:5567
 msgid "toàn bộ kênh"
 msgstr ""
 
-#: src/tva_main.pas:5681
+#: src/tva_main.pas:5693
 msgid "sao chép"
 msgstr ""
 
-#: src/tva_main.pas:5693
+#: src/tva_main.pas:5705
 msgid "Sao chép tất cả link"
 msgstr ""
 
-#: src/tva_main.pas:5749
+#: src/tva_main.pas:5761
 msgid "Chọn video có file còn trên máy (Ctrl / Shift + bấm để chọn nhiều)."
 msgstr ""
 
-#: src/tva_main.pas:5757
+#: src/tva_main.pas:5769
 msgid "Bỏ qua %d video không còn file trên máy."
 msgstr ""
 
-#: src/tva_main.pas:5772
+#: src/tva_main.pas:5784
 msgid "Xóa toàn bộ lịch sử? (File video và danh sách chống tải trùng vẫn giữ.)"
 msgstr ""
 
-#: src/tva_main.pas:5804
+#: src/tva_main.pas:5816
 msgid "Chọn một hoặc nhiều video trong Lịch sử (giữ Ctrl / Shift để chọn nhiều)."
 msgstr ""
 
-#: src/tva_main.pas:5878
+#: src/tva_main.pas:5890
 msgid "Đang tìm kênh của video…"
 msgstr ""
 
-#: src/tva_main.pas:5910
+#: src/tva_main.pas:5922
 msgid "đã có trong Kênh theo dõi"
 msgstr ""
 
-#: src/tva_main.pas:5945
+#: src/tva_main.pas:5957
 msgid "Đã thêm %d kênh vào Kênh theo dõi (tự tải video mới, tự ghi live)."
 msgstr ""
 
-#: src/tva_main.pas:5946
+#: src/tva_main.pas:5958
 msgid "Bỏ qua:"
 msgstr ""
 
-#: src/tva_main.pas:5981
+#: src/tva_main.pas:5993
 msgid "Video & âm thanh"
 msgstr ""
 
-#: src/tva_main.pas:5982
+#: src/tva_main.pas:5994
 msgid "Tất cả file"
 msgstr ""
 
-#: src/tva_main.pas:6028
+#: src/tva_main.pas:6040
 msgid "Thêm file video cần xử lý trước (nút Thêm file hoặc kéo thả vào cửa sổ)."
 msgstr ""
 
-#: src/tva_main.pas:6037
+#: src/tva_main.pas:6049
 msgid "Chưa có bước xử lý nào – chọn mẫu có sẵn hoặc thêm bước."
 msgstr ""
 
-#: src/tva_main.pas:6040
+#: src/tva_main.pas:6052
 msgid "%d file chưa có bước xử lý nào sẽ được bỏ qua. Tiếp tục?"
 msgstr ""
 
-#: src/tva_main.pas:6046 src/tva_mcp.pas:888
+#: src/tva_main.pas:6058 src/tva_mcp.pas:888
 msgid "Không tạo được thư mục: %s"
 msgstr ""
 
-#: src/tva_main.pas:6074
+#: src/tva_main.pas:6086
 msgid "Đã thêm %d việc xử lý vào hàng đợi."
 msgstr ""
 
-#: src/tva_main.pas:6104
+#: src/tva_main.pas:6116
 msgid "Tên mẫu xử lý:"
 msgstr ""
 
-#: src/tva_main.pas:6115
+#: src/tva_main.pas:6127
 msgid "Đã có mẫu \"%s\" – lưu đè bằng chuỗi hiện tại?"
 msgstr ""
 
-#: src/tva_main.pas:6135
+#: src/tva_main.pas:6147
 msgid "Xóa mẫu \"%s\"?"
 msgstr ""
 
-#: src/tva_main.pas:6260
+#: src/tva_main.pas:6272
 msgid "Quy tắc mới"
 msgstr ""
 
-#: src/tva_main.pas:6319
+#: src/tva_main.pas:6331
 msgid " (bản sao)"
 msgstr ""
 
-#: src/tva_main.pas:6338
+#: src/tva_main.pas:6350
 msgid "Cần giữ ít nhất một quy tắc."
 msgstr ""
 
-#: src/tva_main.pas:6342
+#: src/tva_main.pas:6354
 msgid "Xóa quy tắc \"%s\"? Kênh đang dùng sẽ chuyển sang quy tắc đầu tiên."
 msgstr ""
 
-#: src/tva_main.pas:6374
+#: src/tva_main.pas:6386
 msgid "Thời gian chờ trước khi ghi live chưa đúng. Ví dụ: 3-9 (giây) hoặc 0."
 msgstr ""
 
-#: src/tva_main.pas:6454
+#: src/tva_main.pas:6466
 msgid "Đã lưu cài đặt."
 msgstr ""
 
-#: src/tva_main.pas:6547
+#: src/tva_main.pas:6559
 msgid "Đã nhập khóa Google. Bấm \"Kết nối tài khoản\" cho từng kênh YouTube muốn thêm."
 msgstr ""
 
-#: src/tva_main.pas:6695
+#: src/tva_main.pas:6707
 msgid "Đã lưu. Mở lại tVideoAuto ngay để áp dụng?"
 msgstr ""
 
-#: src/tva_main.pas:6697
+#: src/tva_main.pas:6709
 msgid "Các việc đang tải sẽ dừng và tiếp tục được sau khi mở lại."
 msgstr ""
 
-#: src/tva_main.pas:6710
+#: src/tva_main.pas:6722
 msgid "Đang kiểm tra bản mới…"
 msgstr ""
 
-#: src/tva_main.pas:6898 src/tva_main.pas:6919
+#: src/tva_main.pas:6910 src/tva_main.pas:6931
 msgid "Chưa có link – bật ô trên rồi Lưu cài đặt."
 msgstr ""
 
-#: src/tva_main.pas:6926
+#: src/tva_main.pas:6938
 msgid "Đã chép link. Dán vào trợ lý AI: thêm máy chủ MCP (connector) kiểu HTTP / \"Streamable HTTP\"."
 msgstr ""
 
-#: src/tva_main.pas:6931
+#: src/tva_main.pas:6943
 msgid "Tạo mã mới? Link cũ hết hiệu lực – phải dán link mới vào trợ lý AI."
 msgstr ""
 
-#: src/tva_main.pas:6942
+#: src/tva_main.pas:6954
 msgid "Chưa có lần gọi nào."
 msgstr ""
 
-#: src/tva_main.pas:6962
+#: src/tva_main.pas:6974
 msgid "Không có bản cũ / file tạm của lần cập nhật trước."
 msgstr ""
 
-#: src/tva_main.pas:6964
+#: src/tva_main.pas:6976
 msgid "Bản cũ & file tạm của lần cập nhật trước: %d mục · %s (tự dọn khi mở app)."
 msgstr ""
 
-#: src/tva_main.pas:6980
+#: src/tva_main.pas:6992
 msgid "Đã dọn %s."
 msgstr ""
 
-#: src/tva_main.pas:7002 src/tva_main.pas:7105
+#: src/tva_main.pas:7014 src/tva_main.pas:7114
 msgid "Đang tải bản mới… %d%%"
 msgstr ""
 
-#: src/tva_main.pas:7022 src/tva_main.pas:7038
+#: src/tva_main.pas:7034 src/tva_main.pas:7050
 msgid "Không kiểm tra được bản mới: %s"
 msgstr ""
 
-#: src/tva_main.pas:7024
+#: src/tva_main.pas:7036
 msgid "Có bản mới %s."
 msgstr ""
 
-#: src/tva_main.pas:7026 src/tva_main.pas:7040
+#: src/tva_main.pas:7038 src/tva_main.pas:7052
 msgid "Bạn đang dùng bản mới nhất (%s)."
 msgstr ""
 
-#: src/tva_main.pas:7029 src/tva_main.pas:7051
+#: src/tva_main.pas:7041 src/tva_main.pas:7063
 msgid "Có bản mới %s"
 msgstr ""
 
-#: src/tva_main.pas:7035
+#: src/tva_main.pas:7047
 msgid "Có bản mới tVideoAuto %s – bấm nút trên thanh đầu để cập nhật."
 msgstr ""
 
-#: src/tva_main.pas:7045
+#: src/tva_main.pas:7057
 msgid "Cài bản %s"
 msgstr ""
 
-#: src/tva_main.pas:7053
+#: src/tva_main.pas:7065
 msgid "Tải bản mới không thành công: %s"
 msgstr ""
 
-#: src/tva_main.pas:7054
+#: src/tva_main.pas:7066
 msgid "Mở trang tải về để tải tay?"
 msgstr ""
 
-#: src/tva_main.pas:7072
+#: src/tva_main.pas:7084
 msgid "Đã tải xong tVideoAuto %s. Mở lại app để cài đặt ngay?"
-msgstr ""
-
-#: src/tva_main.pas:7082
-msgid "Có bản mới tVideoAuto %s (đang dùng %s)."
-msgstr ""
-
-#: src/tva_main.pas:7088
-msgid "Mở trang tải về"
-msgstr ""
-
-#: src/tva_main.pas:7092
-msgid "Cập nhật ngay"
-msgstr ""
-
-#: src/tva_main.pas:7093
-msgid "Bỏ qua bản này"
 msgstr ""
 
 #: src/tva_main_lib.inc:19 src/tva_main_lib.inc:241

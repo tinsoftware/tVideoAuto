@@ -1249,6 +1249,8 @@ begin
   // TVA_DLG=opts: mở hộp Tùy chọn tải ngay khi hiện cửa sổ (chụp ảnh)
   if GetEnvironmentVariable('TVA_DLG') = 'opts' then
     Application.QueueAsyncCall(@ShotDialog, 0)
+  else if GetEnvironmentVariable('TVA_DLG') = 'update' then
+    Application.QueueAsyncCall(@ShotDialog, 34)
   else if GetEnvironmentVariable('TVA_DLG') = 'watch' then
     Application.QueueAsyncCall(@ShotDialog, 1)
   else if GetEnvironmentVariable('TVA_DLG') = 'hupload' then
@@ -4688,6 +4690,16 @@ begin
     RRandomVars(nil);
     Exit;
   end;
+  if Data = 34 then
+  begin
+    // TVA_DLG=update: khung "Có bản mới" với ghi chú mẫu (dạng scripts/release-notes.sh)
+    UpdateDialog(Self, '9.9.9', '## Có gì mới trong tVideoAuto v9.9.9' + LineEnding + LineEnding + {noi18n}
+      '- Trợ lý AI – máy chủ MCP (PRO): stdio --mcp, HTTP 127.0.0.1, MCP từ xa' + LineEnding + {noi18n}
+      '- Thư viện đợt 2 (thẻ ảnh bìa, nhóm, đổi tên theo mẫu, chuyển thư mục)' + LineEnding + {noi18n}
+      '- Gợi ý từ bảng tạm: chỉ link nền tảng video, tối đa 5' + LineEnding + LineEnding + '---' + LineEnding + {noi18n}
+      'Bản Windows 64-bit portable: giải nén, chạy **tVideoAuto.exe**.', True); {noi18n}
+    Exit;
+  end;
   if Data = 32 then
   begin
     // TVA_DLG=pro: màn hình Kích hoạt Pro
@@ -7061,8 +7073,8 @@ end;
 
 procedure TMainForm.ShowUpdate;
 var
-  msg: string;
-  r: TModalResult;
+  k: Integer;
+  can: Boolean;
 begin
   if FUpd <> nil then
     Exit;
@@ -7079,19 +7091,16 @@ begin
     end;
     Exit;
   end;
-  msg := Format(_('Có bản mới tVideoAuto %s (đang dùng %s).'), [FUpdInfo.Version, AppVersion]);
-  if Trim(FUpdInfo.Notes) <> '' then
-    msg := msg + LineEnding + LineEnding + LeftStr(Trim(FUpdInfo.Notes), 700);
-  if (FUpdInfo.AssetUrl = '') or not CanSelfUpdate then
+  // khung "Có bản mới" kèm Có gì mới (ghi chú thay đổi của bản phát hành – CI tự ghi từ các commit)
+  can := (FUpdInfo.AssetUrl <> '') and CanSelfUpdate;
+  k := UpdateDialog(Self, FUpdInfo.Version, FUpdInfo.Notes, can);
+  if (k = 1) and not can then
   begin
     // Linux / thư mục không ghi được (VD Program Files) → tải tay
-    if QuestionDlg(AppName, msg, mtInformation, [mrYes, _('Mở trang tải về'), mrNo, _('Để sau')], 0) = mrYes then
-      OpenInShell(IfThen(FUpdInfo.PageUrl <> '', FUpdInfo.PageUrl, ReleasesUrl));
+    OpenInShell(IfThen(FUpdInfo.PageUrl <> '', FUpdInfo.PageUrl, ReleasesUrl));
     Exit;
   end;
-  r := QuestionDlg(AppName, msg, mtInformation, [mrYes, _('Cập nhật ngay'), mrNo, _('Để sau'),
-    mrIgnore, _('Bỏ qua bản này')], 0);
-  if r = mrIgnore then
+  if k = 2 then
   begin
     Store.Lock;
     Store.Settings.SkipVersion := FUpdInfo.Version;
@@ -7100,7 +7109,7 @@ begin
     BtnUpd.Visible := False;
     LayoutHeader;
   end
-  else if r = mrYes then
+  else if k = 1 then
   begin
     BtnUpd.Caption := Format(_('Đang tải bản mới… %d%%'), [0]);
     LayoutHeader;

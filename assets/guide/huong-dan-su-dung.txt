@@ -252,6 +252,7 @@ TR	**Công cụ & cập nhật**	yt-dlp, ffmpeg: **Cài / cài lại** · **Cậ
 P	**Lịch sự với nền tảng:** app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 → 4… phút (tối đa 30) rồi thử lại. Giữ mặc định để ít bị chặn.
 H2	16-cập-nhật-app	16. Cập nhật app
 LI	App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút **Có bản mới …**; bấm vào là app tải, kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm nút **Giới thiệu** (ⓘ) › **Kiểm tra bản mới**, hay *Cài đặt › Công cụ & cập nhật › Kiểm tra cập nhật*.
+LI	Khung **Có bản mới** hiện mục **Có gì mới** – danh sách thay đổi của bản đó (cũng có trên trang phát hành), rồi chọn **Cập nhật ngay** (máy không tự cập nhật được thì **Mở trang tải về**) hoặc **Để sau**; tích **Bỏ qua bản này** để không nhắc lại bản đó.
 LI	Các video đang tải sẽ dừng khi cập nhật – nên cập nhật lúc rảnh.
 LI	**Dọn dẹp bản cũ** xóa bản cũ và file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).
 LI	**yt-dlp** (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo *Tùy chọn tải*; khi một nền tảng đột nhiên tải lỗi: *Cài đặt › Công cụ & cập nhật › Cập nhật yt-dlp*.
