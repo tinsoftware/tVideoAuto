@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2753] of string = (
+  EMB_EN: array[0..2751] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '   Phần %d: %s – %s (gốc %s – %s)',
@@ -377,7 +377,7 @@ const
     'Chưa có rclone và không tải được (downloads.rclone.org) – kiểm tra mạng / proxy rồi thử lại.',
     'rclone is missing and couldn''t be downloaded (downloads.rclone.org) – check the network / proxy and try again.',
     'Chưa có trên máy này.',
-    'Not on this computer.',
+    'Not on this machine.',
     'Chưa có tài khoản Vimeo / Dailymotion / PeerTube / Telegram – thêm ở Cài đặt › Tải lên & đăng.',
     'No Vimeo / Dailymotion / PeerTube / Telegram account yet – add one in Settings › Upload & publish.',
     'Chưa có video mới',
@@ -520,8 +520,8 @@ const
     'Settings (Ctrl+,)',
     'Cài đặt › Tải lên & đăng › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo "chưa xác minh" vì khóa là của chính bạn:',
     'Settings › Upload & publish › Connect account › the browser opens › pick the account / channel. Google says "unverified" because the key is your own:',
-    'Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần quyền quản trị) để gửi việc qua lại.',
-    'tinsoftware desktop apps find each other on this computer (each app registers itself when opened – no admin rights needed) to hand work to one another.',
+    'Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần cài đặt, không cần quyền quản trị)',
+    'tinsoftware desktop apps find each other on this machine (each app registers itself when opened – no installer, no admin rights)',
     'Các kênh này đều đã có trong Kênh theo dõi:',
     'All of these channels are already in Watched channels:',
     'Các video đã ở sẵn trong thư mục này.',
@@ -2038,8 +2038,6 @@ const
     'E.g. 19:00-23:59;05:00-08:00 · past midnight: 22:00-02:00 · by weekday: Mon-Fri 19:00-23:00; Sat+Sun · empty = all day.',
     'VD 5M = 5 MB/giây · để trống = không giới hạn.',
     'E.g. 5M = 5 MB/s · empty = unlimited.',
-    'VD Thư viện › Tìm nâng cao gửi danh sách thư mục sang tFolderAudit. Chưa có app thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256).',
-    'E.g. Library › Advanced search sends the folder list to tFolderAudit. Missing apps install automatically from the official release page (SHA-256 checked).',
     'VD crop=9:16;scale=1080;speed=2 – các bước: trim crop scale rotate flip speed mute audio split quality.',
     'E.g. crop=9:16;scale=1080;speed=2 – steps: trim crop scale rotate flip speed mute audio split quality.',
     'VD ftp.example.com hoặc 192.168.1.10:21',
@@ -2698,6 +2696,8 @@ const
     'already in the queue',
     'đã có: %s',
     'already added: %s',
+    'để gửi việc qua lại, VD Thư viện › Tìm nâng cao gửi các thư mục video sang tFolderAudit. Chưa có thì cài tự động từ trang phát hành chính thức.',
+    'to hand work to one another, e.g. Library › Advanced search sends your video folders to tFolderAudit. Missing apps can be installed automatically from the official release page.',
     'định dạng tự động',
     'auto format',
     'Ưu tiên H.264 + AAC khi cùng độ phân giải',
@@ -2730,8 +2730,6 @@ const
     'Another tinsoftware app – click to open its page',
     'Ứng dụng liên kết',
     'Linked apps',
-    'Ứng dụng tinsoftware trên máy này',
-    'tinsoftware apps on this computer',
     '• Dự án chưa được YouTube duyệt (audit): video tải lên bị đặt Riêng tư. Muốn đăng Công khai / tăng hạn mức: gửi đơn audit.',
     '• Projects without a YouTube audit: uploads are set to Private. To publish publicly / raise the quota: submit the audit form.',
     '• Hạn mức tải lên tính theo dự án (dùng chung cho mọi kênh đã kết nối) – xem trang Quotas của YouTube Data API v3.',

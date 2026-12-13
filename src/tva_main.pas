@@ -1770,9 +1770,20 @@ begin
 
   // tKit Link – app máy tính tinsoftware tự tìm thấy nhau (skill tkit-link; bố cục như tFolderAudit)
   Page(_('Ứng dụng liên kết'), 'link');
-  Sec(_('Ứng dụng tinsoftware trên máy này'));
-  Note(_('Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần quyền quản trị) để gửi việc qua lại.'));
-  Note(_('VD Thư viện › Tìm nâng cao gửi danh sách thư mục sang tFolderAudit. Chưa có app thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256).'));
+  // bố cục & chữ giống hệt tFolderAudit / tNetKit – skill tkit-link mục 6 (bảng "Cài Settings mỗi app")
+  Sec(_('Ứng dụng liên kết'));
+  with TLabel.Create(Self) do
+  begin
+    Parent := SetBox;
+    AutoSize := False;
+    WordWrap := True;
+    ShowAccelChar := False;
+    Font.Color := ClrMuted;
+    Caption := _('Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần cài đặt, không cần quyền quản trị)') + ' ' +
+      _('để gửi việc qua lại, VD Thư viện › Tìm nâng cao gửi các thư mục video sang tFolderAudit. Chưa có thì cài tự động từ trang phát hành chính thức.');
+    SetBounds(lx, y, fx + fw - lx, S(60));
+  end;
+  Inc(y, S(70));
   SetLength(LblLink, Length(KIT_APPS));
   for i := 0 to High(KIT_APPS) do
   begin

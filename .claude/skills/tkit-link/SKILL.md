@@ -21,7 +21,7 @@ description: Quy ước liên kết giữa các app máy tính tinsoftware (tKit
 | Key | Tên (= mục ghi danh) | Exe giao diện | Exe dòng lệnh | Kho Release | Trang |
 |---|---|---|---|---|---|
 | `tfa` | tFolderAudit | `tFolderAudit(.exe)` | `tFolderAudit-cli.exe` · `tfolderaudit-cli` | `tinsoftware/tFolderAudit-releases` | tinsoftware.net/app/tfolderaudit |
-| `tnk` | tNetKit | `tNetKit(.exe)` | – | `tinsoftware/tNetKit` | tinsoftware.net/app/tnetkit |
+| `tnk` | tNetKit | `tNetKit(.exe)` | `tNetKit-cli.exe` · `tnkcli` | `tinsoftware/tNetKit` | tinsoftware.net/app/tnetkit |
 | `tva` | tVideoAuto | `tVideoAuto(.exe)` | `tVideoAuto-cli(.exe)` | `tinsoftware/tVideoAuto-releases` | tinsoftware.net/app/tvideoauto |
 
 App mới: thêm một dòng vào bảng này + `KIT_APPS` (bản gốc) rồi chép sang mọi app. Exe đổi tên / thêm bản dòng lệnh → sửa ở đây.
@@ -66,7 +66,11 @@ Gọi sớm lúc khởi động, ở **cả bản giao diện lẫn bản dòng 
 | tFolderAudit | `source-set` | `--source-set <tên>` | quét bộ nguồn đã lưu |
 | tFolderAudit | `import-sources`, `list-sources` | (dòng lệnh) `--import-sources <tệp> [--name]`, `--list-sources` | nhập / liệt kê bộ nguồn |
 | tFolderAudit | `mcp` | (dòng lệnh) `--mcp` | máy chủ MCP cho trợ lý AI |
-| tNetKit | `page` *(đề xuất)* | `--page shares --for tfa` | mở thẳng danh sách thư mục chia sẻ, nút **Mở bằng tFolderAudit** gọi lại tFA |
+| tNetKit | `page` | `--page shares [--for tfa]` | mở thẻ Quét mạng (kết quả gần nhất, mở rộng mọi dòng) – hiện thư mục chia sẻ SMB của từng máy, chuột phải › **Mở bằng tFolderAudit** gọi lại tFA |
+| tNetKit | `page` | `--page scan\|inventory\|endpoints\|map\|monitor\|logs\|security\|host\|host-shares\|tools\|history\|settings` | mở thẳng thẻ / trang (`endpoints` = Kho thiết bị › Máy trạm, `logs` = Giám sát › Nhật ký thiết bị, `host-shares` = Máy này › Chia sẻ) |
+| tNetKit | `net-structure` | (dòng lệnh) `--net-structure [--json]` | cấu trúc mạng: tình huống nhận ra, các mạng, router |
+| tNetKit | `shares` | (dòng lệnh) `--shares [--csv <tệp>] [--tfa]` | thư mục chia sẻ của máy trạm (agent) → CSV / mở tFA |
+| tNetKit | `mcp` | (dòng lệnh) `--mcp` | máy chủ MCP cho trợ lý AI |
 | tVideoAuto | `download` | (dòng lệnh) `--download "<link>" [--rule <tên>] [--out <thư mục>]` | tải một video / playlist theo quy tắc (chờ xong rồi thoát) |
 | tVideoAuto | `find-videos` | (dòng lệnh) `--find-videos ["<thư mục>"] [--csv <tệp>]` | liệt kê video trên máy (Thư viện) |
 | tVideoAuto | `process` | (dòng lệnh) `--process <chuỗi \| mẫu> <file…> [--out <thư mục>]` | xử lý video (cắt, đổi khung, tốc độ…) |
@@ -89,8 +93,19 @@ Nút / menu **vẫn hiện** (đừng ẩn – người dùng không biết có 
 - **Chọn đường dẫn…**: hộp chọn exe (đúng tên exe của app kia) → lưu `ManualPath`.
 - **Mở trang tải**: trang giới thiệu app (`Page`).
 - Máy không có Internet: app gửi vẫn nên có đường thay thế (VD tNetKit › *Xuất chia sẻ cho tFolderAudit* ra CSV → tFA `--import-sources`).
-- Cài Settings mỗi app: trang **Cài đặt › Ứng dụng liên kết** liệt kê app khác: trạng thái (phiên bản · đường dẫn / *Chưa có trên máy
-  này.*) + nút **Mở · Cài / cài lại… · Chọn đường dẫn… · Giới thiệu**.
+- Cài Settings mỗi app: trang **Cài đặt › Ứng dụng liên kết** – **giống hệt nhau ở mọi app** (mẫu: tFolderAudit `tfa_main.pas`, trang `PgSetLink`):
+
+  | Phần | Quy ước (chữ đúng từng ký tự – bản dịch `en.po` cũng giống nhau) |
+  |---|---|
+  | Mục ở cột trái | **Ứng dụng liên kết** / *Linked apps*, biểu tượng Lucide `link`, đặt **ngay trước trang cuối** (bản quyền / cập nhật / công cụ) |
+  | Tiêu đề trang | **Ứng dụng liên kết** (app có tiêu đề trang → tiêu đề; app không có → tiêu đề mục đầu tiên) |
+  | Đoạn giới thiệu | một đoạn, chữ mờ (`ClrMuted`), xuống dòng tự động: *"Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần cài đặt, không cần quyền quản trị) để gửi việc qua lại, VD &lt;ví dụ của app&gt;. Chưa có thì cài tự động từ trang phát hành chính thức."* – chỉ phần VD khác nhau giữa các app |
+  | Mỗi app khác | theo thứ tự `KIT_APPS`, bỏ chính mình: tiêu đề mục = tên app → dòng trạng thái chữ mờ `KitStatusText` (*Phiên bản %s · %s* / *Chưa có trên máy này.* – en: *Version %s · %s* / *Not on this machine.*) → hàng nút |
+  | Hàng nút | **Mở** (nút chính, `play`) · **Cài / cài lại…** (`file-down`) · **Chọn đường dẫn…** (`folder-open`) · **Giới thiệu** (`info`) – en: *Open · Install / reinstall… · Choose path… · About* |
+  | Làm mới | trạng thái đọc lại mỗi khi mở trang và sau mỗi nút |
+
+  VD theo app: tFolderAudit *"tNetKit tìm thư mục chia sẻ → tFolderAudit kiểm kê"* · tNetKit *"thư mục chia sẻ tNetKit tìm thấy → tFolderAudit kiểm kê"* ·
+  tVideoAuto *"Thư viện › Tìm nâng cao gửi các thư mục video sang tFolderAudit"*.
 
 ## 7. Dùng unit `tkit_link.pas`
 
