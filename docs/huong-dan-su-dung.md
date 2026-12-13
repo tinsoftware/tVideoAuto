@@ -185,7 +185,9 @@ từ nơi khác – để tìm, sắp xếp và dùng tiếp (xử lý, tải l�
 - Đổi tên và chuyển đều **kèm file đi kèm cùng tên** (ảnh bìa `.jpg` / `.webp`, phụ đề `.srt` / `.vi.vtt`, `.info.json`…),
   **không ghi đè**: trùng tên thì thêm *(2)*, *(3)*…; video tải bằng tVideoAuto được cập nhật đường dẫn mới trong **Lịch sử**
   (vẫn mở file, tải lên được). Chạy nền – dòng trạng thái hiện tiến độ; file đang mở ở chương trình khác thì bỏ qua và báo lại.
-- **Tìm nâng cao:** nút **Tìm nâng cao** giới thiệu **tFolderAudit** (cùng nhà phát triển) – tìm file trùng lặp theo nội dung,
+- **Tìm nâng cao:** nút **Tìm nâng cao** mở **tFolderAudit** (cùng nhà phát triển) và gửi sang các thư mục đang quét ở Thư viện
+  (tFolderAudit lưu thành bộ nguồn *tVideoAuto* rồi quét; máy chưa có thì hộp thoại hỏi **Tải & cài tự động** / **Chọn đường dẫn…** /
+  **Mở trang tải** – xem *Cài đặt › Ứng dụng liên kết*). tFolderAudit: tìm file trùng lặp theo nội dung,
   **nhận diện loại thật** theo nội dung file (tìm cả video đã bị đổi đuôi, file không đuôi, file giả dạng – *Tìm file › Theo loại*),
   cây thư mục theo dung lượng, file lớn nhất, thống kê theo loại / tuổi file, quét cả ổ đĩa / ổ mạng và xuất báo cáo.
 - Dòng lệnh: `tVideoAuto-cli --find-videos [<thư mục>] [--csv <file.csv>]` (xem [mục 18](#18-bản-dòng-lệnh-máy-chủ)).
@@ -502,6 +504,7 @@ Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài thì 
 | **Tải lên & đăng** | YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem [mục 14](#14-tải-lên-youtube--nền-tảng-khác) |
 | **Telegram** | Gửi link từ điện thoại – xem [mục 12](#12-gửi-link-từ-điện-thoại-qua-telegram) |
 | **Trợ lý AI (MCP)** | PRO – cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto: cho phép kết nối · cho thao tác · cho tải lên / đăng · đoạn cấu hình (nút Sao chép) · MCP từ xa – xem [mục 18](#18-bản-dòng-lệnh-máy-chủ), phần *Trợ lý AI* |
+| **Ứng dụng liên kết** | Các app máy tính tinsoftware (tFolderAudit, tNetKit) tự tìm thấy nhau trên máy (mỗi app tự ghi danh khi mở – không cần quyền quản trị): trạng thái (phiên bản, đường dẫn) · **Mở** · **Cài / cài lại…** (tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256 – Linux: cài gói ở trang tải) · **Chọn đường dẫn…** (app đặt ở chỗ khác) · **Giới thiệu** |
 | **Công cụ & cập nhật** | yt-dlp, ffmpeg: **Cài / cài lại** · **Cập nhật yt-dlp** · Tự kiểm tra bản mới khi mở app · **Kiểm tra cập nhật** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) |
 
 **Lịch sự với nền tảng:** app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền
@@ -554,6 +557,8 @@ tVideoAuto-cli --channels | --add-channel <URL|@kênh> [--name ..] [--group ..] 
 tVideoAuto-cli --import kenh.csv | --export kenh.csv
 tVideoAuto-cli --process "<chuỗi | tên mẫu>" <file> [file…] [--out <thư mục>] [--dry-run]
 tVideoAuto-cli --find-videos [<thư mục>] [--csv <file.csv>]   # Thư viện: liệt kê video trên máy (mặc định thư mục quét)
+tVideoAuto-cli --capabilities                          # JSON: phiên bản & tham số nhận khi app tinsoftware khác gọi (tKit Link)
+tVideoAuto-cli --find-app tfa|tnk|tva                  # tìm app tinsoftware trên máy (mã thoát 0 có · 1 chưa có · 2 sai tên)
 tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help
 ```
 

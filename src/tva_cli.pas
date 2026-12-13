@@ -12,7 +12,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library,
-  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver;
+  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink;
 
 type
   TCliLog = class
@@ -49,7 +49,8 @@ begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
     HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets') or HasOpt('--startup') or
-    HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-remote-url');
+    HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-remote-url') or
+    HasOpt('--capabilities') or HasOpt('--find-app');
 end;
 
 { --process … --dry-run: in kết quả dự kiến của chuỗi xử lý }
@@ -162,6 +163,10 @@ begin
   WriteLn('  tVideoAuto --mcp                           ' + _('chạy máy chủ MCP qua stdio (trợ lý AI tự gọi – không chạy tay); việc tải chuyển tới app (tự mở ở khay)'));
   WriteLn('  tVideoAuto --mcp-config                    ' + _('in đoạn cấu hình mcpServers để dán vào trợ lý AI'));
   WriteLn('  tVideoAuto --mcp-remote-url                ' + _('in link MCP từ xa của máy này (tạo mã nếu chưa có – giữ bí mật)'));
+  WriteLn('');
+  WriteLn(_('Liên kết app tinsoftware (tKit Link):'));
+  WriteLn('  tVideoAuto --capabilities                  ' + _('in JSON: phiên bản & các tham số tVideoAuto nhận khi app khác gọi sang'));
+  WriteLn('  tVideoAuto --find-app <tfa|tnk|tva>        ' + _('tìm app tinsoftware khác trên máy (đường dẫn, phiên bản, nguồn tìm thấy)'));
   WriteLn('  tVideoAuto --watch --mcp-serve             ' + _('máy chủ không giao diện: bật máy chủ MCP 127.0.0.1 dù cài đặt đang tắt'));
   WriteLn('  tVideoAuto --startup on|off|status         ' + _('khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)'));
   WriteLn(_('  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join'));
@@ -528,6 +533,8 @@ var
   t: TToolInfo;
   upd: TUpdateInfo;
   files: TStringList;
+  v: string;
+  kf: TKitFound;
   st: TProcSteps;
   t0: TDateTime;
   tacts: TStringArray;
@@ -542,6 +549,32 @@ begin
   Store.Load;
   if ProActive then
     SetRandomLimit(MaxInt);
+  // tKit Link: ghi danh (app khác tìm thấy tVA – cả máy chủ chỉ có bản dòng lệnh) + nối tải HTTP, SHA-256, dịch. Không in gì.
+  KitLinkInit;
+  if HasOpt('--capabilities') then
+  begin
+    WriteLn(KitCapabilitiesJson('tva', AppVersion, TVA_CAPS));
+    Exit(0);
+  end;
+  if HasOpt('--find-app') then
+  begin
+    // chẩn đoán: tìm app tinsoftware khác trên máy (tfa · tnk · tva)
+    v := OptVal('--find-app', '');
+    if KitApp(v) < 0 then
+    begin
+      WriteLn(_('Lỗi: --find-app cần tfa, tnk hoặc tva'));
+      Exit(2);
+    end;
+    kf := KitFind(v);
+    if not kf.Ok then
+    begin
+      WriteLn(Format(_('Chưa có %s trên máy này. Cài tự động sẽ vào: %s'), [KIT_APPS[KitApp(v)].Name, KitInstallDir(v)]));
+      Exit(1);
+    end;
+    WriteLn(KIT_APPS[KitApp(v)].Name + ': ' + kf.Path + IfThen(kf.Cli <> '', ' · ' + kf.Cli, ''));
+    WriteLn('  version=' + kf.Version + ' · caps=' + kf.Caps + ' · source=' + kf.Source);   {noi18n}
+    Exit(0);
+  end;
   if HasOpt('--mcp') and not HasOpt('--help') then
     Exit(McpStdio);   // stdout chỉ dành cho JSON-RPC – không in gì khác
   if HasOpt('--mcp-remote-url') then

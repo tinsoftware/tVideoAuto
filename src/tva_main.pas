@@ -188,12 +188,13 @@ type
     XMcpOn, XMcpWrite, XMcpUpload, XMcpRemote: TCheckBox;
     MemoMcp: array[0..2] of TMemo;
     LblMcp, LblMcpRemote, LblMcpUrl: TLabel;
+    LblLink: array of TLabel;   // Cài đặt › Ứng dụng liên kết – theo chỉ số KIT_APPS (tva = nil)
     ETgToken, ETgChats: TEdit;
     LblTg, LblTgPair: TLabel;
     // cài đặt
     SetBox: TScrollBox;          // trang Cài đặt đang dựng / đang xem
     SetNav: TTvaSubNav;
-    SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Công cụ & cập nhật
+    SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Ứng dụng liên kết · 8 Công cụ & cập nhật
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
     SPar, SLive, SPerSite, SReqGap: TTvaSpin;
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
@@ -361,6 +362,9 @@ type
     procedure STgCustom(Sender: TObject);
     procedure SMcpCopy(Sender: TObject);
     procedure SMcpLog(Sender: TObject);
+    procedure SLinkClick(Sender: TObject);
+    procedure SetNavChange(Sender: TObject);
+    procedure ShowKitLinks;
     procedure SMcpToken(Sender: TObject);
     procedure SMcpCopyUrl(Sender: TObject);
     procedure ShowMcpUrl;
@@ -497,7 +501,7 @@ implementation
 
 uses
   DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_ytquota, tva_uploaders, tva_dialogs, tva_assets,
-  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license;
+  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink;
 
 {$IFDEF WINDOWS}
 function GetClipboardSequenceNumber: LongWord; stdcall; external 'user32.dll';
@@ -617,7 +621,7 @@ begin
   if not ToolsReady then
   begin
     Pages.ActivePage := TsSettings;
-    SetNav.ActivePage := TPanel(SetPages[7].Parent);   // Công cụ & cập nhật – đang cài yt-dlp + ffmpeg
+    SetNav.ActivePage := TPanel(SetPages[8].Parent);   // Công cụ & cập nhật – đang cài yt-dlp + ffmpeg
     StartBg(1);
   end
   else
@@ -1252,7 +1256,7 @@ begin
     if Pages.ActivePage = TsLibrary then
       LibScan(nil);
   end;
-  // TVA_SETPAGE=0..6: trang trong thẻ Cài đặt (0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Công cụ)
+  // TVA_SETPAGE=0..8: trang trong thẻ Cài đặt (0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI · 7 Ứng dụng liên kết · 8 Công cụ)
   if GetEnvironmentVariable('TVA_SETPAGE') <> '' then
     SetNav.ActivePage := TPanel(SetPages[EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_SETPAGE'), 0), 0, High(SetPages))].Parent);
   // TVA_DLG=opts: mở hộp Tùy chọn tải ngay khi hiện cửa sổ (chụp ảnh)
@@ -1764,6 +1768,37 @@ begin
   Inc(y, S(48));
 
 
+  // tKit Link – app máy tính tinsoftware tự tìm thấy nhau (skill tkit-link; bố cục như tFolderAudit)
+  Page(_('Ứng dụng liên kết'), 'link');
+  Sec(_('Ứng dụng tinsoftware trên máy này'));
+  Note(_('Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần quyền quản trị) để gửi việc qua lại.'));
+  Note(_('VD Thư viện › Tìm nâng cao gửi danh sách thư mục sang tFolderAudit. Chưa có app thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256).'));
+  SetLength(LblLink, Length(KIT_APPS));
+  for i := 0 to High(KIT_APPS) do
+  begin
+    LblLink[i] := nil;
+    if KIT_APPS[i].Key = 'tva' then
+      Continue;
+    Sec(KIT_APPS[i].Name);
+    LblLink[i] := TLabel.Create(Self);
+    LblLink[i].Parent := SetBox;
+    LblLink[i].ShowAccelChar := False;
+    LblLink[i].AutoSize := False;
+    LblLink[i].Font.Color := ClrMuted;
+    LblLink[i].SetBounds(lx, y, fx + fw - lx, S(22));
+    Inc(y, S(28));
+    b := Bt(_('Mở'), 'play', bkPrimary, @SLinkClick, lx);
+    b.Tag := i * 10;
+    b := Bt(_('Cài / cài lại…'), 'file-down', bkLight, @SLinkClick, b.Left + b.Width + S(10));
+    b.Tag := i * 10 + 1;
+    b := Bt(_('Chọn đường dẫn…'), 'folder-open', bkLight, @SLinkClick, b.Left + b.Width + S(10));
+    b.Tag := i * 10 + 2;
+    b := Bt(_('Giới thiệu'), 'info', bkLight, @SLinkClick, b.Left + b.Width + S(10));
+    b.Tag := i * 10 + 3;
+    Inc(y, S(48));
+  end;
+
+
   Page(_('Công cụ & cập nhật'), 'wrench');
   Sec(_('Công cụ tải (yt-dlp, ffmpeg)'));
   LblTools := TLabel.Create(Self);
@@ -1805,6 +1840,7 @@ begin
   ShowLeftovers;
   Inc(y, S(48));
   Page('', '');   // chốt chiều cao trang cuối
+  SetNav.OnChange := @SetNavChange;
 
 end;
 
@@ -2606,6 +2642,8 @@ begin
     RefreshChannels
   else if Pages.ActivePage = TsHistory then
     RefreshHistory
+  else if Pages.ActivePage = TsSettings then
+    SetNavChange(nil)
   else if (Pages.ActivePage = TsLibrary) and not FLibScanned then
     LibScan(nil);   // lần đầu mở thẻ → quét thư mục mặc định
 end;
@@ -7135,6 +7173,40 @@ procedure TMainForm.STgCustom(Sender: TObject);
 begin
   if EditTelegramHelp(Self) then
     RestartTelegram;   // menu lệnh: cài lại (hoặc thôi cài) ngay
+end;
+
+procedure TMainForm.ShowKitLinks;
+var
+  i: Integer;
+begin
+  for i := 0 to High(LblLink) do
+    if LblLink[i] <> nil then
+      LblLink[i].Caption := KitStatusText(KIT_APPS[i].Key);
+end;
+
+procedure TMainForm.SetNavChange(Sender: TObject);
+begin
+  if (Length(SetPages) > 7) and (SetNav.ActivePage = TPanel(SetPages[7].Parent)) then
+    ShowKitLinks;
+end;
+
+procedure TMainForm.SLinkClick(Sender: TObject);
+var
+  k, a: Integer;
+  f: TKitFound;
+begin
+  // Tag = chỉ số app × 10 + thao tác (0 mở · 1 cài / cài lại · 2 chọn đường dẫn · 3 trang giới thiệu)
+  k := TComponent(Sender).Tag div 10;
+  a := TComponent(Sender).Tag mod 10;
+  if (k < 0) or (k > High(KIT_APPS)) then
+    Exit;
+  case a of
+    0: KitOpenApp(KIT_APPS[k].Key, [], '');
+    1: KitInstallDialog(KIT_APPS[k].Key, '', f);
+    2: KitChooseExe(KIT_APPS[k].Key, f);
+    3: OpenURL(KIT_APPS[k].Page);
+  end;
+  ShowKitLinks;
 end;
 
 procedure TMainForm.ShowLeftovers;

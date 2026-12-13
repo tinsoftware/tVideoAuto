@@ -199,7 +199,9 @@ and videos from elsewhere – so you can find, sort and reuse them (process, upl
   `.info.json`…) and **never overwrite**: a taken name gets *(2)*, *(3)*…; videos downloaded with tVideoAuto get their new path in
   **History** (open file and upload keep working). Runs in the background – the status line shows progress; files open in another
   program are skipped and reported.
-- **Advanced search:** the **Advanced search** button introduces **tFolderAudit** (same developer) – duplicate files by content,
+- **Advanced search:** the **Advanced search** button opens **tFolderAudit** (same developer) and sends it the folders the Library scans
+  (tFolderAudit saves them as a *tVideoAuto* source set and scans; if it is not installed a dialog offers **Download & install** /
+  **Choose path…** / **Open download page** – see *Settings › Linked apps*). tFolderAudit: duplicate files by content,
   **real file type detection** by file content (also finds videos whose extension was changed, files without an extension, disguised
   files – *Find files › By type*), folder tree by size, largest files, statistics by file type / age, whole-drive and network-share
   scans with reports.
@@ -531,6 +533,7 @@ The left column picks a settings group; each group has its own page (long pages 
 | **Upload & publish** | YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 14](#14-uploading-to-youtube--other-platforms) |
 | **Telegram** | Sending links from your phone – see [section 12](#12-sending-links-from-your-phone-via-telegram) |
 | **AI assistant (MCP)** | PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see [section 18](#18-command-line-servers), *AI assistants* |
+| **Linked apps** | tinsoftware desktop apps (tFolderAudit, tNetKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **About** |
 | **Tools & updates** | yt-dlp, ffmpeg: **Install / reinstall** · **Update yt-dlp** · Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) |
 
 **Being polite to platforms:** the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds
@@ -588,6 +591,8 @@ tVideoAuto-cli --channels | --add-channel <URL|@channel> [--name ..] [--group ..
 tVideoAuto-cli --import channels.csv | --export channels.csv
 tVideoAuto-cli --process "<chain | preset name>" <file> [file…] [--out <folder>] [--dry-run]
 tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]   # Library: list videos on this computer (default: scan folders)
+tVideoAuto-cli --capabilities                          # JSON: version & options accepted when another tinsoftware app calls (tKit Link)
+tVideoAuto-cli --find-app tfa|tnk|tva                  # find a tinsoftware app on this computer (exit 0 found · 1 missing · 2 bad name)
 tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help
 ```
 

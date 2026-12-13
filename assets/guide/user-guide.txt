@@ -80,7 +80,7 @@ LI	**Actions** (toolbar buttons or right-click; select several with Ctrl / Shift
 LI	**Rename by template:** select videos → **Rename by template** → type a template with variables (click the buttons to insert): `{name}` old name · `{folder}` containing folder name · `{date}` modified date (2026-12-04) · `{time}` modified time (20-15) · `{yyyy}` `{mm}` `{dd}` `{hh}` `{nn}` · `{n}` counter in the displayed order (01, 02…) · `{ext}` extension · `{channel}` `{title}` `{platform}` (only for videos downloaded with tVideoAuto) · `{random1}`… (random variables). No extension needed – the old one is kept. The **Preview** box shows *old name → new name* before renaming. E.g. `{date} {channel} - {title}`, `Trip {n}`.
 LI	**Move to folder:** select videos → **Move to folder** → pick the destination. On another drive the app copies the file, checks the size and only then deletes the old one (the modified date is kept).
 LI	Rename and move both take **companion files with the same name** along (thumbnails `.jpg` / `.webp`, subtitles `.srt` / `.en.vtt`, `.info.json`…) and **never overwrite**: a taken name gets *(2)*, *(3)*…; videos downloaded with tVideoAuto get their new path in **History** (open file and upload keep working). Runs in the background – the status line shows progress; files open in another program are skipped and reported.
-LI	**Advanced search:** the **Advanced search** button introduces **tFolderAudit** (same developer) – duplicate files by content, **real file type detection** by file content (also finds videos whose extension was changed, files without an extension, disguised files – *Find files › By type*), folder tree by size, largest files, statistics by file type / age, whole-drive and network-share scans with reports.
+LI	**Advanced search:** the **Advanced search** button opens **tFolderAudit** (same developer) and sends it the folders the Library scans (tFolderAudit saves them as a *tVideoAuto* source set and scans; if it is not installed a dialog offers **Download & install** / **Choose path…** / **Open download page** – see *Settings › Linked apps*). tFolderAudit: duplicate files by content, **real file type detection** by file content (also finds videos whose extension was changed, files without an extension, disguised files – *Find files › By type*), folder tree by size, largest files, statistics by file type / age, whole-drive and network-share scans with reports.
 LI	Command line: `tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]` (see [section 18](#18-command-line-servers)).
 H2	7-watched-channels--auto-download-new-videos-auto-record-lives	7. Watched channels – auto-download new videos, auto-record lives
 H3	adding-a-channel	Adding a channel
@@ -253,6 +253,7 @@ TR	**Sign-in & cookies**	See [section 11](#11-videos-that-need-sign-in-facebook-
 TR	**Upload & publish**	YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 14](#14-uploading-to-youtube--other-platforms)
 TR	**Telegram**	Sending links from your phone – see [section 12](#12-sending-links-from-your-phone-via-telegram)
 TR	**AI assistant (MCP)**	PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see [section 18](#18-command-line-servers), *AI assistants*
+TR	**Linked apps**	tinsoftware desktop apps (tFolderAudit, tNetKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **About**
 TR	**Tools & updates**	yt-dlp, ffmpeg: **Install / reinstall** · **Update yt-dlp** · Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files)
 /T
 P	**Being polite to platforms:** the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds apart; when a platform says requests are too frequent (HTTP 429 / captcha) the app **backs off** 1 → 2 → 4… minutes (up to 30) and retries. Keep the defaults to avoid being blocked.
@@ -285,6 +286,8 @@ C	tVideoAuto-cli --channels | --add-channel <URL|@channel> [--name ..] [--group 
 C	tVideoAuto-cli --import channels.csv | --export channels.csv
 C	tVideoAuto-cli --process "<chain | preset name>" <file> [file…] [--out <folder>] [--dry-run]
 C	tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]   # Library: list videos on this computer (default: scan folders)
+C	tVideoAuto-cli --capabilities                          # JSON: version & options accepted when another tinsoftware app calls (tKit Link)
+C	tVideoAuto-cli --find-app tfa|tnk|tva                  # find a tinsoftware app on this computer (exit 0 found · 1 missing · 2 bad name)
 C	tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help
 /C
 P	`--dry-run` only prints the preview (size, kept segment, parts) without processing.

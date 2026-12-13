@@ -810,14 +810,50 @@ begin
 end;
 
 procedure TMainForm.LibAdvanced(Sender: TObject);
+var
+  f: TKitFound;
+  dirs: TStringArray;
+  csv, why: string;
+  sl: TStringList;
+  i: Integer;
 begin
-  if MessageDlg(AppName, _('Tìm nâng cao dùng tFolderAudit – app máy tính cùng nhà phát triển tinsoftware:') + LineEnding +
+  // tKit Link: gửi các thư mục đang quét sang tFolderAudit (--source-file); chưa có tFA → hộp thoại cài (kèm tính năng)
+  why := _('Tìm nâng cao dùng tFolderAudit – app máy tính cùng nhà phát triển tinsoftware:') + LineEnding +
     '• ' + _('tìm file trùng lặp (so nội dung), xử lý có cảnh báo: cách ly, Thùng rác') + LineEnding +
     '• ' + _('nhận diện loại thật theo nội dung: tìm cả video đã đổi đuôi file, file không đuôi, file giả dạng') + LineEnding +
     '• ' + _('cây thư mục theo dung lượng, file lớn nhất, thống kê theo loại file / tuổi file') + LineEnding +
-    '• ' + _('quét cả ổ đĩa, ổ mạng nhiều luồng, xuất báo cáo HTML / PDF / CSV') + LineEnding + LineEnding +
-    _('Mở trang giới thiệu tFolderAudit?'), mtInformation, [mbYes, mbNo], 0) = mrYes then
-    OpenURL(TfaUrl);
+    '• ' + _('quét cả ổ đĩa, ổ mạng nhiều luồng, xuất báo cáo HTML / PDF / CSV');
+  f := KitFind('tfa');
+  if not f.Ok and not KitInstallDialog('tfa', why, f) then
+    Exit;
+  dirs := FLibDirs;
+  if Length(dirs) = 0 then
+    dirs := LibDirsOf(Store.Settings.LibDirs, Store.Settings.OutputDir);
+  if KitHasCap(f, 'source-file') and (Length(dirs) > 0) then
+  begin
+    csv := IncludeTrailingPathDelimiter(GetTempDir) + 'tvideoauto-library-dirs.csv';   {noi18n}
+    sl := TStringList.Create;
+    try
+      for i := 0 to High(dirs) do
+        sl.Add(dirs[i]);
+      try
+        sl.SaveToFile(csv);
+      except
+        csv := '';
+      end;
+    finally
+      sl.Free;
+    end;
+    if csv <> '' then
+    begin
+      KitOpenApp('tfa', ['--source-file', KitQuote(csv), '--name', KitQuote('tVideoAuto')], why);
+      Exit;
+    end;
+  end;
+  if KitHasCap(f, 'page') and (Length(dirs) > 0) then
+    KitOpenApp('tfa', [KitQuote(dirs[0]), '--page', 'types'], why)
+  else
+    KitOpenApp('tfa', [], why);
 end;
 
 procedure TMainForm.LibPopup(Sender: TObject);
