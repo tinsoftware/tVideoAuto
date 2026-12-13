@@ -47,7 +47,7 @@ const
   KIT_APPS: array[0..2] of TKitAppDef = (
     (Key: 'tfa'; Name: 'tFolderAudit'; Exe: 'tFolderAudit'; Cli: 'tFolderAudit-cli'; CliUnix: 'tfolderaudit-cli';
      Repo: 'tinsoftware/tFolderAudit-releases'; Page: 'https://tinsoftware.net/app/tfolderaudit'),
-    (Key: 'tnk'; Name: 'tNetKit'; Exe: 'tNetKit'; Cli: ''; CliUnix: '';
+    (Key: 'tnk'; Name: 'tNetKit'; Exe: 'tNetKit'; Cli: 'tNetKit-cli'; CliUnix: 'tnkcli';
      Repo: 'tinsoftware/tNetKit'; Page: 'https://tinsoftware.net/app/tnetkit'),
     (Key: 'tva'; Name: 'tVideoAuto'; Exe: 'tVideoAuto'; Cli: 'tVideoAuto-cli'; CliUnix: 'tVideoAuto-cli';
      Repo: 'tinsoftware/tVideoAuto-releases'; Page: 'https://tinsoftware.net/app/tvideoauto'));

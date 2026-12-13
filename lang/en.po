@@ -31,7 +31,7 @@ msgstr "Downloading %s %s…"
 
 #: src/tkit_link.pas:653
 msgid "SHA-256 không khớp – gói tải về bị hỏng hoặc bị sửa, đã huỷ"
-msgstr "SHA-256 mismatch – the downloaded package is damaged or modified, cancelled"
+msgstr "SHA-256 mismatch – the download is corrupted or modified, cancelled"
 
 #: src/tkit_link.pas:658
 msgid "Đang giải nén vào %s…"
@@ -2143,7 +2143,7 @@ msgstr "Merging files…"
 
 #: src/tva_kitlink.pas:86
 msgid "Chưa có trên máy này."
-msgstr "Not on this computer."
+msgstr "Not installed on this computer."
 
 #: src/tva_kitlink.pas:89
 msgid "Phiên bản %s · %s"
@@ -2163,11 +2163,11 @@ msgstr "Please choose %s – selected file: %s"
 
 #: src/tva_kitlink.pas:170 src/tva_kitlink.pas:176
 msgid "%s chưa có trên máy này."
-msgstr "%s is not on this computer."
+msgstr "%s is not installed on this computer."
 
 #: src/tva_kitlink.pas:173
 msgid "Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị."
-msgstr "Download & install: gets the latest version from the official release page (SHA-256 checked) and extracts it to %s – no admin rights needed."
+msgstr "Download & install: gets the latest version from the official release page (SHA-256 verified) and extracts it to %s – no admin rights needed."
 
 #: src/tva_kitlink.pas:178
 msgid "Linux: cài gói .deb hoặc .tar.gz ở trang tải, rồi mở lại."
@@ -3159,7 +3159,7 @@ msgstr "tinsoftware apps on this computer"
 
 #: src/tva_main.pas:1774
 msgid "Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần quyền quản trị) để gửi việc qua lại."
-msgstr "tinsoftware desktop apps find each other on this computer (each app registers itself when opened – no admin rights needed) to hand work to one another."
+msgstr "tinsoftware desktop apps find each other on this computer (each app registers itself when it starts – no admin rights needed) to hand work over."
 
 #: src/tva_main.pas:1775
 msgid "VD Thư viện › Tìm nâng cao gửi danh sách thư mục sang tFolderAudit. Chưa có app thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256)."

@@ -1398,6 +1398,22 @@ var
     Inc(y, l.Height + S(4));
   end;
 
+  { ghi chú rộng hết trang, thẳng cột trái (đầu trang Ứng dụng liên kết – skill tkit-link mục 6b) }
+  procedure WideNote(const T: string);
+  var
+    l: TLabel;
+  begin
+    l := TLabel.Create(Self);
+    l.Parent := SetBox;
+    l.AutoSize := False;
+    l.WordWrap := True;
+    l.ShowAccelChar := False;
+    l.Caption := T;
+    l.Font.Color := ClrMuted;
+    l.SetBounds(lx, y - S(4), fx + fw - lx, S(20) * (1 + Length(T) div 120));
+    Inc(y, l.Height + S(6));
+  end;
+
   function Ed(const T: string; const N: string = ''): TEdit;
   begin
     Lb(T);
@@ -1768,11 +1784,11 @@ begin
   Inc(y, S(48));
 
 
-  // tKit Link – app máy tính tinsoftware tự tìm thấy nhau (skill tkit-link; bố cục như tFolderAudit)
+  // tKit Link – app máy tính tinsoftware tự tìm thấy nhau (skill tkit-link mục 6b – bố cục chung 3 app)
   Page(_('Ứng dụng liên kết'), 'link');
   Sec(_('Ứng dụng tinsoftware trên máy này'));
-  Note(_('Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần quyền quản trị) để gửi việc qua lại.'));
-  Note(_('VD Thư viện › Tìm nâng cao gửi danh sách thư mục sang tFolderAudit. Chưa có app thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256).'));
+  WideNote(_('Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần quyền quản trị) để gửi việc qua lại.'));
+  WideNote(_('VD Thư viện › Tìm nâng cao gửi danh sách thư mục sang tFolderAudit. Chưa có app thì cài tự động từ trang phát hành chính thức (kiểm tra SHA-256).'));
   SetLength(LblLink, Length(KIT_APPS));
   for i := 0 to High(KIT_APPS) do
   begin
