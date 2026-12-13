@@ -40,6 +40,7 @@ type
     procedure SetThumb(const Url: string);
     procedure ProcessFile(const Src: string; Meta: TJSONObject; IsLive: Boolean);
     procedure UploadPct(Pct: Double);
+    procedure RefreshUploadRule;
     function UpAbort: Boolean;
     function UploadAll(const F, Title, Desc, Tags: string; DelAfter: Boolean; out YtUrl, Links, Errs: string;
       out Deleted: Boolean): Boolean;
@@ -1462,6 +1463,35 @@ begin
     JobMgr.Event(Format(_('Link là phiên live %s – chuyển sang ghi live.'), [FJob.ChannelName]));
 end;
 
+{ Quy tắc được chụp lúc việc bắt đầu; ghi live có thể kéo dài hàng giờ – người dùng sửa tiêu đề / mô tả / thẻ / tài khoản
+  tải lên trong lúc đó thì lấy bản mới nhất ngay trước khi tải lên (thư mục / tên file giữ như lúc bắt đầu). }
+procedure TJobThread.RefreshUploadRule;
+var
+  r: TRule;
+begin
+  if (FRule = nil) or (FJob.RuleName = '') then
+    Exit;
+  Store.Lock;
+  try
+    r := Store.RuleByName(FJob.RuleName);
+    if r <> nil then
+    begin
+      FRule.Upload := r.Upload;
+      FRule.UploadAccount := r.UploadAccount;
+      FRule.UploadTitle := r.UploadTitle;
+      FRule.UploadDesc := r.UploadDesc;
+      FRule.UploadTags := r.UploadTags;
+      FRule.UploadPrivacy := r.UploadPrivacy;
+      FRule.UploadPlaylist := r.UploadPlaylist;
+      FRule.UploadSchedule := r.UploadSchedule;
+      FRule.DeleteAfterUpload := r.DeleteAfterUpload;
+      FRule.Dests := r.Dests;
+    end;
+  finally
+    Store.Unlock;
+  end;
+end;
+
 procedure TJobThread.Execute;
 var
   ch: TChannel;
@@ -2206,6 +2236,8 @@ begin
       h.Thumb := HistMakeThumb(FJob.ThumbFile, outs[i]);   // trước khi tải lên (có thể xóa file sau đó)
       if h.Thumb <> '' then
         lastThumb := h.Thumb;
+      if i < nUp then
+        RefreshUploadRule;   // quy tắc sửa trong lúc ghi live / tải → dùng mẫu tải lên mới nhất
       if (i < nUp) and rule.HasUpload and not JobMgr.Shutdown and not FJob.AbortReq then
       begin
         SetState(FJob, jsUploading);
@@ -2313,6 +2345,7 @@ begin
     vars.Values['hh'] := FormatDateTime('hh', dt);
     vars.Values['nn'] := FormatDateTime('nn', dt);
     vars.Values['kind'] := 'Video';
+    RefreshUploadRule;
     SetState(FJob, jsUploading);
     SetMsg(FJob, ExtractFileName(f));
     utitle := ExpandTpl(FRule.UploadTitle, vars);
