@@ -45,6 +45,7 @@ type
     Icon: string;          // biểu tượng loại riêng ('' = theo Kind)
     NoBar: Boolean;        // không có thanh tiến độ – thay bằng dòng Sub
     Sub: string;
+    Tint: TColor;          // màu riêng thay cho màu trạng thái (0 = theo State) – Lịch sử: mỗi dạng một màu
   end;
   TJobRows = array of TJobRow;
   TRowActionEvent = procedure(Sender: TObject; AId: Integer; Act: TRowAction) of object;
@@ -396,6 +397,8 @@ end;
 
 function StateColor(const R: TJobRow): TColor;
 begin
+  if R.Tint <> 0 then
+    Exit(R.Tint);
   case R.State of
     jsRunning: if R.Live then Result := HexToColor(HexLive) else Result := ClrPrimary;
     jsProcessing, jsUploading: Result := ClrPrimary;

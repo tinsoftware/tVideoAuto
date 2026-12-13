@@ -145,6 +145,11 @@ Every video downloaded / recorded / processed: time, platform, channel, size, lo
 
 - **View:** *Cards (thumbnails)* – the default, one card per video with thumbnail, title, channel, size, duration, location and
   action buttons – or *Table* (compact columns).
+- **Colour by kind** (colour legend right above the list): ● Downloaded *green* ·
+  ● Live recorded *purple* · ● Processed *teal* ·
+  ● On YouTube *red* · ● Posted elsewhere *blue* ·
+  ● Waiting to re-upload *yellow* (YouTube quota used up – with the automatic re-upload time) · ● Error *orange*.
+  Cards: a coloured bar on the left + the status text; table: the *Status* column (on Windows the whole row takes that colour).
 - **Group by:** *None · Day* (default – *Today*, *Yesterday*, then each date) *· Channel · Channel group* (the watched channel's
   *Group*) *· Platform · Type* (Video / Livestream / Channel – playlist / Video tools). Each group has a header line with the number
   of videos; click it to select the whole group.

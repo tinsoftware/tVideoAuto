@@ -484,6 +484,7 @@ type
     procedure TrayQuit(Sender: TObject);
     procedure QueueCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
+    procedure HistLegendPaint(Sender: TObject);
     procedure HistCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
     procedure ChanCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
@@ -1164,8 +1165,16 @@ begin
   end;
   MkBtn(bar, _('Làm mới'), 'refresh-cw', bkLight, @HRefresh);
   MkBtn(bar, _('Xóa lịch sử'), 'trash-2', bkLight, @HClear);
-  LvHistory := MkList(TsHistory, [_('Thời gian'), _('Loại'), _('Kênh'), _('Tiêu đề'), _('Dung lượng'), _('Thời lượng'),
-    _('Đã đăng'), _('File')], [140, 70, 140, 300, 90, 80, 180, 400]);
+  with TPaintBox.Create(Self) do
+  begin
+    Parent := TsHistory;
+    Align := alTop;
+    Top := bar.Top + bar.Height + 1;
+    Height := S(24);
+    OnPaint := @HistLegendPaint;
+  end;
+  LvHistory := MkList(TsHistory, [_('Thời gian'), _('Trạng thái'), _('Loại'), _('Kênh'), _('Tiêu đề'), _('Dung lượng'), _('Thời lượng'),
+    _('Đã đăng'), _('File')], [140, 170, 70, 140, 300, 90, 80, 180, 400]);
   LvHistory.MultiSelect := True;
   LvHistory.OnDblClick := @HOpenFile;
   LvHistory.OnCustomDrawSubItem := @HistCustomDraw;
@@ -2796,6 +2805,44 @@ begin
       Result := Result + IfThen(Result <> '', ', ', '') + Copy(l, 1, Pos('|', l) - 1);
 end;
 
+{ dạng của một bản ghi Lịch sử – mỗi dạng một màu (thẻ: vạch trái + chữ trạng thái; bảng: chữ cả dòng; chú giải trên danh sách) }
+const
+  HIST_CATS = 7;
+  HistCatHex: array[0..HIST_CATS - 1] of string =
+    ('#16A34A', '#7C3AED', '#0891B2', '#DC2626', '#2563EB', '#CA8A04', '#EA580C');
+
+function HistCat(const H: THistItem): Integer;
+begin
+  if H.Status = 'failed' then
+    Result := 6                      // lỗi
+  else if H.RetryAt <> '' then
+    Result := 5                      // hết hạn mức – chờ tự tải lên lại
+  else if H.Upload <> '' then
+    Result := 3                      // đã lên YouTube
+  else if H.Links <> '' then
+    Result := 4                      // đã đăng nền tảng khác
+  else if H.Kind = 'live' then
+    Result := 1                      // đã ghi livestream
+  else if H.Kind = 'process' then
+    Result := 2                      // đã xử lý
+  else
+    Result := 0;                     // đã tải
+end;
+
+function HistCatName(C: Integer): string;
+begin
+  case C of
+    1: Result := _('Đã ghi live');
+    2: Result := _('Đã xử lý');
+    3: Result := _('Đã lên YouTube');
+    4: Result := _('Đã đăng nơi khác');
+    5: Result := _('Chờ tải lên lại');
+    6: Result := _('Lỗi');
+  else
+    Result := _('Đã tải');
+  end;
+end;
+
 { khóa + tên nhóm của một bản ghi Lịch sử theo "Nhóm theo" đang chọn (khóa = tên hiển thị) }
 function TMainForm.HistGroupOf(const H: THistItem): string;
 var
@@ -2938,6 +2985,7 @@ begin
             it.Data := nil;
             it.SubItems.Add('');
             it.SubItems.Add('');
+            it.SubItems.Add('');
             it.SubItems.Add('—  ' + st);
           end;
           Continue;
@@ -2955,6 +3003,7 @@ begin
           it := LvHistory.Items.Add;
           it.Caption := h[i].Time;
           it.Data := Pointer(PtrInt(i + 1));   // vị trí trong FHist (+1 để khác nil)
+          it.SubItems.Add('●  ' + HistCatName(HistCat(h[i])));
           it.SubItems.Add(h[i].Kind);
           it.SubItems.Add(h[i].Channel);
           it.SubItems.Add(h[i].Title);
@@ -2996,6 +3045,14 @@ begin
           r.Err := FriendlyErr(h[i].Error);
           r.ErrHint := h[i].Error;
         end
+        else if h[i].RetryAt <> '' then
+        begin
+          r.State := jsWaiting;
+          r.StateText := Format(_('Chờ tải lên lại lúc %s'),
+            [Copy(h[i].RetryAt, 12, 5) + ' ' + Copy(h[i].RetryAt, 9, 2) + '/' + Copy(h[i].RetryAt, 6, 2)]);
+          r.Err := FriendlyErr(h[i].Error);
+          r.ErrHint := h[i].Error;
+        end
         else if (h[i].Upload <> '') or (h[i].Links <> '') then
         begin
           r.State := jsDone;
@@ -3024,6 +3081,7 @@ begin
         if h[i].Duration > 0 then
           st := st + '  ·  ' + HumanDuration(h[i].Duration);
         r.Info := st;
+        r.Tint := HexToColor(HistCatHex[HistCat(h[i])]);
         if h[i].Platform <> '' then
           r.Badges := _(PlatformNames[PlatformFromKey(h[i].Platform)])
         else if Pos('://', h[i].Url) > 0 then
@@ -7441,6 +7499,8 @@ end;
 { Lịch sử dạng bảng: dòng tiêu đề nhóm (Data = nil) chữ đậm, nền xám nhạt }
 procedure TMainForm.HistCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
   State: TCustomDrawState; var DefaultDraw: Boolean);
+var
+  k: Integer;
 begin
   DefaultDraw := True;
   if Item.Data = nil then
@@ -7453,7 +7513,44 @@ begin
   begin
     Sender.Canvas.Font.Style := [];
     if not (cdsSelected in State) then
+    begin
       Sender.Canvas.Brush.Color := clWhite;
+      // chữ cả dòng theo màu của dạng (đã tải / đã lên YouTube / lỗi…); cột Trạng thái đậm
+      k := PtrInt(Item.Data) - 1;
+      if (k >= 0) and (k <= High(FHist)) then
+        Sender.Canvas.Font.Color := HexToColor(HistCatHex[HistCat(FHist[k])]);
+      if SubItem = 1 then
+        Sender.Canvas.Font.Style := [fsBold];
+    end;
+  end;
+end;
+
+{ chú giải màu trên danh sách Lịch sử: ● Đã tải  ● Đã ghi live … }
+procedure TMainForm.HistLegendPaint(Sender: TObject);
+var
+  pb: TPaintBox;
+  c, x, y: Integer;
+  t: string;
+begin
+  pb := Sender as TPaintBox;
+  pb.Canvas.Brush.Color := clWhite;
+  pb.Canvas.FillRect(pb.ClientRect);
+  pb.Canvas.Font.Size := 9;
+  pb.Canvas.Font.Style := [];
+  x := S(12);
+  y := (pb.Height - pb.Canvas.TextHeight('Ag')) div 2;
+  for c := 0 to HIST_CATS - 1 do
+  begin
+    pb.Canvas.Brush.Style := bsSolid;
+    pb.Canvas.Brush.Color := HexToColor(HistCatHex[c]);
+    pb.Canvas.Pen.Color := pb.Canvas.Brush.Color;
+    pb.Canvas.Ellipse(x, pb.Height div 2 - S(5), x + S(10), pb.Height div 2 + S(5));
+    Inc(x, S(15));
+    pb.Canvas.Brush.Style := bsClear;
+    pb.Canvas.Font.Color := HexToColor(HistCatHex[c]);
+    t := HistCatName(c);
+    pb.Canvas.TextOut(x, y, t);
+    Inc(x, pb.Canvas.TextWidth(t) + S(18));
   end;
 end;
 

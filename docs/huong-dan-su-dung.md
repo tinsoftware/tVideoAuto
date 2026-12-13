@@ -137,6 +137,11 @@ Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, k
 
 - **Kiểu xem:** *Thẻ (ảnh bìa)* – mặc định, mỗi video một thẻ có ảnh bìa, tiêu đề, kênh, dung lượng, thời lượng, nơi lưu và
   nút thao tác – hoặc *Bảng* (nhiều cột, gọn).
+- **Màu theo dạng** (chú giải màu ngay trên danh sách): ● Đã tải *xanh lá* ·
+  ● Đã ghi live *tím* · ● Đã xử lý *xanh ngọc* ·
+  ● Đã lên YouTube *đỏ* · ● Đã đăng nơi khác *xanh dương* ·
+  ● Chờ tải lên lại *vàng* (hết hạn mức YouTube – kèm giờ tự tải lên lại) · ● Lỗi *cam*.
+  Thẻ: vạch màu bên trái + chữ trạng thái; bảng: cột *Trạng thái* (trên Windows cả dòng tô theo màu đó).
 - **Nhóm theo:** *Không nhóm · Ngày* (mặc định – *Hôm nay*, *Hôm qua*, rồi từng ngày) *· Kênh · Nhóm kênh* (ô *Nhóm* của kênh
   theo dõi) *· Nền tảng · Loại* (Video / Livestream / Kênh – playlist / Xử lý video). Mỗi nhóm có dòng tiêu đề kèm số video;
   bấm dòng tiêu đề để chọn cả nhóm.

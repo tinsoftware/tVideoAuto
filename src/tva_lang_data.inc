@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2769] of string = (
+  EMB_EN: array[0..2777] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '   Phần %d: %s – %s (gốc %s – %s)',
@@ -498,6 +498,10 @@ const
     'Waiting for live to resume',
     'Chờ ngẫu nhiên trước khi ghi live (giây)',
     'Random wait before recording a live (seconds)',
+    'Chờ tải lên lại',
+    'Waiting to re-upload',
+    'Chờ tải lên lại lúc %s',
+    'Re-upload at %s',
     'Claude Code – chạy trong cửa sổ lệnh:',
     'Claude Code – run in a terminal:',
     'Claude Code – lệnh:',
@@ -2522,6 +2526,8 @@ const
     'Stopped',
     'Đã dừng.',
     'Stopped.',
+    'Đã ghi live',
+    'Live recorded',
     'Đã gỡ mã kích hoạt.',
     'Activation key removed.',
     'Đã hết 30 ngày dùng thử Pro – nhập mã kích hoạt để dùng tiếp các tính năng PRO',
@@ -2624,6 +2630,8 @@ const
     'Published',
     'Đã đăng lên %s: %s',
     'Published to %s: %s',
+    'Đã đăng nơi khác',
+    'Posted elsewhere',
     'Đã đọc trang (%s) – đang tìm video…',
     'Page read (%s) – finding videos…',
     'Đóng',
