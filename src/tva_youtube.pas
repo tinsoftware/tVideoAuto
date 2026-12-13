@@ -55,7 +55,7 @@ function CurlJson(const Args: array of string; out Code: Integer; out Body: stri
 implementation
 
 uses
-  base64, ssockets, StrUtils, DateUtils, tva_sys, tva_model, tva_i18n;
+  base64, ssockets, StrUtils, DateUtils, tva_sys, tva_model, tva_i18n, tva_ytquota;
 
 const
   AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -760,6 +760,21 @@ begin
     Result := Format(_('công khai lúc %s'), [Copy(Sched, 3, MaxInt)]);
 end;
 
+{ lỗi hạn mức của Google → câu dễ hiểu + ghi bộ đếm (dự án hết hạn mức / kênh hết lượt tải lên trong ngày) }
+procedure QuotaErr(const Resp, AccountId: string; var Err: string);
+begin
+  if Pos('quotaExceeded', Resp) > 0 then
+  begin
+    YtqReport('quota', AccountId, YtAccountTitle(AccountId), '');
+    Err := _('Dự án Google đã hết hạn mức tải lên YouTube hôm nay (quotaExceeded).') + ' ' + YtqResetNote;
+  end
+  else if Pos('uploadLimitExceeded', Resp) > 0 then
+  begin
+    YtqReport('limit', AccountId, YtAccountTitle(AccountId), '');
+    Err := _('Kênh này đã hết lượt tải lên trong ngày của YouTube (uploadLimitExceeded).') + ' ' + YtqResetNote;
+  end;
+end;
+
 function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string; PublishAt: TDateTime;
   OnPct: TPctEvent; out VideoId, Err: string): Boolean;
 var
@@ -775,6 +790,9 @@ var
 begin
   Result := False;
   VideoId := '';
+  // Google đã báo hết hạn mức dự án / kênh hết lượt hôm nay (máy này hoặc máy khác cùng khoá) → không thử, chờ giờ đặt lại
+  if not YtqCanUpload(AccountId, Err) then
+    Exit;
   at := AccessToken(AccountId, Err);
   if at = '' then
     Exit;
@@ -810,7 +828,8 @@ begin
   end;
   try
     // 1. mở phiên tải lên (resumable) → nhận địa chỉ Location
-    RunCapture(Curl, ['-sS', '-D', hdrsOut, '-o', {$IFDEF WINDOWS}'NUL'{$ELSE}'/dev/null'{$ENDIF}, '-X', 'POST',
+    body := DataDir + 'yt-open-' + RandomToken(6) + '.json';
+    RunCapture(Curl, ['-sS', '-D', hdrsOut, '-o', body, '-X', 'POST',
       '-H', '@' + hdr, '-H', 'Content-Type: application/json; charset=UTF-8', '-H', 'X-Upload-Content-Type: video/*',
       '-H', 'X-Upload-Content-Length: ' + IntToStr(FileSizeOf(FileName)), '--data-binary', '@' + meta,
       'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status'], outp, 120000);
@@ -822,11 +841,17 @@ begin
       for i := 0 to sl.Count - 1 do
         if StartsText('location:', sl[i]) then
           loc := Trim(Copy(sl[i], 10, MaxInt));
+      t := '';
+      if FileExists(body) then
+      begin
+        sl.LoadFromFile(body);
+        t := sl.Text;
+      end;
+      DeleteFile(body);
       if loc = '' then
       begin
-        Err := _('YouTube từ chối mở phiên tải lên: ') + Trim(sl.Text + ' ' + outp);
-        if Pos('quotaExceeded', sl.Text + outp) > 0 then
-          Err := _('Đã hết hạn mức tải lên YouTube hôm nay (quota) – thử lại ngày mai.');
+        Err := _('YouTube từ chối mở phiên tải lên: ') + Trim(Copy(t, 1, 600) + ' ' + outp);
+        QuotaErr(t + outp, AccountId, Err);
         Exit;
       end;
     finally
@@ -868,8 +893,10 @@ begin
         if VideoId = '' then
         begin
           Err := _('Tải lên YouTube lỗi: ') + ApiError(d, 0);
+          QuotaErr(sl.Text, AccountId, Err);
           Exit;
         end;
+        YtqReport('ok', AccountId, YtAccountTitle(AccountId), VideoId);
       finally
         d.Free;
       end;

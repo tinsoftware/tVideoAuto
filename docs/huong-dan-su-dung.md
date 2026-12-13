@@ -420,9 +420,23 @@ Mỗi người tự tạo **khóa Google riêng** (miễn phí, làm một lần
 **Giới hạn của Google:** dự án chưa được YouTube duyệt (audit) chỉ đăng được video **Riêng tư** (lên lịch công khai cũng không có tác dụng); hạn mức tải lên tính chung cho
 mọi kênh của một dự án.
 
+**Bảng tài khoản & hạn mức hôm nay** (*Cài đặt › Tải lên & đăng*): mỗi kênh đã kết nối một dòng – số video tải lên hôm nay, lần cuối,
+tình trạng (*Sẵn sàng* / *Kênh hết lượt tải lên hôm nay* / *Dự án hết hạn mức*). Chọn kênh → **Kết nối lại** (phiên đăng nhập hết hạn),
+**YouTube Studio** (bấm đúp cũng được – xem lại, sửa, xóa video trên YouTube), **Gỡ**.
+- Hạn mức tính theo **dự án Google** (Client ID + Secret), đặt lại lúc **0h giờ Thái Bình Dương** (14h hoặc 15h giờ Việt Nam). Google không cho
+  app đọc số hạn mức còn lại, nên tVideoAuto **tự đếm**: dòng trên bảng ghi *Hôm nay: 4 / ~6 video · còn ~2 · đặt lại lúc …*.
+- **Nhiều máy dùng chung một khoá:** bật *Đếm chung mọi máy dùng khoá Google này* (mặc định bật) – mỗi lượt tải lên báo về
+  tvideoauto.tinsoftware.net theo **mã băm** của khoá (không gửi khoá), kèm tên kênh và tên máy; bảng hiện tổng của mọi máy và *Theo máy*.
+  Không kết nối được thì đếm trên máy này.
+- *Tối đa / ngày (ước tính)*: mặc định 6 (10.000 đơn vị ÷ ~1.600 mỗi video) – Google cấp thêm hạn mức thì tăng số này. Gần hết / vượt số này
+  → thông báo cảnh báo trên máy.
+- Khi Google **thật sự** báo hết (*quotaExceeded* – cả dự án; *uploadLimitExceeded* – riêng kênh đó), mọi máy dùng khoá **ngừng thử tải lên**
+  tới giờ đặt lại; video vẫn giữ trên máy – tải lên lại từ *Lịch sử* sau giờ đó.
+
 ### Đăng lên nền tảng khác (Vimeo, Dailymotion, PeerTube, Telegram, Facebook, Drive…)
 
-*Cài đặt › Tải lên & đăng › Thêm tài khoản* → chọn nền tảng → điền thông tin → **KẾT NỐI** (app kiểm tra ngay):
+*Cài đặt › Tải lên & đăng › Thêm tài khoản* → chọn nền tảng → điền thông tin → **KẾT NỐI** (app kiểm tra ngay). Bảng bên dưới liệt kê
+tài khoản đã thêm: chọn một dòng → **Sửa** (bấm đúp cũng được – mật khẩu / mã dùng một lần phải nhập lại; quy tắc đang dùng vẫn giữ) hoặc **Gỡ**:
 
 | Nền tảng | Cần chuẩn bị |
 |---|---|

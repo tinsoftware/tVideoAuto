@@ -71,7 +71,7 @@ function ShowYtGuide(AOwner: TComponent; out ClientId, ClientSecret: string): Bo
 { Lịch sử › Tải lên YouTube: chọn quy tắc (đã bật Tải lên YouTube + chọn tài khoản); False = hủy / chưa có quy tắc }
 function PickUploadRule(AOwner: TComponent; Count, Again: Integer; var RuleName: string; out DelAfter: Boolean): Boolean;
 { Cài đặt › Tải lên & đăng › Thêm: nhập thông tin rồi kiểm tra đăng nhập (Kind: vimeo | dailymotion | peertube | telegram) }
-function AddUploadAccount(AOwner: TComponent; const Kind: string): Boolean;
+function AddUploadAccount(AOwner: TComponent; const Kind: string; const EditId: string = ''): Boolean;
 { tên các nơi đăng của quy tắc, VD "YouTube, Vimeo – Tên" }
 function RuleDestText(R: TRule): string;
 { Quy tắc › Biến ngẫu nhiên: danh sách giá trị của {random1}, {random2}… (bản miễn phí 1 biến, từ biến thứ 2 cần Pro) –
@@ -2760,7 +2760,7 @@ begin
   end;
 end;
 
-function AddUploadAccount(AOwner: TComponent; const Kind: string): Boolean;
+function AddUploadAccount(AOwner: TComponent; const Kind: string; const EditId: string): Boolean;
 const
   FB_MODES: array[0..2] of string = ('auto', 'video', 'reels');
 var
@@ -2768,7 +2768,7 @@ var
   e1, e2, e3, e4: TEdit;
   cCat, cMode: TTvaCombo;
   xShare: TCheckBox;
-  a: TUpAccount;
+  a, old: TUpAccount;
   v1, v2, v3, v4, err, user, pass: string;
   cat, mode: Integer;
   share: Boolean;
@@ -2785,9 +2785,43 @@ begin
     v1 := 'tVideoAuto'
   else if (Kind = 'ftp') or (Kind = 'sftp') then
     v4 := 'tVideoAuto';
+  // Sửa: điền sẵn giá trị đã lưu (mật khẩu / mã một lần phải nhập lại), giữ ID → quy tắc đang dùng tài khoản này vẫn đúng
+  if (EditId <> '') and UpAccountById(EditId, old) then
+    case Kind of
+      'vimeo': v1 := old.Secret;
+      'dailymotion':
+        begin
+          v1 := Copy(old.Secret, 1, Pos(':', old.Secret) - 1);
+          v2 := Copy(old.Secret, Pos(':', old.Secret) + 1, MaxInt);
+          v3 := old.Server;
+          cat := Max(0, IndexStr(old.Extra, DM_CATS));
+        end;
+      'peertube': v1 := old.Server;
+      'telegram':
+        begin
+          v1 := old.Server;
+          v2 := old.Secret;
+        end;
+      'facebook':
+        begin
+          v4 := old.Server;
+          mode := Max(0, IndexStr(old.Extra, FB_MODES));
+        end;
+      'gdrive', 'onedrive', 'dropbox':
+        begin
+          v1 := Copy(old.Extra + '|', 1, Pos('|', old.Extra + '|') - 1);
+          share := EndsStr('|1', old.Extra);
+        end;
+      'ftp', 'sftp':
+        begin
+          v1 := old.Server;
+          v4 := old.Extra;
+        end;
+    end;
   repeat
     a := Default(TUpAccount);
     a.Kind := Kind;
+    a.Id := EditId;
     e1 := nil;
     e2 := nil;
     e3 := nil;
@@ -2795,7 +2829,10 @@ begin
     cCat := nil;
     cMode := nil;
     xShare := nil;
-    f := TFieldForm.CreateDlg(AOwner, Format(_('Thêm tài khoản %s'), [UpKindName(Kind)]), 720);
+    if EditId <> '' then
+      f := TFieldForm.CreateDlg(AOwner, Format(_('Sửa tài khoản %s'), [UpKindName(Kind)]), 720)
+    else
+      f := TFieldForm.CreateDlg(AOwner, Format(_('Thêm tài khoản %s'), [UpKindName(Kind)]), 720);
     try
       f.Section(UpKindName(Kind));
       case Kind of

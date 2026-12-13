@@ -12,7 +12,8 @@
     "run_worker_first": ["/", "/en", "/en/*", "/api/*", "/mcp", "/mcp/*", "/privacy", "/terms", "/sitemap.xml", "/robots.txt", "/ads.txt", "/tiktok", "/facebook", "/instagram", "/threads", "/x-twitter", "/youtube", "/pinterest", "/telegram", "/streamable", "/imgur"]
   },
   // MCP từ xa: mỗi máy nhà một phòng chuyển lệnh (chỉ bộ nhớ, không lưu) – src/mcp.js
-  "durable_objects": { "bindings": [{ "name": "MCP_RELAY", "class_name": "McpRelay" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["McpRelay"] }],
+  // + bộ đếm tải lên YouTube dùng chung giữa các máy cùng khoá Google (lưu bền, 8 ngày) – src/ytq.js
+  "durable_objects": { "bindings": [{ "name": "MCP_RELAY", "class_name": "McpRelay" }, { "name": "YT_QUOTA", "class_name": "YtQuota" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["McpRelay"] }, { "tag": "v2", "new_sqlite_classes": ["YtQuota"] }],
   "observability": { "enabled": true }
 }

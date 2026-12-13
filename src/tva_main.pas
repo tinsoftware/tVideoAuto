@@ -200,7 +200,11 @@ type
     EMonWin, ELiveDelay: TEdit;
     SMinFree: TTvaSpin;
     CCookie, CLang, CZoom: TTvaCombo;
-    LblTools, LblAccounts, LblUpAcc: TLabel;
+    LblTools, LblYtq: TLabel;
+    LvYt, LvUp: TListView;           // Cài đặt › Tải lên & đăng: tài khoản YouTube / nền tảng khác
+    SpYtMax: TTvaSpin;
+    XYtSync: TCheckBox;
+    FYtqVer: Integer;
     BtnUpAdd: TTvaButton;
     UpKindMenu: TPopupMenu;
     MemoLog: TMemo;
@@ -243,6 +247,11 @@ type
     procedure SUpAdd(Sender: TObject);
     procedure SUpKind(Sender: TObject);
     procedure SUpRemove(Sender: TObject);
+    procedure SUpEdit(Sender: TObject);
+    procedure SYtStudio(Sender: TObject);
+    procedure SYtReconnect(Sender: TObject);
+    procedure SYtRefresh(Sender: TObject);
+    procedure ShowYtq;
     procedure StartBg(Kind: Integer);
     function SelJob: TJob;
     function SelChannel: TChannel;
@@ -487,7 +496,7 @@ var
 implementation
 
 uses
-  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_uploaders, tva_dialogs, tva_assets,
+  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_ytquota, tva_uploaders, tva_dialogs, tva_assets,
   tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license;
 
 {$IFDEF WINDOWS}
@@ -1443,6 +1452,35 @@ var
     Result.Top := y;
   end;
 
+  { bảng trong trang cài đặt (khung bo tròn + tiêu đề cột tự vẽ) }
+  function SetList(X, AY, W, H: Integer; const Cols: array of string; const Widths: array of Integer): TListView;
+  var
+    i, rest: Integer;
+  begin
+    Result := TListView.Create(Self);
+    Result.Parent := SetBox;
+    Result.ViewStyle := vsReport;
+    Result.ReadOnly := True;
+    Result.RowSelect := True;
+    Result.HideSelection := False;
+    Result.MultiSelect := False;
+    Result.SetBounds(X, AY, W, H);
+    rest := W - S(52);   // cột cuối lấp phần còn lại – không có thanh cuộn ngang
+    for i := 0 to High(Cols) do
+      with Result.Columns.Add do
+      begin
+        Caption := Cols[i];
+        if i < High(Cols) then
+        begin
+          Width := S(Widths[i]);
+          Dec(rest, Width);
+        end
+        else
+          Width := Max(S(80), rest);
+      end;
+    WrapBox(Result);
+  end;
+
   { kết thúc trang đang dựng (chừa lề dưới khi cuộn) rồi mở trang mới; ACap = '' chỉ kết thúc }
   procedure Page(const ACap, AIcon: string);
   var
@@ -1582,32 +1620,41 @@ begin
   EClientId := Ed(_('Google OAuth Client ID'), _('Khóa Google của riêng bạn (loại Desktop app) – bấm "Hướng dẫn" để tạo từng bước và nhập file JSON.'));
   EClientSecret := Ed(_('Client Secret'));
   EClientSecret.PasswordChar := '*';
-  LblAccounts := TLabel.Create(Self);
-  LblAccounts.Parent := SetBox;
-  LblAccounts.ShowAccelChar := False;
-  LblAccounts.AutoSize := False;
-  LblAccounts.WordWrap := True;
-  LblAccounts.Font.Color := HexToColor(HexMy);
-  LblAccounts.SetBounds(fx, y, fw, S(40));
+  // bảng tài khoản YouTube: lượt tải lên hôm nay (mọi máy dùng chung khoá Google – tva_ytquota), lần cuối, tình trạng
+  LblYtq := TLabel.Create(Self);
+  LblYtq.Parent := SetBox;
+  LblYtq.ShowAccelChar := False;
+  LblYtq.AutoSize := False;
+  LblYtq.WordWrap := True;
+  LblYtq.Font.Color := HexToColor(HexMy);
+  LblYtq.SetBounds(fx, y, fw, S(62));
+  Inc(y, S(66));
+  LvYt := SetList(fx, y, fw, S(150), [_('Kênh YouTube'), _('Hôm nay'), _('Lần cuối'), _('Tình trạng')], [200, 80, 90, 0]);
+  LvYt.OnDblClick := @SYtStudio;
+  Inc(y, S(158));
+  b := Bt(_('Kết nối tài khoản'), 'link', bkPrimary, @SConnect, fx);
+  b := Bt(_('Kết nối lại'), 'refresh-cw', bkLight, @SYtReconnect, b.Left + b.Width + S(8));
+  b := Bt(_('YouTube Studio'), 'external-link', bkLight, @SYtStudio, b.Left + b.Width + S(8));
+  b := Bt(_('Gỡ'), 'x', bkLight, @SDisconnect, b.Left + b.Width + S(8));
+  b := Bt(_('Hướng dẫn'), 'info', bkLight, @SGuide, b.Left + b.Width + S(8));
   Inc(y, S(44));
-  Bt(_('Kết nối tài khoản'), 'link', bkPrimary, @SConnect, fx);
-  Bt(_('Gỡ tài khoản'), 'x', bkLight, @SDisconnect, fx + S(180));
-  Bt(_('Hướng dẫn'), 'info', bkLight, @SGuide, fx + S(330));
-  Inc(y, S(44));
+  Note(_('Bấm đúp một kênh để mở YouTube Studio (xem lại, sửa, xóa video). Kết nối lại khi phiên đăng nhập hết hạn hoặc bị thu hồi.'));
+  SpYtMax := Sp(_('Tối đa / ngày (ước tính)'), 1, 1000,
+    _('Hạn mức tính theo dự án Google (Client ID): mặc định 10.000 đơn vị / ngày, mỗi video tải lên ~1.600 → khoảng 6 video. Google cấp thêm thì tăng số này.') + ' ' +
+    _('Chỉ dùng để cảnh báo – app chỉ dừng tải lên khi Google báo hết thật, tới 0h giờ Thái Bình Dương.'));
+  XYtSync := Cb(_('Đếm chung mọi máy dùng khoá Google này'),
+    _('Mỗi lượt tải lên báo về tvideoauto.tinsoftware.net theo mã băm của Client ID + Secret (không gửi khoá), kèm tên kênh và tên máy.') + ' ' +
+    _('Tắt = chỉ đếm trên máy này.'));
   Note(_('Một khóa kết nối được nhiều kênh / tài khoản – bấm "Kết nối tài khoản" cho từng kênh. Hạn mức tải lên tính chung theo dự án Google;') + ' ' +
     _('dự án chưa được YouTube duyệt (audit) chỉ đăng được ở chế độ Riêng tư.'));
 
   Sec(_('Đăng lên nền tảng khác'));
-  LblUpAcc := TLabel.Create(Self);
-  LblUpAcc.Parent := SetBox;
-  LblUpAcc.ShowAccelChar := False;
-  LblUpAcc.AutoSize := False;
-  LblUpAcc.WordWrap := True;
-  LblUpAcc.Font.Color := HexToColor(HexMy);
-  LblUpAcc.SetBounds(fx, y, fw, S(40));
-  Inc(y, S(44));
+  LvUp := SetList(fx, y, fw, S(130), [_('Tài khoản'), _('Nền tảng'), _('Nơi đăng')], [220, 140, 0]);
+  LvUp.OnDblClick := @SUpEdit;
+  Inc(y, S(138));
   BtnUpAdd := Bt(_('Thêm tài khoản'), 'plus', bkPrimary, @SUpAdd, fx);
-  Bt(_('Gỡ tài khoản'), 'x', bkLight, @SUpRemove, fx + S(180));
+  b := Bt(_('Sửa'), 'pencil', bkLight, @SUpEdit, BtnUpAdd.Left + BtnUpAdd.Width + S(8));
+  Bt(_('Gỡ'), 'x', bkLight, @SUpRemove, b.Left + b.Width + S(8));
   Inc(y, S(44));
   Note(_('Vimeo, Dailymotion, PeerTube, kênh / nhóm Telegram, Facebook Page; chép file lên Google Drive, OneDrive, Dropbox, FTP / SFTP.') + ' ' +
     _('Chọn nơi đăng trong quy tắc (Quy tắc › Sửa › Đăng lên nền tảng khác); dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị với YouTube.') + ' ' +
@@ -2241,6 +2288,8 @@ begin
   LblDlOpts.Caption := DownloadOptionsSummary;
   EClientId.Text := s.GoogleClientId;
   EClientSecret.Text := s.GoogleClientSecret;
+  SpYtMax.Value := s.YtDailyMax;
+  XYtSync.Checked := s.YtQuotaSync;
   XMonitor.Checked := s.MonitorOn;
   XAutoStart.Checked := StartupEnabled;
   EMonWin.Text := s.MonitorWindow;
@@ -3281,24 +3330,147 @@ end;
 procedure TMainForm.RefreshAccounts;
 var
   ua: TUpAccount;
+  it: TListItem;
+  sel: string;
+  ps: PString;
+begin
+  ShowYtq;
+  YtqRefreshAsync;   // số mới từ bộ đếm dùng chung – xong thì TimerTick gọi lại ShowYtq
+  sel := '';
+  if LvUp.Selected <> nil then
+    sel := PString(LvUp.Selected.Data)^;
+  LvUp.Items.BeginUpdate;
+  try
+    for it in LvUp.Items do
+      Dispose(PString(it.Data));
+    LvUp.Items.Clear;
+    for ua in UpAccounts do
+    begin
+      it := LvUp.Items.Add;
+      it.Caption := ua.Title;
+      it.SubItems.Add(UpKindName(ua.Kind));
+      if IsCloudKind(ua.Kind) then
+        it.SubItems.Add(Copy(ua.Extra + '|', 1, Pos('|', ua.Extra + '|') - 1))
+      else if ua.Kind = 'ftp' then
+        it.SubItems.Add(ua.Server + ' › ' + ua.Extra)   {noi18n}
+      else if ua.Kind = 'sftp' then
+        it.SubItems.Add(ua.Server + ' › ' + ua.Extra)   {noi18n}
+      else
+        it.SubItems.Add(ua.Server);
+      New(ps);
+      ps^ := ua.Id;
+      it.Data := ps;
+      if ua.Id = sel then
+        it.Selected := True;
+    end;
+  finally
+    LvUp.Items.EndUpdate;
+  end;
+end;
+
+{ bảng tài khoản YouTube + dòng tổng: tài khoản đã kết nối (máy này) + lượt tải lên hôm nay từ bộ đếm (đã có trong bộ nhớ) }
+procedure TMainForm.ShowYtq;
+var
   a: TYtAccounts;
-  s: string;
-  i: Integer;
+  st: TYtqState;
+  have: Boolean;
+  i, k, n: Integer;
+  it: TListItem;
+  sel, stat: string;
+  last: TDateTime;
+  lim: Boolean;
+  ps: PString;
+  tmp: TYtAccount;
 begin
   a := YtAccounts;
+  // theo tên kênh
+  for i := 1 to High(a) do
+    for k := i downto 1 do
+      if AnsiCompareText(a[k].Title, a[k - 1].Title) < 0 then
+      begin
+        tmp := a[k];
+        a[k] := a[k - 1];
+        a[k - 1] := tmp;
+      end;
+  have := YtqCached(st);
   if Length(a) = 0 then
-    s := _('Chưa kết nối tài khoản YouTube nào.')
+    LblYtq.Caption := _('Chưa kết nối tài khoản YouTube nào.')
+  else if not have then
+    LblYtq.Caption := _('Đang đọc số video đã tải lên hôm nay…')
   else
-  begin
-    s := _('Đã kết nối: ');
+    LblYtq.Caption := YtqSummary(st) + IfThen(st.Synced and (Pos(' · ', st.Machines) > 0),
+      LineEnding + _('Theo máy: ') + st.Machines, '');
+  sel := '';
+  if LvYt.Selected <> nil then
+    sel := PString(LvYt.Selected.Data)^;
+  LvYt.Items.BeginUpdate;
+  try
+    for it in LvYt.Items do
+      Dispose(PString(it.Data));
+    LvYt.Items.Clear;
     for i := 0 to High(a) do
-      s := s + IfThen(i > 0, ', ', '') + a[i].Title;
+    begin
+      n := 0;
+      last := 0;
+      lim := False;
+      if have then
+        for k := 0 to High(st.Channels) do
+          if st.Channels[k].Id = a[i].Id then
+          begin
+            n := st.Channels[k].N;
+            last := st.Channels[k].Last;
+            lim := st.Channels[k].Limited;
+          end;
+      it := LvYt.Items.Add;
+      it.Caption := a[i].Title;
+      it.SubItems.Add(IfThen(have, IntToStr(n), '…'));
+      it.SubItems.Add(IfThen(last > 0, FormatDateTime('hh":"nn', last), '–'));
+      if have and st.QuotaHit then
+        stat := _('Dự án hết hạn mức – chờ đặt lại')
+      else if lim then
+        stat := _('Kênh hết lượt tải lên hôm nay')
+      else
+        stat := _('Sẵn sàng');
+      it.SubItems.Add(stat);
+      New(ps);
+      ps^ := a[i].Id;
+      it.Data := ps;
+      if a[i].Id = sel then
+        it.Selected := True;
+    end;
+  finally
+    LvYt.Items.EndUpdate;
   end;
-  LblAccounts.Caption := s;
-  s := '';
-  for ua in UpAccounts do
-    s := s + IfThen(s <> '', ', ', '') + UpAccountLabel(ua);
-  LblUpAcc.Caption := IfThen(s = '', _('Chưa có tài khoản nào.'), _('Đã kết nối: ') + s);
+  FYtqVer := YtqVersion;
+end;
+
+procedure TMainForm.SYtRefresh(Sender: TObject);
+begin
+  YtqRefreshAsync;
+end;
+
+procedure TMainForm.SYtStudio(Sender: TObject);
+begin
+  if LvYt.Selected = nil then
+  begin
+    MessageDlg(AppName, _('Chọn một kênh trong bảng trước.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  // YouTube Studio của kênh: danh sách video (xem lại, sửa tiêu đề / chế độ hiển thị, xóa) – trình duyệt dùng tài khoản đang đăng nhập
+  OpenURL('https://studio.youtube.com/channel/' + PString(LvYt.Selected.Data)^ + '/videos/upload');   {noi18n}
+end;
+
+procedure TMainForm.SYtReconnect(Sender: TObject);
+begin
+  if LvYt.Selected = nil then
+  begin
+    MessageDlg(AppName, _('Chọn một kênh trong bảng trước.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if MessageDlg(AppName, Format(_('Trình duyệt sẽ mở trang đăng nhập Google – chọn đúng tài khoản / kênh "%s" rồi bấm Cho phép.'),
+    [LvYt.Selected.Caption]), mtInformation, [mbOK, mbCancel], 0) <> mrOK then
+    Exit;
+  SConnect(Sender);
 end;
 
 procedure TMainForm.SUpAdd(Sender: TObject);
@@ -3319,24 +3491,31 @@ begin
 end;
 
 procedure TMainForm.SUpRemove(Sender: TObject);
-var
-  a: TUpAccounts;
-  i: Integer;
-  names, pick: string;
 begin
-  a := UpAccounts;
-  if Length(a) = 0 then
-    Exit;
-  names := '';
-  for i := 0 to High(a) do
-    names := names + IntToStr(i + 1) + '. ' + UpAccountLabel(a[i]) + LineEnding;
-  pick := '1';
-  if not InputQuery(AppName, _('Gỡ tài khoản số:') + LineEnding + names, pick) then
-    Exit;
-  i := StrToIntDef(pick, 0) - 1;
-  if (i >= 0) and (i <= High(a)) then
+  if LvUp.Selected = nil then
   begin
-    UpRemoveAccount(a[i].Id);
+    MessageDlg(AppName, _('Chọn một tài khoản trong bảng trước.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if MessageDlg(AppName, Format(_('Gỡ tài khoản "%s" (%s)? Bài đã đăng vẫn giữ nguyên; quy tắc đang chọn tài khoản này sẽ bỏ qua nơi đăng đó.'),
+    [LvUp.Selected.Caption, LvUp.Selected.SubItems[0]]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  UpRemoveAccount(PString(LvUp.Selected.Data)^);
+  RefreshAccounts;
+  RefreshRules;
+end;
+
+procedure TMainForm.SUpEdit(Sender: TObject);
+var
+  a: TUpAccount;
+begin
+  if (LvUp.Selected = nil) or not UpAccountById(PString(LvUp.Selected.Data)^, a) then
+  begin
+    MessageDlg(AppName, _('Chọn một tài khoản trong bảng trước.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if AddUploadAccount(Self, a.Kind, a.Id) then
+  begin
     RefreshAccounts;
     RefreshRules;
   end;
@@ -3354,7 +3533,7 @@ begin
   case Kind of
     1: LblTools.Caption := _('Đang tải yt-dlp, ffmpeg, deno… (lần đầu mất 1–3 phút)');
     2: LblTools.Caption := _('Đang cập nhật yt-dlp…');
-    3: LblAccounts.Caption := _('Đã mở trình duyệt – đăng nhập Google và cho phép tVideoAuto tải video lên…');
+    3: LblYtq.Caption := _('Đã mở trình duyệt – đăng nhập Google và cho phép tVideoAuto tải video lên…');
     4: LblTools.Caption := _('Đang kiểm tra công cụ…');
   end;
   FBg := TBgTask.Create(Kind);
@@ -3512,6 +3691,10 @@ var
 begin
   Inc(FTick);
   TabBar.Sync;
+  if YtqVersion <> FYtqVer then
+    ShowYtq;   // bộ đếm tải lên YouTube vừa có số mới (luồng nền / sau khi tải lên)
+  if (FTick mod 600 = 0) and (Length(YtAccounts) > 0) then
+    YtqRefreshAsync;   // 5 phút hỏi lại – máy khác cùng khoá có thể vừa tải lên
   ProcProbeTick;
   if FLibScan <> nil then
     LibPoll;
@@ -6411,6 +6594,8 @@ begin
     s.CookiesFile := Trim(ECookieFile.Text);
     s.GoogleClientId := Trim(EClientId.Text);
     s.GoogleClientSecret := Trim(EClientSecret.Text);
+    s.YtDailyMax := SpYtMax.Value;
+    s.YtQuotaSync := XYtSync.Checked;
     s.MonitorOn := XMonitor.Checked;
     s.AutoStart := XAutoStart.Checked;
     s.MonitorWindow := Trim(EMonWin.Text);
@@ -6522,27 +6707,17 @@ begin
 end;
 
 procedure TMainForm.SDisconnect(Sender: TObject);
-var
-  a: TYtAccounts;
-  i: Integer;
-  names: string;
-  pick: string;
 begin
-  a := YtAccounts;
-  if Length(a) = 0 then
-    Exit;
-  names := '';
-  for i := 0 to High(a) do
-    names := names + IntToStr(i + 1) + '. ' + a[i].Title + LineEnding;
-  pick := '1';
-  if not InputQuery(AppName, _('Gỡ tài khoản số:') + LineEnding + names, pick) then
-    Exit;
-  i := StrToIntDef(pick, 0) - 1;
-  if (i >= 0) and (i <= High(a)) then
+  if LvYt.Selected = nil then
   begin
-    YtRemoveAccount(a[i].Id);
-    RefreshAccounts;
+    MessageDlg(AppName, _('Chọn một kênh trong bảng trước.'), mtInformation, [mbOK], 0);
+    Exit;
   end;
+  if MessageDlg(AppName, Format(_('Gỡ kênh YouTube "%s" khỏi tVideoAuto? Video đã đăng vẫn giữ nguyên trên YouTube; quy tắc dùng kênh này sẽ không tải lên được tới khi kết nối lại.'),
+    [LvYt.Selected.Caption]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  YtRemoveAccount(PString(LvYt.Selected.Data)^);
+  RefreshAccounts;
 end;
 
 procedure TMainForm.SGuide(Sender: TObject);

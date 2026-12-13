@@ -183,7 +183,7 @@ function StateColorKey(S: TJobState): Char;
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_uploaders, tva_proc, tva_tiktok, tva_i18n, tva_polite;
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_proc, tva_tiktok, tva_i18n, tva_polite;
 
 type
   { tải ảnh bìa & thu nhỏ (curl + ffmpeg, đọc được cả .webp) – chạy riêng để không chặn luồng tải }
@@ -1308,7 +1308,7 @@ end;
 function TJobThread.UploadAll(const F, Title, Desc, Tags: string; DelAfter: Boolean; out YtUrl, Links, Errs: string;
   out Deleted: Boolean): Boolean;
 var
-  vid, err, url, id, ln: string;
+  vid, err, url, id, ln, w: string;
   acc: TUpAccount;
   n, ok: Integer;
   pubAt: TDateTime;
@@ -1335,6 +1335,9 @@ begin
         JobMgr.Event(Format(_('Đã tải lên YouTube: %s – Riêng tư, tự công khai lúc %s'), [YtUrl, FormatDateTime('hh:nn dd/mm', pubAt)]))
       else
         JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [YtUrl]));
+      w := YtqWarning;   // gần hết / vượt số video ước tính mỗi ngày của dự án Google
+      if w <> '' then
+        JobMgr.Event('⚠ ' + w);
     end
     else
     begin

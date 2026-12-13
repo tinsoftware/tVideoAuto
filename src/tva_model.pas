@@ -148,6 +148,8 @@ type
     Zoom: Integer;
     GoogleClientId: string;    // OAuth client (Desktop app) của chính người dùng
     GoogleClientSecret: string;
+    YtDailyMax: Integer;       // ước tính số video tải lên YouTube tối đa / ngày của dự án Google (cảnh báo – tva_ytquota)
+    YtQuotaSync: Boolean;      // đếm chung giữa các máy dùng cùng khoá Google (bộ đếm trên tvideoauto.tinsoftware.net)
     ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
     LiveDelay: string;         // chờ ngẫu nhiên trước khi tự ghi live, giây "3-9" (tránh bị coi là bot) – trống / "0" = không chờ
     TgOn: Boolean;             // nhận link qua bot Telegram
@@ -1296,6 +1298,8 @@ end;
 
 constructor TSettings.Create;
 begin
+  YtDailyMax := 6;   // 10.000 đơn vị / ngày ÷ 1.600 đơn vị mỗi lần tải lên
+  YtQuotaSync := True;
   OutputDir := DefaultOutputDir;
   MaxParallel := 3;
   MaxPerSite := 2;
@@ -1417,6 +1421,8 @@ begin
   Result.Add('zoom', Zoom);
   Result.Add('googleClientId', GoogleClientId);
   Result.Add('googleClientSecret', GoogleClientSecret);
+  Result.Add('ytDailyMax', YtDailyMax);
+  Result.Add('ytQuotaSync', YtQuotaSync);
   Result.Add('procOutDir', ProcOutDir);
   Result.Add('liveDelay', LiveDelay);
   Result.Add('minFreeMB', MinFreeMB);
@@ -1513,6 +1519,8 @@ begin
   Zoom := JInt(O, 'zoom', 110);
   GoogleClientId := JStr(O, 'googleClientId', '');
   GoogleClientSecret := JStr(O, 'googleClientSecret', '');
+  YtDailyMax := JInt(O, 'ytDailyMax', 6);
+  YtQuotaSync := JBool(O, 'ytQuotaSync', True);
   ProcOutDir := JStr(O, 'procOutDir', '');
   LiveDelay := JStr(O, 'liveDelay', '3-9');
   // bản cũ lưu theo GB (minFreeGB) → đổi sang MB
