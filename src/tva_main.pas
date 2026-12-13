@@ -1512,6 +1512,20 @@ var
     y := S(6);
   end;
 
+  { dòng chữ mờ toàn chiều rộng (trang Ứng dụng liên kết – như Note của tFolderAudit) }
+  function LinkNote(const T: string; H: Integer): TLabel;
+  begin
+    Result := TLabel.Create(Self);
+    Result.Parent := SetBox;
+    Result.AutoSize := False;
+    Result.WordWrap := True;
+    Result.ShowAccelChar := False;
+    Result.Font.Color := ClrMuted;
+    Result.Caption := T;
+    Result.SetBounds(lx, y, fx + fw - lx, S(H));
+    Inc(y, S(H) + S(6));
+  end;
+
   procedure RightsLbl;
   begin
     Inc(y, S(10));
@@ -1531,6 +1545,7 @@ var
 var
   bar: TPanel;
   i: Integer;
+  ka: TKitAction;
 begin
   bar := MkBar(TsSettings);
   b := MkBtn(bar, _('Lưu cài đặt'), 'check', bkPrimary, @SSave);
@@ -1768,44 +1783,28 @@ begin
   Inc(y, S(48));
 
 
-  // tKit Link – app máy tính tinsoftware tự tìm thấy nhau (skill tkit-link; bố cục như tFolderAudit)
-  Page(_('Ứng dụng liên kết'), 'link');
-  // bố cục & chữ giống hệt tFolderAudit / tNetKit – skill tkit-link mục 6 (bảng "Cài Settings mỗi app")
-  Sec(_('Ứng dụng liên kết'));
-  with TLabel.Create(Self) do
-  begin
-    Parent := SetBox;
-    AutoSize := False;
-    WordWrap := True;
-    ShowAccelChar := False;
-    Font.Color := ClrMuted;
-    Caption := _('Các app máy tính của tinsoftware tự tìm thấy nhau trên máy này (mỗi app tự ghi danh khi mở – không cần cài đặt, không cần quyền quản trị)') + ' ' +
-      _('để gửi việc qua lại, VD Thư viện › Tìm nâng cao gửi các thư mục video sang tFolderAudit. Chưa có thì cài tự động từ trang phát hành chính thức.');
-    SetBounds(lx, y, fx + fw - lx, S(60));
-  end;
-  Inc(y, S(70));
+  // tKit Link – bố cục & chữ giống hệt tFolderAudit / tNetKit: skill tkit-link mục 6a (mọi chữ & biểu tượng lấy từ tkit_link)
+  Page(KitLinkTitle, KIT_LINK_ICON);
+  Sec(KitLinkTitle);
+  LinkNote(KitLinkIntro, 62);
   SetLength(LblLink, Length(KIT_APPS));
   for i := 0 to High(KIT_APPS) do
   begin
     LblLink[i] := nil;
-    if KIT_APPS[i].Key = 'tva' then
+    if KIT_APPS[i].Key = 'tva' then   {noi18n}
       Continue;
     Sec(KIT_APPS[i].Name);
-    LblLink[i] := TLabel.Create(Self);
-    LblLink[i].Parent := SetBox;
-    LblLink[i].ShowAccelChar := False;
-    LblLink[i].AutoSize := False;
-    LblLink[i].Font.Color := ClrMuted;
-    LblLink[i].SetBounds(lx, y, fx + fw - lx, S(22));
-    Inc(y, S(28));
-    b := Bt(_('Mở'), 'play', bkPrimary, @SLinkClick, lx);
-    b.Tag := i * 10;
-    b := Bt(_('Cài / cài lại…'), 'file-down', bkLight, @SLinkClick, b.Left + b.Width + S(10));
-    b.Tag := i * 10 + 1;
-    b := Bt(_('Chọn đường dẫn…'), 'folder-open', bkLight, @SLinkClick, b.Left + b.Width + S(10));
-    b.Tag := i * 10 + 2;
-    b := Bt(_('Giới thiệu'), 'info', bkLight, @SLinkClick, b.Left + b.Width + S(10));
-    b.Tag := i * 10 + 3;
+    LinkNote(KitAppDesc(KIT_APPS[i].Key), 40);
+    LblLink[i] := LinkNote('', 22);
+    b := nil;
+    for ka := Low(TKitAction) to High(TKitAction) do
+    begin
+      if b = nil then
+        b := Bt(KitActionCaption(ka), KIT_ACTION_ICON[ka], bkPrimary, @SLinkClick, lx)
+      else
+        b := Bt(KitActionCaption(ka), KIT_ACTION_ICON[ka], bkLight, @SLinkClick, b.Left + b.Width + S(10));
+      b.Tag := i * 10 + Ord(ka);
+    end;
     Inc(y, S(48));
   end;
 
@@ -7211,11 +7210,11 @@ begin
   a := TComponent(Sender).Tag mod 10;
   if (k < 0) or (k > High(KIT_APPS)) then
     Exit;
-  case a of
-    0: KitOpenApp(KIT_APPS[k].Key, [], '');
-    1: KitInstallDialog(KIT_APPS[k].Key, '', f);
-    2: KitChooseExe(KIT_APPS[k].Key, f);
-    3: OpenURL(KIT_APPS[k].Page);
+  case TKitAction(a) of
+    kaOpen: KitOpenApp(KIT_APPS[k].Key, [], '');
+    kaInstall: KitInstallDialog(KIT_APPS[k].Key, '', f);
+    kaChoose: KitChooseExe(KIT_APPS[k].Key, f);
+    kaAbout: OpenURL(KIT_APPS[k].Page);
   end;
   ShowKitLinks;
 end;
