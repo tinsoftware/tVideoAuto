@@ -3741,6 +3741,9 @@ begin
   TabBar.Sync;
   if YtqVersion <> FYtqVer then
     ShowYtq;   // bộ đếm tải lên YouTube vừa có số mới (luồng nền / sau khi tải lên)
+  // video chờ tự tải lên lại (hết hạn mức YouTube) – 10 giây sau khi mở rồi mỗi 5 phút (đọc Lịch sử)
+  if (FTick mod 600 = 20) and (JobMgr.QueueDueUploads > 0) then
+    RefreshQueue;
   if (FTick mod 600 = 0) and (Length(YtAccounts) > 0) then
     YtqRefreshAsync;   // 5 phút hỏi lại – máy khác cùng khoá có thể vừa tải lên
   ProcProbeTick;
@@ -3770,7 +3773,16 @@ begin
       RefreshQueue;
     for ev in JobMgr.PopEvents do
     begin
-      Notify(AppName, ev);
+      // hết hạn mức YouTube (video giữ lại, chờ tự tải lên) – luôn báo, kể cả khi tắt thông báo live
+      if Copy(ev, 1, Length('⏸')) = '⏸' then
+      begin
+        Tray.BalloonTitle := AppName;
+        Tray.BalloonHint := ev;
+        Tray.ShowBalloonHint;
+        RefreshHistory;
+      end
+      else
+        Notify(AppName, ev);
       if Pos('YouTube', ev) > 0 then
         RefreshHistory;
     end;

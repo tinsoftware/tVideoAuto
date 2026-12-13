@@ -43,7 +43,8 @@ type
     procedure RefreshUploadRule;
     function UpAbort: Boolean;
     function UploadAll(const F, Title, Desc, Tags: string; DelAfter: Boolean; out YtUrl, Links, Errs: string;
-      out Deleted: Boolean): Boolean;
+      out Deleted: Boolean; out RetryDests: string): Boolean;
+    procedure QuotaHold(const F, HistTime, Title, RetryDests: string; IsNewHist: Boolean; var H: THistItem);
     procedure RunProcess;
     procedure RunUpload;
     procedure ProcProg(Pct: Double; const M: string);
@@ -141,7 +142,10 @@ type
     { xử lý video có sẵn trên máy: chuỗi có bước "join" → 1 việc nối tất cả; không → mỗi file một việc. Trả về số việc }
     function AddProcess(AFiles: TStrings; const ASpec, AOutDir: string): Integer;
     { tải file có sẵn (từ Lịch sử) lên YouTube theo quy tắc ARule }
-    function AddUpload(const H: THistItem; const ARule: string; ADelete: Boolean): TJob;
+    function AddUpload(const H: THistItem; const ARule: string; ADelete: Boolean; const ADone: string = ''): TJob;
+    { video chờ tự tải lên lại (hết hạn mức YouTube – Lịch sử có "retry") đã tới giờ → thêm việc tải lên.
+      Gọi định kỳ (giao diện / --watch); trả số việc đã thêm }
+    function QueueDueUploads: Integer;
     function HasActiveLive(const ChannelId: string; const Url: string = ''): Boolean;
     { giữ phiên live cho việc J: False nếu việc khác đang ghi đúng phiên này (cùng khóa) }
     function ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
@@ -493,7 +497,7 @@ begin
   Changed;
 end;
 
-function TJobMgr.AddUpload(const H: THistItem; const ARule: string; ADelete: Boolean): TJob;
+function TJobMgr.AddUpload(const H: THistItem; const ARule: string; ADelete: Boolean; const ADone: string): TJob;
 var
   p: TPlatform;
 begin
@@ -511,6 +515,7 @@ begin
   Result.Group := H.Group;
   Result.HistTime := H.Time;
   Result.DelAfter := ADelete;
+  Result.DoneDests := ADone;
   Result.ThumbFile := H.Thumb;
   Result.Msg := ExtractFileName(H.FilePath);
   Lock;
@@ -1306,16 +1311,20 @@ end;
 { tải một file lên YouTube (nếu quy tắc bật) và mọi đích khác của quy tắc (Vimeo, Dailymotion, PeerTube, Telegram).
   True = mọi nơi đều xong. Xóa file (DelAfter) chỉ khi tất cả thành công. Links: mỗi dòng "Tên|link". }
 function TJobThread.UploadAll(const F, Title, Desc, Tags: string; DelAfter: Boolean; out YtUrl, Links, Errs: string;
-  out Deleted: Boolean): Boolean;
+  out Deleted: Boolean; out RetryDests: string): Boolean;
 var
-  vid, err, url, id, ln, w: string;
+  vid, err, url, id, ln, w, failed: string;
   acc: TUpAccount;
   n, ok: Integer;
   pubAt: TDateTime;
+  quota: Boolean;
 begin
   YtUrl := '';
   Links := '';
   Errs := '';
+  RetryDests := '';
+  failed := '';
+  quota := False;
   Deleted := False;
   n := 0;
   ok := 0;
@@ -1342,7 +1351,10 @@ begin
     else
     begin
       Errs := Errs + IfThen(Errs <> '', LineEnding, '') + 'YouTube: ' + err;
-      JobMgr.Event(_('Tải lên YouTube lỗi: ') + err);
+      failed := failed + ',yt,';
+      quota := YtUploadQuotaHit;   // hết hạn mức → QuotaHold báo & hẹn tự tải lên lại (không báo lỗi 2 lần)
+      if not quota then
+        JobMgr.Event(_('Tải lên YouTube lỗi: ') + err);
     end;
   end;
   for id in FRule.Dests.Split([',']) do
@@ -1353,6 +1365,7 @@ begin
     if not UpAccountById(Trim(id), acc) then
     begin
       Errs := Errs + IfThen(Errs <> '', LineEnding, '') + _('Tài khoản đăng đã bị gỡ – sửa lại quy tắc.');
+      failed := failed + ',' + Trim(id) + ',';
       Continue;
     end;
     SetMsg(FJob, UpKindName(acc.Kind) + ': ' + ExtractFileName(F));
@@ -1368,6 +1381,7 @@ begin
     else
     begin
       Errs := Errs + IfThen(Errs <> '', LineEnding, '') + UpKindName(acc.Kind) + ': ' + err;
+      failed := failed + ',' + Trim(id) + ',';
       JobMgr.Event(Format(_('Đăng lên %s lỗi: '), [UpKindName(acc.Kind)]) + err);
     end;
   end;
@@ -1390,8 +1404,101 @@ begin
   finally
     JobMgr.Unlock;
   end;
+  // KHÔNG xoá file khi còn nơi chưa đăng được (VD hết hạn mức YouTube) – chỉ xoá khi mọi nơi đều xong
   if Result and DelAfter then
     Deleted := DeleteFile(F);
+  if quota and not Result then
+    RetryDests := StringReplace(failed, ',,', ',', [rfReplaceAll]);
+end;
+
+{ hết hạn mức YouTube: giữ video, báo rõ chỗ lưu, hẹn tự tải lên lại sau giờ đặt lại (ghi vào Lịch sử – tắt app vẫn nhớ) }
+procedure TJobThread.QuotaHold(const F, HistTime, Title, RetryDests: string; IsNewHist: Boolean; var H: THistItem);
+var
+  at: TDateTime;
+  iso: string;
+begin
+  at := YtqRetryTime;
+  iso := FormatDateTime('yyyy-mm-dd"T"hh":"nn":"ss', at);
+  if IsNewHist then
+  begin
+    H.RetryAt := iso;
+    H.RetryRule := FRule.Name;
+    H.RetryDests := RetryDests;
+  end
+  else
+    HistSetRetry(HistTime, F, iso, FRule.Name, RetryDests);
+  JobMgr.Event('⏸ ' + Format(_('Hết hạn mức YouTube – chưa tải lên "%s". Video vẫn giữ trên máy: %s'), [Title, F]) + ' · ' +
+    Format(_('tự tải lên lại lúc %s.'), [FormatDateTime('hh":"nn dd"/"mm', at)]));
+end;
+
+function TJobMgr.QueueDueUploads: Integer;
+var
+  items: THistItems;
+  h: THistItem;
+  at: TDateTime;
+  r: TRule;
+  rname, done, id: string;
+  del, busy: Boolean;
+  i: Integer;
+begin
+  Result := 0;
+  items := HistLoad(2000);
+  for h in items do
+  begin
+    if (h.RetryAt = '') or h.Deleted then
+      Continue;
+    // "yyyy-mm-ddThh:nn:ss" giờ máy
+    if not TryEncodeDateTime(StrToIntDef(Copy(h.RetryAt, 1, 4), 0), StrToIntDef(Copy(h.RetryAt, 6, 2), 0),
+      StrToIntDef(Copy(h.RetryAt, 9, 2), 0), StrToIntDef(Copy(h.RetryAt, 12, 2), 0), StrToIntDef(Copy(h.RetryAt, 15, 2), 0),
+      StrToIntDef(Copy(h.RetryAt, 18, 2), 0), 0, at) then
+      at := Now;   // hỏng → thử ngay
+    if at > Now then
+      Continue;
+    if not FileExists(h.FilePath) then
+    begin
+      HistSetRetry(h.Time, h.FilePath, '', '', '');   // file đã bị xoá / chuyển đi → bỏ hẹn
+      Continue;
+    end;
+    busy := False;
+    Lock;
+    try
+      for i := 0 to Jobs.Count - 1 do
+        if (Job(i).Kind = jkUpload) and (Job(i).HistTime = h.Time) and not Job(i).Finished_ then
+          busy := True;
+    finally
+      Unlock;
+    end;
+    if busy then
+      Continue;
+    rname := h.RetryRule;
+    done := '';
+    del := False;
+    Store.Lock;
+    try
+      r := Store.RuleByName(rname);
+      if r <> nil then
+      begin
+        del := r.DeleteAfterUpload;
+        // nơi đã đăng xong lần trước → không đăng trùng; chỉ thử lại nơi có trong RetryDests
+        if r.Upload and (Pos(',yt,', h.RetryDests) = 0) then
+          done := ',yt,';
+        for id in r.Dests.Split([',']) do
+          if (Trim(id) <> '') and (Pos(',' + Trim(id) + ',', h.RetryDests) = 0) then
+            done := done + ',' + Trim(id) + ',';
+      end;
+    finally
+      Store.Unlock;
+    end;
+    HistSetRetry(h.Time, h.FilePath, '', '', '');   // lần này lại hết hạn mức → việc tải lên tự hẹn lần nữa
+    if r = nil then
+    begin
+      Event(Format(_('Quy tắc "%s" đã bị xoá – video chưa tải lên vẫn giữ ở %s (tải lên lại từ Lịch sử).'), [rname, h.FilePath]));
+      Continue;
+    end;
+    AddUpload(h, rname, del, StringReplace(done, ',,', ',', [rfReplaceAll]));
+    Event(Format(_('Đã qua giờ đặt lại hạn mức YouTube – tự tải lên lại: %s'), [IfThen(h.Title <> '', h.Title, ExtractFileName(h.FilePath))]));
+    Inc(Result);
+  end;
 end;
 
 procedure TJobThread.UploadPct(Pct: Double);
@@ -2052,7 +2159,7 @@ var
   rule: TRule;
   vars, outs: TStringList;
   dt: TDateTime;
-  s, title, dir, base, ext, mp4, err, f, dst, vid, utitle, orig, tag, sfx: string;
+  s, title, dir, base, ext, mp4, err, f, dst, vid, utitle, orig, tag, sfx, rdests: string;
   ts: Int64;
   i, nUp: Integer;
   pst: TProcSteps;
@@ -2250,12 +2357,14 @@ begin
         if nUp > 1 then
           utitle := utitle + Format(' (%d/%d)', [i + 1, nUp]);
         if not UploadAll(outs[i], utitle, ExpandTpl(rule.UploadDesc, vars), ExpandTpl(rule.UploadTags, vars),
-          rule.DeleteAfterUpload, h.Upload, h.Links, err, h.Deleted) and (err <> '') then
+          rule.DeleteAfterUpload, h.Upload, h.Links, err, h.Deleted, rdests) and (err <> '') then
         begin
           h.Error := err;
           JobMgr.Lock;
           FJob.Error := err;
           JobMgr.Unlock;
+          if rdests <> '' then
+            QuotaHold(outs[i], h.Time, utitle, rdests, True, h);
         end;
       end
       else if (i < nUp) and rule.HasUpload and JobMgr.Shutdown then
@@ -2313,10 +2422,12 @@ end;
 procedure TJobThread.RunUpload;
 var
   vars: TStringList;
-  f, err, utitle, yt, links: string;
+  f, err, utitle, yt, links, rdests: string;
   dt: TDateTime;
   del, ok: Boolean;
+  hh: THistItem;
 begin
+  hh := Default(THistItem);
   f := FJob.Inputs[0];
   if not FileExists(f) then
   begin
@@ -2355,9 +2466,11 @@ begin
     if Trim(utitle) = '' then
       utitle := FJob.Title;
     ok := UploadAll(f, utitle, ExpandTpl(FRule.UploadDesc, vars), ExpandTpl(FRule.UploadTags, vars), FJob.DelAfter,
-      yt, links, err, del);
-    if (yt <> '') or (links <> '') then
+      yt, links, err, del, rdests);
+    if (yt <> '') or (links <> '') or (err <> '') then
       HistSetUpload(FJob.HistTime, f, yt, links, err, del);
+    if rdests <> '' then
+      QuotaHold(f, FJob.HistTime, utitle, rdests, False, hh);
     JobMgr.Lock;
     try
       FJob.Files.Add(f);

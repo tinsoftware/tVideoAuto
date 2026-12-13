@@ -534,6 +534,7 @@ var
   upd: TUpdateInfo;
   files: TStringList;
   v: string;
+  qd: QWord;
   kf: TKitFound;
   st: TProcSteps;
   t0: TDateTime;
@@ -860,9 +861,16 @@ begin
       url := '';
       t0 := Now;
       tacts := EnvUtf8('TVA_TEST_LIVE').Split([',']);
+      qd := 0;
       repeat
         CheckSynchronize(500);
         TestLiveActs(tacts, t0);
+        // video chờ tự tải lên lại (hết hạn mức YouTube) – kiểm tra lúc mở rồi mỗi 5 phút
+        if GetTickCount64 >= qd then
+        begin
+          JobMgr.QueueDueUploads;
+          qd := GetTickCount64 + 300000;
+        end;
         for err in JobMgr.PopEvents do
           WriteLn(FormatDateTime('hh:nn:ss', Now) + ' » ' + err);
         PrintJobs(url);

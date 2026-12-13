@@ -58,6 +58,8 @@ function YtqWarning: string;
 { "Hôm nay: 4 / ~6 video · còn ~2 · đặt lại lúc 15:00" }
 function YtqSummary(const St: TYtqState): string;
 { "Hạn mức tự mở lại lúc 15:00 (giờ máy); file vẫn giữ trên máy – tải lên lại từ Lịch sử." }
+{ giờ máy để tự tải lên lại video bị từ chối vì hết hạn mức: giờ đặt lại + 10 phút (không biết → 1 giờ nữa) }
+function YtqRetryTime: TDateTime;
 function YtqResetNote: string;
 function YtqLogFile: string;
 
@@ -498,23 +500,35 @@ begin
   st := YtqState;
   if st.QuotaHit then
   begin
-    Err := Format(_('Dự án Google đã hết hạn mức tải lên YouTube hôm nay – tự mở lại lúc %s (giờ máy). File vẫn giữ trên máy; tải lên lại từ Lịch sử.'),
+    Err := Format(_('Dự án Google đã hết hạn mức tải lên YouTube hôm nay – mở lại lúc %s (giờ máy). Video vẫn giữ trên máy, tự tải lên lại sau giờ đó.'),
       [ResetText(st)]);
     Exit(False);
   end;
   for c in st.Channels do
     if (c.Id = ChannelId) and c.Limited then
     begin
-      Err := Format(_('Kênh %s đã hết lượt tải lên trong ngày của YouTube – tự mở lại lúc %s (giờ máy).'),
+      Err := Format(_('Kênh %s đã hết lượt tải lên trong ngày của YouTube – mở lại lúc %s (giờ máy). Video vẫn giữ trên máy, tự tải lên lại sau giờ đó.'),
         [IfThen(c.Name <> '', c.Name, ChannelId), ResetText(st)]);
       Exit(False);
     end;
   Result := True;
 end;
 
+function YtqRetryTime: TDateTime;
+var
+  st: TYtqState;
+begin
+  // 10 phút sau giờ đặt lại (0h giờ Thái Bình Dương) – đồng hồ máy lệch vài phút vẫn qua ngày mới của Google
+  st := YtqState;
+  if st.ResetAt > Now then
+    Result := st.ResetAt + EncodeTime(0, 10, 0, 0)
+  else
+    Result := Now + EncodeTime(1, 0, 0, 0);
+end;
+
 function YtqResetNote: string;
 begin
-  Result := Format(_('Tự mở lại lúc %s (giờ máy); file vẫn giữ trên máy – tải lên lại từ Lịch sử.'), [ResetText(YtqState)]);
+  Result := Format(_('Mở lại lúc %s (giờ máy); video vẫn giữ trên máy, tự tải lên lại sau giờ đó.'), [ResetText(YtqState)]);
 end;
 
 function YtqWarning: string;

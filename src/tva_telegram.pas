@@ -561,6 +561,9 @@ begin
             end;
             if j.Upload <> '' then
               txt := txt + LineEnding + j.Upload;
+            // tải xong nhưng chưa đăng được (VD hết hạn mức YouTube – video giữ lại, tự tải lên lại sau)
+            if j.Error <> '' then
+              txt := txt + LineEnding + '⚠ ' + j.Error;
           end;
         jsSkipped: txt := Format(_('⏭ #%d đã tải trước đó: %s'), [j.Id, j.Title]);
         jsStopped: txt := Format(_('⏹ #%d đã dừng: %s'), [j.Id, j.Title]);

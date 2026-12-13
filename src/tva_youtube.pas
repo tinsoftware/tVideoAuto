@@ -36,6 +36,8 @@ procedure YtRemoveAccount(const Id: string);
 { đăng nhập (chặn tới khi xong / quá 5 phút) – gọi từ luồng phụ; OpenUrl dùng để mở trình duyệt }
 function YtAuthorize(out Acc: TYtAccount; out Err: string): Boolean;
 { PublishAt > 0 (giờ máy): lên lịch công khai – video lên ở Riêng tư, đến giờ YouTube tự chuyển Công khai }
+{ lần YtUpload gần nhất (cùng luồng) thất bại vì hết hạn mức dự án Google / kênh hết lượt trong ngày → chờ giờ đặt lại rồi thử lại }
+function YtUploadQuotaHit: Boolean;
 function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string; PublishAt: TDateTime;
   OnPct: TPctEvent; out VideoId, Err: string): Boolean;
 { giờ công khai theo lịch của quy tắc (TRule.UploadSchedule) tính từ ANow; 0 = không lên lịch / sai cú pháp }
@@ -761,8 +763,17 @@ begin
 end;
 
 { lỗi hạn mức của Google → câu dễ hiểu + ghi bộ đếm (dự án hết hạn mức / kênh hết lượt tải lên trong ngày) }
+threadvar
+  GQuotaHit: Boolean;
+
+function YtUploadQuotaHit: Boolean;
+begin
+  Result := GQuotaHit;
+end;
+
 procedure QuotaErr(const Resp, AccountId: string; var Err: string);
 begin
+  GQuotaHit := (Pos('quotaExceeded', Resp) > 0) or (Pos('uploadLimitExceeded', Resp) > 0);
   if Pos('quotaExceeded', Resp) > 0 then
   begin
     YtqReport('quota', AccountId, YtAccountTitle(AccountId), '');
@@ -790,9 +801,13 @@ var
 begin
   Result := False;
   VideoId := '';
+  GQuotaHit := False;
   // Google đã báo hết hạn mức dự án / kênh hết lượt hôm nay (máy này hoặc máy khác cùng khoá) → không thử, chờ giờ đặt lại
   if not YtqCanUpload(AccountId, Err) then
+  begin
+    GQuotaHit := True;
     Exit;
+  end;
   at := AccessToken(AccountId, Err);
   if at = '' then
     Exit;

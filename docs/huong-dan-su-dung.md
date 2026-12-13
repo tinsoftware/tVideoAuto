@@ -433,7 +433,12 @@ tình trạng (*Sẵn sàng* / *Kênh hết lượt tải lên hôm nay* / *Dự
 - *Tối đa / ngày (ước tính)*: mặc định 6 (10.000 đơn vị ÷ ~1.600 mỗi video) – Google cấp thêm hạn mức thì tăng số này. Gần hết / vượt số này
   → thông báo cảnh báo trên máy.
 - Khi Google **thật sự** báo hết (*quotaExceeded* – cả dự án; *uploadLimitExceeded* – riêng kênh đó), mọi máy dùng khoá **ngừng thử tải lên**
-  tới giờ đặt lại; video vẫn giữ trên máy – tải lên lại từ *Lịch sử* sau giờ đó.
+  tới giờ đặt lại.
+- **Hết hạn mức thì video được giữ lại, không bao giờ bị xoá** khi chưa tải lên thành công mọi nơi của quy tắc (kể cả khi bật
+  *Xoá sau khi tải lên*). App báo rõ: bong bóng thông báo ⏸ (hiện cả khi đã tắt thông báo), Telegram, dòng lỗi trong hàng đợi / *Lịch sử* –
+  kèm **đường dẫn file** và giờ tự tải lên lại.
+- **Tự tải lên lại:** khoảng 10 phút sau giờ đặt lại, app tự xếp video vào hàng đợi – chỉ tải lên những nơi còn thiếu (nơi đã đăng
+  không đăng lại). Lịch hẹn lưu trong *Lịch sử*, nên tắt/mở app hay chạy `--watch` vẫn tiếp tục. Muốn làm ngay thì tải lên lại từ *Lịch sử*.
 
 ### Đăng lên nền tảng khác (Vimeo, Dailymotion, PeerTube, Telegram, Facebook, Drive…)
 

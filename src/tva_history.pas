@@ -27,6 +27,8 @@ type
     Group: string;       // nhóm kênh (Kênh theo dõi) lúc tải
     Thumb: string;       // ảnh bìa lưu lâu dài (PNG 192×108 trong DataDir/history-thumbs) – kiểu xem thẻ
     Error: string;
+    { chưa tải lên được vì hết hạn mức YouTube → tự tải lên lại (JSON "retry"): giờ máy ISO, quy tắc, đích cần thử lại ",yt,<id>," }
+    RetryAt, RetryRule, RetryDests: string;
   end;
   THistItems = array of THistItem;
 
@@ -39,6 +41,8 @@ function HistMakeThumb(const Src, VideoFile: string): string;
 { ghi link YouTube (+ đã xóa file) vào bản ghi có sẵn – khớp theo thời gian + đường dẫn file }
 function HistSetUpload(const ATime, AFile, AUpload, ALinks, AErr: string; ADeleted: Boolean): Boolean;
 { file đã đổi tên / chuyển thư mục (Thư viện): sửa "file" của mọi bản ghi có đường dẫn Olds[i] thành News[i]; trả số bản ghi đã sửa }
+{ đặt / xoá hẹn tự tải lên lại (RetryAt = '' → xoá) cho bản ghi khớp thời gian + đường dẫn file }
+function HistSetRetry(const ATime, AFile, ARetryAt, ARule, ADests: string): Boolean;
 function HistRenameFiles(const Olds, News: array of string): Integer;
 { gộp danh sách link "Tên|link" (cùng tên → thay link mới) }
 function HistMergeLinks(const Old, New_: string): string;
@@ -85,6 +89,8 @@ begin
     if H.ChannelUrl <> '' then
       o.Add('channelUrl', H.ChannelUrl);
     o.Add('error', H.Error);
+    if H.RetryAt <> '' then
+      o.Add('retry', TJSONObject.Create(['at', H.RetryAt, 'rule', H.RetryRule, 'dests', H.RetryDests]));
     EnterCriticalSection(HLock);
     try
       AssignFile(f, HistFile);
@@ -153,6 +159,15 @@ begin
           Thumb := o.Get('thumb', '');
           ChannelUrl := o.Get('channelUrl', '');
           Error := o.Get('error', '');
+          RetryAt := '';
+          RetryRule := '';
+          RetryDests := '';
+          if o.Find('retry') is TJSONObject then
+          begin
+            RetryAt := TJSONObject(o.Find('retry')).Get('at', '');
+            RetryRule := TJSONObject(o.Find('retry')).Get('rule', '');
+            RetryDests := TJSONObject(o.Find('retry')).Get('dests', '');
+          end;
         end;
         Inc(n);
       end;
@@ -407,9 +422,56 @@ begin
   end;
 end;
 
+function HistSetRetry(const ATime, AFile, ARetryAt, ARule, ADests: string): Boolean;
+var
+  sl: TStringList;
+  i: Integer;
+  d: TJSONData;
+  o: TJSONObject;
+begin
+  Result := False;
+  EnterCriticalSection(HLock);
+  sl := TStringList.Create;
+  try
+    if not FileExists(HistFile) then
+      Exit;
+    sl.LoadFromFile(HistFile);
+    for i := sl.Count - 1 downto 0 do
+    begin
+      try
+        d := GetJSON(sl[i]);
+      except
+        Continue;
+      end;
+      try
+        if not (d is TJSONObject) then
+          Continue;
+        o := TJSONObject(d);
+        if (o.Get('time', '') <> ATime) or (o.Get('file', '') <> AFile) then
+          Continue;
+        if o.Find('retry') <> nil then
+          o.Delete('retry');
+        if ARetryAt <> '' then
+          o.Add('retry', TJSONObject.Create(['at', ARetryAt, 'rule', ARule, 'dests', ADests]));
+        sl[i] := o.AsJSON;
+        Result := True;
+        Break;
+      finally
+        d.Free;
+      end;
+    end;
+    if Result then
+      sl.SaveToFile(HistFile);
+  finally
+    sl.Free;
+    LeaveCriticalSection(HLock);
+  end;
+end;
+
 initialization
   InitCriticalSection(HLock);
 
 finalization
   DoneCriticalSection(HLock);
+
 end.
