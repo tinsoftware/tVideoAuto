@@ -93,6 +93,7 @@ type
     { bề rộng vừa nội dung (tối đa MaxW – câu giới thiệu được cắt) }
     function PreferredWidth(MaxW: Integer): Integer;
     property Url: string read FUrl;
+    property AppName: string read FName;   // tên app đang giới thiệu (VD tFolderAudit)
     property OnHideRequest: TNotifyEvent read FOnHide write FOnHide;
     { đổi sang app khác (xoay vòng / cảnh báo) – bề rộng có thể đổi, nơi chứa xếp lại thanh trạng thái }
     property OnChange: TNotifyEvent read FOnChange write FOnChange;
@@ -148,7 +149,7 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  Math, StrUtils, tva_brand, tva_assets, tva_i18n;
+  Math, StrUtils, tva_brand, tva_assets, tva_i18n, tkit_link;
 
 function LclStr(Name, Value: AnsiString; Hash: LongInt; Arg: Pointer): AnsiString;
 var
@@ -699,7 +700,7 @@ end;
 procedure TTvaPromo.UpdateHint;
 begin
   Hint := Format(_('%s – %s'), [FName, FTag]) + LineEnding +
-    _('Ứng dụng khác của tinsoftware – bấm để mở trang giới thiệu') + LineEnding + FUrl;
+    KitPromoHint + LineEnding + FUrl;
 end;
 
 procedure TTvaPromo.ShowApp(AIdx: Integer);

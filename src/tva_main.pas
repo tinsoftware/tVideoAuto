@@ -3748,7 +3748,9 @@ end;
 
 procedure TMainForm.PromoClick(Sender: TObject);
 begin
-  OpenInShell(Promo.Url);
+  // tKit Link mục 6b: đã có trên máy → mở app; chưa có → trang giới thiệu
+  if not KitLaunchIfInstalled(Promo.AppName) then
+    OpenInShell(Promo.Url);
 end;
 
 procedure TMainForm.PromoHide(Sender: TObject);
