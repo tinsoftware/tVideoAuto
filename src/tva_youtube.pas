@@ -38,6 +38,8 @@ function YtAuthorize(out Acc: TYtAccount; out Err: string): Boolean;
 { PublishAt > 0 (giờ máy): lên lịch công khai – video lên ở Riêng tư, đến giờ YouTube tự chuyển Công khai }
 { lần YtUpload gần nhất (cùng luồng) thất bại vì hết hạn mức dự án Google / kênh hết lượt trong ngày → chờ giờ đặt lại rồi thử lại }
 function YtUploadQuotaHit: Boolean;
+{ tiêu đề YouTube: ≤ 100 ký tự (không byte), không cắt đôi emoji / chữ }
+function CleanTitle(const S: string): string;
 function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string; PublishAt: TDateTime;
   OnPct: TPctEvent; out VideoId, Err: string): Boolean;
 { giờ công khai theo lịch của quy tắc (TRule.UploadSchedule) tính từ ANow; 0 = không lên lịch / sai cú pháp }
@@ -692,14 +694,42 @@ begin
     OnPct(StrToFloatDef(num, 0, DefaultFormatSettings));
 end;
 
+{ YouTube giới hạn tiêu đề 100 KÝ TỰ (không phải byte – tiếng Việt có dấu / emoji chiếm 2–4 byte mỗi chữ). Đếm theo UTF-16
+  (emoji tính 2 – an toàn hơn), không cắt đôi emoji; dài quá thì cắt ở khoảng trắng gần nhất + "…". }
 function CleanTitle(const S: string): string;
+const
+  MAXC = 100;
+var
+  u: UnicodeString;
+  n, k: Integer;
 begin
   Result := StringReplace(StringReplace(S, '<', '‹', [rfReplaceAll]), '>', '›', [rfReplaceAll]);
   Result := Trim(Result);
-  if Length(Result) > 100 then
-    Result := Copy(Result, 1, 97) + '...';
+  u := UTF8Decode(Result);   // giải mã UTF-8 rõ ràng (không phụ thuộc bảng mã mặc định – bản dòng lệnh)
+  if Length(u) > MAXC then
+  begin
+    n := MAXC - 1;   // chừa 1 cho "…"
+    if (Ord(u[n]) >= $D800) and (Ord(u[n]) <= $DBFF) then
+      Dec(n);        // không tách đôi cặp thay thế (emoji)
+    k := n;
+    while (k > MAXC - 25) and (u[k + 1] <> ' ') and (u[k] <> ' ') do
+      Dec(k);        // lùi về khoảng trắng gần nhất (tối đa ~25 ký tự) để không cắt giữa chữ
+    if k > MAXC - 25 then
+      n := k;
+    Result := TrimRight(UTF8Encode(Copy(u, 1, n))) + '…';
+  end;
   if Result = '' then
     Result := 'Video';
+end;
+
+{ mô tả: YouTube giới hạn 5.000 byte – cắt theo byte nhưng không cắt giữa một chữ UTF-8 }
+function CutBytes(const S: string; N: Integer): string;
+begin
+  if Length(S) <= N then
+    Exit(S);
+  while (N > 0) and ((Ord(S[N + 1]) and $C0) = $80) do
+    Dec(N);
+  Result := Copy(S, 1, N);
 end;
 
 function YtScheduleOf(Mode: Integer; const Value: string): string;
@@ -819,7 +849,7 @@ begin
   try
     sn := TJSONObject.Create;
     sn.Add('title', CleanTitle(Title));
-    sn.Add('description', Copy(StringReplace(StringReplace(Desc, '<', '‹', [rfReplaceAll]), '>', '›', [rfReplaceAll]), 1, 4900));
+    sn.Add('description', CutBytes(StringReplace(StringReplace(Desc, '<', '‹', [rfReplaceAll]), '>', '›', [rfReplaceAll]), 4900));
     tg := TJSONArray.Create;
     for t in Tags.Split([',']) do
       if Trim(t) <> '' then

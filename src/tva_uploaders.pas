@@ -390,9 +390,14 @@ function Cut(const S: string; N: Integer): string;
 var
   u: UnicodeString;
 begin
-  u := UnicodeString(S);
+  u := UTF8Decode(S);   // không phụ thuộc bảng mã mặc định
   if Length(u) > N then
-    Result := string(Copy(u, 1, N - 1)) + '…'
+  begin
+    Dec(N);
+    if (Ord(u[N]) >= $D800) and (Ord(u[N]) <= $DBFF) then
+      Dec(N);   // không tách đôi emoji (cặp thay thế UTF-16)
+    Result := UTF8Encode(Copy(u, 1, N)) + '…';
+  end
   else
     Result := S;
 end;
