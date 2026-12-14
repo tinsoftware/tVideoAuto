@@ -244,7 +244,7 @@ TJobThread ── tải / ghi vào <Lưu tại>/.tva-work/<id>/ ── ProcessFi
   nhập `client_secret_….json` – `ParseClientJson`). Một khóa → nhiều kênh (mỗi lần *Kết nối tài khoản* thêm 1 kênh, khóa theo ID kênh).
   Refresh token: Windows mã hóa DPAPI (chỉ tài khoản Windows đó giải được); macOS / Linux: file quyền 600.
   *Lộ trình:* macOS Keychain.
-- **Giới hạn Google:** project chưa audit → video luôn *riêng tư*; 10.000 đơn vị / ngày, mỗi lần tải lên 1.600 → ~6 video / ngày.
+- **Giới hạn Google:** project chưa audit → video luôn *riêng tư*; hạn mức riêng *Video Uploads per day* = 100 video / ngày / dự án (Google Cloud › Quotas & System Limits) + 10.000 truy vấn / ngày.
   Lỗi hạn mức → việc vẫn **Xong** (file giữ nguyên), ghi lỗi tải lên để người dùng tải lên lại.
 
 ## 7. Pháp lý & đạo đức

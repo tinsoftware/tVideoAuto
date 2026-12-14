@@ -148,7 +148,7 @@ type
     Zoom: Integer;
     GoogleClientId: string;    // OAuth client (Desktop app) của chính người dùng
     GoogleClientSecret: string;
-    YtDailyMax: Integer;       // ước tính số video tải lên YouTube tối đa / ngày của dự án Google (cảnh báo – tva_ytquota)
+    YtDailyMax: Integer;       // hạn mức "Video Uploads per day" của dự án Google (mặc định 100 – cảnh báo, tva_ytquota)
     YtQuotaSync: Boolean;      // đếm chung giữa các máy dùng cùng khoá Google (bộ đếm trên tvideoauto.tinsoftware.net)
     ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
     LiveDelay: string;         // chờ ngẫu nhiên trước khi tự ghi live, giây "3-9" (tránh bị coi là bot) – trống / "0" = không chờ
@@ -1298,7 +1298,7 @@ end;
 
 constructor TSettings.Create;
 begin
-  YtDailyMax := 6;   // 10.000 đơn vị / ngày ÷ 1.600 đơn vị mỗi lần tải lên
+  YtDailyMax := 100;   // Google Cloud › YouTube Data API v3 › Quotas: "Video Uploads per day" = 100
   YtQuotaSync := True;
   OutputDir := DefaultOutputDir;
   MaxParallel := 3;
@@ -1519,7 +1519,9 @@ begin
   Zoom := JInt(O, 'zoom', 110);
   GoogleClientId := JStr(O, 'googleClientId', '');
   GoogleClientSecret := JStr(O, 'googleClientSecret', '');
-  YtDailyMax := JInt(O, 'ytDailyMax', 6);
+  YtDailyMax := JInt(O, 'ytDailyMax', 100);
+  if YtDailyMax = 6 then
+    YtDailyMax := 100;   // 6 = mặc định cũ (ước tính theo đơn vị) – Google tính riêng "Video Uploads per day" = 100
   YtQuotaSync := JBool(O, 'ytQuotaSync', True);
   ProcOutDir := JStr(O, 'procOutDir', '');
   LiveDelay := JStr(O, 'liveDelay', '3-9');

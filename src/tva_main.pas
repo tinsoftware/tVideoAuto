@@ -250,6 +250,7 @@ type
     procedure SUpRemove(Sender: TObject);
     procedure SUpEdit(Sender: TObject);
     procedure SYtStudio(Sender: TObject);
+    procedure SYtQuotaPage(Sender: TObject);
     procedure SYtReconnect(Sender: TObject);
     procedure SYtRefresh(Sender: TObject);
     procedure ShowYtq;
@@ -1667,9 +1668,12 @@ begin
   b := Bt(_('Hướng dẫn'), 'info', bkLight, @SGuide, b.Left + b.Width + S(8));
   Inc(y, S(44));
   Note(_('Bấm đúp một kênh để mở YouTube Studio (xem lại, sửa, xóa video). Kết nối lại khi phiên đăng nhập hết hạn hoặc bị thu hồi.'));
-  SpYtMax := Sp(_('Tối đa / ngày (ước tính)'), 1, 1000,
-    _('Hạn mức tính theo dự án Google (Client ID): mặc định 10.000 đơn vị / ngày, mỗi video tải lên ~1.600 → khoảng 6 video. Google cấp thêm thì tăng số này.') + ' ' +
-    _('Chỉ dùng để cảnh báo – app chỉ dừng tải lên khi Google báo hết thật, tới 0h giờ Thái Bình Dương.'));
+  SpYtMax := Sp(_('Video tải lên / ngày (hạn mức Google)'), 1, 100000);
+  // trang Quotas & System Limits của dự án (số dự án = phần đầu Client ID) – xem số chính xác Google đang tính
+  b := Bt(_('Xem hạn mức trên Google Cloud'), 'external-link', bkLight, @SYtQuotaPage, SpYtMax.Left + SpYtMax.Width + S(10));
+  b.Top := SpYtMax.Top;
+  Note(_('Theo Google Cloud › YouTube Data API v3 › Quotas & System Limits, dòng "Video Uploads per day" (mặc định 100 video / ngày cho mỗi dự án).') + ' ' +
+    _('Google cấp thêm thì nhập số mới. Chỉ dùng để cảnh báo – app chỉ dừng tải lên khi Google báo hết thật, tới 0h giờ Thái Bình Dương.'));
   XYtSync := Cb(_('Đếm chung mọi máy dùng khoá Google này'),
     _('Mỗi lượt tải lên báo về tvideoauto.tinsoftware.net theo mã băm của Client ID + Secret (không gửi khoá), kèm tên kênh và tên máy.') + ' ' +
     _('Tắt = chỉ đếm trên máy này.'));
@@ -3564,6 +3568,19 @@ begin
   end;
   // YouTube Studio của kênh: danh sách video (xem lại, sửa tiêu đề / chế độ hiển thị, xóa) – trình duyệt dùng tài khoản đang đăng nhập
   OpenURL('https://studio.youtube.com/channel/' + PString(LvYt.Selected.Data)^ + '/videos/upload');   {noi18n}
+end;
+
+procedure TMainForm.SYtQuotaPage(Sender: TObject);
+var
+  cid, num: string;
+begin
+  // Client ID "<số dự án>-xxxx.apps.googleusercontent.com" → mở đúng dự án; chưa có khoá → trang chung (chọn dự án ở đó)
+  cid := Trim(EClientId.Text);
+  num := '';
+  if (Pos('-', cid) > 1) and (StrToInt64Def(Copy(cid, 1, Pos('-', cid) - 1), -1) > 0) then
+    num := Copy(cid, 1, Pos('-', cid) - 1);
+  OpenURL('https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas' +   {noi18n}
+    IfThen(num <> '', '?project=' + num, ''));   {noi18n}
 end;
 
 procedure TMainForm.SYtReconnect(Sender: TObject);

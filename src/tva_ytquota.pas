@@ -3,12 +3,12 @@ unit tva_ytquota;
 { Đếm lượt tải lên YouTube & hạn mức theo khoá Google (Client ID + Client Secret = một dự án Google Cloud).
 
   - Hạn mức YouTube Data API tính theo DỰ ÁN, đặt lại lúc 0h giờ Thái Bình Dương (America/Los_Angeles). Google không có API
-    đọc hạn mức còn lại → tVideoAuto tự đếm: mỗi lần tải lên xong / bị từ chối ghi `DataDir/yt-uploads.csv` và báo về
+    đọc hạn mức còn lại bằng quyền tải lên (chỉ xem được ở trang Quotas của Google Cloud) → tVideoAuto tự đếm: mỗi lần tải lên xong / bị từ chối ghi `DataDir/yt-uploads.csv` và báo về
     bộ đếm dùng chung `POST <TVA_YTQ_BASE>/api/v1/ytq` (web/src/ytq.js) – một khoá chạy trên nhiều máy vẫn ra một tổng.
     Máy chủ chỉ nhận mã băm SHA-256 của "client_id|client_secret" (không đoán ngược được khoá), kèm ID + tên kênh, tên máy.
   - Không gọi được máy chủ / tắt đồng bộ (`Settings.YtQuotaSync`) → đếm theo nhật ký trên máy này.
-  - Số video tối đa / ngày là ƯỚC TÍNH (`Settings.YtDailyMax`, mặc định 6 ≈ 10.000 đơn vị ÷ 1.600 đơn vị mỗi video) – Google cấp
-    thêm hạn mức thì người dùng tăng số này. Chỉ chặn tải lên khi Google THẬT SỰ báo hết (quotaExceeded – dự án; uploadLimitExceeded –
+  - Số video tối đa / ngày = hạn mức "Video Uploads per day" của dự án (Google Cloud › YouTube Data API v3 › Quotas & System
+    Limits; mặc định 100) do người dùng nhập (`Settings.YtDailyMax`) – Google cấp thêm thì tăng số này. Chỉ chặn tải lên khi Google THẬT SỰ báo hết (quotaExceeded – dự án; uploadLimitExceeded –
     kênh) cho tới giờ đặt lại; số ước tính chỉ dùng để cảnh báo. }
 
 {$mode objfpc}{$H+}
@@ -55,7 +55,7 @@ procedure YtqReport(const Ev, ChannelId, ChannelName, VideoId: string);
 function YtqCanUpload(const ChannelId: string; out Err: string): Boolean;
 { sau khi tải lên xong: câu cảnh báo khi gần hết / vượt số ước tính ('' = còn nhiều) }
 function YtqWarning: string;
-{ "Hôm nay: 4 / ~6 video · còn ~2 · đặt lại lúc 15:00" }
+{ "Hôm nay: 9 / 100 video · còn 91 · đặt lại lúc 15:00" }
 function YtqSummary(const St: TYtqState): string;
 { "Hạn mức tự mở lại lúc 15:00 (giờ máy); file vẫn giữ trên máy – tải lên lại từ Lịch sử." }
 { giờ máy để tự tải lên lại video bị từ chối vì hết hạn mức: giờ đặt lại + 10 phút (không biết → 1 giờ nữa) }
@@ -538,10 +538,10 @@ begin
   Result := '';
   st := YtqState;
   if st.Total >= st.Max then
-    Result := Format(_('YouTube: hôm nay đã tải lên %d video – đạt mức ước tính %d / ngày của dự án Google. Các video sau có thể bị từ chối tới %s.'),
+    Result := Format(_('YouTube: hôm nay đã tải lên %d video – đạt hạn mức %d video / ngày của dự án Google. Các video sau có thể bị từ chối tới %s.'),
       [st.Total, st.Max, ResetText(st)])
-  else if st.Max - st.Total <= 1 then
-    Result := Format(_('YouTube: hôm nay đã tải lên %d / ~%d video – sắp hết hạn mức của dự án Google (đặt lại lúc %s).'),
+  else if st.Max - st.Total <= Max(1, st.Max div 10) then   // còn ≤ 10%
+    Result := Format(_('YouTube: hôm nay đã tải lên %d / %d video – sắp hết hạn mức của dự án Google (đặt lại lúc %s).'),
       [st.Total, st.Max, ResetText(st)]);
 end;
 
@@ -550,7 +550,7 @@ begin
   if St.QuotaHit then
     Result := Format(_('Hôm nay: %d video – Google đã báo HẾT hạn mức, tự mở lại lúc %s.'), [St.Total, ResetText(St)])
   else
-    Result := Format(_('Hôm nay: %d / ~%d video · còn ~%d · đặt lại lúc %s (0h giờ Thái Bình Dương).'),
+    Result := Format(_('Hôm nay: %d / %d video · còn %d · đặt lại lúc %s (0h giờ Thái Bình Dương).'),
       [St.Total, St.Max, Max(0, St.Max - St.Total), ResetText(St)]);
   if St.Synced then
     Result := Result + ' ' + _('Tính chung mọi máy dùng khoá này.')

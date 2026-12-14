@@ -456,11 +456,13 @@ channels of one project.
 status (*Ready* / *Channel upload limit reached today* / *Project quota used up*). Select a channel → **Reconnect** (sign-in expired),
 **YouTube Studio** (or double-click – review, edit, delete videos on YouTube), **Remove**.
 - The quota is per **Google project** (Client ID + Secret) and resets at **midnight Pacific Time**. Google does not let apps read the
-  remaining quota, so tVideoAuto **counts by itself**: the line above the table reads *Today: 4 / ~6 videos · ~2 left · resets at …*.
+  remaining quota, so tVideoAuto **counts by itself**: the line above the table reads *Today: 9 / 100 videos · 91 left · resets at …*.
 - **Several computers sharing one key:** turn on *Count across all computers using this Google key* (on by default) – each upload is
   reported to tvideoauto.tinsoftware.net under a **hash** of the key (the key itself is not sent), with the channel and computer name; the
   table shows the total of all computers and *By computer*. Without a connection it counts on this computer.
-- *Max per day (estimate)*: 6 by default (10,000 units ÷ ~1,600 per video) – raise it if Google grants more quota. Nearly reaching / passing
+- *Video uploads / day (Google quota)*: **100** by default – the *Video Uploads per day* row in Google Cloud › YouTube Data API v3 ›
+  *Quotas & System Limits* (the **View quota on Google Cloud** button opens that page for your project; its *Current usage* column is
+  Google's own count, including uploads made with other tools). Enter the new number if Google grants more. ≤ 10% left / passing
   it → a warning notification on the computer.
 - When Google **actually** reports the quota is used up (*quotaExceeded* – the whole project; *uploadLimitExceeded* – that channel only),
   every computer using the key **stops trying to upload** until the reset.
