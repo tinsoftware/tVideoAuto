@@ -16,7 +16,7 @@ unit tva_ytquota;
 interface
 
 uses
-  Classes, SysUtils;
+  Classes, SysUtils, tva_gcquota;
 
 type
   TYtqChannel = record
@@ -36,6 +36,8 @@ type
     Channels: array of TYtqChannel;
     Machines: string;    // "máy-a: 3 · máy-b: 2"
     Days: string;        // "12-12: 6 · 13-12: 2" (8 ngày gần nhất)
+    GConnected: Boolean; // đã kết nối Google Cloud (đọc hạn mức thật – tva_gcquota)
+    G: TGcQuota;         // số Google báo (G.Ok) – khi có thì Max = Video Uploads per day, Total ≥ số Google
   end;
 
 { khoá bộ đếm: SHA-256 hex của "client_id|client_secret"; '' khi chưa nhập khoá Google }
@@ -62,6 +64,8 @@ function YtqSummary(const St: TYtqState): string;
 function YtqRetryTime: TDateTime;
 function YtqResetNote: string;
 function YtqLogFile: string;
+{ đọc lại số Google Cloud ngay lần tới (sau khi kết nối / ngắt) }
+procedure YtqGoogleReset;
 
 implementation
 
@@ -78,6 +82,56 @@ var
   GBusy: Boolean = False;
 
 function DailyMax: Integer; forward;
+
+var
+  GGc: TGcQuota;
+  GGcAt: QWord = 0;
+
+{ gắn số liệu Google Cloud (nếu đã kết nối) vào St: Fetch = đọc lại khi số cũ quá 5 phút (mạng) }
+procedure ApplyG(var St: TYtqState; Fetch: Boolean);
+var
+  g: TGcQuota;
+  need: Boolean;
+begin
+  St.GConnected := GcConnected;
+  if not St.GConnected then
+    Exit;
+  EnterCriticalSection(GLock);
+  try
+    g := GGc;
+    need := Fetch and ((GGcAt = 0) or (GetTickCount64 - GGcAt > 5 * 60000));
+  finally
+    LeaveCriticalSection(GLock);
+  end;
+  if need then
+  begin
+    g := GcFetch;
+    EnterCriticalSection(GLock);
+    try
+      GGc := g;
+      GGcAt := GetTickCount64;
+      Inc(GVersion);   // giao diện vẽ lại với số Google mới
+    finally
+      LeaveCriticalSection(GLock);
+    end;
+  end;
+  St.G := g;
+  if g.Ok then
+  begin
+    if g.UploadsMax > 0 then
+      St.Max := g.UploadsMax;
+    if g.Uploads > St.Total then
+      St.Total := g.Uploads;   // Google tính cả video tải lên bằng công cụ khác
+  end;
+end;
+
+{ đọc lại số Google ngay lần tới (sau khi kết nối / bấm Làm mới) }
+procedure YtqGoogleReset;
+begin
+  EnterCriticalSection(GLock);
+  GGcAt := 0;
+  LeaveCriticalSection(GLock);
+end;
 
 type
   TYtqThread = class(TThread)
@@ -107,7 +161,10 @@ begin
     LeaveCriticalSection(GLock);
   end;
   if Result then
+  begin
     St.Max := DailyMax;
+    ApplyG(St, False);
+  end;
 end;
 
 procedure YtqRefreshAsync;
@@ -378,19 +435,27 @@ function YtqState(Force: Boolean): TYtqState;
 var
   key: string;
   o, b: TJSONObject;
+  hit: Boolean;
 begin
   key := YtqKey;
   EnterCriticalSection(GLock);
   try
-    if not Force and (GCacheKey = key) and (GCacheAt > 0) and (GetTickCount64 - GCacheAt < 60000) then
+    hit := not Force and (GCacheKey = key) and (GCacheAt > 0) and (GetTickCount64 - GCacheAt < 60000);
+    if hit then
     begin
       Result := GCache;
       Result.Max := DailyMax;
-      Exit;
     end;
   finally
     LeaveCriticalSection(GLock);
   end;
+  if hit then
+  begin
+    ApplyG(Result, True);   // số Google: đọc lại khi cũ quá 5 phút
+    Exit;
+  end;
+  if Force then
+    YtqGoogleReset;
   o := nil;
   if (key <> '') and SyncOn then
   begin
@@ -419,6 +484,7 @@ begin
   finally
     LeaveCriticalSection(GLock);
   end;
+  ApplyG(Result, True);   // bộ nhớ đệm giữ số tự đếm; số Google gắn lúc đọc (ApplyG)
 end;
 
 procedure YtqReport(const Ev, ChannelId, ChannelName, VideoId: string);
@@ -531,6 +597,11 @@ begin
   Result := Format(_('Mở lại lúc %s (giờ máy); video vẫn giữ trên máy, tự tải lên lại sau giờ đó.'), [ResetText(YtqState)]);
 end;
 
+function Num(V: Int64): string;
+begin
+  Result := FormatFloat('#,##0', V);
+end;
+
 function YtqWarning: string;
 var
   st: TYtqState;
@@ -542,11 +613,26 @@ begin
       [st.Total, st.Max, ResetText(st)])
   else if st.Max - st.Total <= Max(1, st.Max div 10) then   // còn ≤ 10%
     Result := Format(_('YouTube: hôm nay đã tải lên %d / %d video – sắp hết hạn mức của dự án Google (đặt lại lúc %s).'),
-      [st.Total, st.Max, ResetText(st)]);
+      [st.Total, st.Max, ResetText(st)])
+  else if st.G.Ok and (st.G.QueriesMax > 0) and (st.G.Queries >= st.G.QueriesMax * 9 div 10) then
+    Result := Format(_('YouTube: dự án Google đã dùng %s / %s truy vấn hôm nay – sắp hết (đặt lại lúc %s).'),
+      [Num(st.G.Queries), Num(st.G.QueriesMax), ResetText(st)]);
 end;
 
 function YtqSummary(const St: TYtqState): string;
 begin
+  if St.G.Ok and (St.G.UploadsMax > 0) and not St.QuotaHit then
+  begin
+    // số thật Google báo (Quotas & System Limits) – trễ vài phút
+    Result := Format(_('Theo Google (lúc %s): hôm nay đã tải lên %s / %s video · còn %s · đặt lại lúc %s (0h giờ Thái Bình Dương).'),
+      [FormatDateTime('hh":"nn', St.G.At), Num(St.G.Uploads), Num(St.G.UploadsMax), Num(Max(0, St.G.UploadsMax - St.G.Uploads)),
+      ResetText(St)]);
+    if St.G.QueriesMax > 0 then
+      Result := Result + ' ' + Format(_('Truy vấn: %s / %s.'), [Num(St.G.Queries), Num(St.G.QueriesMax)]);
+    if St.Total > St.G.Uploads then
+      Result := Result + ' ' + Format(_('tVideoAuto đã đếm %d (Google ghi số trễ vài phút).'), [St.Total]);
+    Exit;
+  end;
   if St.QuotaHit then
     Result := Format(_('Hôm nay: %d video – Google đã báo HẾT hạn mức, tự mở lại lúc %s.'), [St.Total, ResetText(St)])
   else
@@ -556,6 +642,8 @@ begin
     Result := Result + ' ' + _('Tính chung mọi máy dùng khoá này.')
   else
     Result := Result + ' ' + _('Chỉ tính máy này (chưa đồng bộ được).');
+  if St.GConnected and not St.G.Ok and (St.G.Err <> '') then
+    Result := Result + LineEnding + _('Google Cloud:') + ' ' + St.G.Err;
 end;
 
 initialization

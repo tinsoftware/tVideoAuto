@@ -439,6 +439,13 @@ tình trạng (*Sẵn sàng* / *Kênh hết lượt tải lên hôm nay* / *Dự
   *Quotas & System Limits* (nút **Xem hạn mức trên Google Cloud** mở thẳng trang đó của dự án; cột *Current usage* là số Google đang tính,
   gồm cả video tải lên bằng công cụ khác). Google cấp thêm thì nhập số mới. Còn ≤ 10% / vượt số này
   → thông báo cảnh báo trên máy.
+- **Hạn mức thật từ Google Cloud** (nên dùng): bấm **Kết nối Google Cloud** → đăng nhập tài khoản Google **quản lý dự án** (chủ dự án,
+  hoặc được cấp vai trò *Monitoring Viewer*) – app chỉ xin quyền **đọc số liệu giám sát** (`monitoring.read`), không sửa được gì.
+  Dự án cần bật **Cloud Monitoring API** (miễn phí – nút **Bật Cloud Monitoring API** mở thẳng trang bật). Sau đó cứ 5 phút app đọc
+  đúng số ở trang *Quotas & System Limits*: *Video Uploads per day* (VD 9 / 100) và *Queries per day* (VD 50 / 10.000), tính cả video
+  tải lên bằng công cụ khác; dòng trên bảng ghi *Theo Google (lúc 15:20): hôm nay đã tải lên 9 / 100 video · còn 91 · …*, giới hạn
+  lấy theo Google (không cần nhập tay). Google ghi số trễ vài phút – vừa tải lên xong thì app lấy số lớn hơn giữa số Google và số tự đếm.
+  Lỗi (chưa bật API, không có quyền, phiên hết hạn) hiện ngay dưới nút. **Ngắt** = quay về tự đếm. Dòng lệnh: `tVideoAuto-cli --yt-quota`.
 - Khi Google **thật sự** báo hết (*quotaExceeded* – cả dự án; *uploadLimitExceeded* – riêng kênh đó), mọi máy dùng khoá **ngừng thử tải lên**
   tới giờ đặt lại.
 - **Hết hạn mức thì video được giữ lại, không bao giờ bị xoá** khi chưa tải lên thành công mọi nơi của quy tắc (kể cả khi bật
@@ -566,6 +573,7 @@ tVideoAuto-cli --all <URL kênh / playlist>
 tVideoAuto-cli --check-live @kenh                     # mã thoát 0 = đang live
 tVideoAuto-cli --watch                                # theo dõi kênh & tự ghi live tới khi Ctrl+C (Telegram chạy cùng)
 tVideoAuto-cli --channels | --add-channel <URL|@kênh> [--name ..] [--group ..] [--new] [--no-live]
+tVideoAuto-cli --yt-quota                             # hạn mức YouTube hôm nay (đã kết nối Google Cloud: số thật của Google)
 tVideoAuto-cli --import kenh.csv | --export kenh.csv
 tVideoAuto-cli --process "<chuỗi | tên mẫu>" <file> [file…] [--out <thư mục>] [--dry-run]
 tVideoAuto-cli --find-videos [<thư mục>] [--csv <file.csv>]   # Thư viện: liệt kê video trên máy (mặc định thư mục quét)

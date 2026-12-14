@@ -334,3 +334,33 @@ grep -q '"step": "reel-finish", "state": "DRAFT"' "$W/ut/log.jsonl" || fail "Fac
 [ -f "$W/ut/remote/drive/tVideoAuto/2026/clip.mp4" ] || fail "Google Drive (rclone) chưa có file"
 [ -f "$W/ut/remote/ftp/video/clip.mp4" ] || fail "FTP (rclone) chưa có file"
 echo "✅ Đăng lên nền tảng khác OK"
+
+echo "== 6. Hạn mức YouTube thật từ Google Cloud (Cloud Monitoring API giả) =="
+GCP=$((PORT + 10))
+python3 "$ROOT/tests/fake_gcloud.py" "$GCP" "$W/gc.jsonl" &
+sleep 1
+mkdir -p "$W/gc"
+python3 - "$W/gc" <<'PY'
+import json, sys, base64, os
+d = sys.argv[1]
+json.dump({"googleClientId": "123456789-abc.apps.googleusercontent.com", "googleClientSecret": "sec-test",
+           "ytQuotaSync": False}, open(os.path.join(d, "settings.json"), "w"))
+json.dump({"email": "test@example.com", "refresh": "b64:" + base64.b64encode(b"rt-test").decode()},
+          open(os.path.join(d, "gcloud-quota.json"), "w"))
+PY
+OUT=$(TVA_DATA=$W/gc TVA_LANG=vi TVA_GMON_BASE=http://127.0.0.1:$GCP TVA_GOOGLE_TOKEN_URL=http://127.0.0.1:$GCP/token \
+  "$CLI" --yt-quota) || fail "--yt-quota lỗi: $OUT"
+echo "$OUT"
+echo "$OUT" | grep -q "9 / 100 video" || fail "chưa đọc đúng Video Uploads per day (9 / 100)"
+echo "$OUT" | grep -q "còn 91" || fail "số còn lại sai"
+echo "$OUT" | grep -Eq "50 / 10[.,]000" || fail "chưa đọc đúng Queries per day (50 / 10.000)"
+grep -q '"aggregation.crossSeriesReducer": "REDUCE_SUM"' "$W/gc.jsonl" || fail "chưa cộng dồn lượt dùng theo quota_metric"
+grep -q '"aggregation.groupByFields": "metric.label.quota_metric"' "$W/gc.jsonl" || fail "chưa nhóm theo quota_metric"
+grep -q '"auth": "Bearer at-test"' "$W/gc.jsonl" || fail "chưa gửi access token"
+# phiên hết hạn → báo lỗi rõ, mã thoát 1
+python3 -c "import json,sys,base64; p=sys.argv[1]; d=json.load(open(p)); d['refresh']='b64:'+base64.b64encode(b'sai').decode(); json.dump(d,open(p,'w'))" "$W/gc/gcloud-quota.json"
+if OUT=$(TVA_DATA=$W/gc TVA_LANG=vi TVA_GMON_BASE=http://127.0.0.1:$GCP TVA_GOOGLE_TOKEN_URL=http://127.0.0.1:$GCP/token "$CLI" --yt-quota); then
+  fail "refresh token sai vẫn báo thành công"
+fi
+echo "$OUT" | grep -q "Kết nối lại" || fail "chưa báo kết nối lại khi phiên hết hạn: $OUT"
+echo "✅ Hạn mức YouTube từ Google Cloud OK"

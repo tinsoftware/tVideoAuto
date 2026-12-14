@@ -204,6 +204,8 @@ type
     LblTools, LblYtq: TLabel;
     LvYt, LvUp: TListView;           // Cài đặt › Tải lên & đăng: tài khoản YouTube / nền tảng khác
     SpYtMax: TTvaSpin;
+    LblGc: TLabel;                  // trạng thái kết nối Google Cloud (đọc hạn mức thật)
+    BtnGcConn: TTvaButton;
     XYtSync: TCheckBox;
     FYtqVer: Integer;
     BtnUpAdd: TTvaButton;
@@ -251,6 +253,10 @@ type
     procedure SUpEdit(Sender: TObject);
     procedure SYtStudio(Sender: TObject);
     procedure SYtQuotaPage(Sender: TObject);
+    procedure SGcConnect(Sender: TObject);
+    procedure SGcDisconnect(Sender: TObject);
+    procedure SGcEnableApi(Sender: TObject);
+    procedure ShowGc;
     procedure SYtReconnect(Sender: TObject);
     procedure SYtRefresh(Sender: TObject);
     procedure ShowYtq;
@@ -503,7 +509,7 @@ implementation
 
 uses
   DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_ytquota, tva_uploaders, tva_dialogs, tva_assets,
-  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink;
+  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota;
 
 {$IFDEF WINDOWS}
 function GetClipboardSequenceNumber: LongWord; stdcall; external 'user32.dll';
@@ -580,6 +586,15 @@ begin
         Ok := YtAuthorize(acc, err);
         if Ok then
           Text := Format(_('Đã kết nối kênh YouTube: %s'), [acc.Title])
+        else
+          Text := err;
+        AddLog(Text);
+      end;
+    5:
+      begin
+        Ok := GcConnect(err);
+        if Ok then
+          Text := _('Đã kết nối Google Cloud – app đọc hạn mức thật của dự án.')
         else
           Text := err;
         AddLog(Text);
@@ -1674,6 +1689,23 @@ begin
   b.Top := SpYtMax.Top;
   Note(_('Theo Google Cloud › YouTube Data API v3 › Quotas & System Limits, dòng "Video Uploads per day" (mặc định 100 video / ngày cho mỗi dự án).') + ' ' +
     _('Google cấp thêm thì nhập số mới. Chỉ dùng để cảnh báo – app chỉ dừng tải lên khi Google báo hết thật, tới 0h giờ Thái Bình Dương.'));
+  // hạn mức THẬT từ Google Cloud (Cloud Monitoring API, quyền chỉ đọc) – tva_gcquota
+  Lb(_('Hạn mức thật từ Google Cloud'));
+  BtnGcConn := Bt(_('Kết nối Google Cloud'), 'link', bkLight, @SGcConnect, fx);
+  b := Bt(_('Ngắt'), 'x', bkLight, @SGcDisconnect, BtnGcConn.Left + BtnGcConn.Width + S(8));
+  Bt(_('Bật Cloud Monitoring API'), 'external-link', bkLight, @SGcEnableApi, b.Left + b.Width + S(8));
+  Inc(y, S(44));
+  LblGc := TLabel.Create(Self);
+  LblGc.Parent := SetBox;
+  LblGc.ShowAccelChar := False;
+  LblGc.AutoSize := False;
+  LblGc.WordWrap := True;
+  LblGc.Font.Color := HexToColor(HexMy);
+  LblGc.SetBounds(fx, y, fw, S(40));
+  Inc(y, S(44));
+  Note(_('Đăng nhập bằng tài khoản Google quản lý dự án (chủ dự án hoặc vai trò Monitoring Viewer) – chỉ xin quyền ĐỌC số liệu giám sát.') + ' ' +
+    _('App đọc đúng số ở trang Quotas (Video Uploads per day, Queries per day) mỗi 5 phút, tính cả video tải lên bằng công cụ khác; Google ghi số trễ vài phút.') + ' ' +
+    _('Dự án cần bật Cloud Monitoring API (miễn phí).'));
   XYtSync := Cb(_('Đếm chung mọi máy dùng khoá Google này'),
     _('Mỗi lượt tải lên báo về tvideoauto.tinsoftware.net theo mã băm của Client ID + Secret (không gửi khoá), kèm tên kênh và tên máy.') + ' ' +
     _('Tắt = chỉ đếm trên máy này.'));
@@ -3503,6 +3535,7 @@ begin
         a[k - 1] := tmp;
       end;
   have := YtqCached(st);
+  ShowGc;
   if Length(a) = 0 then
     LblYtq.Caption := _('Chưa kết nối tài khoản YouTube nào.')
   else if not have then
@@ -3571,16 +3604,70 @@ begin
 end;
 
 procedure TMainForm.SYtQuotaPage(Sender: TObject);
-var
-  cid, num: string;
 begin
-  // Client ID "<số dự án>-xxxx.apps.googleusercontent.com" → mở đúng dự án; chưa có khoá → trang chung (chọn dự án ở đó)
-  cid := Trim(EClientId.Text);
-  num := '';
-  if (Pos('-', cid) > 1) and (StrToInt64Def(Copy(cid, 1, Pos('-', cid) - 1), -1) > 0) then
-    num := Copy(cid, 1, Pos('-', cid) - 1);
-  OpenURL('https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas' +   {noi18n}
-    IfThen(num <> '', '?project=' + num, ''));   {noi18n}
+  // số dự án = phần đầu Client ID → mở đúng dự án; chưa có khoá → trang chung (chọn dự án ở đó)
+  Store.Settings.GoogleClientId := Trim(EClientId.Text);
+  OpenURL(GcQuotaPageUrl);
+end;
+
+procedure TMainForm.SGcConnect(Sender: TObject);
+begin
+  Store.Settings.GoogleClientId := Trim(EClientId.Text);
+  Store.Settings.GoogleClientSecret := Trim(EClientSecret.Text);
+  Store.Save;
+  if GcProject = '' then
+  begin
+    MessageDlg(AppName, _('Nhập Google OAuth Client ID / Secret trước (bấm "Hướng dẫn").'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  StartBg(5);
+end;
+
+procedure TMainForm.SGcDisconnect(Sender: TObject);
+begin
+  if not GcConnected then
+    Exit;
+  if MessageDlg(AppName, _('Ngắt kết nối Google Cloud? App quay về tự đếm lượt tải lên (ô Video tải lên / ngày).'),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  GcDisconnect;
+  YtqGoogleReset;
+  ShowYtq;
+  YtqRefreshAsync;
+end;
+
+procedure TMainForm.SGcEnableApi(Sender: TObject);
+begin
+  Store.Settings.GoogleClientId := Trim(EClientId.Text);
+  OpenURL(GcEnableApiUrl);
+end;
+
+procedure TMainForm.ShowGc;
+var
+  St: TYtqState;
+  Have: Boolean;
+begin
+  if LblGc = nil then
+    Exit;
+  Have := YtqCached(St);
+  if not GcConnected then
+  begin
+    LblGc.Caption := _('Chưa kết nối – app tự đếm lượt tải lên.');
+    BtnGcConn.Caption := _('Kết nối Google Cloud');
+    Exit;
+  end;
+  BtnGcConn.Caption := _('Kết nối lại');
+  LblGc.Caption := Format(_('Đã kết nối: %s.'), [IfThen(GcAccount <> '', GcAccount, _('tài khoản Google'))]) + ' ';
+  if not Have or ((St.G.Err = '') and not St.G.Ok) then
+    LblGc.Caption := LblGc.Caption + _('Đang đọc hạn mức…')
+  else if St.G.Ok then
+    LblGc.Caption := LblGc.Caption + Format(_('Video Uploads per day: %s / %s · Queries per day: %s / %s (lúc %s).'),
+      [FormatFloat('#,##0', St.G.Uploads), FormatFloat('#,##0', St.G.UploadsMax), FormatFloat('#,##0', St.G.Queries),
+      FormatFloat('#,##0', St.G.QueriesMax), FormatDateTime('hh":"nn', St.G.At)])
+  else
+    LblGc.Caption := LblGc.Caption + St.G.Err;
+  LblGc.Hint := St.G.Detail;
+  LblGc.ShowHint := St.G.Detail <> '';
 end;
 
 procedure TMainForm.SYtReconnect(Sender: TObject);
@@ -3658,6 +3745,7 @@ begin
     2: LblTools.Caption := _('Đang cập nhật yt-dlp…');
     3: LblYtq.Caption := _('Đã mở trình duyệt – đăng nhập Google và cho phép tVideoAuto tải video lên…');
     4: LblTools.Caption := _('Đang kiểm tra công cụ…');
+    5: LblGc.Caption := _('Đã mở trình duyệt – đăng nhập tài khoản Google quản lý dự án và cho phép tVideoAuto xem số liệu giám sát…');
   end;
   FBg := TBgTask.Create(Kind);
 end;
@@ -3938,6 +4026,15 @@ begin
                MessageDlg(AppName, FBg.Text, mtWarning, [mbOK], 0)
              else
                Notify(AppName, FBg.Text);
+           end;
+        5: begin
+             YtqGoogleReset;
+             YtqRefreshAsync;
+             if not FBg.Ok then
+               MessageDlg(AppName, FBg.Text, mtWarning, [mbOK], 0)
+             else
+               Notify(AppName, FBg.Text);
+             ShowYtq;
            end;
         4: begin
              LblTools.Caption := FBg.Text;

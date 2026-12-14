@@ -464,6 +464,14 @@ status (*Ready* / *Channel upload limit reached today* / *Project quota used up*
   *Quotas & System Limits* (the **View quota on Google Cloud** button opens that page for your project; its *Current usage* column is
   Google's own count, including uploads made with other tools). Enter the new number if Google grants more. ≤ 10% left / passing
   it → a warning notification on the computer.
+- **Real quota from Google Cloud** (recommended): click **Connect Google Cloud** → sign in with the Google account that **manages the
+  project** (the owner, or one granted the *Monitoring Viewer* role) – the app only asks to **read monitoring data** (`monitoring.read`)
+  and cannot change anything. The project needs **Cloud Monitoring API** enabled (free – **Enable Cloud Monitoring API** opens that
+  page). Every 5 minutes the app then reads the same numbers as *Quotas & System Limits*: *Video Uploads per day* (e.g. 9 / 100) and
+  *Queries per day* (e.g. 50 / 10,000), including uploads made with other tools; the line above the table reads *From Google (at 15:20):
+  9 / 100 videos uploaded today · 91 left · …* and the limit comes from Google (no manual entry). Google records usage a few minutes
+  late – right after an upload the app uses the larger of Google's number and its own count. Errors (API not enabled, no permission,
+  sign-in expired) show right under the buttons. **Disconnect** = back to counting itself. Command line: `tVideoAuto-cli --yt-quota`.
 - When Google **actually** reports the quota is used up (*quotaExceeded* – the whole project; *uploadLimitExceeded* – that channel only),
   every computer using the key **stops trying to upload** until the reset.
 - **When the quota runs out the video is kept, never deleted** until it has been uploaded to every destination of the rule (even with
@@ -601,6 +609,7 @@ tVideoAuto-cli --all <channel / playlist URL>
 tVideoAuto-cli --check-live @channel                  # exit code 0 = live now
 tVideoAuto-cli --watch                                # watch channels & record lives until Ctrl+C (Telegram runs too)
 tVideoAuto-cli --channels | --add-channel <URL|@channel> [--name ..] [--group ..] [--new] [--no-live]
+tVideoAuto-cli --yt-quota                             # today's YouTube quota (Google Cloud connected: Google's real numbers)
 tVideoAuto-cli --import channels.csv | --export channels.csv
 tVideoAuto-cli --process "<chain | preset name>" <file> [file…] [--out <folder>] [--dry-run]
 tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]   # Library: list videos on this computer (default: scan folders)

@@ -35,6 +35,13 @@ function YtAccountTitle(const Id: string): string;
 procedure YtRemoveAccount(const Id: string);
 { đăng nhập (chặn tới khi xong / quá 5 phút) – gọi từ luồng phụ; OpenUrl dùng để mở trình duyệt }
 function YtAuthorize(out Acc: TYtAccount; out Err: string): Boolean;
+{ đăng nhập Google qua trình duyệt (PKCE + địa chỉ vòng lặp 127.0.0.1) với khoá của người dùng và quyền Scopes – dùng chung
+  cho YouTube và Google Cloud (tva_gcquota). Chặn tới khi xong / quá 5 phút – gọi từ luồng phụ. }
+function GoogleSignIn(const Scopes: string; out RefreshTok, AccessTok, Err: string): Boolean;
+{ đổi refresh token → access token ('' + Err khi lỗi) }
+function GoogleAccessToken(const RefreshTok: string; out Err: string): string;
+{ câu lỗi dễ đọc từ phản hồi lỗi của Google API }
+function GoogleApiError(D: TJSONData; Code: Integer): string;
 { PublishAt > 0 (giờ máy): lên lịch công khai – video lên ở Riêng tư, đến giờ YouTube tự chuyển Công khai }
 { lần YtUpload gần nhất (cùng luồng) thất bại vì hết hạn mức dự án Google / kênh hết lượt trong ngày → chờ giờ đặt lại rồi thử lại }
 function YtUploadQuotaHit: Boolean;
@@ -63,7 +70,17 @@ uses
 
 const
   AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
-  TOKEN_URL = 'https://oauth2.googleapis.com/token';
+  TOKEN_URL_DEF = 'https://oauth2.googleapis.com/token';
+
+{ TVA_GOOGLE_TOKEN_URL: thay máy chủ cấp mã khi kiểm thử (tests/e2e.sh) }
+function TOKEN_URL: string;
+begin
+  Result := GetEnvironmentVariable('TVA_GOOGLE_TOKEN_URL');
+  if Result = '' then
+    Result := TOKEN_URL_DEF;
+end;
+
+const
   // youtube.upload: tải video lên; youtube: thêm vào playlist (playlistItems.insert) + đọc tên kênh. readonly không đủ cho playlist.
   SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube';
 
@@ -551,18 +568,40 @@ begin
   end;
 end;
 
-function YtAuthorize(out Acc: TYtAccount; out Err: string): Boolean;
+function GoogleApiError(D: TJSONData; Code: Integer): string;
+begin
+  Result := ApiError(D, Code);
+end;
+
+function GoogleAccessToken(const RefreshTok: string; out Err: string): string;
+var
+  d: TJSONData;
+  code: Integer;
+begin
+  Result := '';
+  Err := '';
+  d := PostForm(TOKEN_URL, 'client_id=' + UrlEnc(Store.Settings.GoogleClientId) + '&client_secret=' +
+    UrlEnc(Store.Settings.GoogleClientSecret) + '&refresh_token=' + UrlEnc(RefreshTok) + '&grant_type=refresh_token', code);
+  try
+    if (code = 200) and (d is TJSONObject) then
+      Result := TJSONObject(d).Get('access_token', '')
+    else
+      Err := ApiError(d, code);
+  finally
+    d.Free;
+  end;
+end;
+
+function GoogleSignIn(const Scopes: string; out RefreshTok, AccessTok, Err: string): Boolean;
 var
   lb: TLoopback;
   port, tries, code: Integer;
-  verifier, state, redirect, url, body: string;
-  d, items, sn: TJSONData;
-  rt, at: string;
-  o: TJSONObject;
+  verifier, state, redirect, url: string;
+  d: TJSONData;
 begin
   Result := False;
-  Acc.Id := '';
-  Acc.Title := '';
+  RefreshTok := '';
+  AccessTok := '';
   Err := '';
   if (Store.Settings.GoogleClientId = '') or (Store.Settings.GoogleClientSecret = '') then
   begin
@@ -596,7 +635,7 @@ begin
     state := RandomToken(16);
     redirect := 'http://127.0.0.1:' + IntToStr(port);
     url := AUTH_URL + '?client_id=' + UrlEnc(Store.Settings.GoogleClientId) + '&redirect_uri=' + UrlEnc(redirect) +
-      '&response_type=code&scope=' + UrlEnc(SCOPES) + '&access_type=offline&prompt=select_account%20consent' +
+      '&response_type=code&scope=' + UrlEnc(Scopes) + '&access_type=offline&prompt=select_account%20consent' +
       '&code_challenge=' + PkceS256(verifier) + '&code_challenge_method=S256&state=' + state;
     OpenInShell(url);
     lb.Srv.StartAccepting;
@@ -614,59 +653,75 @@ begin
         Err := ApiError(d, code);
         Exit;
       end;
-      rt := TJSONObject(d).Get('refresh_token', '');
-      at := TJSONObject(d).Get('access_token', '');
+      RefreshTok := TJSONObject(d).Get('refresh_token', '');
+      AccessTok := TJSONObject(d).Get('access_token', '');
     finally
       d.Free;
     end;
-    if rt = '' then
+    if RefreshTok = '' then
     begin
       Err := _('Google không trả về refresh token – thử lại.');
       Exit;
-    end;
-    // lấy tên kênh để hiển thị
-    body := DataDir + 'yt-hdr-' + RandomToken(6) + '.txt';
-    WriteSecretFile(body, 'Authorization: Bearer ' + at);
-    try
-      d := CurlJson(['-H', '@' + body, 'https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true'], code, url);
-    finally
-      DeleteFile(body);
-    end;
-    try
-      if (code = 200) and (d is TJSONObject) then
-      begin
-        items := TJSONObject(d).Find('items');
-        if (items is TJSONArray) and (TJSONArray(items).Count > 0) then
-        begin
-          Acc.Id := TJSONObject(TJSONArray(items).Items[0]).Get('id', '');
-          sn := TJSONObject(TJSONArray(items).Items[0]).Find('snippet');
-          if sn is TJSONObject then
-            Acc.Title := TJSONObject(sn).Get('title', '');
-        end;
-      end;
-    finally
-      d.Free;
-    end;
-    if Acc.Id = '' then
-    begin
-      Err := _('Tài khoản Google này chưa có kênh YouTube.');
-      Exit;
-    end;
-    o := TJSONObject.Create;
-    try
-      o.Add('id', Acc.Id);
-      o.Add('title', Acc.Title);
-      o.Add('refresh', Protect(rt));
-      o.Add('connected', NowStamp);
-      WriteSecretFile(AccDir + SafeFileName(Acc.Id) + '.json', o.FormatJSON);
-    finally
-      o.Free;
     end;
     Result := True;
   finally
     lb.Srv.Free;
     lb.Free;
   end;
+end;
+
+function YtAuthorize(out Acc: TYtAccount; out Err: string): Boolean;
+var
+  code: Integer;
+  url, body: string;
+  d, items, sn: TJSONData;
+  rt, at: string;
+  o: TJSONObject;
+begin
+  Result := False;
+  Acc.Id := '';
+  Acc.Title := '';
+  if not GoogleSignIn(SCOPES, rt, at, Err) then
+    Exit;
+  // lấy tên kênh để hiển thị
+  body := DataDir + 'yt-hdr-' + RandomToken(6) + '.txt';
+  WriteSecretFile(body, 'Authorization: Bearer ' + at);
+  try
+    d := CurlJson(['-H', '@' + body, 'https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true'], code, url);
+  finally
+    DeleteFile(body);
+  end;
+  try
+    if (code = 200) and (d is TJSONObject) then
+    begin
+      items := TJSONObject(d).Find('items');
+      if (items is TJSONArray) and (TJSONArray(items).Count > 0) then
+      begin
+        Acc.Id := TJSONObject(TJSONArray(items).Items[0]).Get('id', '');
+        sn := TJSONObject(TJSONArray(items).Items[0]).Find('snippet');
+        if sn is TJSONObject then
+          Acc.Title := TJSONObject(sn).Get('title', '');
+      end;
+    end;
+  finally
+    d.Free;
+  end;
+  if Acc.Id = '' then
+  begin
+    Err := _('Tài khoản Google này chưa có kênh YouTube.');
+    Exit;
+  end;
+  o := TJSONObject.Create;
+  try
+    o.Add('id', Acc.Id);
+    o.Add('title', Acc.Title);
+    o.Add('refresh', Protect(rt));
+    o.Add('connected', NowStamp);
+    WriteSecretFile(AccDir + SafeFileName(Acc.Id) + '.json', o.FormatJSON);
+  finally
+    o.Free;
+  end;
+  Result := True;
 end;
 
 { ---------- tải lên ---------- }

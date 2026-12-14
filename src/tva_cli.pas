@@ -12,7 +12,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library,
-  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink;
+  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota;
 
 type
   TCliLog = class
@@ -46,7 +46,7 @@ end;
 
 function IsCliMode: Boolean;
 begin
-  Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or
+  Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or HasOpt('--yt-quota') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
     HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets') or HasOpt('--startup') or
     HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-remote-url') or
@@ -149,6 +149,7 @@ begin
   WriteLn(_('  tVideoAuto --check-live <URL | @kênh>      ') + _('kiểm tra kênh có đang live không'));
   WriteLn('  tVideoAuto --watch                         ' + _('theo dõi kênh & tự ghi live, chạy tới khi Ctrl+C'));
   WriteLn('  tVideoAuto --channels                      ' + _('liệt kê kênh theo dõi'));
+  WriteLn('  tVideoAuto --yt-quota                      ' + _('hạn mức YouTube hôm nay (đã kết nối Google Cloud: số thật của Google)'));
   WriteLn(_('  tVideoAuto --add-channel <URL | @kênh> [--name <tên>] [--group <nhóm>] [--new] [--no-live]'));
   WriteLn('  tVideoAuto --import <file.csv> | --export <file.csv>   ' + _('nhập / xuất danh sách kênh theo dõi (CSV)'));
   WriteLn('  tVideoAuto --install-tools [--force]       ' + _('tải yt-dlp, ffmpeg, deno'));
@@ -526,6 +527,7 @@ var
   lg: TCliLog;
   li: TLiveInfo;
   c: TChannel;
+  yq: TYtqState;
   i, a, u: Integer;
   url, err: string;
   ss: TStringStream;
@@ -659,6 +661,17 @@ begin
       end;
       if li.State <> lsLive then
         Result := Result + 1;
+    end
+    else if HasOpt('--yt-quota') then
+    begin
+      yq := YtqState(True);
+      WriteLn(YtqSummary(yq));
+      if yq.G.Ok and (yq.G.Detail <> '') then
+        WriteLn(yq.G.Detail)
+      else if not yq.GConnected then
+        WriteLn(_('Chưa kết nối Google Cloud – số trên là tVideoAuto tự đếm (kết nối ở Cài đặt › Tải lên & đăng).'));
+      if yq.GConnected and not yq.G.Ok then
+        Result := 1;
     end
     else if HasOpt('--channels') then
     begin
