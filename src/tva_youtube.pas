@@ -40,6 +40,8 @@ function YtAuthorize(out Acc: TYtAccount; out Err: string): Boolean;
 function GoogleSignIn(const Scopes: string; out RefreshTok, AccessTok, Err: string): Boolean;
 { đổi refresh token → access token ('' + Err khi lỗi) }
 function GoogleAccessToken(const RefreshTok: string; out Err: string): string;
+{ access token của tài khoản YouTube đã kết nối ('' + Err khi lỗi) }
+function AccessToken(const AccountId: string; out Err: string): string;
 { câu lỗi dễ đọc từ phản hồi lỗi của Google API }
 function GoogleApiError(D: TJSONData; Code: Integer): string;
 { PublishAt > 0 (giờ máy): lên lịch công khai – video lên ở Riêng tư, đến giờ YouTube tự chuyển Công khai }
@@ -55,6 +57,9 @@ function YtPublishAt(const Sched: string; ANow: TDateTime): TDateTime;
 function YtScheduleOf(Mode: Integer; const Value: string): string;
 { "công khai sau 3 giờ" / "công khai lúc 20:00" – '' nếu không lên lịch }
 function YtScheduleText(const Sched: string): string;
+
+{ tải phụ đề .srt lên video YouTube (captions.insert – 400 đơn vị hạn mức; cần quyền youtube.force-ssl) }
+function YtUploadCaption(const AccountId, VideoId, SrtFile, Lang: string; out Err: string): Boolean;
 
 { dùng chung cho các nền tảng khác (tva_uploaders) }
 function Curl: string;
@@ -82,7 +87,8 @@ end;
 
 const
   // youtube.upload: tải video lên; youtube: thêm vào playlist (playlistItems.insert) + đọc tên kênh. readonly không đủ cho playlist.
-  SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube';
+  // youtube.force-ssl: tải phụ đề lên (captions.insert chỉ nhận quyền này) – tài khoản kết nối trước đó cần kết nối lại
+  SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.force-ssl';
 
 function AccDir: string;
 begin
@@ -565,6 +571,70 @@ begin
   begin
     Err := 'timeout';
     Srv.StopAccepting(False);
+  end;
+end;
+
+{ TVA_YT_UPLOAD_API: thay https://www.googleapis.com/upload/youtube/v3 khi kiểm thử (tests/subtest.lpr) }
+function YtUploadBase: string;
+begin
+  Result := GetEnvironmentVariable('TVA_YT_UPLOAD_API');
+  if Result = '' then
+    Result := 'https://www.googleapis.com/upload/youtube/v3';
+end;
+
+function YtUploadCaption(const AccountId, VideoId, SrtFile, Lang: string; out Err: string): Boolean;
+var
+  at, hdr, body, outp, bnd, l: string;
+  code: Integer;
+  d: TJSONData;
+  sl: TStringList;
+  fs: TFileStream;
+  part: RawByteString;
+begin
+  Result := False;
+  Err := '';
+  l := Lang;
+  if (l = '') or SameText(l, 'auto') then
+    l := 'vi';
+  at := AccessToken(AccountId, Err);
+  if at = '' then
+    Exit;
+  hdr := DataDir + 'yt-hdr-' + RandomToken(6) + '.txt';
+  body := DataDir + 'yt-cap-' + RandomToken(6) + '.bin';
+  bnd := 'tva' + RandomToken(16);
+  WriteSecretFile(hdr, 'Authorization: Bearer ' + at);
+  sl := TStringList.Create;
+  try
+    sl.LoadFromFile(SrtFile);
+    // multipart/related: phần 1 JSON snippet, phần 2 nội dung phụ đề
+    part := '--' + bnd + #13#10 + 'Content-Type: application/json; charset=UTF-8' + #13#10#13#10 +
+      '{"snippet":{"videoId":"' + VideoId + '","language":"' + l + '","name":"","isDraft":false}}' + #13#10 +
+      '--' + bnd + #13#10 + 'Content-Type: application/octet-stream' + #13#10#13#10 + sl.Text + #13#10 + '--' + bnd + '--' + #13#10;
+    fs := TFileStream.Create(body, fmCreate);
+    try
+      if Length(part) > 0 then
+        fs.WriteBuffer(part[1], Length(part));
+    finally
+      fs.Free;
+    end;
+    d := CurlJson(['-X', 'POST', '-H', '@' + hdr, '-H', 'Content-Type: multipart/related; boundary=' + bnd,
+      '--data-binary', '@' + body, YtUploadBase + '/captions?part=snippet&uploadType=multipart'], code, outp);
+    try
+      Result := code = 200;
+      if not Result then
+      begin
+        Err := ApiError(d, code);
+        // tài khoản kết nối trước bản có phụ đề: thiếu quyền youtube.force-ssl
+        if (code = 403) and ((Pos('insufficient', LowerCase(outp)) > 0) or (Pos('forbidden', LowerCase(outp)) > 0)) then
+          Err := _('Tài khoản chưa cho phép tải phụ đề – vào Cài đặt › Tải lên & đăng, bấm "Kết nối tài khoản" lại cho kênh này.') + ' (' + Err + ')';
+      end;
+    finally
+      d.Free;
+    end;
+  finally
+    sl.Free;
+    DeleteFile(hdr);
+    DeleteFile(body);
   end;
 end;
 

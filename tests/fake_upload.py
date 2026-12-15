@@ -101,7 +101,7 @@ class H(BaseHTTPRequestHandler):
             if self.auth().lower() != "bearer vtok" or j["upload"]["approach"] != "tus":
                 return self.send(400, {"error": "bad"})
             TUS["v1"] = 0
-            log(svc="vimeo", step="create", name=j["name"], view=j["privacy"]["view"], size=j["upload"]["size"])
+            log(svc="vimeo", step="create", name=j["name"], desc=j.get("description", ""), view=j["privacy"]["view"], size=j["upload"]["size"])
             return self.send(201, {"uri": "/videos/123", "link": "https://vimeo.com/123",
                                    "upload": {"approach": "tus", "upload_link": BASE + "/tus/v1"}})
         if p == "/dm/oauth/v1/token":
