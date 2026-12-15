@@ -57,6 +57,10 @@ entries.append((fn, 'TFA_LOGO_64'))
 fn = os.path.join(OUT, 'tnk_logo_64.png')
 cairosvg.svg2png(url=os.path.join(ASSETS, 'brand', 'tnk-logo.svg'), write_to=fn, output_width=64, output_height=64)
 entries.append((fn, 'TNK_LOGO_64'))
+# tCleanKit – bản gốc: repo tinsoftware/tCleanKit (assets/brand/tck-logo.svg)
+fn = os.path.join(OUT, 'tck_logo_64.png')
+cairosvg.svg2png(url=os.path.join(ASSETS, 'brand', 'tck-logo.svg'), write_to=fn, output_width=64, output_height=64)
+entries.append((fn, 'TCK_LOGO_64'))
 # icon exe: cỡ nhỏ dạng BMP 32-bit (tương thích mọi loader, kể cả LCL), 256 dạng PNG
 def write_ico(path, src_svg, sizes):
     import io, struct
