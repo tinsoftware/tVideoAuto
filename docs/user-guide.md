@@ -64,7 +64,7 @@ restarts itself to apply the change.
 | Top bar | Logo, icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **About** (version, **Check for updates**, shortcuts, contact), **Settings** (far right – opens the Settings tab, **Ctrl+,**) |
 | Link row | **PASTE LINK** · link box · **DOWNLOAD** · *Find videos in page source* · *In-app browser* (Windows) · **Rule** box |
 | Quick options bar | **Profile** · **Type** · **Quality** · **Format** · **Thumbnail** · **Subtitles** · save-folder button · open save folder · **Download options** |
-| Tabs | **Queue** · **History** · **Posting schedule** · **Library** · **Watched channels** · **Rules** · **Video tools** · **Settings** |
+| Tabs | **Queue** · **History** · **Library** · **Watched channels** · **Rules** · **Video tools** · **Posting schedule** · **Settings** – in workflow order: download → keep → watch → apply rules → process → post |
 | Status bar | **Watching: ON / OFF** button · number of channels being watched · free space on the save drive (% bar) · tFolderAudit link |
 
 **Watching: ON / OFF** (bottom left) turns all channel checks (lives and new videos) on or off. Turn it off when you want the
@@ -402,7 +402,7 @@ Turns **a live several hours long into a few short clips worth watching** (Short
 moments (compared with this video's normal level, plus how sharply it rises over the previous seconds) and **busy scene changes**,
 no internet or AI needed.
 
-- **Highlight clips dialog** – *History › right-click › Highlight clips…*, or the small 🎬 button on a finished live card in the Queue:
+- **Highlight clips dialog** – *History ›* **Highlight clips** button (or right-click › *Highlight clips…*), *Library › right-click › Highlight clips…*, or the small 🎬 button on a finished live card in the Queue:
   the app analyses the video (a live of a few hours takes 1–3 minutes) and suggests clips with a **Score** (0–100, against the rest of the
   video) and **Why** (*loud / cheering*, *N scene changes*). Change **Clips**, **Length (s)**, **Vertical 9:16** – the list updates at once
   without re-analysing. Select a clip → a frame from its middle shows on the right. **EXPORT** = each clip becomes a *Video tools* job in the
@@ -536,7 +536,7 @@ Each finished video gets the rule's **next free time slot** (at least N hours af
 - **Other platforms** (Vimeo, Telegram, Facebook…): the app **posts when the slot arrives** – the app (in the tray) or
   `tVideoAuto-cli --watch` must be running; if the computer was off at that time, it posts as soon as it's back. The file is kept until
   it is posted everywhere.
-- **Posting schedule tab** (after History): every video with a slot – **Post time**, **Status** (*Waiting for post time* · *Waiting ·
+- **Posting schedule tab** (after Video tools; the number on the tab = videos still waiting to post, e.g. *Posting schedule (3)*): every video with a slot – **Post time**, **Status** (*Waiting for post time* · *Waiting ·
   YouTube scheduled* · *YouTube publishes at …* · *Published*), locked title, destinations, rule, file. **Post now** = post the waiting
   destinations right away (the publish time on YouTube stays – change it in YouTube Studio); **Unschedule** = waiting destinations
   won't be posted automatically any more (the file is kept; post again from History).

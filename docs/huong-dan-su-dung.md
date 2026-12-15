@@ -59,7 +59,7 @@ lịch sử, công cụ) nằm trong thư mục `data\` ngay bên cạnh.
 | Thanh đầu | Logo, các nút biểu tượng (rê chuột xem tên): ngôn ngữ **VI / EN**, cỡ chữ, **Hướng dẫn** (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút *Mở trong trình duyệt (in)*; phím **F1** mở đúng mục của thẻ đang xem), **Giới thiệu** (phiên bản, **Kiểm tra bản mới**, phím tắt, liên hệ), **Cài đặt** (ngoài cùng bên phải – mở thẻ Cài đặt, **Ctrl+,**) |
 | Hàng dán link | **DÁN LINK** · ô link · **TẢI XUỐNG** · *Tìm video trong mã nguồn trang* · *Trình duyệt trong app* (Windows) · ô **Quy tắc** |
 | Thanh tùy chọn nhanh | **Hồ sơ** · **Loại** · **Chất lượng** · **Định dạng** · **Ảnh bìa** · **Phụ đề** · nút chọn thư mục lưu · mở thư mục lưu · **Tùy chọn tải** |
-| Các thẻ | **Hàng đợi** · **Lịch sử** · **Lịch đăng** · **Thư viện** · **Kênh theo dõi** · **Quy tắc** · **Xử lý video** · **Cài đặt** |
+| Các thẻ | **Hàng đợi** · **Lịch sử** · **Thư viện** · **Kênh theo dõi** · **Quy tắc** · **Xử lý video** · **Lịch đăng** · **Cài đặt** – xếp theo quy trình: tải về → lưu → theo dõi → áp quy tắc → xử lý → đăng |
 | Thanh trạng thái | Nút **Theo dõi: BẬT / TẮT** · số kênh đang theo dõi · dung lượng ổ lưu (thanh %) · giới thiệu tFolderAudit |
 
 **Theo dõi: BẬT / TẮT** (góc dưới trái) bật / tắt toàn bộ việc kiểm tra kênh (live và video mới). Tắt khi bạn muốn máy
@@ -380,7 +380,7 @@ Video dài 10 phút mất khoảng 1–3 phút với *small* (tuỳ máy).
 Biến **live dài nhiều giờ thành vài clip ngắn đáng xem** (Shorts, Reels, TikTok) – app tự tìm đoạn **tiếng to / reo hò** (so với
 mức thường của chính video, kèm độ "bùng lên" so với vài giây trước) và **chuyển cảnh nhiều**, không cần mạng hay AI.
 
-- **Hộp Cắt clip nổi bật** – *Lịch sử › chuột phải › Cắt clip nổi bật…*, hoặc nút nhỏ 🎬 trên thẻ live đã ghi xong ở Hàng đợi:
+- **Hộp Cắt clip nổi bật** – *Lịch sử ›* nút **Clip nổi bật** (hoặc chuột phải › *Cắt clip nổi bật…*), *Thư viện › chuột phải › Cắt clip nổi bật…*, hoặc nút nhỏ 🎬 trên thẻ live đã ghi xong ở Hàng đợi:
   app phân tích (live vài giờ mất 1–3 phút) rồi gợi ý các đoạn kèm **Điểm** (0–100, so với phần còn lại của video) và **Vì sao**
   (*tiếng to / reo hò*, *N lần chuyển cảnh*). Đổi **Số clip**, **Dài (giây)**, **Cắt dọc 9:16** – danh sách đổi ngay, không phân tích lại.
   Chọn đoạn → ảnh giữa đoạn hiện bên phải. **XUẤT** = mỗi đoạn thành một việc *Xử lý video* ở Hàng đợi (`<tên> - clip N.mp4` cạnh
@@ -503,7 +503,7 @@ tiếp** của quy tắc (cách video trước ít nhất N giờ, sớm nhất 
 - **YouTube:** tải lên **ngay** ở *Riêng tư* + hẹn giờ công khai – tới giờ YouTube tự công khai, **máy tắt cũng được**.
 - **Nền tảng khác** (Vimeo, Telegram, Facebook…): app **tự đăng khi tới giờ** – app (ở khay) hoặc `tVideoAuto-cli --watch` phải đang chạy;
   máy tắt lúc tới giờ thì đăng ngay khi mở lại. File được giữ tới khi đăng xong mọi nơi.
-- **Thẻ Lịch đăng** (sau Lịch sử): mọi video đã giao khung giờ – **Giờ đăng**, **Trạng thái** (*Chờ tới giờ đăng* · *Chờ tới giờ ·
+- **Thẻ Lịch đăng** (sau Xử lý video; số trên thẻ = video còn chờ đăng, VD *Lịch đăng (3)*): mọi video đã giao khung giờ – **Giờ đăng**, **Trạng thái** (*Chờ tới giờ đăng* · *Chờ tới giờ ·
   YouTube đã hẹn* · *YouTube tự công khai lúc …* · *Đã đăng*), tiêu đề đã chốt, nơi đăng, quy tắc, file. **Đăng ngay** = đăng luôn các
   nơi còn chờ (giờ công khai trên YouTube giữ nguyên – đổi ở YouTube Studio); **Bỏ khỏi lịch** = nơi còn chờ không tự đăng nữa
   (file vẫn giữ, đăng lại từ Lịch sử).

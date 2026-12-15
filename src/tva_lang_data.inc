@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3213] of string = (
+  EMB_EN: array[0..3217] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -602,6 +602,8 @@ const
     'Clip',
     'Clip %d · %s – %s · điểm %d/100',
     'Clip %d · %s – %s · score %d/100',
+    'Clip nổi bật',
+    'Highlight clips',
     'Clip nổi bật dọc 9:16 (3 × 45 giây)',
     'Vertical highlight clips 9:16 (3 × 45 s)',
     'Clip nổi bật sau khi ghi live',
@@ -2158,6 +2160,8 @@ const
     'Find videos on the current page – including videos in expanded comments',
     'Tìm video trên trang',
     'Find videos on page',
+    'Tìm và cắt các đoạn hay nhất của video đang chọn thành clip ngắn (Shorts / Reels / TikTok)',
+    'Find the best moments of the selected video and cut them into short clips (Shorts / Reels / TikTok)',
     'Tìm đoạn nổi bật (độ ồn, chuyển cảnh)…',
     'Finding highlights (loudness, scene changes)…',
     'Tình trạng',

@@ -339,6 +339,7 @@ type
     procedure LibOpenDir(Sender: TObject);
     procedure LibCopyPath(Sender: TObject);
     procedure LibProcess(Sender: TObject);
+    procedure LibHighlights(Sender: TObject);
     procedure LibUpload(Sender: TObject);
     procedure LibSourceLink(Sender: TObject);
     procedure LibTrash(Sender: TObject);
@@ -1055,7 +1056,7 @@ begin
   Pages.OnChange := @PagesChange;
   Pages.ShowTabs := False;   // hàng thẻ tự vẽ (TTabBar) ở trên
   TabBar := TTabBar.Create(Self, Pages);
-  TabBar.Icons := ['list-video', 'history', 'calendar-clock', 'library', 'radio', 'workflow', 'wand-sparkles', 'settings'];
+  TabBar.Icons := ['list-video', 'history', 'library', 'radio', 'workflow', 'wand-sparkles', 'calendar-clock', 'settings'];
   TabBar.Parent := Self;
   TabBar.Align := alTop;
   TabBar.Top := 10000;       // dưới các thanh trên cùng
@@ -1212,6 +1213,11 @@ begin
     ShowHint := True;
   end;
   MkBtn(bar, _('Xử lý video'), 'wand-sparkles', bkLight, @HProcess);
+  with MkBtn(bar, _('Clip nổi bật'), 'clapperboard', bkLight, @HHighlights) do
+  begin
+    Hint := _('Tìm và cắt các đoạn hay nhất của video đang chọn thành clip ngắn (Shorts / Reels / TikTok)');
+    ShowHint := True;
+  end;
   with MkBtn(bar, _('Theo dõi kênh'), 'radio', bkPrimary, @HWatch) do
   begin
     Hint := _('Đưa kênh của các video đang chọn vào Kênh theo dõi: tự tải video mới, tự ghi live');
@@ -1268,7 +1274,7 @@ begin
   end;
   ApplyHistView;
 
-  // ---- Lịch đăng: video đã giao khung giờ theo quy tắc "Đăng theo lịch" (sau Lịch sử)
+  // ---- Lịch đăng: video đã giao khung giờ theo quy tắc "Đăng theo lịch" (bước cuối – sau Xử lý video)
   TsSched := Pages.AddTabSheet;
   TsSched.Caption := _('Lịch đăng');
   bar := MkBar(TsSched);
@@ -1304,8 +1310,7 @@ begin
   // ---- Quy tắc
   // Lịch sử nằm ngay sau Hàng đợi (video tải xong chuyển sang đây), rồi Thư viện
   TsHistory.PageIndex := 1;
-  TsSched.PageIndex := 2;
-  TsLibrary.PageIndex := 3;
+  TsLibrary.PageIndex := 2;
   TsRules := Pages.AddTabSheet;
   TsRules.Caption := _('Quy tắc');
   bar := MkBar(TsRules);
@@ -1333,6 +1338,10 @@ begin
   TsSettings := Pages.AddTabSheet;
   TsSettings.Caption := _('Cài đặt');
   BuildSettings;
+  // thứ tự thẻ theo quy trình: tải → lưu → theo dõi → quy tắc → xử lý → đăng (Lịch đăng) · Cài đặt
+  TsSched.PageIndex := Pages.PageCount - 1;   // cuối …
+  TsSettings.PageIndex := Pages.PageCount - 1;   // … rồi Cài đặt ra sau cùng
+  RefreshSched;
 
   Pages.ActivePage := TsQueue;
   // chụp ảnh / kiểm thử thẻ Xử lý video: TVA_PROC="<chuỗi xử lý>|<file>[|giây đang xem]"
@@ -4235,7 +4244,8 @@ begin
   // thẻ Lịch sử: chỉ vẽ lại khi history.jsonl đổi (không nháy danh sách mỗi 5 giây)
   if (Pages.ActivePage = TsHistory) and (FTick mod 4 = 0) then
     RefreshHistoryIfChanged;
-  if (Pages.ActivePage = TsSched) and (FTick mod 4 = 0) then
+  // Lịch đăng: cả khi thẻ không mở – giữ số chờ đăng trên thẻ (chỉ đọc lại khi history.jsonl đổi / mỗi phút)
+  if FTick mod 4 = 0 then
     RefreshSched;
 end;
 
@@ -6393,7 +6403,7 @@ end;
 procedure TMainForm.RefreshSched;
 var
   stamp, st, dests: string;
-  i: Integer;
+  i, n: Integer;
   it: TListItem;
   x: TSchedItem;
 begin
@@ -6405,6 +6415,15 @@ begin
     Exit;
   FSchedStamp := stamp;
   FSched := SchedList(HistLoad(3000), Now);
+  // số video còn chờ đăng hiện trên thẻ: "Lịch đăng (3)"
+  n := 0;
+  for i := 0 to High(FSched) do
+    if FSched[i].Waiting or (FSched[i].YtAt > Now) then
+      Inc(n);
+  if n > 0 then
+    TsSched.Caption := Format('%s (%d)', [_('Lịch đăng'), n])
+  else
+    TsSched.Caption := _('Lịch đăng');
   LvSched.Items.BeginUpdate;
   try
     LvSched.Items.Clear;
@@ -7403,7 +7422,7 @@ end;
 { F1: mở Hướng dẫn đúng mục của thẻ đang xem (số mục giống nhau ở bản Việt / Anh) }
 procedure TMainForm.FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
 const
-  TabSec: array[0..7] of string = ('4', '5', '14', '6', '7', '9', '10', '15');
+  TabSec: array[0..7] of string = ('4', '5', '6', '7', '9', '10', '14', '15');
 begin
   if (Key = VK_OEM_COMMA) and (Shift = [ssCtrl]) then
   begin

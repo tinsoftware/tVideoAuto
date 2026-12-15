@@ -106,10 +106,10 @@ begin
   LvLib.OnDblClick := @LibOpen;
   LvLib.OnKeyDown := @LibKeyDown;
   LvLib.OnMouseDown := @ListMouseDown;
-  LibMenu := MkMenu([_('Mở file'), _('Mở thư mục'), _('Sao chép đường dẫn'), '-', _('Xử lý video'), _('Tải lên / đăng'),
+  LibMenu := MkMenu([_('Mở file'), _('Mở thư mục'), _('Sao chép đường dẫn'), '-', _('Xử lý video'), _('Cắt clip nổi bật…'), _('Tải lên / đăng'),
     _('Mở link gốc'), '-', _('Đổi tên theo mẫu…'), _('Chuyển vào thư mục…'), _('Chuyển vào Thùng rác')],
-    [@LibOpen, @LibOpenDir, @LibCopyPath, nil, @LibProcess, @LibUpload, @LibSourceLink, nil, @LibRename, @LibMove, @LibTrash]);
-  MenuIcons(LibMenu, ['play', 'folder-open', 'copy', '', 'wand-sparkles', 'file-up', 'external-link', '', 'text-cursor-input',
+    [@LibOpen, @LibOpenDir, @LibCopyPath, nil, @LibProcess, @LibHighlights, @LibUpload, @LibSourceLink, nil, @LibRename, @LibMove, @LibTrash]);
+  MenuIcons(LibMenu, ['play', 'folder-open', 'copy', '', 'wand-sparkles', 'clapperboard', 'file-up', 'external-link', '', 'text-cursor-input',
     'folder-output', 'trash-2']);
   LibMenu.OnPopup := @LibPopup;
   LvLib.PopupMenu := LibMenu;
@@ -665,6 +665,29 @@ begin
   Pages.ActivePage := TsProc;
 end;
 
+{ Cắt clip nổi bật: file đầu tiên đang chọn (tiêu đề lấy từ Lịch sử nếu có) }
+procedure TMainForm.LibHighlights(Sender: TObject);
+var
+  sel: TIntegerDynArray;
+  k, h: Integer;
+  title: string;
+begin
+  sel := LibSel;
+  for k in sel do
+    if FileExists(FLib[k].Path) then
+    begin
+      h := LibHistIdx(FLib[k].Path);
+      if h >= 0 then
+        title := FHist[h].Title
+      else
+        title := ChangeFileExt(ExtractFileName(FLib[k].Path), '');
+      ShowHighlights(Self, FLib[k].Path, title);
+      RefreshQueue;
+      Exit;
+    end;
+  MessageDlg(AppName, _('Chọn video có file còn trên máy.'), mtInformation, [mbOK], 0);
+end;
+
 { Tải lên / đăng: file có trong Lịch sử dùng bản ghi đó (tiêu đề, kênh, link gốc); file khác → tiêu đề = tên file }
 procedure TMainForm.LibUpload(Sender: TObject);
 var
@@ -865,7 +888,7 @@ begin
   h := -1;
   if Length(sel) > 0 then
     h := LibHistIdx(FLib[sel[0]].Path);
-  LibMenu.Items[6].Enabled := (h >= 0) and (Pos('://', FHist[h].Url) > 0);
+  LibMenu.Items[7].Enabled := (h >= 0) and (Pos('://', FHist[h].Url) > 0);
 end;
 
 procedure TMainForm.LibKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);

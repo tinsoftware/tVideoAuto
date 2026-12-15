@@ -121,7 +121,7 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Thẻ | Tags | |
 | Kết nối Telegram: Mã bot / Mã ghép | Bot token / Pairing code | |
 | Duyệt (audit) của YouTube / Hạn mức | YouTube audit / Quota | "Dự án chưa được YouTube duyệt (audit)" |
-| Lịch đăng (thẻ) | Posting schedule | thẻ sau Lịch sử; quy tắc: *Đăng mỗi … giờ, từ … đến …* |
+| Lịch đăng (thẻ) | Posting schedule | thẻ sau Xử lý video (bước cuối của quy trình), số chờ đăng trên thẻ; quy tắc: *Đăng mỗi … giờ, từ … đến …* |
 | Khung giờ đăng · Giờ đăng | Time slot · Post time | |
 | Đăng ngay · Bỏ khỏi lịch | Post now · Unschedule | |
 | Chờ đăng | Waiting to post | nhóm Lịch sử (gồm chờ lịch + chờ hạn mức) |
