@@ -373,6 +373,8 @@ begin
   begin
     if J.Links <> '' then
       Result.Add('links', J.Links);
+    if J.PostTitle <> '' then
+      Result.Add('post_title', J.PostTitle);
     if J.RuleName <> '' then
       Result.Add('rule', J.RuleName);
     if J.ProfileName <> '' then
@@ -681,6 +683,8 @@ begin
       o.Add('posted', h[i].Upload);
     if h[i].Links <> '' then
       o.Add('links', h[i].Links);
+    if h[i].PostTitle <> '' then
+      o.Add('post_title', h[i].PostTitle);
     if h[i].Error <> '' then
       o.Add('error', FriendlyErr(h[i].Error));
     arr.Add(o);

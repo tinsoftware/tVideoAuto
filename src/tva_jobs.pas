@@ -94,6 +94,8 @@ type
     DelAfter: Boolean;
     DoneDests: string;        // jkUpload: nơi đã đăng xong (",yt,<id tài khoản>,") – Tải lại chỉ đăng nơi còn lỗi, không đăng trùng        // jkUpload: xóa file trên máy sau khi tải lên (mặc định theo quy tắc, người dùng bỏ chọn được)
     Msg: string;              // dòng trạng thái chi tiết
+    { nội dung đăng đã chốt (mẫu quy tắc đã điền biến, cả {random…}) – hiện ở thẻ hàng đợi; jkUpload nối tiếp lần đăng trước: dùng lại đúng bản này }
+    PostTitle, PostDesc, PostTags: string;
     Error: string;
     Log: TStringList;         // 200 dòng cuối của yt-dlp
     Inputs: TStringList;      // việc xử lý video: các file đầu vào
@@ -518,6 +520,13 @@ begin
   Result.DoneDests := ADone;
   Result.ThumbFile := H.Thumb;
   Result.Msg := ExtractFileName(H.FilePath);
+  // đăng tiếp lần trước (đã lên một phần nơi / chờ hết hạn mức) → giữ đúng tiêu đề đã chốt, không bốc biến ngẫu nhiên lại
+  if (H.PostTitle <> '') and ((ADone <> '') or (H.RetryAt <> '') or (H.Upload <> '') or (H.Links <> '')) then
+  begin
+    Result.PostTitle := H.PostTitle;
+    Result.PostDesc := H.PostDesc;
+    Result.PostTags := H.PostTags;
+  end;
   Lock;
   try
     Result.Id := FNextId;
@@ -1117,6 +1126,19 @@ begin
   inherited Destroy;
 end;
 
+procedure SetPost(J: TJob; const T, D, Tg: string);
+begin
+  JobMgr.Lock;
+  try
+    J.PostTitle := T;
+    J.PostDesc := D;
+    J.PostTags := Tg;
+  finally
+    JobMgr.Unlock;
+  end;
+  JobMgr.Changed;
+end;
+
 procedure SetMsg(J: TJob; const M: string);
 begin
   JobMgr.Lock;
@@ -1313,7 +1335,7 @@ end;
 function TJobThread.UploadAll(const F, Title, Desc, Tags: string; DelAfter: Boolean; out YtUrl, Links, Errs: string;
   out Deleted: Boolean; out RetryDests: string): Boolean;
 var
-  vid, err, url, id, ln, w, failed: string;
+  vid, err, url, id, ln, w, failed, pt: string;
   acc: TUpAccount;
   n, ok: Integer;
   pubAt: TDateTime;
@@ -1331,7 +1353,7 @@ begin
   if FRule.Upload and (FRule.UploadAccount <> '') and not UpAbort and (Pos(',yt,', FJob.DoneDests) = 0) then
   begin
     Inc(n);
-    SetMsg(FJob, 'YouTube: ' + ExtractFileName(F));
+    SetMsg(FJob, 'YouTube: “' + CleanTitle(Title) + '”');
     UploadPct(0);
     pubAt := YtPublishAt(FRule.UploadSchedule, Now);
     if YtUpload(FRule.UploadAccount, F, Title, Desc, Tags, FRule.UploadPrivacy, FRule.UploadPlaylist, pubAt, @UploadPct, vid, err) then
@@ -1341,9 +1363,10 @@ begin
       if FJob.Kind = jkUpload then
         FJob.DoneDests := FJob.DoneDests + ',yt,';
       if pubAt > 0 then
-        JobMgr.Event(Format(_('Đã tải lên YouTube: %s – Riêng tư, tự công khai lúc %s'), [YtUrl, FormatDateTime('hh:nn dd/mm', pubAt)]))
+        JobMgr.Event(Format(_('Đã tải lên YouTube: “%s” %s – Riêng tư, tự công khai lúc %s'),
+          [CleanTitle(Title), YtUrl, FormatDateTime('hh:nn dd/mm', pubAt)]))
       else
-        JobMgr.Event(Format(_('Đã tải lên YouTube: %s'), [YtUrl]));
+        JobMgr.Event(Format(_('Đã tải lên YouTube: “%s” %s'), [CleanTitle(Title), YtUrl]));
       w := YtqWarning;   // gần hết / vượt số video ước tính mỗi ngày của dự án Google
       if w <> '' then
         JobMgr.Event('⚠ ' + w);
@@ -1368,7 +1391,8 @@ begin
       failed := failed + ',' + Trim(id) + ',';
       Continue;
     end;
-    SetMsg(FJob, UpKindName(acc.Kind) + ': ' + ExtractFileName(F));
+    pt := UpPostedTitle(acc.Kind, Title);
+    SetMsg(FJob, UpKindName(acc.Kind) + ': ' + IfThen(pt <> '', '“' + pt + '”', ExtractFileName(F)));
     UploadPct(0);
     if UpUpload(acc, F, Title, Desc, Tags, FRule.UploadPrivacy, @UploadPct, @UpAbort, url, err) then
     begin
@@ -1376,7 +1400,10 @@ begin
       if FJob.Kind = jkUpload then
         FJob.DoneDests := FJob.DoneDests + ',' + Trim(id) + ',';
       Links := Links + IfThen(Links <> '', #10, '') + UpKindName(acc.Kind) + '|' + url;
-      JobMgr.Event(Format(_('Đã đăng lên %s: %s'), [UpKindName(acc.Kind), url]));
+      if pt <> '' then
+        JobMgr.Event(Format(_('Đã đăng lên %s: “%s” %s'), [UpKindName(acc.Kind), pt, url]))
+      else
+        JobMgr.Event(Format(_('Đã đăng lên %s: %s'), [UpKindName(acc.Kind), url]));
     end
     else
     begin
@@ -2351,12 +2378,17 @@ begin
       if (i < nUp) and rule.HasUpload and not JobMgr.Shutdown and not FJob.AbortReq then
       begin
         SetState(FJob, jsUploading);
+        // chốt nội dung đăng MỘT lần (biến ngẫu nhiên bốc ở đây) – mọi nơi đăng, thẻ hàng đợi, Lịch sử, lần thử lại dùng chung
         utitle := ExpandTpl(rule.UploadTitle, vars);
         if Trim(utitle) = '' then
           utitle := title;
         if nUp > 1 then
           utitle := utitle + Format(' (%d/%d)', [i + 1, nUp]);
-        if not UploadAll(outs[i], utitle, ExpandTpl(rule.UploadDesc, vars), ExpandTpl(rule.UploadTags, vars),
+        h.PostTitle := utitle;
+        h.PostDesc := ExpandTpl(rule.UploadDesc, vars);
+        h.PostTags := ExpandTpl(rule.UploadTags, vars);
+        SetPost(FJob, h.PostTitle, h.PostDesc, h.PostTags);
+        if not UploadAll(outs[i], h.PostTitle, h.PostDesc, h.PostTags,
           rule.DeleteAfterUpload, h.Upload, h.Links, err, h.Deleted, rdests) and (err <> '') then
         begin
           h.Error := err;
@@ -2422,7 +2454,7 @@ end;
 procedure TJobThread.RunUpload;
 var
   vars: TStringList;
-  f, err, utitle, yt, links, rdests: string;
+  f, err, utitle, udesc, utags, yt, links, rdests: string;
   dt: TDateTime;
   del, ok: Boolean;
   hh: THistItem;
@@ -2462,10 +2494,25 @@ begin
     RefreshUploadRule;
     SetState(FJob, jsUploading);
     SetMsg(FJob, ExtractFileName(f));
-    utitle := ExpandTpl(FRule.UploadTitle, vars);
-    if Trim(utitle) = '' then
-      utitle := FJob.Title;
-    ok := UploadAll(f, utitle, ExpandTpl(FRule.UploadDesc, vars), ExpandTpl(FRule.UploadTags, vars), FJob.DelAfter,
+    if FJob.PostTitle <> '' then
+    begin
+      // đăng tiếp lần trước → đúng nội dung đã chốt
+      utitle := FJob.PostTitle;
+      udesc := FJob.PostDesc;
+      utags := FJob.PostTags;
+    end
+    else
+    begin
+      // chốt nội dung đăng MỘT lần (biến ngẫu nhiên bốc ở đây)
+      utitle := ExpandTpl(FRule.UploadTitle, vars);
+      if Trim(utitle) = '' then
+        utitle := FJob.Title;
+      udesc := ExpandTpl(FRule.UploadDesc, vars);
+      utags := ExpandTpl(FRule.UploadTags, vars);
+      SetPost(FJob, utitle, udesc, utags);
+    end;
+    HistSetPost(FJob.HistTime, f, utitle, udesc, utags);
+    ok := UploadAll(f, utitle, udesc, utags, FJob.DelAfter,
       yt, links, err, del, rdests);
     if (yt <> '') or (links <> '') or (err <> '') then
       HistSetUpload(FJob.HistTime, f, yt, links, err, del);

@@ -29,6 +29,8 @@ type
     Error: string;
     { chưa tải lên được vì hết hạn mức YouTube → tự tải lên lại (JSON "retry"): giờ máy ISO, quy tắc, đích cần thử lại ",yt,<id>," }
     RetryAt, RetryRule, RetryDests: string;
+    { nội dung đăng đã chốt (JSON "post"): mẫu đã điền biến (cả {random…}) lúc bắt đầu đăng – mọi nơi + mọi lần thử lại dùng đúng bản này }
+    PostTitle, PostDesc, PostTags: string;
   end;
   THistItems = array of THistItem;
 
@@ -43,6 +45,8 @@ function HistSetUpload(const ATime, AFile, AUpload, ALinks, AErr: string; ADelet
 { file đã đổi tên / chuyển thư mục (Thư viện): sửa "file" của mọi bản ghi có đường dẫn Olds[i] thành News[i]; trả số bản ghi đã sửa }
 { đặt / xoá hẹn tự tải lên lại (RetryAt = '' → xoá) cho bản ghi khớp thời gian + đường dẫn file }
 function HistSetRetry(const ATime, AFile, ARetryAt, ARule, ADests: string): Boolean;
+{ ghi nội dung đăng đã chốt (tiêu đề / mô tả / thẻ) vào bản ghi khớp thời gian + đường dẫn file }
+function HistSetPost(const ATime, AFile, ATitle, ADesc, ATags: string): Boolean;
 function HistRenameFiles(const Olds, News: array of string): Integer;
 { gộp danh sách link "Tên|link" (cùng tên → thay link mới) }
 function HistMergeLinks(const Old, New_: string): string;
@@ -91,6 +95,8 @@ begin
     o.Add('error', H.Error);
     if H.RetryAt <> '' then
       o.Add('retry', TJSONObject.Create(['at', H.RetryAt, 'rule', H.RetryRule, 'dests', H.RetryDests]));
+    if H.PostTitle <> '' then
+      o.Add('post', TJSONObject.Create(['title', H.PostTitle, 'desc', H.PostDesc, 'tags', H.PostTags]));
     EnterCriticalSection(HLock);
     try
       AssignFile(f, HistFile);
@@ -167,6 +173,12 @@ begin
             RetryAt := TJSONObject(o.Find('retry')).Get('at', '');
             RetryRule := TJSONObject(o.Find('retry')).Get('rule', '');
             RetryDests := TJSONObject(o.Find('retry')).Get('dests', '');
+          end;
+          if o.Find('post') is TJSONObject then
+          begin
+            PostTitle := TJSONObject(o.Find('post')).Get('title', '');
+            PostDesc := TJSONObject(o.Find('post')).Get('desc', '');
+            PostTags := TJSONObject(o.Find('post')).Get('tags', '');
           end;
         end;
         Inc(n);
@@ -407,6 +419,52 @@ begin
             o.Delete('deleted');
           o.Add('deleted', True);
         end;
+        sl[i] := o.AsJSON;
+        Result := True;
+        Break;
+      finally
+        d.Free;
+      end;
+    end;
+    if Result then
+      sl.SaveToFile(HistFile);
+  finally
+    sl.Free;
+    LeaveCriticalSection(HLock);
+  end;
+end;
+
+function HistSetPost(const ATime, AFile, ATitle, ADesc, ATags: string): Boolean;
+var
+  sl: TStringList;
+  i: Integer;
+  d: TJSONData;
+  o: TJSONObject;
+begin
+  Result := False;
+  EnterCriticalSection(HLock);
+  sl := TStringList.Create;
+  try
+    if not FileExists(HistFile) then
+      Exit;
+    sl.LoadFromFile(HistFile);
+    for i := sl.Count - 1 downto 0 do
+    begin
+      try
+        d := GetJSON(sl[i]);
+      except
+        Continue;
+      end;
+      try
+        if not (d is TJSONObject) then
+          Continue;
+        o := TJSONObject(d);
+        if (o.Get('time', '') <> ATime) or (o.Get('file', '') <> AFile) then
+          Continue;
+        if o.Find('post') <> nil then
+          o.Delete('post');
+        if ATitle <> '' then
+          o.Add('post', TJSONObject.Create(['title', ATitle, 'desc', ADesc, 'tags', ATags]));
         sl[i] := o.AsJSON;
         Result := True;
         Break;

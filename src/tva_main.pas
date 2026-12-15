@@ -285,6 +285,7 @@ type
     procedure QResumeAll(Sender: TObject);
     procedure QDelete(Sender: TObject);
     procedure HCopyLink(Sender: TObject);
+    procedure HCopyPost(Sender: TObject);
     procedure HBrowser(Sender: TObject);
     procedure HRedownload(Sender: TObject);
     procedure CBrowser(Sender: TObject);
@@ -1189,15 +1190,16 @@ begin
     Height := S(24);
     OnPaint := @HistLegendPaint;
   end;
-  LvHistory := MkList(TsHistory, [_('Thời gian'), _('Trạng thái'), _('Loại'), _('Kênh'), _('Tiêu đề'), _('Dung lượng'), _('Thời lượng'),
-    _('Đã đăng'), _('File')], [140, 170, 70, 140, 300, 90, 80, 180, 400]);
+  LvHistory := MkList(TsHistory, [_('Thời gian'), _('Trạng thái'), _('Loại'), _('Kênh'), _('Tiêu đề'), _('Tiêu đề đã đăng'),
+    _('Dung lượng'), _('Thời lượng'), _('Đã đăng'), _('File')], [140, 170, 70, 140, 300, 300, 90, 80, 180, 400]);
   LvHistory.MultiSelect := True;
   LvHistory.OnDblClick := @HOpenFile;
   LvHistory.OnCustomDrawSubItem := @HistCustomDraw;
-  HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Mở trong trình duyệt'), _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-',
-    _('Theo dõi kênh'), _('Xử lý video')], [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch,
-    @HProcess]);
-  MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'external-link', 'square-play', 'file-up', 'refresh-cw', '', 'radio', 'wand-sparkles']);
+  HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Sao chép tiêu đề đã đăng'), _('Mở trong trình duyệt'),
+    _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video')],
+    [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HCopyPost, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch, @HProcess]);
+  MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'copy', 'external-link', 'square-play', 'file-up', 'refresh-cw', '', 'radio',
+    'wand-sparkles']);
   LvHistory.PopupMenu := HistMenu;
   LvHistory.OnMouseDown := @ListMouseDown;
   BtnHGroup := MkBtn(bar, _('Nhóm theo'), 'layers', bkLight, @HGroupClick);
@@ -3022,6 +3024,7 @@ begin
             it.SubItems.Add('');
             it.SubItems.Add('');
             it.SubItems.Add('');
+            it.SubItems.Add('');
             it.SubItems.Add('—  ' + st);
           end;
           Continue;
@@ -3043,6 +3046,7 @@ begin
           it.SubItems.Add(h[i].Kind);
           it.SubItems.Add(h[i].Channel);
           it.SubItems.Add(h[i].Title);
+          it.SubItems.Add(h[i].PostTitle);
           it.SubItems.Add(HumanBytes(h[i].Size));
           it.SubItems.Add(IfThen(h[i].Duration > 0, HumanDuration(h[i].Duration), ''));
           if (h[i].Upload <> '') or (h[i].Links <> '') then
@@ -3058,6 +3062,12 @@ begin
         r.Custom := True;
         r.NoBar := True;
         r.Sub := st;
+        // đã đăng / chờ đăng lại: hiện đúng tiêu đề đã chốt lúc đăng (mẫu + biến ngẫu nhiên), đường dẫn file xem ở bảng / chú thích
+        if h[i].PostTitle <> '' then
+          if (h[i].Upload <> '') or (h[i].Links <> '') then
+            r.Sub := Format(_('Đã đăng: “%s”'), [h[i].PostTitle])
+          else
+            r.Sub := Format(_('Tiêu đề đăng: “%s”'), [h[i].PostTitle]);
         if h[i].Kind = 'live' then
           r.Kind := jkLive
         else if h[i].Kind = 'playlist' then
@@ -4642,11 +4652,15 @@ begin
         Add(j.Msg)
       else if (j.Error = '') and (j.State = jsDone) then
       begin
-        if j.Upload <> '' then
+        if (j.Upload <> '') and (j.PostTitle <> '') then
+          Add(Format(_('Đã đăng: “%s”'), [j.PostTitle]))
+        else if j.Upload <> '' then
           Add(j.Upload)
         else if j.Files.Count > 0 then
           Add(ExtractFileName(j.Files[j.Files.Count - 1]));
       end;
+      if (j.PostTitle <> '') and (j.State in [jsFailed, jsStopped]) then
+        Add(Format(_('Tiêu đề đăng: “%s”'), [j.PostTitle]));
       r.Info := info;
       if (j.Error <> '') and not j.Active then
       begin
@@ -4899,6 +4913,22 @@ var
 begin
   if HistSelItem(h) then
     Clipboard.AsText := h.Url;
+end;
+
+{ chép nội dung đăng đã chốt: tiêu đề (+ mô tả, thẻ nếu có) }
+procedure TMainForm.HCopyPost(Sender: TObject);
+var
+  h: THistItem;
+begin
+  if not HistSelItem(h) then
+    Exit;
+  if h.PostTitle = '' then
+  begin
+    MessageDlg(AppName, _('Video này chưa đăng lên nền tảng nào.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  Clipboard.AsText := h.PostTitle + IfThen(h.PostDesc <> '', LineEnding + LineEnding + h.PostDesc, '') +
+    IfThen(h.PostTags <> '', LineEnding + LineEnding + h.PostTags, '');
 end;
 
 procedure TMainForm.HBrowser(Sender: TObject);

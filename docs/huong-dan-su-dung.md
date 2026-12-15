@@ -290,6 +290,11 @@ thay bằng **một giá trị chọn ngẫu nhiên** – để tên file, tiêu
   (rê chuột xem các giá trị).
 - Mỗi chỗ xuất hiện lấy giá trị riêng (thư mục và tên file có thể khác nhau). Xóa hết giá trị của một biến = bỏ biến đó; biến chưa
   có giá trị được thay bằng chuỗi trống.
+- **Tiêu đề đăng được chốt một lần** lúc bắt đầu tải lên: mọi nền tảng của lần đăng đó nhận **cùng một tiêu đề / mô tả / thẻ**;
+  lần tự tải lên lại (hết hạn mức YouTube) hay *Tải lên / đăng* tiếp nơi còn lỗi cũng dùng đúng bản đã chốt (không bốc giá trị mới).
+  Tiêu đề thật hiện ở thẻ Hàng đợi (*YouTube: “…”* khi đang tải lên, *Đã đăng: “…”* khi xong), thông báo (*Đã tải lên YouTube: “…” link*),
+  thẻ Lịch sử (*Đã đăng: “…”*), cột **Tiêu đề đã đăng** ở kiểu xem bảng; chuột phải › **Sao chép tiêu đề đã đăng** chép cả tiêu đề,
+  mô tả, thẻ. Nền tảng giới hạn độ dài (YouTube 100 ký tự, PeerTube 120, Vimeo 128…) thì thông báo hiện đúng bản đã rút gọn.
 - Bản miễn phí dùng **1 biến** (`{random1}`); từ `{random2}` trở đi là tính năng **PRO** (trong thời gian dùng thử Pro dùng được
   hết). Khi không có Pro, biến thứ 2 trở đi vẫn giữ giá trị nhưng được thay bằng chuỗi trống. Nút **Kích hoạt Pro…** trong hộp
   *Biến ngẫu nhiên* mở màn hình Kích hoạt Pro ([mục 16](#16-cập-nhật-app)).

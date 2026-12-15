@@ -335,6 +335,34 @@ grep -q '"step": "reel-finish", "state": "DRAFT"' "$W/ut/log.jsonl" || fail "Fac
 [ -f "$W/ut/remote/ftp/video/clip.mp4" ] || fail "FTP (rclone) chưa có file"
 echo "✅ Đăng lên nền tảng khác OK"
 
+echo "== 5b. Tiêu đề đăng chốt một lần (biến ngẫu nhiên) – Lịch sử / thông báo / nền tảng cùng một tiêu đề =="
+PT=$W/pt
+mkdir -p "$PT/tools" "$PT/out"
+for t in yt-dlp ffmpeg ffprobe; do ln -sf "$(command -v $t)" "$PT/tools/$t"; done
+cp -r "$W/ut/data/upload-accounts" "$PT/"
+VID=$(python3 -c "import json,glob,sys; print([json.load(open(f))['id'] for f in glob.glob(sys.argv[1]+'/upload-accounts/*.json') if json.load(open(f))['kind']=='vimeo'][0])" "$PT")
+cat > "$PT/rules.json" <<J
+[{"name":"Đăng","folder":"","file":"post","mp4":true,"minLiveSec":0,"mergeGapMin":0,"splitMin":0,"upload":false,
+  "dests":",$VID,","uploadTitle":"{title} – {random1}","uploadDesc":"Mô tả {random1}","uploadTags":"a, b"}]
+J
+echo '{"randomVars":[["Sáng nay","Chiều nay","Tối nay","Hôm nay"]]}' > "$PT/settings.json"
+TVA_DATA=$PT TVA_VIMEO_API=http://127.0.0.1:$UPP/vimeo "$CLI" --download "http://127.0.0.1:$PORT/clip.mp4" --rule "Đăng" \
+  --out "$PT/out" > "$PT/run.log" 2>&1 || { cat "$PT/run.log"; fail "tải + đăng theo quy tắc lỗi"; }
+python3 - "$PT/history.jsonl" "$W/ut/log.jsonl" "$PT/run.log" <<'PY' || fail "tiêu đề đăng không khớp giữa Lịch sử / nền tảng / thông báo"
+import json, sys
+h = [json.loads(l) for l in open(sys.argv[1]) if l.strip()][-1]
+post = h.get("post", {})
+t = post.get("title", "")
+assert any(t.endswith(" – " + v) for v in ["Sáng nay", "Chiều nay", "Tối nay", "Hôm nay"]), "post.title: " + t
+assert post.get("desc", "").startswith("Mô tả "), post
+sent = [json.loads(l) for l in open(sys.argv[2]) if '"step": "create"' in l][-1]["name"]
+assert sent == t, (sent, t)
+log = open(sys.argv[3]).read()
+assert "“" + t + "”" in log, log[-600:]
+print("tiêu đề đã đăng:", t)
+PY
+echo "✅ Tiêu đề đăng chốt một lần OK"
+
 echo "== 6. Hạn mức YouTube thật từ Google Cloud (Cloud Monitoring API giả) =="
 GCP=$((PORT + 10))
 python3 "$ROOT/tests/fake_gcloud.py" "$GCP" "$W/gc.jsonl" &

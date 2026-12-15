@@ -47,6 +47,8 @@ function UpConnect(var A: TUpAccount; const User, Pass: string; out Err: string;
 function IsRcloneKind(const Kind: string): Boolean;
 function IsCloudKind(const Kind: string): Boolean;
 { đăng một file; Url = link video trên nền tảng }
+{ tiêu đề thật sự gửi lên nền tảng (đã cắt theo giới hạn của nền tảng); '' = nơi chép file, không có tiêu đề (Drive / FTP…) }
+function UpPostedTitle(const Kind, Title: string): string;
 function UpUpload(const A: TUpAccount; const FileName, Title, Desc, Tags, Privacy: string; OnPct: TPctEvent;
   Abort: TAbortFunc; out Url, Err: string): Boolean;
 
@@ -1539,6 +1541,19 @@ begin
       Err := 'kind?';
       Result := False;
     end;
+  end;
+end;
+
+function UpPostedTitle(const Kind, Title: string): string;
+begin
+  case Kind of
+    'vimeo': Result := Cut(Title, 128);
+    'dailymotion': Result := Cut(Title, 255);
+    'peertube': Result := Cut(Title, 120);
+    'facebook': Result := Cut(Title, 250);
+    'telegram': Result := Cut(Trim(Title), 1024);
+  else
+    Result := '';
   end;
 end;
 

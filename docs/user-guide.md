@@ -308,6 +308,12 @@ many videos.
   *Insert variable* row (hover to see the values).
 - Each occurrence picks its own value (folder and file name may differ). Clear all values of a variable to remove it; a variable
   with no values becomes an empty string.
+- **The post title is locked in once** when the upload starts: every platform of that post gets **the same title / description /
+  tags**; the automatic re-upload (YouTube quota) or *Upload / publish* again for the destinations that failed use exactly that
+  locked version (no new random pick). The real title shows on the Queue card (*YouTube: “…”* while uploading, *Posted: “…”* when
+  done), notifications (*Uploaded to YouTube: “…” link*), the History card (*Posted: “…”*) and the **Posted title** column in table
+  view; right-click › **Copy posted title** copies the title, description and tags. Where a platform limits the length (YouTube
+  100 characters, PeerTube 120, Vimeo 128…) the notification shows the shortened version actually sent.
 - The free version has **1 variable** (`{random1}`); `{random2}` and beyond are a **PRO** feature (all available during the Pro
   trial). Without Pro, the second and later variables keep their values but are replaced with an empty string. The **Activate Pro…**
   button in the *Random variables* dialog opens the Activate Pro screen ([section 16](#16-updating-the-app)).
