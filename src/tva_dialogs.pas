@@ -1280,7 +1280,7 @@ begin
     f.LProc := f.LastNote;
     f.ProcEdit(nil);
     xKeep := f.AddCheck(_('Giữ cả file gốc (chỉ tải lên YouTube bản đã xử lý)'), R.ProcKeep);
-    spHlCnt := f.AddSpin(_('Tự cắt clip nổi bật sau khi ghi live'), R.Highlights, 0, HL_MAX_COUNT,
+    spHlCnt := f.AddSpin(_('Clip nổi bật sau khi ghi live'), R.Highlights, 0, HL_MAX_COUNT,
       _('Số clip (0 = tắt). Tự tìm đoạn tiếng to / reo hò, chuyển cảnh nhiều → "<tên> - clip N.mp4" cạnh file live, xem ở Lịch sử.'));
     spHlSec := f.AddSpin(_('Độ dài mỗi clip (giây)'), R.HlSec, HL_MIN_SEC, HL_MAX_SEC,
       _('Shorts / Reels / TikTok: 15–60 giây.'));

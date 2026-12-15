@@ -1123,7 +1123,7 @@ msgid "Giữ cả file gốc (chỉ tải lên YouTube bản đã xử lý)"
 msgstr ""
 
 #: src/tva_dialogs.pas:1283
-msgid "Tự cắt clip nổi bật sau khi ghi live"
+msgid "Clip nổi bật sau khi ghi live"
 msgstr ""
 
 #: src/tva_dialogs.pas:1284

@@ -385,7 +385,7 @@ mức thường của chính video, kèm độ "bùng lên" so với vài giây 
   (*tiếng to / reo hò*, *N lần chuyển cảnh*). Đổi **Số clip**, **Dài (giây)**, **Cắt dọc 9:16** – danh sách đổi ngay, không phân tích lại.
   Chọn đoạn → ảnh giữa đoạn hiện bên phải. **XUẤT** = mỗi đoạn thành một việc *Xử lý video* ở Hàng đợi (`<tên> - clip N.mp4` cạnh
   video gốc); **Xuất & đăng** = cắt xong tự đăng từng clip theo quy tắc chọn.
-- **Tự động sau khi ghi live** – *Quy tắc › Sửa › Xử lý thêm sau khi tải*: **Tự cắt clip nổi bật sau khi ghi live** (số clip, 0 = tắt),
+- **Tự động sau khi ghi live** – *Quy tắc › Sửa › Xử lý thêm sau khi tải*: **Clip nổi bật sau khi ghi live** (số clip, 0 = tắt),
   **Độ dài mỗi clip**, **Cắt clip dọc 9:16**. Clip lưu cạnh file live và ghi vào Lịch sử (*Đã xử lý*); file live vẫn đăng như thường.
 - **Mẫu** ở thẻ Xử lý video: *Clip nổi bật dọc 9:16 (3 × 45 giây)* = `highlights=3x45;crop=9:16;scale=1080`. Bước `highlights` chạy
   trước, các bước sau (khung, độ phân giải, phụ đề…) áp cho từng clip; không dùng chung với *Cắt đoạn* / *Chia phần*.

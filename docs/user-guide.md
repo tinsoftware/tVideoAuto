@@ -407,8 +407,8 @@ no internet or AI needed.
   video) and **Why** (*loud / cheering*, *N scene changes*). Change **Clips**, **Length (s)**, **Vertical 9:16** – the list updates at once
   without re-analysing. Select a clip → a frame from its middle shows on the right. **EXPORT** = each clip becomes a *Video tools* job in the
   Queue (`<name> - clip N.mp4` next to the original); **Export & post** = after cutting, each clip is posted with the chosen rule.
-- **Automatically after recording a live** – *Rules › Edit › Extra processing after download*: **Auto-cut highlight clips after recording a
-  live** (number of clips, 0 = off), **Clip length**, **Vertical 9:16 clips**. Clips are saved next to the live file and added to History
+- **Automatically after recording a live** – *Rules › Edit › Extra processing after download*: **Highlights after a live** (number of
+  clips, 0 = off), **Clip length**, **Vertical 9:16 clips**. Clips are saved next to the live file and added to History
   (*Processed*); the live file is still posted as usual.
 - **Preset** in the Video tools tab: *Vertical highlight clips 9:16 (3 × 45 s)* = `highlights=3x45;crop=9:16;scale=1080`. The `highlights`
   step runs first and the following steps (frame, resolution, subtitles…) apply to each clip; it can't be combined with *Trim* / *Split*.

@@ -1122,8 +1122,8 @@ msgid "Giữ cả file gốc (chỉ tải lên YouTube bản đã xử lý)"
 msgstr "Keep the original file too (only the processed version is uploaded to YouTube)"
 
 #: src/tva_dialogs.pas:1283
-msgid "Tự cắt clip nổi bật sau khi ghi live"
-msgstr "Auto-cut highlight clips after recording a live"
+msgid "Clip nổi bật sau khi ghi live"
+msgstr "Highlights after a live"
 
 #: src/tva_dialogs.pas:1284
 msgid "Số clip (0 = tắt). Tự tìm đoạn tiếng to / reo hò, chuyển cảnh nhiều → \"<tên> - clip N.mp4\" cạnh file live, xem ở Lịch sử."
@@ -6739,6 +6739,9 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 
 #~ msgid "Tự cập nhật yt-dlp: chỉnh trong Tùy chọn tải (mục Tải xuống)."
 #~ msgstr "yt-dlp auto-update: set it in Download options (Download section)."
+
+#~ msgid "Tự cắt clip nổi bật sau khi ghi live"
+#~ msgstr "Auto-cut highlight clips after recording a live"
 
 #~ msgid "Tự mở lại lúc %s (giờ máy); file vẫn giữ trên máy – tải lên lại từ Lịch sử."
 #~ msgstr "Resumes at %s (local time); the file stays on this computer – upload again from History."
