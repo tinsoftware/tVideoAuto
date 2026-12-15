@@ -38,6 +38,11 @@ implementation
 uses
   DateUtils, Math;
 
+var
+  // khung giờ vừa giao nhưng chưa kịp ghi Lịch sử (nhiều video xong cùng lúc, đăng song song) – "quy tắc|giờ ISO"
+  RLock: TRTLCriticalSection;
+  Reserved: TStringList;
+
 function SchedIso(T: TDateTime): string;
 begin
   Result := FormatDateTime('yyyy-mm-dd"T"hh":"nn":"ss', T);
@@ -76,10 +81,20 @@ begin
   toM := HhMmMin(To_, 22 * 60);
   if toM < fromM then
     toM := 23 * 60 + 59;
+  EnterCriticalSection(RLock);
+  try
   last := 0;
   for i := 0 to High(H) do
     if SameText(H[i].SchedRule, RuleName) and SchedParse(H[i].SchedAt, t) and (t > last) then
       last := t;
+  for i := Reserved.Count - 1 downto 0 do
+    if SchedParse(Reserved.ValueFromIndex[i], t) then
+    begin
+      if t < ANow - 1 then
+        Reserved.Delete(i)
+      else if SameText(Reserved.Names[i], RuleName) and (t > last) then
+        last := t;
+    end;
   // ít nhất 10 phút nữa (kịp tải lên YouTube trước giờ công khai) và cách slot trước N giờ
   cand := IncMinute(ANow, 10);
   if (last > 0) and (IncHour(last, EveryH) > cand) then
@@ -91,9 +106,17 @@ begin
         Break;
       slot := Trunc(cand) + d + (fromM + k * EveryH * 60) / 1440;
       if slot >= cand then
-        Exit(RecodeSecond(RecodeMilliSecond(slot, 0), 0));
+      begin
+        Result := RecodeSecond(RecodeMilliSecond(slot, 0), 0);
+        Reserved.Add(RuleName + #1 + SchedIso(Result));
+        Exit;
+      end;
     end;
   Result := cand;
+  Reserved.Add(RuleName + #1 + SchedIso(Result));
+  finally
+    LeaveCriticalSection(RLock);
+  end;
 end;
 
 function SchedList(const H: THistItems; ANow: TDateTime): TSchedItems;
@@ -128,4 +151,12 @@ begin
   end;
 end;
 
+initialization
+  InitCriticalSection(RLock);
+  Reserved := TStringList.Create;
+  Reserved.NameValueSeparator := #1;
+
+finalization
+  Reserved.Free;
+  DoneCriticalSection(RLock);
 end.
