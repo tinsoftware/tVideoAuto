@@ -370,8 +370,8 @@ begin
       if it.Selected then
       begin
         k := PtrInt(it.Data) - 1;
-        spec := 'trim=' + FloatToStr(FItems[k].Start, DefaultFormatSettings) + '-' +
-          FloatToStr(FItems[k].Start + FItems[k].Len, DefaultFormatSettings);
+        spec := 'trim=' + FloatToStr(FItems[k].Start, DotFmt) + '-' +
+          FloatToStr(FItems[k].Start + FItems[k].Len, DotFmt);
         if XVert.Checked then
           spec := spec + ';crop=9:16;scale=1080';
         nm := ChangeFileExt(ExtractFileName(FFile), '') + Format(' - clip %d', [k + 1]);

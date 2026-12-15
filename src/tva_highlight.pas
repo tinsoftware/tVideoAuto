@@ -80,7 +80,7 @@ begin
   t := Copy(Line, i, j - i);
   if (t = '') or (Pos('inf', LowerCase(Copy(Line, i, 4))) > 0) then
     Exit;
-  V := StrToFloatDef(t, NaN, DefaultFormatSettings);
+  V := StrToFloatDef(t, NaN, DotFmt);
   if not IsNan(V) then
     Result := True;
 end;
@@ -217,7 +217,7 @@ begin
     begin
       // không có tiếng: chỉ dựa vào chuyển cảnh – cần biết thời lượng
       if RunCapture(FindTool('ffprobe'), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', Video], o, 30000) = 0 then
-        n := Max(n, Trunc(StrToFloatDef(Trim(o), 0, DefaultFormatSettings)));
+        n := Max(n, Trunc(StrToFloatDef(Trim(o), 0, DotFmt)));
       SetLength(rms, n);
       for i := 0 to n - 1 do
         rms[i] := -90;

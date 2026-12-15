@@ -43,6 +43,8 @@ type
 function RunCapture(const Exe: string; const Args: array of string; out Output: string;
   TimeoutMs: Integer = 60000): Integer;
 
+{ số kiểu ffmpeg / JSON (dấu chấm thập phân) – không theo ngôn ngữ máy (Windows tiếng Việt dùng dấu phẩy) }
+function DotFmt: TFormatSettings;
 function ExeDir: string;
 { biến môi trường dạng UTF-8 (Windows: đọc bản Unicode – đường dẫn có dấu không hỏng) }
 function EnvUtf8(const Name: string): string;
@@ -303,6 +305,13 @@ begin
   finally
     p.Free;
   end;
+end;
+
+function DotFmt: TFormatSettings;
+begin
+  Result := DefaultFormatSettings;
+  Result.DecimalSeparator := '.';
+  Result.ThousandSeparator := ',';
 end;
 
 function ExeDir: string;
@@ -671,6 +680,9 @@ begin
 end;
 
 initialization
+  // số của ffmpeg / yt-dlp / JSON luôn dùng dấu chấm thập phân – Windows tiếng Việt (dấu phẩy) đọc sai thời lượng, tiến độ…
+  DefaultFormatSettings.DecimalSeparator := '.';
+  DefaultFormatSettings.ThousandSeparator := ',';
   {$IFDEF WINDOWS}
   SetEnvironmentVariableW('PYTHONIOENCODING', 'utf-8');
   SetEnvironmentVariableW('PYTHONUTF8', '1');

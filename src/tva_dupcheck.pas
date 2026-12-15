@@ -73,7 +73,7 @@ begin
   try
     // khung cách đều trên cả video, thu nhỏ 9×8 xám (dHash) – nhanh vì chỉ giải mã khung cần lấy
     if RunCapture(ff, ['-hide_banner', '-loglevel', 'error', '-y', '-i', FileName, '-an', '-sn', '-vf',
-      Format('fps=%s,scale=9:8:flags=area,format=gray', [FormatFloat('0.######', FP_FRAMES / dur, DefaultFormatSettings)]),
+      Format('fps=%s,scale=9:8:flags=area,format=gray', [FormatFloat('0.######', FP_FRAMES / dur, DotFmt)]),
       '-frames:v', IntToStr(FP_FRAMES), '-f', 'rawvideo', tmp], o, 600000) <> 0 then
       Exit;
     ms := TMemoryStream.Create;

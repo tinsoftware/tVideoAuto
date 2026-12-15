@@ -56,6 +56,7 @@ begin
   RequireDerivedFormResource := False;
   // giao diện dựng bằng code đã nhân DPI qua S() – tắt tự phóng của LCL (nếu bật: màn hình 125–150% bị phóng 2 lần, tràn màn hình)
   Application.Scaled := False;
+  Application.UpdateFormatSettings := False;   // giữ dấu chấm thập phân (tva_sys) khi Windows đổi cài đặt vùng
   Application.Title := AppName;
   Application.Initialize;
   RegisterBrandFonts;
