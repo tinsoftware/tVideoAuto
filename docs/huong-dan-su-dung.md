@@ -142,6 +142,8 @@ Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, k
   ● Đã lên YouTube *đỏ* · ● Đã đăng nơi khác *xanh dương* ·
   ● Chờ đăng *vàng* (theo [Lịch đăng](#lịch-đăng) hoặc hết hạn mức YouTube – kèm giờ tự đăng) · ● Lỗi *cam*.
   Thẻ: vạch màu bên trái + chữ trạng thái; bảng: cột *Trạng thái* (trên Windows cả dòng tô theo màu đó).
+- **Lọc theo dạng:** chú giải màu cũng là nút lọc, kèm số video mỗi dạng – bấm *Chờ đăng* để chỉ xem video chờ đăng, bấm thêm *Lỗi* để xem cả hai;
+  bấm lại để bỏ một dạng, bấm *Tất cả* để bỏ lọc.
 - **Nhóm theo:** *Không nhóm · Ngày* (mặc định – *Hôm nay*, *Hôm qua*, rồi từng ngày) *· Kênh · Nhóm kênh* (ô *Nhóm* của kênh
   theo dõi) *· Nền tảng · Loại* (Video / Livestream / Kênh – playlist / Xử lý video). Mỗi nhóm có dòng tiêu đề kèm số video;
   bấm dòng tiêu đề để chọn cả nhóm.

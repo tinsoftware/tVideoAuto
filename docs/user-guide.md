@@ -150,6 +150,8 @@ Every video downloaded / recorded / processed: time, platform, channel, size, lo
   ● On YouTube *red* · ● Posted elsewhere *blue* ·
   ● Waiting to post *yellow* (per the [Posting schedule](#posting-schedule) or YouTube quota used up – with the automatic posting time) · ● Error *orange*.
   Cards: a coloured bar on the left + the status text; table: the *Status* column (on Windows the whole row takes that colour).
+- **Filter by kind:** the colour legend doubles as filter buttons with a count for each kind – click *Waiting to post* to see only those, click *Error* too to see both;
+  click again to drop a kind, click *All* to clear the filter.
 - **Group by:** *None · Day* (default – *Today*, *Yesterday*, then each date) *· Channel · Channel group* (the watched channel's
   *Group*) *· Platform · Type* (Video / Livestream / Channel – playlist / Video tools). Each group has a header line with the number
   of videos; click it to select the whole group.

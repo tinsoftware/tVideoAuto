@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3217] of string = (
+  EMB_EN: array[0..3219] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -270,6 +270,8 @@ const
     'Click Rescan to find videos in the scan folders.',
     'Bấm đúp một kênh để mở YouTube Studio (xem lại, sửa, xóa video). Kết nối lại khi phiên đăng nhập hết hạn hoặc bị thu hồi.',
     'Double-click a channel to open YouTube Studio (review, edit, delete videos). Reconnect when the sign-in has expired or been revoked.',
+    'Bấm để lọc theo dạng (chọn được nhiều dạng) – bấm Tất cả để bỏ lọc',
+    'Click to filter by type (several at once) – click All to clear',
     'Bật / tắt',
     'On / off',
     'Bật / tắt theo dõi kênh (kiểm tra live & video mới)',

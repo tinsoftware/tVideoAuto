@@ -166,6 +166,11 @@ type
     FErrBtns: array[0..2] of TTvaButton;
     MiMonitor: TMenuItem;
     FLastVer, FTick: Integer;
+    // Lịch sử: lọc theo dạng (bấm chú giải màu – rỗng = tất cả), số bản ghi mỗi dạng, vùng từng nút lọc
+    FHistFilter: set of 0..7;
+    FHistCnt: array[0..7] of Integer;
+    FHistChipR: array of TRect;
+    FHistLegend: TPaintBox;
     FQuitting: Boolean;
     FBg: TBgTask;
     // thanh đầu: ngôn ngữ, cỡ chữ, cập nhật
@@ -513,6 +518,9 @@ type
     procedure QueueCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
     procedure HistLegendPaint(Sender: TObject);
+    procedure HistLegendUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure HistLegendMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    procedure HistFilterEnv(const V: string);
     procedure HistCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
     procedure ChanCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
@@ -1225,13 +1233,18 @@ begin
   end;
   MkBtn(bar, _('Làm mới'), 'refresh-cw', bkLight, @HRefresh);
   MkBtn(bar, _('Xóa lịch sử'), 'trash-2', bkLight, @HClear);
-  with TPaintBox.Create(Self) do
+  FHistLegend := TPaintBox.Create(Self);
+  with FHistLegend do
   begin
     Parent := TsHistory;
     Align := alTop;
     Top := bar.Top + bar.Height + 1;
-    Height := S(24);
+    Height := S(32);
     OnPaint := @HistLegendPaint;
+    OnMouseUp := @HistLegendUp;
+    OnMouseMove := @HistLegendMove;
+    Hint := _('Bấm để lọc theo dạng (chọn được nhiều dạng) – bấm Tất cả để bỏ lọc');
+    ShowHint := True;
   end;
   LvHistory := MkList(TsHistory, [_('Thời gian'), _('Trạng thái'), _('Loại'), _('Kênh'), _('Tiêu đề'), _('Tiêu đề đã đăng'),
     _('Dung lượng'), _('Thời lượng'), _('Đã đăng'), _('Lượt xem 24h'), _('File')], [140, 170, 70, 140, 300, 300, 90, 80, 180, 100, 400]);
@@ -1351,6 +1364,9 @@ begin
     if GetEnvironmentVariable('TVA_PROC2') <> '' then   // file thứ 2 với chuỗi riêng (thử mỗi file một chuỗi)
       ProcTestSetup(GetEnvironmentVariable('TVA_PROC2'));
   end;
+  // TVA_HFILTER=5,6: Lịch sử lọc sẵn theo dạng (chụp ảnh / thử nút lọc)
+  if GetEnvironmentVariable('TVA_HFILTER') <> '' then
+    HistFilterEnv(GetEnvironmentVariable('TVA_HFILTER'));
   // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..7
   if GetEnvironmentVariable('TVA_TAB') <> '' then
   begin
@@ -3125,7 +3141,7 @@ var
   h: THistItems;
   i, j, n: Integer;
   it: TListItem;
-  order: array of Integer;
+  order, vis: array of Integer;
   keys: TStringList;
   grp: array of string;
   rows: TJobRows;
@@ -3141,20 +3157,28 @@ begin
     FHistStamp := IntToStr(FileAge(HistFile)) + ':' + IntToStr(FileSizeOf(HistFile))
   else
     FHistStamp := '';
+  // lọc theo dạng (nút lọc trên danh sách): đếm mỗi dạng trên toàn bộ, chỉ giữ dạng đang chọn
+  FillChar(FHistCnt, SizeOf(FHistCnt), 0);
+  vis := nil;
+  for i := 0 to High(h) do
+  begin
+    j := HistCat(h[i]);
+    Inc(FHistCnt[j]);
+    if (FHistFilter = []) or (j in FHistFilter) then
+      Insert(i, vis, Length(vis));
+  end;
+  if FHistLegend <> nil then
+    FHistLegend.Invalidate;
   // thứ tự hiển thị: mới nhất trước; có nhóm → gom theo nhóm (nhóm có video mới nhất lên đầu), -1-k = tiêu đề nhóm k
   keys := TStringList.Create;
   try
     SetLength(grp, Length(h));
     order := nil;
     if Store.Settings.HistGroup = 0 then
-    begin
-      SetLength(order, Length(h));
-      for i := 0 to High(h) do
-        order[i] := i;
-    end
+      order := Copy(vis)
     else
     begin
-      for i := 0 to High(h) do
+      for i in vis do
       begin
         grp[i] := HistGroupOf(h[i]);
         if keys.IndexOf(grp[i]) < 0 then
@@ -3165,7 +3189,7 @@ begin
       for j := 0 to keys.Count - 1 do
       begin
         Insert(-1 - j, order, Length(order));
-        for i := 0 to High(h) do
+        for i in vis do
           if grp[i] = keys[j] then
             Insert(i, order, Length(order));
       end;
@@ -8147,33 +8171,128 @@ begin
   end;
 end;
 
-{ chú giải màu trên danh sách Lịch sử: ● Đã tải  ● Đã ghi live … }
+{ màu C pha với nền trắng: A = tỉ lệ của C (0..1) }
+function TintColor(C: TColor; A: Double): TColor;
+var
+  v: LongInt;
+begin
+  v := ColorToRGB(C);
+  Result := RGBToColor(Round(255 - (255 - Red(v)) * A), Round(255 - (255 - Green(v)) * A), Round(255 - (255 - Blue(v)) * A));
+end;
+
+{ chú giải màu trên danh sách Lịch sử = nút lọc: [Tất cả N] [● Đã tải N] [● Đã ghi live N] … (chọn được nhiều dạng) }
 procedure TMainForm.HistLegendPaint(Sender: TObject);
 var
   pb: TPaintBox;
-  c, x, y: Integer;
+  c, x, w, tot: Integer;
   t: string;
+  rc: TRect;
+  on_: Boolean;
+  clr: TColor;
 begin
   pb := Sender as TPaintBox;
   pb.Canvas.Brush.Color := clWhite;
   pb.Canvas.FillRect(pb.ClientRect);
   pb.Canvas.Font.Size := 9;
-  pb.Canvas.Font.Style := [];
-  x := S(12);
-  y := (pb.Height - pb.Canvas.TextHeight('Ag')) div 2;
+  SetLength(FHistChipR, HIST_CATS + 1);
+  tot := 0;
   for c := 0 to HIST_CATS - 1 do
+    Inc(tot, FHistCnt[c]);
+  x := S(12);
+  for c := -1 to HIST_CATS - 1 do
   begin
-    pb.Canvas.Brush.Style := bsSolid;
-    pb.Canvas.Brush.Color := HexToColor(HistCatHex[c]);
-    pb.Canvas.Pen.Color := pb.Canvas.Brush.Color;
-    pb.Canvas.Ellipse(x, pb.Height div 2 - S(5), x + S(10), pb.Height div 2 + S(5));
-    Inc(x, S(15));
+    if c < 0 then
+    begin
+      t := Format('%s  %d', [_('Tất cả'), tot]);
+      on_ := FHistFilter = [];
+      clr := ClrText;
+    end
+    else
+    begin
+      t := Format('%s  %d', [HistCatName(c), FHistCnt[c]]);
+      on_ := c in FHistFilter;
+      clr := HexToColor(HistCatHex[c]);
+    end;
+    pb.Canvas.Font.Style := [];
+    if on_ then
+      pb.Canvas.Font.Style := [fsBold];
+    w := pb.Canvas.TextWidth(t) + S(20) + IfThen(c >= 0, S(14), 0);
+    rc := Rect(x, S(3), x + w, pb.Height - S(3));
+    FHistChipR[c + 1] := rc;
+    // nút đang chọn: nền nhạt cùng màu + viền đậm; chưa chọn: viền xám mảnh
+    if on_ then
+    begin
+      pb.Canvas.Brush.Color := TintColor(clr, 0.12);
+      pb.Canvas.Pen.Color := clr;
+      pb.Canvas.Pen.Width := S(2) div 2 + 1;
+    end
+    else
+    begin
+      pb.Canvas.Brush.Color := clWhite;
+      pb.Canvas.Pen.Color := HexToColor('#D7DEE8');
+      pb.Canvas.Pen.Width := 1;
+    end;
+    pb.Canvas.RoundRect(rc, rc.Height, rc.Height);
+    pb.Canvas.Pen.Width := 1;
+    x := rc.Left + S(10);
+    if c >= 0 then
+    begin
+      pb.Canvas.Brush.Color := clr;
+      pb.Canvas.Pen.Color := clr;
+      pb.Canvas.Ellipse(x, rc.CenterPoint.Y - S(4), x + S(9), rc.CenterPoint.Y + S(5));
+      Inc(x, S(14));
+    end;
     pb.Canvas.Brush.Style := bsClear;
-    pb.Canvas.Font.Color := HexToColor(HistCatHex[c]);
-    t := HistCatName(c);
-    pb.Canvas.TextOut(x, y, t);
-    Inc(x, pb.Canvas.TextWidth(t) + S(18));
+    pb.Canvas.Font.Color := IfThen(c < 0, ClrText, clr);
+    if (c >= 0) and (FHistCnt[c] = 0) and not on_ then
+      pb.Canvas.Font.Color := HexToColor('#A0AEC0');
+    pb.Canvas.TextOut(x, rc.Top + (rc.Height - pb.Canvas.TextHeight('Ag')) div 2, t);
+    pb.Canvas.Brush.Style := bsSolid;
+    x := rc.Right + S(6);
   end;
+end;
+
+procedure TMainForm.HistLegendUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  k: Integer;
+begin
+  if Button <> mbLeft then
+    Exit;
+  for k := 0 to High(FHistChipR) do
+    if PtInRect(FHistChipR[k], Point(X, Y)) then
+    begin
+      if k = 0 then
+        FHistFilter := []
+      else if (k - 1) in FHistFilter then
+        Exclude(FHistFilter, k - 1)
+      else
+        Include(FHistFilter, k - 1);
+      RefreshHistory;
+      Exit;
+    end;
+end;
+
+procedure TMainForm.HistFilterEnv(const V: string);
+var
+  t: string;
+begin
+  for t in V.Split([','], TStringSplitOptions.ExcludeEmpty) do
+    if StrToIntDef(t, -1) in [0..HIST_CATS - 1] then
+      Include(FHistFilter, StrToInt(t));
+  RefreshHistory;
+end;
+
+procedure TMainForm.HistLegendMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+var
+  k: Integer;
+begin
+  for k := 0 to High(FHistChipR) do
+    if PtInRect(FHistChipR[k], Point(X, Y)) then
+    begin
+      FHistLegend.Cursor := crHandPoint;
+      Exit;
+    end;
+  FHistLegend.Cursor := crDefault;
 end;
 
 procedure TMainForm.ChanCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;

@@ -181,7 +181,7 @@
 - Thẻ **Cài đặt**: cột trái + mỗi nhóm một trang cuộn riêng (`tva_subnav` – chép từ tFolderAudit `tfa_subnav`, thêm co chiều cao mục khi cửa sổ thấp);
   trang: 0 Chung · 1 Tải xuống · 2 Theo dõi kênh & live · 3 Đăng nhập & cookies · 4 Tải lên & đăng · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Ứng dụng liên kết · 8 Công cụ & cập nhật
   (`SetPages`, chụp ảnh `TVA_SETPAGE=n`). Thêm ô cài đặt: đặt vào đúng trang trong `BuildSettings` (sau `Page(…)`).
-- `TVA_DATA=<thư mục>` tách dữ liệu thử khỏi dữ liệu thật (cũng tắt tự kiểm tra cập nhật); `TVA_LANG=vi|en`.
+- `TVA_DATA=<thư mục>` tách dữ liệu thử khỏi dữ liệu thật (cũng tắt tự kiểm tra cập nhật); `TVA_LANG=vi|en`; `TVA_HFILTER=5,6` – Lịch sử lọc sẵn theo dạng (`HistCat`: 0 Đã tải … 5 Chờ đăng · 6 Lỗi).
 - `Application.Scaled := False` (tva.lpr): kích thước đã nhân DPI qua `S()` – bật lại sẽ phóng 2 lần ở màn hình 125–150%.
   Chụp thử DPI cao: thêm `-dpi 120` vào `xvfb-run -s`.
 - Tự cập nhật: 3 nguồn theo thứ tự `UpdateRepo` (kho phát hành công khai) → `UpdateRepo2` (kho mã nguồn) → `UpdateJsonUrl`
