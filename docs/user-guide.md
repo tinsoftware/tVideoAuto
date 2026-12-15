@@ -632,11 +632,22 @@ Let AI assistants (Claude Desktop / Claude Code, VS Code Copilot agent mode, Cur
 the same way as tNetKit and tFolderAudit: *"download these links in 1080p with the Shorts rule"*, *"which channel is live?"*, *"which jobs failed and why?"*.
 The assistant starts the program itself – nobody types commands.
 
-**On this computer (stdio)** – get the config with the right path in *Settings › AI assistant (MCP)* (**Copy** buttons) or:
+**On this computer (stdio) – the quickest way:** *Settings › AI assistant (MCP)* › **Add to every AI assistant on this computer** – tVideoAuto
+writes the right config file for Claude Desktop (including the Microsoft Store version), Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI,
+VS Code (Copilot), Cline, Codex (OpenAI), LM Studio – only the assistants installed on this computer. Before changing a file it always makes a
+**backup** `<file>.bak-tva-<time>`, keeps every other entry, and fixes files broken by a pasted second `{ }` block (Claude reports *Unexpected
+non-whitespace character after JSON*) or `mcpServers` pasted into `"preferences"` by mistake. One row per assistant: *not found on this
+computer* · *installed, not added yet* · **added** · *config broken – click Add / fix*, with **Add / fix** · **Remove** buttons. Then **quit** the
+assistant completely (Claude Desktop: right-click the tray icon › Quit) and reopen it.
+
+Edit by hand (config with the right path on the same page, **Copy** buttons) or use the command line:
 
 ```
+tVideoAuto-cli --mcp-clients                       # list AI assistants on this computer + status
+tVideoAuto-cli --mcp-install all                   # or a name: claude-desktop, claude-code, cursor, vscode, codex…
+tVideoAuto-cli --mcp-uninstall cursor
 tVideoAuto-cli --mcp-config
-claude mcp add tvideoauto -- "C:\Tools\tVideoAuto\tVideoAuto-cli.exe" --mcp     # Claude Code
+claude mcp add --scope user tvideoauto -- "C:\Tools\tVideoAuto\tVideoAuto-cli.exe" --mcp     # Claude Code, then: claude mcp list
 ```
 
 Claude Desktop: *Settings › Developer › Edit Config* → paste into `claude_desktop_config.json`:

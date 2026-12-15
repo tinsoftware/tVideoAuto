@@ -595,11 +595,21 @@ Cho trợ lý AI (Claude Desktop / Claude Code, VS Code Copilot chế độ Agen
 cùng cách làm với tNetKit và tFolderAudit: *"tải mấy link này bản 1080p vào quy tắc Shorts"*, *"kênh nào đang live?"*, *"việc nào lỗi, vì sao?"*.
 Trợ lý AI tự chạy chương trình – không ai phải gõ lệnh.
 
-**Trên máy này (stdio)** – lấy đoạn cấu hình đúng đường dẫn ở *Cài đặt › Trợ lý AI (MCP)* (nút **Sao chép**) hoặc:
+**Trên máy này (stdio) – cách nhanh nhất:** *Cài đặt › Trợ lý AI (MCP)* › **Thêm vào mọi trợ lý AI có trên máy** – tVideoAuto tự ghi đúng tệp
+cấu hình của Claude Desktop (cả bản Microsoft Store), Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code (Copilot), Cline, Codex
+(OpenAI), LM Studio – chỉ những trợ lý có trên máy. Trước khi sửa luôn **sao lưu** `<tệp>.bak-tva-<thời gian>`, giữ nguyên mọi mục khác, tự sửa
+tệp lỗi do dán thêm khối `{ }` thứ hai (Claude báo *Unexpected non-whitespace character after JSON*) hoặc dán nhầm `mcpServers` vào
+`"preferences"`. Mỗi trợ lý một dòng: *không thấy trên máy* · *có trên máy, chưa thêm* · **đã thêm** · *cấu hình lỗi – bấm Thêm / sửa*, kèm nút
+**Thêm / sửa** · **Gỡ**. Xong: **thoát hẳn** trợ lý AI (Claude Desktop: chuột phải biểu tượng ở khay hệ thống › Quit) rồi mở lại.
+
+Tự sửa tay (đoạn cấu hình đúng đường dẫn ở cùng trang, nút **Sao chép**) hoặc dòng lệnh:
 
 ```
+tVideoAuto-cli --mcp-clients                       # liệt kê trợ lý AI trên máy + trạng thái
+tVideoAuto-cli --mcp-install all                   # hoặc tên: claude-desktop, claude-code, cursor, vscode, codex…
+tVideoAuto-cli --mcp-uninstall cursor
 tVideoAuto-cli --mcp-config
-claude mcp add tvideoauto -- "C:\Tools\tVideoAuto\tVideoAuto-cli.exe" --mcp     # Claude Code
+claude mcp add --scope user tvideoauto -- "C:\Tools\tVideoAuto\tVideoAuto-cli.exe" --mcp     # Claude Code, rồi: claude mcp list
 ```
 
 Claude Desktop: *Settings › Developer › Edit Config* → dán vào `claude_desktop_config.json`:

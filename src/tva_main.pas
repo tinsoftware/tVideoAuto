@@ -186,7 +186,8 @@ type
     XTg, XTgLive, XTgAuto, XTgFile: TCheckBox;
     // Cài đặt › Trợ lý AI (MCP): đoạn cấu hình Claude Desktop / Claude Code / VS Code, trạng thái, MCP từ xa
     XMcpOn, XMcpWrite, XMcpUpload, XMcpRemote: TCheckBox;
-    MemoMcp: array[0..2] of TMemo;
+    MemoMcp: array[0..3] of TMemo;
+    LblMcpCli: array of TLabel;   // Thêm nhanh vào trợ lý AI: một dòng mỗi trợ lý (tva_mcpclients)
     LblMcp, LblMcpRemote, LblMcpUrl: TLabel;
     LblLink: array of TLabel;   // Cài đặt › Ứng dụng liên kết – theo chỉ số KIT_APPS (tva = nil)
     ETgToken, ETgChats: TEdit;
@@ -369,6 +370,8 @@ type
     procedure SCleanUpdates(Sender: TObject);
     procedure STgCustom(Sender: TObject);
     procedure SMcpCopy(Sender: TObject);
+    procedure SMcpCli(Sender: TObject);
+    procedure McpCliRefresh;
     procedure SMcpLog(Sender: TObject);
     procedure SLinkClick(Sender: TObject);
     procedure SetNavChange(Sender: TObject);
@@ -510,7 +513,7 @@ implementation
 
 uses
   DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_ytquota, tva_uploaders, tva_dialogs, tva_assets,
-  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota;
+  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients;
 
 {$IFDEF WINDOWS}
 function GetClipboardSequenceNumber: LongWord; stdcall; external 'user32.dll';
@@ -1778,31 +1781,78 @@ begin
   LblMcp.AutoSize := False;
   LblMcp.SetBounds(fx, y, fw, S(22));
   Inc(y, S(28));
-  for i := 0 to 2 do
+  // thêm nhanh: tự ghi đúng tệp cấu hình của từng trợ lý AI (tva_mcpclients) – skill tkit-link mục 7a, giống tFolderAudit
+  Sec(_('Thêm nhanh vào trợ lý AI trên máy này'));
+  Note(_('tVideoAuto tự ghi đúng tệp cấu hình (cả bản Claude Desktop cài từ Microsoft Store): sao lưu tệp cũ, giữ nguyên các mục khác.') + ' ' +
+    _('Tự sửa tệp lỗi do dán thêm khối { } hoặc dán nhầm vào "preferences". Xong thì thoát hẳn trợ lý AI rồi mở lại.'));
+  b := Bt(_('Thêm vào mọi trợ lý AI có trên máy'), 'plug', bkPrimary, @SMcpCli, fx);
+  b.Tag := 9999;
+  Inc(y, S(48));
+  SetLength(LblMcpCli, Length(MCP_CLIENTS));
+  for i := 0 to High(MCP_CLIENTS) do
+  begin
+    LblMcpCli[i] := TLabel.Create(Self);
+    LblMcpCli[i].Parent := SetBox;
+    LblMcpCli[i].ShowAccelChar := False;
+    LblMcpCli[i].AutoSize := False;
+    LblMcpCli[i].Layout := tlCenter;
+    LblMcpCli[i].WordWrap := True;   // cửa sổ hẹp: "VS Code (Copilot) – không thấy trên máy" xuống dòng thay vì bị cắt
+    LblMcpCli[i].SetBounds(fx, y - S(2), fw - S(250), S(36));
+    b := Bt(_('Thêm / sửa'), 'plus', bkLight, @SMcpCli, fx + fw - S(240));
+    b.Height := S(30);
+    b.Tag := i * 10;
+    b := Bt(_('Gỡ'), 'trash-2', bkLight, @SMcpCli, b.Left + b.Width + S(8));
+    b.Height := S(30);
+    b.Tag := i * 10 + 1;
+    Inc(y, S(36));
+  end;
+  McpCliRefresh;
+  Inc(y, S(8));
+  Sec(_('Hoặc tự sửa tay – Claude Desktop từng bước'));
+  Note(_('1. Mở Claude Desktop › Settings › Developer › Edit Config (mở đúng tệp claude_desktop_config.json đang dùng – đừng tự tìm trong AppData).'));
+  Note(_('2. Tệp trống hoặc chỉ có {} → thay toàn bộ bằng đoạn dưới. Tệp ĐÃ có nội dung (VD "preferences": {…}) → KHÔNG dán thêm khối { } thứ hai ở cuối:') + ' ' +
+    _('chỉ chép phần "mcpServers": {…} vào BÊN TRONG cặp { } ngoài cùng, trước dấu } cuối tệp, và thêm dấu phẩy sau mục đứng trước.'));
+  Note(_('3. Lưu, thoát hẳn Claude (chuột phải biểu tượng ở khay hệ thống › Quit) rồi mở lại. Settings › Developer thấy tvideoauto · running là xong.') + ' ' +
+    _('Báo "Unexpected non-whitespace character after JSON" = tệp có hai khối { } → làm lại bước 2.'));
+  for i := 0 to 3 do
   begin
     case i of
-      0: Note(_('Claude Desktop – Settings › Developer › Edit Config, dán vào claude_desktop_config.json rồi mở lại Claude:'));
-      1: Note(_('Claude Code – chạy trong cửa sổ lệnh:'));
+      0: Note(_('Đoạn cấu hình (đường dẫn đúng máy này):'));
+      1:
+        begin
+          Sec(_('Claude Code · VS Code · Cursor'));
+          Note(_('Claude Code (dòng lệnh – cấu hình riêng, không dùng chung với Claude Desktop) – chạy trong cửa sổ lệnh, rồi kiểm tra bằng: claude mcp list (thấy ✓ Connected là được):'));
+        end;
+      2: Note(_('VS Code (Copilot – chế độ Agent) – tạo .vscode/mcp.json:'));
     else
-      Note(_('VS Code (Copilot – chế độ Agent) – tạo .vscode/mcp.json:'));
+      begin
+        Sec(_('Kết nối xong – dùng thế nào?'));
+        Note(_('Cứ hỏi bằng lời trong khung chat – trợ lý AI tự gọi tVideoAuto. Lần đầu Claude hỏi quyền chạy công cụ: chọn Allow / Always allow. Việc tải chạy trong app (tự mở ở khay nếu chưa chạy).'));
+        Note(_('Câu hỏi mẫu:'));
+      end;
     end;
     MemoMcp[i] := TMemo.Create(Self);
     MemoMcp[i].Parent := SetBox;
     MemoMcp[i].ReadOnly := True;
-    MemoMcp[i].WordWrap := False;
+    MemoMcp[i].WordWrap := i = 3;
     MemoMcp[i].ScrollBars := ssAutoBoth;
     MemoMcp[i].Font.Size := FS(8);
     case i of
       0: MemoMcp[i].Text := McpConfigSnippet(McpCliPath);
-      1: MemoMcp[i].Text := 'claude mcp add tvideoauto -- "' + McpCliPath + '" --mcp';   {noi18n}
-    else
-      MemoMcp[i].Text := '{' + LineEnding + '  "servers": {' + LineEnding + '    "tvideoauto": { "type": "stdio", "command": ' +   {noi18n}
+      1: MemoMcp[i].Text := 'claude mcp add --scope user tvideoauto -- "' + McpCliPath + '" --mcp';   {noi18n}
+      2: MemoMcp[i].Text := '{' + LineEnding + '  "servers": {' + LineEnding + '    "tvideoauto": { "type": "stdio", "command": ' +   {noi18n}
         StringReplace('"' + McpCliPath + '"', '\', '\\', [rfReplaceAll]) + ', "args": ["--mcp"] }' + LineEnding + '  }' + LineEnding + '}';   {noi18n}
+    else
+      MemoMcp[i].Text := _('Dùng tvideoauto tải mấy link này bản 1080p: …') + LineEnding +
+        _('Kênh nào đang live? Việc nào trong hàng đợi bị lỗi, vì sao?') + LineEnding +
+        _('Hôm nay đã tải những video nào, video nào đã đăng lên YouTube?') + LineEnding +
+        _('Tìm video "hội nghị" trong máy và cắt 30 giây đầu.') + LineEnding +
+        _('Theo dõi kênh này, tự tải video mới: …');
     end;
-    MemoMcp[i].SetBounds(fx, y, fw - S(110), S(IfThen(i = 0, 120, IfThen(i = 1, 34, 84))));
+    MemoMcp[i].SetBounds(fx, y, fw - S(110), S(IfThen(i = 0, 120, IfThen(i = 1, 34, IfThen(i = 2, 84, 110)))));
     with Bt(_('Sao chép'), 'copy', bkLight, @SMcpCopy, fx + fw - S(100)) do
       Tag := i;
-    Inc(y, S(IfThen(i = 0, 130, IfThen(i = 1, 44, 94))));
+    Inc(y, S(IfThen(i = 0, 130, IfThen(i = 1, 44, IfThen(i = 2, 94, 120)))));
   end;
 
   Sec(_('Trợ lý AI trên web / điện thoại (MCP từ xa)'));
@@ -3982,6 +4032,8 @@ begin
   begin
     LblMcp.Caption := _('Trên máy này: ') + McpLocalStatus + IfThen(ProActive, '', ' · ' + _('cần PRO'));
     LblMcpRemote.Caption := _('Từ xa: ') + McpRemoteStatus;
+    if FTick mod 10 = 0 then
+      McpCliRefresh;   // người dùng vừa cài / sửa cấu hình trợ lý AI bên ngoài
   end;
   if (LblTg <> nil) and (Pages.ActivePage = TsSettings) then
   begin
@@ -7361,6 +7413,89 @@ begin
   Clipboard.AsText := MemoMcp[i].Text;
   if not ProActive then
     ProLockedDlg(_('Trợ lý AI (MCP)'));
+end;
+
+procedure TMainForm.McpCliRefresh;
+var
+  i: Integer;
+  st: TMcpClientState;
+begin
+  for i := 0 to High(LblMcpCli) do
+    if LblMcpCli[i] <> nil then
+    begin
+      st := McpClientState(i);
+      if st.Broken then
+      begin
+        LblMcpCli[i].Caption := MCP_CLIENTS[i].Name + ' – ' + _('cấu hình lỗi / đặt sai chỗ – bấm Thêm / sửa');
+        LblMcpCli[i].Font.Color := ClrDanger;
+      end
+      else if st.Configured then
+      begin
+        LblMcpCli[i].Caption := MCP_CLIENTS[i].Name + ' – ' + _('đã thêm');
+        LblMcpCli[i].Font.Color := ClrOk;
+      end
+      else if st.Installed then
+      begin
+        LblMcpCli[i].Caption := MCP_CLIENTS[i].Name + ' – ' + _('có trên máy, chưa thêm');
+        LblMcpCli[i].Font.Color := ClrInk;
+      end
+      else
+      begin
+        LblMcpCli[i].Caption := MCP_CLIENTS[i].Name + ' – ' + _('không thấy trên máy');
+        LblMcpCli[i].Font.Color := ClrMuted;
+      end;
+    end;
+end;
+
+{ Tag = chỉ số trợ lý AI × 10 + thao tác (0 thêm / sửa · 1 gỡ); 9999 = thêm vào mọi trợ lý AI có trên máy }
+procedure TMainForm.SMcpCli(Sender: TObject);
+var
+  k, a, i: Integer;
+  msg, all: string;
+  ok, done: Boolean;
+begin
+  if not ProActive then
+  begin
+    ProLockedDlg(_('Trợ lý AI (MCP)'));
+    Exit;
+  end;
+  k := TComponent(Sender).Tag;
+  all := '';
+  done := False;
+  Screen.Cursor := crHourGlass;
+  try
+    if k = 9999 then
+    begin
+      for i := 0 to High(MCP_CLIENTS) do
+        if McpClientState(i).Installed then
+        begin
+          ok := McpClientInstall(i, McpCliPath, [], msg);
+          all := all + IfThen(ok, '✓ ', '✗ ') + MCP_CLIENTS[i].Name + LineEnding + IfThen(msg <> '', msg + LineEnding);
+          done := True;
+        end;
+      if not done then
+        all := _('Không thấy trợ lý AI nào trên máy này – cài Claude Desktop (claude.ai/download) hoặc chọn từng dòng ở dưới để tạo cấu hình.');
+    end
+    else
+    begin
+      a := k mod 10;
+      k := k div 10;
+      if (k < 0) or (k > High(MCP_CLIENTS)) then
+        Exit;
+      if a = 1 then
+        ok := McpClientUninstall(k, msg)
+      else
+        ok := McpClientInstall(k, McpCliPath, [], msg);
+      all := IfThen(ok, IfThen(a = 1, _('Đã gỡ khỏi '), _('Đã thêm vào ')), _('Lỗi – ')) + MCP_CLIENTS[k].Name + LineEnding + msg;
+      done := ok and (a = 0);
+    end;
+  finally
+    Screen.Cursor := crDefault;
+  end;
+  McpCliRefresh;
+  if done then
+    all := all + LineEnding + _('Bước cuối: thoát hẳn trợ lý AI (Claude Desktop: chuột phải biểu tượng ở khay hệ thống › Quit) rồi mở lại. Trong chat mới hỏi: "Dùng tvideoauto xem hàng đợi – việc nào bị lỗi?"');
+  MessageDlg(AppName, all, mtInformation, [mbOK], 0);
 end;
 
 procedure TMainForm.SMcpCopyUrl(Sender: TObject);

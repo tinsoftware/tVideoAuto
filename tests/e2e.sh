@@ -4,6 +4,7 @@
 #  1b. Quy tắc có "xử lý thêm sau khi tải" (crop 9:16 + 360p, giữ file gốc); 1c. bộ xử lý --process (tốc độ + lật, chia phần, nối).
 #  2. Livestream HLS giả: phát 20 giây, ngắt 10 giây, phát lại 35 giây → --watch phải ghi và nối thành 1 file MP4.
 #  3. Bot Telegram (máy chủ Bot API giả): ghép /start, từ chối chat lạ, nhận link → tải → gửi file về.
+#  7. Tự thêm vào cấu hình trợ lý AI (--mcp-install / --mcp-clients / --mcp-uninstall, HOME giả).
 #  5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, chép lên Drive / FTP (tests/fake_upload.py, tests/fake_rclone.py + tests/uptest.lpr).
 # Cần: bin/tvacli, fpc, ffmpeg, ffprobe, yt-dlp, python3.
 set -euo pipefail
@@ -392,3 +393,15 @@ if OUT=$(TVA_DATA=$W/gc TVA_LANG=vi TVA_GMON_BASE=http://127.0.0.1:$GCP TVA_GOOG
 fi
 echo "$OUT" | grep -q "Kết nối lại" || fail "chưa báo kết nối lại khi phiên hết hạn: $OUT"
 echo "✅ Hạn mức YouTube từ Google Cloud OK"
+
+echo "== 7. Tự thêm tvideoauto vào cấu hình trợ lý AI (HOME giả – skill tkit-link mục 7a) =="
+H=$W/mcphome; mkdir -p $H/.config/Claude $H/.cursor $H/.codex
+printf '{"preferences":{"z":1.25,"mcpServers":{"tvideoauto":{}}}}\n{"mcpServers":{"x":{"command":"y"}}}\n' > $H/.config/Claude/claude_desktop_config.json
+printf 'model = "m"\n' > $H/.codex/config.toml
+HOME=$H XDG_CONFIG_HOME= PATH=/usr/bin:/bin TVA_DATA=$W/mcpdata "$CLI" --mcp-install all > $W/mi.txt || { cat $W/mi.txt; fail "--mcp-install lỗi"; }
+python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d['mcpServers']['tvideoauto']['args']==['--mcp'] and 'x' in d['mcpServers'] and 'mcpServers' not in d['preferences'] and d['preferences']['z']==1.25, d" $H/.config/Claude/claude_desktop_config.json || fail "--mcp-install Claude Desktop sai"
+python3 -c "import json,sys; assert 'tvideoauto' in json.load(open(sys.argv[1]))['mcpServers']" $H/.cursor/mcp.json && grep -q '^\[mcp_servers.tvideoauto\]' $H/.codex/config.toml || fail "--mcp-install Cursor / Codex sai"
+ls $H/.config/Claude/ | grep -q 'claude_desktop_config.json.bak-tva-' || fail "chưa sao lưu tệp cấu hình cũ"
+HOME=$H XDG_CONFIG_HOME= PATH=/usr/bin:/bin TVA_DATA=$W/mcpdata TVA_LANG=vi "$CLI" --mcp-clients | grep -q '^claude-desktop .*đã thêm' || fail "--mcp-clients sai"
+HOME=$H XDG_CONFIG_HOME= PATH=/usr/bin:/bin TVA_DATA=$W/mcpdata "$CLI" --mcp-uninstall cursor > /dev/null && ! grep -q tvideoauto $H/.cursor/mcp.json || fail "--mcp-uninstall sai"
+echo "✅ Thêm vào trợ lý AI OK"

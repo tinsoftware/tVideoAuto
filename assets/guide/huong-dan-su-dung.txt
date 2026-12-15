@@ -298,9 +298,13 @@ C	tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-to
 P	`--dry-run` chỉ in bản xem trước (kích thước, đoạn giữ lại, từng phần) mà không xử lý.
 H3	trợ-lý-ai--máy-chủ-mcp-pro	Trợ lý AI – máy chủ MCP (PRO)
 P	Cho trợ lý AI (Claude Desktop / Claude Code, VS Code Copilot chế độ Agent, Cursor…) gọi tVideoAuto qua **MCP (Model Context Protocol)** – cùng cách làm với tNetKit và tFolderAudit: *"tải mấy link này bản 1080p vào quy tắc Shorts"*, *"kênh nào đang live?"*, *"việc nào lỗi, vì sao?"*. Trợ lý AI tự chạy chương trình – không ai phải gõ lệnh.
-P	**Trên máy này (stdio)** – lấy đoạn cấu hình đúng đường dẫn ở *Cài đặt › Trợ lý AI (MCP)* (nút **Sao chép**) hoặc:
+P	**Trên máy này (stdio) – cách nhanh nhất:** *Cài đặt › Trợ lý AI (MCP)* › **Thêm vào mọi trợ lý AI có trên máy** – tVideoAuto tự ghi đúng tệp cấu hình của Claude Desktop (cả bản Microsoft Store), Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code (Copilot), Cline, Codex (OpenAI), LM Studio – chỉ những trợ lý có trên máy. Trước khi sửa luôn **sao lưu** `<tệp>.bak-tva-<thời gian>`, giữ nguyên mọi mục khác, tự sửa tệp lỗi do dán thêm khối `{ }` thứ hai (Claude báo *Unexpected non-whitespace character after JSON*) hoặc dán nhầm `mcpServers` vào `"preferences"`. Mỗi trợ lý một dòng: *không thấy trên máy* · *có trên máy, chưa thêm* · **đã thêm** · *cấu hình lỗi – bấm Thêm / sửa*, kèm nút **Thêm / sửa** · **Gỡ**. Xong: **thoát hẳn** trợ lý AI (Claude Desktop: chuột phải biểu tượng ở khay hệ thống › Quit) rồi mở lại.
+P	Tự sửa tay (đoạn cấu hình đúng đường dẫn ở cùng trang, nút **Sao chép**) hoặc dòng lệnh:
+C	tVideoAuto-cli --mcp-clients                       # liệt kê trợ lý AI trên máy + trạng thái
+C	tVideoAuto-cli --mcp-install all                   # hoặc tên: claude-desktop, claude-code, cursor, vscode, codex…
+C	tVideoAuto-cli --mcp-uninstall cursor
 C	tVideoAuto-cli --mcp-config
-C	claude mcp add tvideoauto -- "C:\Tools\tVideoAuto\tVideoAuto-cli.exe" --mcp     # Claude Code
+C	claude mcp add --scope user tvideoauto -- "C:\Tools\tVideoAuto\tVideoAuto-cli.exe" --mcp     # Claude Code, rồi: claude mcp list
 /C
 P	Claude Desktop: *Settings › Developer › Edit Config* → dán vào `claude_desktop_config.json`: `{ "mcpServers": { "tvideoauto": { "command": "…\\tVideoAuto-cli.exe", "args": ["--mcp"] } } }`. Công cụ chỉ đọc chạy ngay trong `--mcp`; việc tải / xử lý chạy trong app – app chưa mở thì tự mở ở khay (máy không giao diện: `--watch`).
 P	**Từ xa (trợ lý AI trên web / điện thoại)** – *Cài đặt › Trợ lý AI (MCP)* › tích **Nhận lệnh từ xa qua tvideoauto.tinsoftware.net** › Lưu › **Sao chép link kết nối** rồi thêm vào trợ lý AI như máy chủ MCP kiểu HTTP (link dạng `https://tvideoauto.tinsoftware.net/mcp/tva_…`; hoặc `https://tvideoauto.tinsoftware.net/mcp` kèm `Authorization: Bearer tva_…`). Máy này chỉ gọi ra (không mở cổng), máy chủ chỉ chuyển lệnh, không lưu. Link là chìa khoá – lộ thì bấm **Tạo mã mới**. Máy chủ không giao diện: bật `mcpRemote` rồi `tVideoAuto-cli --mcp-remote-url` in link.

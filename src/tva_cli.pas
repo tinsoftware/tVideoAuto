@@ -12,7 +12,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library,
-  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota;
+  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients;
 
 type
   TCliLog = class
@@ -34,6 +34,66 @@ begin
   Result := False;
 end;
 
+function OptVal(const Name: string; const Def: string = ''): string; forward;
+
+{ --mcp-clients · --mcp-install <tên|all> · --mcp-uninstall <tên|all> – skill tkit-link mục 7a (giống tFolderAudit) }
+function RunMcpClientsCli: Integer;
+var
+  v, msg, f: string;
+  i: Integer;
+  st: TMcpClientState;
+  remove, ok, any: Boolean;
+begin
+  Result := 0;
+  if HasOpt('--mcp-clients') then
+  begin
+    for i := 0 to High(MCP_CLIENTS) do
+    begin
+      st := McpClientState(i);
+      WriteLn(Format('%-16s %-20s %s', [MCP_CLIENTS[i].Key, MCP_CLIENTS[i].Name,
+        IfThen(st.Broken, _('cấu hình lỗi / đặt sai chỗ – chạy --mcp-install để sửa'), IfThen(st.Configured, _('đã thêm'),
+        IfThen(st.Installed, _('có trên máy – chưa thêm'), _('không thấy trên máy'))))]));
+      if st.Installed or st.Configured then
+        for f in st.Files do
+          WriteLn('                 ' + f);
+    end;
+    Exit(0);
+  end;
+  remove := HasOpt('--mcp-uninstall');
+  v := OptVal(IfThen(remove, '--mcp-uninstall', '--mcp-install'));
+  any := False;
+  for i := 0 to High(MCP_CLIENTS) do
+  begin
+    if SameText(v, 'all') then   {noi18n}
+    begin
+      st := McpClientState(i);
+      if not (st.Installed or (remove and st.Configured)) then
+        Continue;
+    end
+    else if not SameText(v, MCP_CLIENTS[i].Key) then
+      Continue;
+    any := True;
+    if remove then
+      ok := McpClientUninstall(i, msg)
+    else
+      ok := McpClientInstall(i, McpCliPath, [], msg);
+    WriteLn(MCP_CLIENTS[i].Name + ': ' + IfThen(ok, IfThen(remove, _('đã gỡ'), _('đã thêm')), _('lỗi')));
+    if msg <> '' then
+      WriteLn('  ' + StringReplace(msg, LineEnding, LineEnding + '  ', [rfReplaceAll]));
+    if not ok then
+      Result := 1;
+  end;
+  if not any then
+  begin
+    WriteLn(_('Lỗi: cần tên trợ lý AI hoặc all – xem --mcp-clients'));
+    Exit(2);
+  end;
+  if not remove then
+    WriteLn(_('Thoát hẳn trợ lý AI (Claude Desktop: chuột phải biểu tượng ở khay hệ thống › Quit) rồi mở lại để nhận máy chủ MCP.'));
+  if not ProActive then
+    WriteLn(McpLockedMsg);
+end;
+
 function OptVal(const Name: string; const Def: string = ''): string;
 var
   i: Integer;
@@ -49,7 +109,7 @@ begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or HasOpt('--yt-quota') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
     HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets') or HasOpt('--startup') or
-    HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-remote-url') or
+    HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or HasOpt('--mcp-uninstall') or HasOpt('--mcp-remote-url') or
     HasOpt('--capabilities') or HasOpt('--find-app');
 end;
 
@@ -163,6 +223,9 @@ begin
   WriteLn('      ' + _('Thư viện: liệt kê file video trên máy (mặc định thư mục lưu, Video, Tải về, Màn hình nền) – chỉ đọc tên, dung lượng, ngày'));
   WriteLn('  tVideoAuto --mcp                           ' + _('chạy máy chủ MCP qua stdio (trợ lý AI tự gọi – không chạy tay); việc tải chuyển tới app (tự mở ở khay)'));
   WriteLn('  tVideoAuto --mcp-config                    ' + _('in đoạn cấu hình mcpServers để dán vào trợ lý AI'));
+  WriteLn('  tVideoAuto --mcp-clients                   ' + _('liệt kê trợ lý AI trên máy (Claude Desktop, Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code, Cline, Codex, LM Studio)'));
+  WriteLn('  tVideoAuto --mcp-install <key|all>         ' + _('tự thêm tvideoauto vào cấu hình trợ lý AI (sao lưu tệp cũ)'));
+  WriteLn('  tVideoAuto --mcp-uninstall <key|all>       ' + _('gỡ tvideoauto khỏi cấu hình trợ lý AI'));
   WriteLn('  tVideoAuto --mcp-remote-url                ' + _('in link MCP từ xa của máy này (tạo mã nếu chưa có – giữ bí mật)'));
   WriteLn('');
   WriteLn(_('Liên kết app tinsoftware (tKit Link):'));
@@ -590,11 +653,13 @@ begin
       WriteLn(McpLockedMsg);
     Exit;
   end;
+  if HasOpt('--mcp-clients') or HasOpt('--mcp-install') or HasOpt('--mcp-uninstall') then
+    Exit(RunMcpClientsCli);
   if HasOpt('--mcp-config') then
   begin
     WriteLn(McpConfigSnippet(McpCliPath));
     WriteLn;
-    WriteLn(_('Claude Code – lệnh:') + ' claude mcp add tvideoauto -- "' + McpCliPath + '" --mcp');
+    WriteLn(_('Claude Code – lệnh:') + ' claude mcp add --scope user tvideoauto -- "' + McpCliPath + '" --mcp');
     WriteLn(_('VS Code – .vscode/mcp.json ("servers").'));
     if not ProActive then
       WriteLn(McpLockedMsg);
