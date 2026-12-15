@@ -672,7 +672,7 @@ var
   pick: array of THistItem;
   k, h, again, i: Integer;
   it: THistItem;
-  del: Boolean;
+  del, dupOk: Boolean;
 begin
   sel := LibSel;
   if not LibPick(sel) then
@@ -702,10 +702,10 @@ begin
   end;
   if Length(pick) = 0 then
     Exit;
-  if not PickUploadRule(Self, Length(pick), again, FUpRule, del) then
+  if not PickUploadRule(Self, Length(pick), again, FUpRule, del, dupOk) then
     Exit;
   for i := 0 to High(pick) do
-    JobMgr.AddUpload(pick[i], FUpRule, del);
+    JobMgr.AddUpload(pick[i], FUpRule, del, '', dupOk);
   JobMgr.Tick;
   Pages.ActivePage := TsQueue;
   RefreshQueue;

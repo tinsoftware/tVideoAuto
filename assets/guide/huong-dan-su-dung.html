@@ -92,7 +92,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>Thanh đầu</td><td>Logo, các nút biểu tượng (rê chuột xem tên): ngôn ngữ <strong>VI / EN</strong>, cỡ chữ, <strong>Hướng dẫn</strong> (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút <em>Mở trong trình duyệt (in)</em>; phím <strong>F1</strong> mở đúng mục của thẻ đang xem), <strong>Giới thiệu</strong> (phiên bản, <strong>Kiểm tra bản mới</strong>, phím tắt, liên hệ), <strong>Cài đặt</strong> (ngoài cùng bên phải – mở thẻ Cài đặt, <strong>Ctrl+,</strong>)</td></tr>
 <tr><td>Hàng dán link</td><td><strong>DÁN LINK</strong> · ô link · <strong>TẢI XUỐNG</strong> · <em>Tìm video trong mã nguồn trang</em> · <em>Trình duyệt trong app</em> (Windows) · ô <strong>Quy tắc</strong></td></tr>
 <tr><td>Thanh tùy chọn nhanh</td><td><strong>Hồ sơ</strong> · <strong>Loại</strong> · <strong>Chất lượng</strong> · <strong>Định dạng</strong> · <strong>Ảnh bìa</strong> · <strong>Phụ đề</strong> · nút chọn thư mục lưu · mở thư mục lưu · <strong>Tùy chọn tải</strong></td></tr>
-<tr><td>Các thẻ</td><td><strong>Hàng đợi</strong> · <strong>Lịch sử</strong> · <strong>Thư viện</strong> · <strong>Kênh theo dõi</strong> · <strong>Quy tắc</strong> · <strong>Xử lý video</strong> · <strong>Cài đặt</strong></td></tr>
+<tr><td>Các thẻ</td><td><strong>Hàng đợi</strong> · <strong>Lịch sử</strong> · <strong>Lịch đăng</strong> · <strong>Thư viện</strong> · <strong>Kênh theo dõi</strong> · <strong>Quy tắc</strong> · <strong>Xử lý video</strong> · <strong>Cài đặt</strong></td></tr>
 <tr><td>Thanh trạng thái</td><td>Nút <strong>Theo dõi: BẬT / TẮT</strong> · số kênh đang theo dõi · dung lượng ổ lưu (thanh %) · giới thiệu tFolderAudit</td></tr>
 </tbody></table></div>
 <p><strong>Theo dõi: BẬT / TẮT</strong> (góc dưới trái) bật / tắt toàn bộ việc kiểm tra kênh (live và video mới). Tắt khi bạn muốn máy yên tĩnh – các việc đang tải vẫn chạy tiếp.</p>
@@ -142,12 +142,14 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p>Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, kênh, dung lượng, nơi lưu.</p>
 <ul>
 <li><strong>Kiểu xem:</strong> <em>Thẻ (ảnh bìa)</em> – mặc định, mỗi video một thẻ có ảnh bìa, tiêu đề, kênh, dung lượng, thời lượng, nơi lưu và nút thao tác – hoặc <em>Bảng</em> (nhiều cột, gọn).</li>
-<li><strong>Màu theo dạng</strong> (chú giải màu ngay trên danh sách): ● Đã tải <em>xanh lá</em> · ● Đã ghi live <em>tím</em> · ● Đã xử lý <em>xanh ngọc</em> · ● Đã lên YouTube <em>đỏ</em> · ● Đã đăng nơi khác <em>xanh dương</em> · ● Chờ tải lên lại <em>vàng</em> (hết hạn mức YouTube – kèm giờ tự tải lên lại) · ● Lỗi <em>cam</em>. Thẻ: vạch màu bên trái + chữ trạng thái; bảng: cột <em>Trạng thái</em> (trên Windows cả dòng tô theo màu đó).</li>
+<li><strong>Màu theo dạng</strong> (chú giải màu ngay trên danh sách): ● Đã tải <em>xanh lá</em> · ● Đã ghi live <em>tím</em> · ● Đã xử lý <em>xanh ngọc</em> · ● Đã lên YouTube <em>đỏ</em> · ● Đã đăng nơi khác <em>xanh dương</em> · ● Chờ đăng <em>vàng</em> (theo <a href="#lịch-đăng">Lịch đăng</a> hoặc hết hạn mức YouTube – kèm giờ tự đăng) · ● Lỗi <em>cam</em>. Thẻ: vạch màu bên trái + chữ trạng thái; bảng: cột <em>Trạng thái</em> (trên Windows cả dòng tô theo màu đó).</li>
 <li><strong>Nhóm theo:</strong> <em>Không nhóm · Ngày</em> (mặc định – <em>Hôm nay</em>, <em>Hôm qua</em>, rồi từng ngày) <em>· Kênh · Nhóm kênh</em> (ô <em>Nhóm</em> của kênh theo dõi) <em>· Nền tảng · Loại</em> (Video / Livestream / Kênh – playlist / Xử lý video). Mỗi nhóm có dòng tiêu đề kèm số video; bấm dòng tiêu đề để chọn cả nhóm.</li>
 <li><strong>Mở file · Mở thư mục · Mở link đã đăng</strong> (YouTube hoặc nền tảng khác; đăng nhiều nơi → hiện danh sách chọn từng link + <em>Sao chép tất cả link</em>; cũng có ở menu chuột phải) · <strong>Làm mới</strong> · <strong>Xóa lịch sử</strong> (chỉ xóa danh sách, không xóa file).</li>
 <li><strong>Tải lên / đăng:</strong> chọn một hay nhiều video (file còn trên máy) → chọn <strong>quy tắc</strong> có nơi đăng (YouTube và / hoặc Vimeo, Dailymotion, PeerTube, Telegram – mục 14) → mỗi video thành một việc <em>Tải lên / đăng</em> ở Hàng đợi. Tiêu đề, mô tả, thẻ, chế độ hiển thị, playlist và tài khoản lấy theo quy tắc. Ô <em>Xóa file trên máy sau khi tải lên thành công</em> tự tick nếu quy tắc có bật – bỏ tick để giữ file lần này. Video đã đăng trước đó vẫn chọn được (hộp thoại báo sẽ đăng thêm lần nữa). Trên thẻ còn có nút nhỏ <em>Tải lên / đăng</em> cho từng video. Xong, Lịch sử ghi link từng nơi (<em>Đã lên YouTube, Vimeo…</em>).</li>
 <li>Cột <strong>File</strong> ghi rõ khi file không còn: <em>Đã xóa sau khi tải lên YouTube – đường dẫn cũ</em> (quy tắc bật <em>Xóa file trên máy sau khi tải lên thành công</em>) hoặc <em>Không còn trên máy – đường dẫn cũ</em> (file bị xóa / chuyển đi bằng cách khác).</li>
 <li><strong>Xử lý video:</strong> gửi các video đang chọn sang thẻ <em>Xử lý video</em>.</li>
+<li><strong>Cắt clip nổi bật…</strong> (chuột phải): tự tìm đoạn hay của video / live dài để cắt thành clip ngắn – xem <a href="#cắt-clip-nổi-bật">Cắt clip nổi bật</a>.</li>
+<li><strong>Lượt xem 24h</strong> (cột ở kiểu xem bảng) và dòng <em>Lượt xem: … (24 giờ) · … (7 ngày)</em> trên thẻ: số lượt xem YouTube sau khi đăng – xem <a href="#lượt-xem-sau-khi-đăng">Lượt xem sau khi đăng</a>.</li>
 <li><strong>Theo dõi kênh:</strong> chọn một hay nhiều video → đưa <strong>kênh của chúng</strong> vào <em>Kênh theo dõi</em> (tự tải video mới, tự ghi live nếu nền tảng có live). Kênh đã có thì bỏ qua.</li>
 </ul>
 <h2 id="6-thư-viện--tìm-video-trên-máy">6. Thư viện – tìm video trên máy</h2>
@@ -254,6 +256,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td>Chia thành từng phần</td><td>N phút hoặc N phần đều nhau</td><td><code>split=10</code> · <code>split=3x</code></td></tr>
 <tr><td>Nối file</td><td>– (≥ 2 file, chạy trước tiên)</td><td><code>join</code></td></tr>
 <tr><td>Chất lượng nén</td><td>nhanh · thường · cao</td><td><code>quality=high</code></td></tr>
+<tr><td>Phụ đề tự động</td><td>file .srt · in vào hình</td><td><code>subs=srt</code> · <code>subs=burn</code></td></tr>
+<tr><td>Cắt clip nổi bật</td><td>số clip × số giây</td><td><code>highlights=3x45</code></td></tr>
 </tbody></table></div>
 <p>Các bước hình / tiếng được gộp <strong>một lần nén</strong> – không giảm chất lượng nhiều lần. Chỉ cắt đoạn / chia phần thì không nén lại (<code>-c copy</code>, rất nhanh, điểm cắt ở <em>khung hình khóa</em> nên có thể lệch vài giây).</p>
 <p>Kết quả đặt tên <code>&lt;tên gốc&gt; (&lt;tóm tắt&gt;)</code>, VD <code>clip (9x16 1080p).mp4</code>; chia phần → <code>… - phần 1.mp4</code>, <code>… - phần 2.mp4</code>.</p>
@@ -267,6 +271,21 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 </ul>
 <h3 id="tự-xử-lý-sau-khi-tải">Tự xử lý sau khi tải</h3>
 <p>Trong quy tắc (<em>Xử lý thêm sau khi tải</em>) chọn mẫu / chuỗi → mọi video, live của kênh gán quy tắc đó được xử lý tự động rồi mới tải lên YouTube. Tích <em>Giữ cả file gốc</em> nếu muốn giữ bản chưa xử lý.</p>
+<h3 id="phụ-đề-tự-động">Phụ đề tự động</h3>
+<p>Bước <strong>Phụ đề tự động</strong> (<code>subs</code>) nghe tiếng trong video và viết thành phụ đề – chạy <strong>ngay trên máy</strong> bằng whisper.cpp (không gửi video đi đâu, không cần mạng sau khi tải mô hình), sau các bước khác của chuỗi.</p>
+<ol>
+<li><em>Cài đặt › Công cụ &amp; cập nhật › Mô hình nhận dạng giọng nói</em>: chọn <strong>Mô hình</strong> (<em>Nhanh – base</em> · <em>Cân bằng – small</em>, khuyên dùng · <em>Chính xác nhất – turbo</em>, chậm hơn), <strong>Ngôn ngữ nói</strong> (<em>Tự nhận ra</em> hoặc chọn sẵn) → <strong>Tải mô hình / cài whisper.cpp</strong> (Windows tự tải cả whisper.cpp; macOS: <code>brew install whisper-cpp</code>; Linux: cài gói <code>whisper-cpp</code> hoặc tự build rồi đặt <code>whisper-cli</code> vào PATH).</li>
+<li>Thêm bước <em>Phụ đề tự động</em>: <strong>.srt</strong> → file <code>&lt;tên&gt;.&lt;ngôn ngữ&gt;.srt</code> cạnh video (trình phát và YouTube đều đọc được); <strong>in vào hình</strong> → chữ in thẳng vào video (hợp Reels / TikTok), vẫn giữ file .srt.</li>
+</ol>
+<p>Video dài 10 phút mất khoảng 1–3 phút với <em>small</em> (tuỳ máy).</p>
+<h3 id="cắt-clip-nổi-bật">Cắt clip nổi bật</h3>
+<p>Biến <strong>live dài nhiều giờ thành vài clip ngắn đáng xem</strong> (Shorts, Reels, TikTok) – app tự tìm đoạn <strong>tiếng to / reo hò</strong> (so với mức thường của chính video, kèm độ "bùng lên" so với vài giây trước) và <strong>chuyển cảnh nhiều</strong>, không cần mạng hay AI.</p>
+<ul>
+<li><strong>Hộp Cắt clip nổi bật</strong> – <em>Lịch sử › chuột phải › Cắt clip nổi bật…</em>, hoặc nút nhỏ 🎬 trên thẻ live đã ghi xong ở Hàng đợi: app phân tích (live vài giờ mất 1–3 phút) rồi gợi ý các đoạn kèm <strong>Điểm</strong> (0–100, so với phần còn lại của video) và <strong>Vì sao</strong> (<em>tiếng to / reo hò</em>, <em>N lần chuyển cảnh</em>). Đổi <strong>Số clip</strong>, <strong>Dài (giây)</strong>, <strong>Cắt dọc 9:16</strong> – danh sách đổi ngay, không phân tích lại. Chọn đoạn → ảnh giữa đoạn hiện bên phải. <strong>XUẤT</strong> = mỗi đoạn thành một việc <em>Xử lý video</em> ở Hàng đợi (<code>&lt;tên&gt; - clip N.mp4</code> cạnh video gốc); <strong>Xuất &amp; đăng</strong> = cắt xong tự đăng từng clip theo quy tắc chọn.</li>
+<li><strong>Tự động sau khi ghi live</strong> – <em>Quy tắc › Sửa › Xử lý thêm sau khi tải</em>: <strong>Tự cắt clip nổi bật sau khi ghi live</strong> (số clip, 0 = tắt), <strong>Độ dài mỗi clip</strong>, <strong>Cắt clip dọc 9:16</strong>. Clip lưu cạnh file live và ghi vào Lịch sử (<em>Đã xử lý</em>); file live vẫn đăng như thường.</li>
+<li><strong>Mẫu</strong> ở thẻ Xử lý video: <em>Clip nổi bật dọc 9:16 (3 × 45 giây)</em> = <code>highlights=3x45;crop=9:16;scale=1080</code>. Bước <code>highlights</code> chạy trước, các bước sau (khung, độ phân giải, phụ đề…) áp cho từng clip; không dùng chung với <em>Cắt đoạn</em> / <em>Chia phần</em>.</li>
+</ul>
+<p>Điểm đánh giá theo <strong>âm thanh và hình</strong>, không hiểu nội dung lời nói – nên xem lại clip trước khi đăng.</p>
 <h2 id="11-video-cần-đăng-nhập-facebook-instagram-riêng-tư">11. Video cần đăng nhập (Facebook, Instagram, riêng tư…)</h2>
 <p>Video riêng tư, giới hạn tuổi, Instagram, bài trong nhóm Facebook… cần đăng nhập. Chọn một cách ở <em>Cài đặt › Đăng nhập &amp; cookies</em>:</p>
 <ol>
@@ -323,6 +342,26 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Hết hạn mức thì video được giữ lại, không bao giờ bị xoá</strong> khi chưa tải lên thành công mọi nơi của quy tắc (kể cả khi bật <em>Xoá sau khi tải lên</em>). App báo rõ: bong bóng thông báo ⏸ (hiện cả khi đã tắt thông báo), Telegram, dòng lỗi trong hàng đợi / <em>Lịch sử</em> – kèm <strong>đường dẫn file</strong> và giờ tự tải lên lại.</li>
 <li><strong>Tự tải lên lại:</strong> khoảng 10 phút sau giờ đặt lại, app tự xếp video vào hàng đợi – chỉ tải lên những nơi còn thiếu (nơi đã đăng không đăng lại). Lịch hẹn lưu trong <em>Lịch sử</em>, nên tắt/mở app hay chạy <code>--watch</code> vẫn tiếp tục. Muốn làm ngay thì tải lên lại từ <em>Lịch sử</em>.</li>
 </ul>
+<h3 id="lịch-đăng">Lịch đăng</h3>
+<p>Đăng đều đặn thay vì dồn một lúc (kênh đăng đều được đề xuất tốt hơn): <em>Quy tắc › Sửa › Lịch đăng</em> → <strong>Đăng mỗi … giờ</strong> (0 = đăng ngay khi xong), <strong>Từ</strong> – <strong>Đến</strong> (VD mỗi 3 giờ từ 07:00 đến 22:00 → 07:00, 10:00, 13:00…). Mỗi video xong được giao <strong>khung giờ trống kế tiếp</strong> của quy tắc (cách video trước ít nhất N giờ, sớm nhất 10 phút sau).</p>
+<ul>
+<li><strong>YouTube:</strong> tải lên <strong>ngay</strong> ở <em>Riêng tư</em> + hẹn giờ công khai – tới giờ YouTube tự công khai, <strong>máy tắt cũng được</strong>.</li>
+<li><strong>Nền tảng khác</strong> (Vimeo, Telegram, Facebook…): app <strong>tự đăng khi tới giờ</strong> – app (ở khay) hoặc <code>tVideoAuto-cli --watch</code> phải đang chạy; máy tắt lúc tới giờ thì đăng ngay khi mở lại. File được giữ tới khi đăng xong mọi nơi.</li>
+<li><strong>Thẻ Lịch đăng</strong> (sau Lịch sử): mọi video đã giao khung giờ – <strong>Giờ đăng</strong>, <strong>Trạng thái</strong> (<em>Chờ tới giờ đăng</em> · <em>Chờ tới giờ · YouTube đã hẹn</em> · <em>YouTube tự công khai lúc …</em> · <em>Đã đăng</em>), tiêu đề đã chốt, nơi đăng, quy tắc, file. <strong>Đăng ngay</strong> = đăng luôn các nơi còn chờ (giờ công khai trên YouTube giữ nguyên – đổi ở YouTube Studio); <strong>Bỏ khỏi lịch</strong> = nơi còn chờ không tự đăng nữa (file vẫn giữ, đăng lại từ Lịch sử).</li>
+</ul>
+<h3 id="phụ-đề-lên-youtube--chương-tự-động-chapters">Phụ đề lên YouTube &amp; chương tự động <code>{chapters}</code></h3>
+<ul>
+<li><em>Quy tắc › Sửa › Tải lên YouTube</em> › <strong>Tải phụ đề lên YouTube</strong>: video có file <code>.srt</code> cùng tên (từ bước <em>Phụ đề tự động</em> hoặc tải kèm) → sau khi đăng, app thêm phụ đề vào video trên YouTube (đúng ngôn ngữ trong tên file). Tốn <strong>400 đơn vị hạn mức</strong> / lần (một video tải lên tốn 1.600). Tài khoản YouTube kết nối từ bản cũ phải <strong>Kết nối lại</strong> một lần để cấp thêm quyền quản lý phụ đề.</li>
+<li><strong>Biến <code>{chapters}</code></strong> trong <em>Mô tả</em>: app dựng <strong>mục lục chương</strong> từ phụ đề – chia theo chỗ ngắt lời dài nhất quanh mỗi mốc (khoảng 2–3 phút một chương, 3–15 chương), tên chương là câu đầu của đoạn:</li>
+</ul>
+<pre><code>  00:00 Chào mọi người hôm nay mình review
+  02:31 Thiết kế và cầm nắm
+  05:12 Thời lượng pin thực tế</code></pre>
+<p>Nên đặt <code>{chapters}</code> <strong>cuối mô tả</strong> (sau phần giới thiệu, link). YouTube chỉ hiện chương khi: chương đầu <strong>00:00</strong>, <strong>≥ 3 chương</strong>, mỗi chương <strong>≥ 10 giây</strong> – không đạt thì biến để trống (không làm hỏng mô tả). Shorts không có chương. Video chưa có phụ đề thì app tự nhận dạng giọng nói trước (cần mô hình ở <em>Cài đặt › Công cụ &amp; cập nhật</em>). Nên sửa tên chương ở YouTube Studio nếu cần gọn hơn.</p>
+<h3 id="kiểm-tra-trùng-nội-dung">Kiểm tra trùng nội dung</h3>
+<p>Trước khi đăng, app so <strong>dấu vân tay video</strong> (16 khung hình rải đều) với các video <strong>đã đăng lên cùng kênh / tài khoản</strong> – nhận ra cả bản cắt bớt, đổi độ phân giải, nén lại. Trùng → <strong>không đăng nơi đó</strong>, giữ file, báo ⚠ <em>Trùng nội dung với “…” đã đăng lúc …</em>. Bật / tắt ở <em>Quy tắc › Sửa</em> (<strong>Không đăng video trùng nội dung đã đăng lên cùng kênh</strong>, mặc định bật); đăng lần này dù trùng: <em>Lịch sử › Tải lên / đăng</em> › tích <strong>Vẫn đăng dù trùng nội dung</strong>. Nơi chỉ chép file (Drive, FTP…) không kiểm tra. Đây là kiểm tra <strong>của riêng bạn</strong> để tránh đăng nhầm hai lần – không phải công cụ né hệ thống bản quyền của nền tảng.</p>
+<h3 id="lượt-xem-sau-khi-đăng">Lượt xem sau khi đăng</h3>
+<p>Bật ở <em>Cài đặt › Tải lên &amp; đăng › Theo dõi lượt xem sau khi đăng</em> (mặc định bật): <strong>24 giờ</strong> và <strong>7 ngày</strong> sau khi video YouTube công khai, app hỏi YouTube số lượt xem (tốn 1 đơn vị hạn mức cho tối đa 50 video) → cột <em>Lượt xem 24h</em> và dòng <em>Lượt xem</em> ở Lịch sử, <code>get_history</code> của Trợ lý AI. Lỡ mốc (máy tắt quá 2 ngày / 10 ngày) thì bỏ qua mốc đó. Hộp <strong>Biến ngẫu nhiên</strong> dùng số này: mỗi giá trị hiện <em>lượt xem trung bình (số video)</em>; giá trị kém (từ 3 video, trung bình dưới một nửa mức chung) có ô <strong>Bỏ giá trị kém</strong> – tích để không bốc giá trị đó nữa.</p>
 <h3 id="đăng-lên-nền-tảng-khác-vimeo-dailymotion-peertube-telegram-facebook-drive">Đăng lên nền tảng khác (Vimeo, Dailymotion, PeerTube, Telegram, Facebook, Drive…)</h3>
 <p><em>Cài đặt › Tải lên &amp; đăng › Thêm tài khoản</em> → chọn nền tảng → điền thông tin → <strong>KẾT NỐI</strong> (app kiểm tra ngay). Bảng bên dưới liệt kê tài khoản đã thêm: chọn một dòng → <strong>Sửa</strong> (bấm đúp cũng được – mật khẩu / mã dùng một lần phải nhập lại; quy tắc đang dùng vẫn giữ) hoặc <strong>Gỡ</strong>:</p>
 <div class="tbl"><table><thead><tr><th>Nền tảng</th><th>Cần chuẩn bị</th></tr></thead><tbody>
@@ -365,11 +404,11 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><strong>Tải xuống</strong></td><td>Thư mục lưu video · <strong>Giữ trống tối thiểu (MB)</strong> – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm (<a href="#13-gợi-ý-tải-từ-bảng-tạm">mục 13</a>)</td></tr>
 <tr><td><strong>Theo dõi kênh &amp; live</strong></td><td>Bật theo dõi kênh khi mở app · Lịch theo dõi kênh · Lập lịch tải video mới · Số livestream ghi cùng lúc · Chờ ngẫu nhiên trước khi ghi live</td></tr>
 <tr><td><strong>Đăng nhập &amp; cookies</strong></td><td>Xem <a href="#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư">mục 11</a></td></tr>
-<tr><td><strong>Tải lên &amp; đăng</strong></td><td>YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem <a href="#14-tải-lên-youtube--nền-tảng-khác">mục 14</a></td></tr>
+<tr><td><strong>Tải lên &amp; đăng</strong></td><td>Theo dõi lượt xem sau khi đăng · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem <a href="#14-tải-lên-youtube--nền-tảng-khác">mục 14</a></td></tr>
 <tr><td><strong>Telegram</strong></td><td>Gửi link từ điện thoại – xem <a href="#12-gửi-link-từ-điện-thoại-qua-telegram">mục 12</a></td></tr>
 <tr><td><strong>Trợ lý AI (MCP)</strong></td><td>PRO – cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto: cho phép kết nối · cho thao tác · cho tải lên / đăng · đoạn cấu hình (nút Sao chép) · MCP từ xa – xem <a href="#18-bản-dòng-lệnh-máy-chủ">mục 18</a>, phần <em>Trợ lý AI</em></td></tr>
 <tr><td><strong>Ứng dụng liên kết</strong></td><td>Các app máy tính tinsoftware (tFolderAudit, tNetKit) tự tìm thấy nhau trên máy (mỗi app tự ghi danh khi mở – không cần quyền quản trị): trạng thái (phiên bản, đường dẫn) · <strong>Mở</strong> · <strong>Cài / cài lại…</strong> (tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256 – Linux: cài gói ở trang tải) · <strong>Chọn đường dẫn…</strong> (app đặt ở chỗ khác) · <strong>Giới thiệu</strong></td></tr>
-<tr><td><strong>Công cụ &amp; cập nhật</strong></td><td>yt-dlp, ffmpeg: <strong>Cài / cài lại</strong> · <strong>Cập nhật yt-dlp</strong> · Tự kiểm tra bản mới khi mở app · <strong>Kiểm tra cập nhật</strong> · <strong>Dọn dẹp bản cũ</strong> (bản cập nhật cũ &amp; file tạm)</td></tr>
+<tr><td><strong>Công cụ &amp; cập nhật</strong></td><td>yt-dlp, ffmpeg: <strong>Cài / cài lại</strong> · <strong>Mô hình nhận dạng giọng nói</strong> (phụ đề tự động – mô hình, ngôn ngữ nói, <strong>Tải mô hình / cài whisper.cpp</strong>) · <strong>Cập nhật yt-dlp</strong> · Tự kiểm tra bản mới khi mở app · <strong>Kiểm tra cập nhật</strong> · <strong>Dọn dẹp bản cũ</strong> (bản cập nhật cũ &amp; file tạm)</td></tr>
 </tbody></table></div>
 <p><strong>Lịch sự với nền tảng:</strong> app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền tảng báo gọi quá dày (HTTP 429 / captcha) app <strong>tự nghỉ</strong> 1 → 2 → 4… phút (tối đa 30) rồi thử lại. Giữ mặc định để ít bị chặn.</p>
 <h2 id="16-cập-nhật-app">16. Cập nhật app</h2>
@@ -406,6 +445,9 @@ tVideoAuto-cli --check-live @kenh                     # mã thoát 0 = đang liv
 tVideoAuto-cli --watch                                # theo dõi kênh &amp; tự ghi live tới khi Ctrl+C (Telegram chạy cùng)
 tVideoAuto-cli --channels | --add-channel &lt;URL|@kênh&gt; [--name ..] [--group ..] [--new] [--no-live]
 tVideoAuto-cli --yt-quota                             # hạn mức YouTube hôm nay (đã kết nối Google Cloud: số thật của Google)
+tVideoAuto-cli --upload &lt;file&gt; --rule &lt;tên&gt; [--title &quot;..&quot;] [--allow-dup]   # đăng file có sẵn theo quy tắc (theo Lịch đăng nếu có)
+tVideoAuto-cli --yt-views                             # đo lượt xem 24 giờ / 7 ngày tới hạn + hiệu quả từng giá trị biến ngẫu nhiên
+tVideoAuto-cli --highlights &lt;file&gt; [--count 3] [--sec 45]   # gợi ý đoạn nổi bật (cắt: --process &quot;highlights=3x45;crop=9:16&quot;)
 tVideoAuto-cli --import kenh.csv | --export kenh.csv
 tVideoAuto-cli --process &quot;&lt;chuỗi | tên mẫu&gt;&quot; &lt;file&gt; [file…] [--out &lt;thư mục&gt;] [--dry-run]
 tVideoAuto-cli --find-videos [&lt;thư mục&gt;] [--csv &lt;file.csv&gt;]   # Thư viện: liệt kê video trên máy (mặc định thư mục quét)

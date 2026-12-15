@@ -107,6 +107,13 @@ type
     Dests: string;          // đăng thêm lên nền tảng khác: ID tài khoản (tva_uploaders) cách nhau dấu phẩy
     ProcSpec: string;       // chuỗi xử lý video sau khi tải (tva_proc): VD crop=9:16;scale=1080 – trống = không
     ProcKeep: Boolean;      // giữ cả file gốc bên cạnh file đã xử lý
+    NoDupPost: Boolean;     // không đăng video trùng nội dung đã đăng lên cùng kênh (tva_dupcheck) – mặc định bật
+    UploadSubs: Boolean;    // tải file phụ đề (.srt cùng tên – bước subs=srt / Phụ đề tự động) lên YouTube
+    Highlights: Integer;    // tự cắt N clip nổi bật sau khi ghi live (0 = tắt) – tva_highlight
+    HlSec: Integer;         // độ dài mỗi clip nổi bật (giây)
+    HlVertical: Boolean;    // clip nổi bật cắt dọc 9:16
+    PostEvery: Integer;     // Lịch đăng: đăng mỗi N giờ (0 = đăng ngay khi xong)
+    PostFrom, PostTo: string;   // khung giờ đăng 'HH:MM' (giờ máy)
     constructor Create;
     procedure Assign(Src: TRule);
     function HasUpload: Boolean;   // tải lên YouTube (đã chọn tài khoản) hoặc có đích khác
@@ -149,6 +156,9 @@ type
     GoogleClientId: string;    // OAuth client (Desktop app) của chính người dùng
     GoogleClientSecret: string;
     YtDailyMax: Integer;       // hạn mức "Video Uploads per day" của dự án Google (mặc định 100 – cảnh báo, tva_ytquota)
+    SubModel: string;          // mô hình nhận dạng giọng nói (tva_subs.SUB_MODELS): base / small / turbo
+    SubLang: string;           // ngôn ngữ nói: auto / vi / en…
+    TrackViews: Boolean;       // đo lượt xem YouTube sau 24 giờ / 7 ngày (tva_ytstats) – hiện ở Lịch sử + hiệu quả biến ngẫu nhiên
     YtQuotaSync: Boolean;      // đếm chung giữa các máy dùng cùng khoá Google (bộ đếm trên tvideoauto.tinsoftware.net)
     ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
     LiveDelay: string;         // chờ ngẫu nhiên trước khi tự ghi live, giây "3-9" (tránh bị coi là bot) – trống / "0" = không chờ
@@ -1215,6 +1225,11 @@ begin
   UploadTitle := '{channel} – Live {date}';
   UploadPrivacy := 'private';
   UploadTags := '';
+  NoDupPost := True;
+  HlSec := 45;
+  HlVertical := True;
+  PostFrom := '07:00';
+  PostTo := '22:00';
 end;
 
 function TRule.HasUpload: Boolean;
@@ -1243,6 +1258,14 @@ begin
   Dests := Src.Dests;
   ProcSpec := Src.ProcSpec;
   ProcKeep := Src.ProcKeep;
+  NoDupPost := Src.NoDupPost;
+  UploadSubs := Src.UploadSubs;
+  Highlights := Src.Highlights;
+  HlSec := Src.HlSec;
+  HlVertical := Src.HlVertical;
+  PostEvery := Src.PostEvery;
+  PostFrom := Src.PostFrom;
+  PostTo := Src.PostTo;
 end;
 
 function TRule.ToJson: TJSONObject;
@@ -1269,6 +1292,21 @@ begin
     Result.Add('dests', Dests);
   Result.Add('process', ProcSpec);
   Result.Add('processKeep', ProcKeep);
+  Result.Add('noDupPost', NoDupPost);
+  if UploadSubs then
+    Result.Add('uploadSubs', True);
+  if Highlights > 0 then
+  begin
+    Result.Add('highlights', Highlights);
+    Result.Add('highlightSec', HlSec);
+    Result.Add('highlightVertical', HlVertical);
+  end;
+  if PostEvery > 0 then
+  begin
+    Result.Add('postEvery', PostEvery);
+    Result.Add('postFrom', PostFrom);
+    Result.Add('postTo', PostTo);
+  end;
 end;
 
 procedure TRule.FromJson(O: TJSONObject);
@@ -1292,6 +1330,14 @@ begin
   Dests := JStr(O, 'dests', '');
   ProcSpec := JStr(O, 'process', '');
   ProcKeep := JBool(O, 'processKeep', False);
+  NoDupPost := JBool(O, 'noDupPost', True);
+  UploadSubs := JBool(O, 'uploadSubs', False);
+  Highlights := JInt(O, 'highlights', 0);
+  HlSec := JInt(O, 'highlightSec', 45);
+  HlVertical := JBool(O, 'highlightVertical', True);
+  PostEvery := JInt(O, 'postEvery', 0);
+  PostFrom := JStr(O, 'postFrom', '07:00');
+  PostTo := JStr(O, 'postTo', '22:00');
 end;
 
 { TSettings }
@@ -1300,6 +1346,9 @@ constructor TSettings.Create;
 begin
   YtDailyMax := 100;   // Google Cloud › YouTube Data API v3 › Quotas: "Video Uploads per day" = 100
   YtQuotaSync := True;
+  TrackViews := True;
+  SubModel := 'small';
+  SubLang := 'auto';
   OutputDir := DefaultOutputDir;
   MaxParallel := 3;
   MaxPerSite := 2;
@@ -1423,6 +1472,9 @@ begin
   Result.Add('googleClientSecret', GoogleClientSecret);
   Result.Add('ytDailyMax', YtDailyMax);
   Result.Add('ytQuotaSync', YtQuotaSync);
+  Result.Add('trackViews', TrackViews);
+  Result.Add('subModel', SubModel);
+  Result.Add('subLang', SubLang);
   Result.Add('procOutDir', ProcOutDir);
   Result.Add('liveDelay', LiveDelay);
   Result.Add('minFreeMB', MinFreeMB);
@@ -1523,6 +1575,9 @@ begin
   if YtDailyMax = 6 then
     YtDailyMax := 100;   // 6 = mặc định cũ (ước tính theo đơn vị) – Google tính riêng "Video Uploads per day" = 100
   YtQuotaSync := JBool(O, 'ytQuotaSync', True);
+  TrackViews := JBool(O, 'trackViews', True);
+  SubModel := JStr(O, 'subModel', 'small');
+  SubLang := JStr(O, 'subLang', 'auto');
   ProcOutDir := JStr(O, 'procOutDir', '');
   LiveDelay := JStr(O, 'liveDelay', '3-9');
   // bản cũ lưu theo GB (minFreeGB) → đổi sang MB
@@ -1754,6 +1809,14 @@ procedure TStore.EnsureDefaultPresets;
     Presets.Values[_('Xoay 180°')] := 'rotate=180';
     Presets.Values[_('Lật dọc')] := 'flip=v';
   end;
+  { mẫu clip nổi bật (thêm sau) }
+  procedure AddHl;
+  begin
+    if Settings.PresetsRev >= 2 then
+      Exit;
+    Settings.PresetsRev := 2;
+    Presets.Values[_('Clip nổi bật dọc 9:16 (3 × 45 giây)')] := 'highlights=3x45;crop=9:16;scale=1080';
+  end;
 var
   k: Integer;
 begin
@@ -1764,6 +1827,7 @@ begin
   if Presets.Count > 0 then
   begin
     AddRotate;
+    AddHl;
     Exit;
   end;
   // bộ xử lý mẫu – người dùng sửa / xóa / thêm ở thẻ Xử lý video
@@ -1775,6 +1839,7 @@ begin
   Presets.Values[_('Chậm ×0.5')] := 'speed=0.5';
   Presets.Values[_('Lật ngang (soi gương)')] := 'flip=h';
   AddRotate;
+  AddHl;
   Presets.Values[_('Chia mỗi 10 phút')] := 'split=10';
   Presets.Values[_('Nối các file')] := 'join';
 end;

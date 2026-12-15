@@ -16,7 +16,7 @@ uses
   Classes, SysUtils;
 
 type
-  TStepKind = (skTrim, skCrop, skScale, skRotate, skFlip, skSpeed, skMute, skAudio, skSplit, skJoin, skQuality);
+  TStepKind = (skTrim, skCrop, skScale, skRotate, skFlip, skSpeed, skMute, skAudio, skSplit, skJoin, skQuality, skSubs, skHighlight);
 
   TProcStep = record
     Kind: TStepKind;
@@ -29,7 +29,7 @@ type
 
 const
   STEP_KEYS: array[TStepKind] of string = ('trim', 'crop', 'scale', 'rotate', 'flip', 'speed', 'mute', 'audio', 'split',
-    'join', 'quality');
+    'join', 'quality', 'subs', 'highlights');
 
 { "crop=9:16; scale=1080" → các bước; sai cú pháp → False + Err (tiếng Việt / Anh theo ngôn ngữ) }
 function ParseSpec(const Spec: string; out Steps: TProcSteps; out Err: string): Boolean;
@@ -108,7 +108,7 @@ function FrameAt(T, Fps: Double): Int64;
 implementation
 
 uses
-  StrUtils, Math, tva_sys, tva_ffmpeg, tva_i18n;
+  StrUtils, Math, tva_sys, tva_ffmpeg, tva_i18n, tva_subs, tva_highlight;
 
 const
   FS: TFormatSettings = (CurrencyFormat: 1; NegCurrFormat: 5; ThousandSeparator: ','; DecimalSeparator: '.';
@@ -188,6 +188,8 @@ begin
     skAudio: Result := 'mp3';
     skSplit: Result := '10';
     skQuality: Result := 'normal';
+    skSubs: Result := 'srt';
+    skHighlight: Result := '3x45';
   else
     Result := '';
   end;
@@ -205,6 +207,8 @@ begin
     skAudio: Result := ['mp3', 'm4a', 'wav'];
     skSplit: Result := ['5', '10', '15', '30', '60', '2x', '3x', '4x'];
     skQuality: Result := ['fast', 'normal', 'high'];
+    skSubs: Result := ['srt', 'burn'];
+    skHighlight: Result := ['3x45', '1x60', '3x30', '5x60', '10x30'];
   else
     Result := [];
   end;
@@ -216,7 +220,7 @@ var
   v1: string;
   a, b: Double;
   p: TStringArray;
-  n: Integer;
+  n, hlSec: Integer;
 begin
   Result := '';
   v1 := LowerCase(Trim(V));
@@ -295,9 +299,25 @@ begin
     skQuality:
       if (v1 = 'fast') or (v1 = 'normal') or (v1 = 'high') then
         Result := v1;
+    skSubs:
+      if (v1 = 'srt') or (v1 = 'burn') then
+        Result := v1;
+    skHighlight:
+      if ParseHlSpec(v1, n, hlSec) then
+        Result := IntToStr(n) + 'x' + IntToStr(hlSec);
     skMute, skJoin:
       Result := '-';
   end;
+end;
+
+function SpecHasKind(const Steps: TProcSteps; K: TStepKind): Boolean;
+var
+  i: Integer;
+begin
+  for i := 0 to High(Steps) do
+    if Steps[i].Kind = K then
+      Exit(True);
+  Result := False;
 end;
 
 function ParseSpec(const Spec: string; out Steps: TProcSteps; out Err: string): Boolean;
@@ -350,6 +370,15 @@ begin
     Steps[High(Steps)].Kind := kind;
     Steps[High(Steps)].Value := c;
   end;
+  // clip nổi bật tự chọn đoạn → không dùng chung với Cắt đoạn / Chia phần
+  for n := 0 to High(Steps) do
+    if Steps[n].Kind = skHighlight then
+      for kind in [skTrim, skSplit, skAudio] do
+        if SpecHasKind(Steps, kind) then
+        begin
+          Err := Format(_('Bước "%s" không dùng chung với "%s" (clip nổi bật tự chọn đoạn).'), [STEP_KEYS[kind], 'highlights']);
+          Exit(False);
+        end;
   Result := True;
 end;
 
@@ -393,6 +422,8 @@ begin
     skSplit: Result := _('Chia thành nhiều phần (splitter)');
     skJoin: Result := _('Nối các file (joiner)');
     skQuality: Result := _('Chất lượng nén');
+    skSubs: Result := _('Phụ đề tự động (nhận dạng giọng nói)');
+    skHighlight: Result := _('Cắt clip nổi bật (tự tìm đoạn hay)');
   end;
 end;
 
@@ -430,6 +461,11 @@ begin
       if v = 'fast' then Result := _('Nén nhanh')
       else if v = 'high' then Result := _('Nén đẹp')
       else Result := _('Nén cân bằng');
+    skSubs:
+      if v = 'burn' then Result := _('Phụ đề in vào hình')
+      else Result := _('Phụ đề .srt');
+    skHighlight:
+      Result := Format(_('%s clip nổi bật × %s giây'), [Copy(v, 1, Pos('x', v) - 1), Copy(v, Pos('x', v) + 1, 9)]);
   end;
 end;
 
@@ -482,6 +518,8 @@ begin
       skSpeed: t := Steps[i].Value + 'x';
       skMute: t := 'mute';
       skJoin: t := 'join';
+      skSubs: t := IfThen(Steps[i].Value = 'burn', 'sub', '');
+      skHighlight: t := '';   // tên clip đã có " - clip N"
     else
       t := '';
     end;
@@ -740,7 +778,7 @@ begin
   end;
 end;
 
-function ProcessOne(const Src: string; const Steps: TProcSteps; const DstNoExt: string; Outs: TStrings;
+function ProcessCore(const Src: string; const Steps: TProcSteps; const DstNoExt: string; Outs: TStrings;
   OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
 var
   i, n, ra, rb: Integer;
@@ -953,6 +991,166 @@ begin
     args.Free;
     parts.Free;
   end;
+end;
+
+{ đường dẫn file cho bộ lọc ffmpeg (subtitles=…): / thay \, thoát dấu : và nháy đơn }
+function FilterPath(const FN: string): string;
+begin
+  Result := StringReplace(FN, '\', '/', [rfReplaceAll]);
+  Result := StringReplace(Result, ':', '\:', [rfReplaceAll]);
+  Result := StringReplace(Result, '''', '\''', [rfReplaceAll]);
+end;
+
+{ in phụ đề Srt vào hình Video → Dst (nén lại hình, giữ tiếng) }
+function BurnSubs(const Video, Srt, Dst: string; OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
+var
+  args, sl: TStringList;
+  tmp: string;
+begin
+  // chép phụ đề ra tên đơn giản (bộ lọc subtitles khó thoát đường dẫn có ký tự lạ)
+  tmp := DataDir + 'burn-' + IntToHex(GetTickCount64 and $FFFFFF, 6) + '.srt';
+  args := TStringList.Create;
+  sl := TStringList.Create;
+  try
+    sl.LoadFromFile(Srt);
+    sl.SaveToFile(tmp);
+    args.AddStrings(['-y', '-i', Video, '-map', '0:v:0', '-map', '0:a:0?', '-vf',
+      'subtitles=filename=''' + FilterPath(tmp) + ''':force_style=''Fontsize=16,Outline=2,MarginV=28''',   {noi18n}
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', Dst]);
+    Result := RunFF(args, FFDuration(Video), _('In phụ đề vào hình…'), OnProg, ShouldStop, Err) and (FileSizeOf(Dst) > 0);
+    if not Result then
+      DeleteFile(Dst);
+  finally
+    args.Free;
+    sl.Free;
+    DeleteFile(tmp);
+  end;
+end;
+
+{ bước subs=srt|burn chạy SAU các bước khác (nhận dạng trên kết quả cuối – mốc thời gian khớp sau khi cắt / tua) }
+function ProcessSubs(const Src: string; const Steps: TProcSteps; const DstNoExt: string; Outs: TStrings;
+  OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
+var
+  subs, srt, tmp, o, dst: string;
+  core: TProcSteps;
+  i, first: Integer;
+begin
+  subs := '';
+  core := nil;
+  for i := 0 to High(Steps) do
+    if Steps[i].Kind = skSubs then
+      subs := Steps[i].Value
+    else
+      Insert(Steps[i], core, Length(core));
+  if subs = '' then
+    Exit(ProcessCore(Src, Steps, DstNoExt, Outs, OnProg, ShouldStop, Err));
+  Result := False;
+  if not SubsReady(Err) then
+    Exit;
+  first := Outs.Count;
+  if Length(core) > 0 then
+  begin
+    if not ProcessCore(Src, core, DstNoExt, Outs, OnProg, ShouldStop, Err) then
+      Exit;
+  end
+  else if subs = 'srt' then
+  begin
+    // chỉ có bước phụ đề .srt: kết quả là bản đổi vỏ MP4 (-c copy, nhanh) + file .srt cùng tên
+    dst := UniqueOut(DstNoExt + '.mp4');
+    if RunCapture(FindTool('ffmpeg'), ['-y', '-loglevel', 'error', '-i', Src, '-map', '0', '-c', 'copy', '-movflags',
+      '+faststart', dst], o, 0) <> 0 then
+    begin
+      Err := _('ffmpeg lỗi: ') + Trim(o);
+      DeleteFile(dst);
+      Exit;
+    end;
+    Outs.Add(dst);
+  end
+  else
+    Outs.Add(Src);   // chỉ in phụ đề: in thẳng từ file gốc ở bước dưới
+  for i := first to Outs.Count - 1 do
+  begin
+    if Assigned(ShouldStop) and ShouldStop() then
+    begin
+      Err := _('Đã dừng.');
+      Exit;
+    end;
+    if Assigned(OnProg) then
+      OnProg(99.9, _('Nhận dạng giọng nói (whisper.cpp)…'));
+    if Outs[i] = Src then
+      srt := DstNoExt + '.srt'
+    else
+      srt := ChangeFileExt(Outs[i], '.srt');
+    if not Transcribe(Outs[i], srt, Err) then
+      Exit;
+    if subs = 'burn' then
+    begin
+      if Outs[i] = Src then
+        tmp := UniqueOut(DstNoExt + '.mp4')
+      else
+        tmp := ChangeFileExt(Outs[i], '') + '.tva-sub.mp4';
+      if not BurnSubs(Outs[i], srt, tmp, OnProg, ShouldStop, Err) then
+        Exit;
+      if Outs[i] <> Src then
+      begin
+        DeleteFile(Outs[i]);
+        dst := ChangeFileExt(Outs[i], '.mp4');
+        if not RenameFile(tmp, dst) then
+          dst := tmp;
+        Outs[i] := dst;
+      end
+      else
+        Outs[i] := tmp;
+      // đã in vào hình → .srt vẫn giữ cạnh video (dùng cho {chapters}), đặt theo tên file cuối (giữ đuôi ngôn ngữ .vi.srt)
+      tmp := ChangeFileExt(Outs[i], '') + IfThen(SrtLangOf(srt) <> '', '.' + SrtLangOf(srt), '') + '.srt';
+      if tmp <> srt then
+        RenameFile(srt, tmp);
+    end;
+  end;
+  Result := True;
+end;
+
+{ có bước clip nổi bật: tìm đoạn trên file gốc → mỗi đoạn chạy các bước còn lại với "trim=a-b" đặt trước → "… - clip N" }
+function ProcessOne(const Src: string; const Steps: TProcSteps; const DstNoExt: string; Outs: TStrings;
+  OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
+var
+  rest, one: TProcSteps;
+  hl: THighlights;
+  hv: string;
+  i, cnt, sec: Integer;
+  st: TProcStep;
+begin
+  hv := '';
+  rest := nil;
+  for i := 0 to High(Steps) do
+    if Steps[i].Kind = skHighlight then
+      hv := Steps[i].Value
+    else
+      Insert(Steps[i], rest, Length(rest));
+  if hv = '' then
+    Exit(ProcessSubs(Src, Steps, DstNoExt, Outs, OnProg, ShouldStop, Err));
+  Result := False;
+  if not ParseHlSpec(hv, cnt, sec) then
+  begin
+    Err := Format(_('Giá trị không hợp lệ ở bước "%s": %s'), ['highlights', hv]);
+    Exit;
+  end;
+  if Assigned(OnProg) then
+    OnProg(1, _('Tìm đoạn nổi bật (độ ồn, chuyển cảnh)…'));
+  if not FindHighlights(Src, cnt, sec, hl, Err, THlStopFn(ShouldStop)) then
+    Exit;
+  for i := 0 to High(hl) do
+  begin
+    st.Kind := skTrim;
+    st.Value := FNum(hl[i].Start) + '-' + FNum(hl[i].Start + hl[i].Len);
+    one := Copy(rest);
+    Insert(st, one, 0);
+    if Assigned(OnProg) then
+      OnProg(5 + 90 * i / Length(hl), Format(_('Cắt clip nổi bật %d / %d'), [i + 1, Length(hl)]));
+    if not ProcessSubs(Src, one, DstNoExt + Format(' - clip %d', [i + 1]), Outs, nil, ShouldStop, Err) then
+      Exit;
+  end;
+  Result := True;
 end;
 
 function JoinFiles(Inputs: TStrings; const Dst: string; OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
@@ -1338,6 +1536,11 @@ begin
         skSplit: split := v;
         skQuality: quality := v;
         skJoin: notes.Add(_('Nối file: các file trong danh sách được nối thành một trước khi xử lý (xem trước theo file đang chọn).'));
+        skSubs:
+          if v = 'burn' then
+            notes.Add(_('Phụ đề tự động: nhận dạng giọng nói (whisper.cpp, ngay trên máy) sau các bước khác rồi in chữ vào hình; giữ thêm file .srt.'))
+          else
+            notes.Add(_('Phụ đề tự động: nhận dạng giọng nói (whisper.cpp, ngay trên máy) sau các bước khác → file .srt cùng tên video.'));
       end;
       if Steps[i].Kind in [skCrop, skScale, skRotate, skFlip] then
         AddVideoFilter(Steps[i], vf, ra, rb);
@@ -1368,6 +1571,13 @@ begin
         [FrameTxt(Result.SrcFrom), FrameTxt(Result.SrcTo), TimeCode(kept), TimeCode(Result.SrcFrom),
          TimeCode(Max(0, Info.Dur - Result.SrcTo))]));
     Result.OutDur := kept / Result.Speed;
+    for i := 0 to High(Steps) do
+      if (Steps[i].Kind = skHighlight) and ParseHlSpec(Steps[i].Value, n, cx) then
+      begin
+        Result.OutDur := Min(kept, cx) / Result.Speed;
+        notes.Insert(0, Format(_('Clip nổi bật: tự tìm tối đa %d đoạn dài %d giây có tiếng to / reo hò, chuyển cảnh nhiều; mỗi đoạn ra một file "… - clip N".'),
+          [n, cx]) + ' ' + _('Các bước sau áp cho từng clip. Xem trước theo cả video.'));
+      end;
     if Abs(Result.Speed - 1) > 0.001 then
       notes.Add(Format(_('Tốc độ ×%s: %s → %s; tiếng đổi nhịp, giữ cao độ (atempo).'),
         [FNum(Result.Speed), TimeCode(kept), TimeCode(Result.OutDur)]));

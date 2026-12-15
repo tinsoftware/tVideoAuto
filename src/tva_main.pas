@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, Types, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform, tva_subnav, tva_library;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform, tva_subnav, tva_library, tva_postsched, tva_hldlg;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khóa lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -99,6 +99,12 @@ type
     Pages: TPageControl;
     TabBar: TTabBar;
     TsQueue, TsChannels, TsHistory, TsRules, TsProc, TsSettings: TTabSheet;
+    // ---- Lịch đăng (tva_postsched)
+    TsSched: TTabSheet;
+    LvSched: TListView;
+    LblSched: TLabel;
+    FSched: TSchedItems;
+    FSchedStamp: string;
     // ---- Thư viện (tva_main_lib.inc)
     TsLibrary: TTabSheet;
     LvLib: TListView;
@@ -208,6 +214,9 @@ type
     LblGc: TLabel;                  // trạng thái kết nối Google Cloud (đọc hạn mức thật)
     BtnGcConn: TTvaButton;
     XYtSync: TCheckBox;
+    XTrackViews: TCheckBox;
+    CSubModel, CSubLang: TTvaCombo;
+    LblSubs: TLabel;
     FYtqVer: Integer;
     BtnUpAdd: TTvaButton;
     UpKindMenu: TPopupMenu;
@@ -254,6 +263,8 @@ type
     procedure SUpEdit(Sender: TObject);
     procedure SYtStudio(Sender: TObject);
     procedure SYtQuotaPage(Sender: TObject);
+    procedure SSubsGet(Sender: TObject);
+    procedure ShowSubs;
     procedure SGcConnect(Sender: TObject);
     procedure SGcDisconnect(Sender: TObject);
     procedure SGcEnableApi(Sender: TObject);
@@ -452,6 +463,11 @@ type
     procedure ShowPostedLinks(const Yt, Links: string);
     procedure PostedLinkPick(Sender: TObject);
     procedure HUpload(Sender: TObject);
+    procedure HHighlights(Sender: TObject);
+    procedure RefreshSched;
+    procedure SchPostNow(Sender: TObject);
+    procedure SchRemove(Sender: TObject);
+    procedure SchOpenFile(Sender: TObject);
     function HistPath: string;
     procedure HRefresh(Sender: TObject);
     procedure HClear(Sender: TObject);
@@ -512,7 +528,7 @@ var
 implementation
 
 uses
-  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_ytquota, tva_uploaders, tva_dialogs, tva_assets,
+  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
   tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients;
 
 {$IFDEF WINDOWS}
@@ -602,6 +618,24 @@ begin
         else
           Text := err;
         AddLog(Text);
+      end;
+    6:
+      begin
+        // whisper.cpp (Windows tự tải; macOS / Linux báo cách cài) + mô hình đang chọn
+        Ok := InstallWhisper(@AddLog, err);
+        if not Ok then
+          AddLog(err);
+        if not SubModelReady(Store.Settings.SubModel) then
+        begin
+          if DownloadSubModel(Store.Settings.SubModel, @AddLog, err) then
+            AddLog(_('Đã tải xong mô hình nhận dạng giọng nói.'))
+          else
+          begin
+            AddLog(err);
+            Ok := False;
+          end;
+        end;
+        Text := err;
       end;
     4:
       begin
@@ -1021,7 +1055,7 @@ begin
   Pages.OnChange := @PagesChange;
   Pages.ShowTabs := False;   // hàng thẻ tự vẽ (TTabBar) ở trên
   TabBar := TTabBar.Create(Self, Pages);
-  TabBar.Icons := ['list-video', 'history', 'library', 'radio', 'workflow', 'wand-sparkles', 'settings'];
+  TabBar.Icons := ['list-video', 'history', 'calendar-clock', 'library', 'radio', 'workflow', 'wand-sparkles', 'settings'];
   TabBar.Parent := Self;
   TabBar.Align := alTop;
   TabBar.Top := 10000;       // dưới các thanh trên cùng
@@ -1194,15 +1228,15 @@ begin
     OnPaint := @HistLegendPaint;
   end;
   LvHistory := MkList(TsHistory, [_('Thời gian'), _('Trạng thái'), _('Loại'), _('Kênh'), _('Tiêu đề'), _('Tiêu đề đã đăng'),
-    _('Dung lượng'), _('Thời lượng'), _('Đã đăng'), _('File')], [140, 170, 70, 140, 300, 300, 90, 80, 180, 400]);
+    _('Dung lượng'), _('Thời lượng'), _('Đã đăng'), _('Lượt xem 24h'), _('File')], [140, 170, 70, 140, 300, 300, 90, 80, 180, 100, 400]);
   LvHistory.MultiSelect := True;
   LvHistory.OnDblClick := @HOpenFile;
   LvHistory.OnCustomDrawSubItem := @HistCustomDraw;
   HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Sao chép tiêu đề đã đăng'), _('Mở trong trình duyệt'),
-    _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video')],
-    [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HCopyPost, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch, @HProcess]);
+    _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video'), _('Cắt clip nổi bật…')],
+    [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HCopyPost, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch, @HProcess, @HHighlights]);
   MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'copy', 'external-link', 'square-play', 'file-up', 'refresh-cw', '', 'radio',
-    'wand-sparkles']);
+    'wand-sparkles', 'clapperboard']);
   LvHistory.PopupMenu := HistMenu;
   LvHistory.OnMouseDown := @ListMouseDown;
   BtnHGroup := MkBtn(bar, _('Nhóm theo'), 'layers', bkLight, @HGroupClick);
@@ -1234,6 +1268,34 @@ begin
   end;
   ApplyHistView;
 
+  // ---- Lịch đăng: video đã giao khung giờ theo quy tắc "Đăng theo lịch" (sau Lịch sử)
+  TsSched := Pages.AddTabSheet;
+  TsSched.Caption := _('Lịch đăng');
+  bar := MkBar(TsSched);
+  with MkBtn(bar, _('Đăng ngay'), 'send', bkPrimary, @SchPostNow) do
+  begin
+    Tag := 1;
+    Hint := _('Đăng ngay lên các nền tảng còn chờ giờ (YouTube đã nhận ở Riêng tư, tự công khai đúng giờ đã hẹn)');
+    ShowHint := True;
+  end;
+  MkBtn(bar, _('Bỏ khỏi lịch'), 'calendar-x', bkLight, @SchRemove);
+  MkBtn(bar, _('Mở file'), 'play', bkLight, @SchOpenFile);
+  LblSched := TLabel.Create(Self);
+  LblSched.Parent := TsSched;
+  LblSched.Align := alTop;
+  LblSched.AutoSize := False;
+  LblSched.WordWrap := True;
+  LblSched.Height := S(40);
+  LblSched.BorderSpacing.Around := S(10);
+  LblSched.Font.Color := ClrMuted;
+  LblSched.ShowAccelChar := False;
+  LblSched.Caption := _('Bật ở Quy tắc › Sửa › Lịch đăng: "Đăng mỗi N giờ, từ … đến …". Mỗi video xong được giao một khung giờ.') + ' ' +
+    _('YouTube tải lên ngay ở Riêng tư và tự công khai đúng giờ; nền tảng khác app đăng khi tới giờ (app hoặc --watch phải đang chạy).');
+  LvSched := MkList(TsSched, [_('Giờ đăng'), _('Trạng thái'), _('Tiêu đề'), _('Nơi đăng'), _('Quy tắc'), _('File')],
+    [130, 260, 320, 200, 140, 400]);
+  LvSched.MultiSelect := True;
+  LvSched.OnDblClick := @SchOpenFile;
+
   // ---- Thư viện: video có trên máy (sau Lịch sử)
   TsLibrary := Pages.AddTabSheet;
   TsLibrary.Caption := _('Thư viện');
@@ -1242,7 +1304,8 @@ begin
   // ---- Quy tắc
   // Lịch sử nằm ngay sau Hàng đợi (video tải xong chuyển sang đây), rồi Thư viện
   TsHistory.PageIndex := 1;
-  TsLibrary.PageIndex := 2;
+  TsSched.PageIndex := 2;
+  TsLibrary.PageIndex := 3;
   TsRules := Pages.AddTabSheet;
   TsRules.Caption := _('Quy tắc');
   bar := MkBar(TsRules);
@@ -1279,7 +1342,7 @@ begin
     if GetEnvironmentVariable('TVA_PROC2') <> '' then   // file thứ 2 với chuỗi riêng (thử mỗi file một chuỗi)
       ProcTestSetup(GetEnvironmentVariable('TVA_PROC2'));
   end;
-  // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..6
+  // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..7
   if GetEnvironmentVariable('TVA_TAB') <> '' then
   begin
     Pages.ActivePageIndex := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_TAB'), 0), 0, Pages.PageCount - 1);
@@ -1320,6 +1383,8 @@ begin
     Application.QueueAsyncCall(@ShotDialog, 6)
   else if GetEnvironmentVariable('TVA_DLG') = 'combo' then
     Application.QueueAsyncCall(@ShotDialog, 7)
+  else if GetEnvironmentVariable('TVA_DLG') = 'highlights' then
+    Application.QueueAsyncCall(@ShotDialog, 40)
   else if GetEnvironmentVariable('TVA_DLG') = 'pagesrc' then
     Application.QueueAsyncCall(@ShotDialog, 8)
   else if GetEnvironmentVariable('TVA_DLG') = 'tghelp' then
@@ -1714,6 +1779,9 @@ begin
   XYtSync := Cb(_('Đếm chung mọi máy dùng khoá Google này'),
     _('Mỗi lượt tải lên báo về tvideoauto.tinsoftware.net theo mã băm của Client ID + Secret (không gửi khoá), kèm tên kênh và tên máy.') + ' ' +
     _('Tắt = chỉ đếm trên máy này.'));
+  XTrackViews := Cb(_('Theo dõi lượt xem sau khi đăng (24 giờ, 7 ngày)'),
+    _('Hỏi YouTube lượt xem của video đã đăng sau 24 giờ và 7 ngày (1 đơn vị hạn mức / 50 video), hiện ở Lịch sử.') + ' ' +
+    _('Quy tắc › Biến ngẫu nhiên cho biết giá trị nào kéo nhiều lượt xem để bỏ giá trị kém.'));
   Note(_('Một khóa kết nối được nhiều kênh / tài khoản – bấm "Kết nối tài khoản" cho từng kênh. Hạn mức tải lên tính chung theo dự án Google;') + ' ' +
     _('dự án chưa được YouTube duyệt (audit) chỉ đăng được ở chế độ Riêng tư.'));
 
@@ -1926,6 +1994,25 @@ begin
   MemoLog.SetBounds(fx, y, fw, S(90));
   Inc(y, S(100));
 
+  Sec(_('Mô hình nhận dạng giọng nói'));
+  Note(_('Dùng cho Phụ đề tự động (bước subs ở Xử lý video, "Tải phụ đề lên YouTube" và biến {chapters} trong quy tắc).') + ' ' +
+    _('Chạy ngay trên máy bằng whisper.cpp – âm thanh không gửi đi đâu. Mô hình tải một lần, lưu trong thư mục dữ liệu.'));
+  CSubModel := Co(_('Mô hình'), [SubModelTitle(0), SubModelTitle(1), SubModelTitle(2)],
+    _('Lớn hơn = đúng hơn nhưng chậm hơn. Tiếng Việt nên dùng Cân bằng hoặc Chính xác nhất.'));
+  CSubModel.Width := S(340);
+  CSubModel.OnChange := @SSubsGet;
+  CSubLang := Co(_('Ngôn ngữ nói'), [_('Tự nhận ra'), _('Tiếng Việt'), 'English', '日本語', '한국어', '中文', 'ไทย', 'Bahasa Indonesia',
+    'Español', 'Français', 'Deutsch']);
+  LblSubs := TLabel.Create(Self);
+  LblSubs.Parent := SetBox;
+  LblSubs.ShowAccelChar := False;
+  LblSubs.AutoSize := False;
+  LblSubs.WordWrap := True;
+  LblSubs.SetBounds(fx, y, fw, S(40));
+  Inc(y, S(44));
+  Bt(_('Tải mô hình / cài whisper.cpp'), 'download', bkLight, @SSubsGet, fx);
+  Inc(y, S(48));
+
   Sec(_('Cập nhật tVideoAuto'));
   XUpdCheck := Cb(_('Tự kiểm tra bản mới khi mở app (tối đa 1 lần / ngày)'),
     Format(_('Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), có kiểm tra mã SHA-256 trước khi cài.'), [AppVersion]));
@@ -2040,7 +2127,7 @@ begin
   for k := Low(TStepKind) to High(TStepKind) do
     CStepKind.Items.Add(StepKindTitle(k));
   CStepKind.SetBounds(S(12), y, w - S(168), S(28));
-  CStepKind.DropDownCount := 12;
+  CStepKind.DropDownCount := 13;
   CStepKind.OnChange := @PKindChange;
   CStepVal := TTvaCombo.Create(Self);
   CStepVal.Parent := side;
@@ -2433,6 +2520,10 @@ begin
   EClientSecret.Text := s.GoogleClientSecret;
   SpYtMax.Value := s.YtDailyMax;
   XYtSync.Checked := s.YtQuotaSync;
+  XTrackViews.Checked := s.TrackViews;
+  CSubModel.ItemIndex := SubModelIndex(s.SubModel);
+  CSubLang.ItemIndex := Max(0, AnsiIndexText(s.SubLang, SUB_LANG_KEYS));
+  ShowSubs;
   XMonitor.Checked := s.MonitorOn;
   XAutoStart.Checked := StartupEnabled;
   EMonWin.Text := s.MonitorWindow;
@@ -2749,6 +2840,11 @@ begin
     RefreshChannels
   else if Pages.ActivePage = TsHistory then
     RefreshHistory
+  else if Pages.ActivePage = TsSched then
+  begin
+    FSchedStamp := '';
+    RefreshSched;
+  end
   else if Pages.ActivePage = TsSettings then
     SetNavChange(nil)
   else if (Pages.ActivePage = TsLibrary) and not FLibScanned then
@@ -2845,6 +2941,28 @@ begin
     RefreshHistory;
 end;
 
+{ lượt xem YouTube sau khi đăng: bảng – số 24 giờ (hoặc "đang chờ"); thẻ – "Lượt xem: 1.234 (24 giờ) · 5.000 (7 ngày)" }
+function HistViewsText(const H: THistItem; Long: Boolean): string;
+begin
+  Result := '';
+  if H.YtAt = '' then
+    Exit;
+  if not Long then
+  begin
+    if H.Views1 >= 0 then
+      Result := ViewsText(H.Views1)
+    else if H.Views1 = -1 then
+      Result := _('đang chờ');
+    Exit;
+  end;
+  if H.Views1 >= 0 then
+    Result := Format(_('%s (24 giờ)'), [ViewsText(H.Views1)]);
+  if H.Views7 >= 0 then
+    Result := Result + IfThen(Result <> '', ' · ', '') + Format(_('%s (7 ngày)'), [ViewsText(H.Views7)]);
+  if Result <> '' then
+    Result := _('Lượt xem: ') + Result;
+end;
+
 { link đầu tiên trong danh sách "Tên|link" }
 { link web đầu tiên (bỏ qua chỗ lưu kiểu "Google Drive: thư mục/file" khi không bật link chia sẻ) }
 function FirstLink(const Links: string): string;
@@ -2924,7 +3042,7 @@ begin
     2: Result := _('Đã xử lý');
     3: Result := _('Đã lên YouTube');
     4: Result := _('Đã đăng nơi khác');
-    5: Result := _('Chờ tải lên lại');
+    5: Result := _('Chờ đăng');
     6: Result := _('Lỗi');
   else
     Result := _('Đã tải');
@@ -3104,6 +3222,7 @@ begin
               IfThen(HistDestNames(h[i], False) <> '', '  (+ ' + HistDestNames(h[i], False) + ')', ''))
           else
             it.SubItems.Add(FriendlyErr(h[i].Error));
+          it.SubItems.Add(HistViewsText(h[i], False));
           it.SubItems.Add(st);
           Continue;
         end;
@@ -3118,6 +3237,8 @@ begin
             r.Sub := Format(_('Đã đăng: “%s”'), [h[i].PostTitle])
           else
             r.Sub := Format(_('Tiêu đề đăng: “%s”'), [h[i].PostTitle]);
+        if HistViewsText(h[i], True) <> '' then
+          r.Sub := r.Sub + '   ·   ' + HistViewsText(h[i], True);
         if h[i].Kind = 'live' then
           r.Kind := jkLive
         else if h[i].Kind = 'playlist' then
@@ -3318,6 +3439,7 @@ begin
     raYouTube: HOpenYt(nil);
     raRetry: HRedownload(nil);
     raUpload: HUpload(nil);
+    raHighlight: HHighlights(nil);
     raDir: HOpenDir(nil);
     raBrowser: HBrowser(nil);
     raCopy: HCopyLink(nil);
@@ -3805,6 +3927,7 @@ begin
     2: LblTools.Caption := _('Đang cập nhật yt-dlp…');
     3: LblYtq.Caption := _('Đã mở trình duyệt – đăng nhập Google và cho phép tVideoAuto tải video lên…');
     4: LblTools.Caption := _('Đang kiểm tra công cụ…');
+    6: LblSubs.Caption := _('Đang tải… (mô hình vài trăm MB – có thể mất vài phút, xem nhật ký ở trên)');
     5: LblGc.Caption := _('Đã mở trình duyệt – đăng nhập tài khoản Google quản lý dự án và cho phép tVideoAuto xem số liệu giám sát…');
   end;
   FBg := TBgTask.Create(Kind);
@@ -3966,11 +4089,13 @@ begin
   TabBar.Sync;
   if YtqVersion <> FYtqVer then
     ShowYtq;   // bộ đếm tải lên YouTube vừa có số mới (luồng nền / sau khi tải lên)
-  // video chờ tự tải lên lại (hết hạn mức YouTube) – 10 giây sau khi mở rồi mỗi 5 phút (đọc Lịch sử)
-  if (FTick mod 600 = 20) and (JobMgr.QueueDueUploads > 0) then
+  // video chờ tự tải lên lại (hết hạn mức YouTube) / tới giờ Lịch đăng – 10 giây sau khi mở rồi mỗi phút (đọc Lịch sử)
+  if (FTick mod 120 = 20) and (JobMgr.QueueDueUploads > 0) then
     RefreshQueue;
   if (FTick mod 600 = 0) and (Length(YtAccounts) > 0) then
-    YtqRefreshAsync;   // 5 phút hỏi lại – máy khác cùng khoá có thể vừa tải lên
+    YtqRefreshAsync;
+  if FTick mod 3600 = 60 then
+    YtViewsCheckAsync;   // lượt xem 24 giờ / 7 ngày sau khi đăng – 30 giây sau khi mở rồi mỗi 30 phút   // 5 phút hỏi lại – máy khác cùng khoá có thể vừa tải lên
   ProcProbeTick;
   if FLibScan <> nil then
     LibPoll;
@@ -4098,6 +4223,7 @@ begin
                Notify(AppName, FBg.Text);
              ShowYtq;
            end;
+        6: ShowSubs;
         4: begin
              LblTools.Caption := FBg.Text;
              LblTools.Font.Color := IfThen(FBg.Ok, ClrOk, ClrDanger);
@@ -4109,6 +4235,8 @@ begin
   // thẻ Lịch sử: chỉ vẽ lại khi history.jsonl đổi (không nháy danh sách mỗi 5 giây)
   if (Pages.ActivePage = TsHistory) and (FTick mod 4 = 0) then
     RefreshHistoryIfChanged;
+  if (Pages.ActivePage = TsSched) and (FTick mod 4 = 0) then
+    RefreshSched;
 end;
 
 procedure TMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -4506,6 +4634,7 @@ end;
 procedure TMainForm.RowAction(Sender: TObject; AId: Integer; Act: TRowAction);
 var
   j: TJob;
+  f, t: string;
 begin
   case Act of
     raStop: JobMgr.Stop(AId);
@@ -4533,6 +4662,24 @@ begin
     raDelete: QDelete(nil);
     raWatch: QWatch(nil);
     raCut: QCut(nil);
+    raHighlight:
+      begin
+        JobMgr.Lock;
+        try
+          j := JobMgr.ById(AId);
+          if (j <> nil) and (j.Files.Count > 0) then
+          begin
+            f := j.Files[0];
+            t := j.Title;
+          end
+          else
+            f := '';
+        finally
+          JobMgr.Unlock;
+        end;
+        if f <> '' then
+          ShowHighlights(Self, f, t);
+      end;
     raResume: QResume(nil);
     raYouTube: QYouTube(nil);
   end;
@@ -4654,6 +4801,7 @@ begin
       r.Thumb := ThumbIndex(j.ThumbFile);
       r.CanWatch := CanWatchJob(j, wk);
       r.CanCut := (j.Kind = jkLive) and (j.State in [jsRunning, jsWaiting]) and not j.StopReq;
+      r.CanHl := (j.Kind = jkLive) and (j.State = jsDone) and (j.Files.Count > 0) and FileExists(j.Files[0]);
       r.Held := IsHeldJob(j, held);
       r.YouTube := (j.Upload <> '') or (j.Links <> '');
       r.UpCap := PostedCap(j.UploadYt, j.Links);
@@ -5180,6 +5328,12 @@ begin
   if Data = 9 then
   begin
     STgCustom(nil);
+    Exit;
+  end;
+  if Data = 40 then
+  begin
+    // TVA_DLG=highlights (+ TVA_HL_FILE=<video>): hộp Cắt clip nổi bật
+    ShowHighlights(Self, GetEnvironmentVariable('TVA_HL_FILE'), _('Live mẫu'));
     Exit;
   end;
   if Data = 31 then
@@ -6234,6 +6388,126 @@ begin
       Clipboard.AsText := FLinkUrls[k];
 end;
 
+{ ---------- thẻ Lịch đăng ---------- }
+
+procedure TMainForm.RefreshSched;
+var
+  stamp, st, dests: string;
+  i: Integer;
+  it: TListItem;
+  x: TSchedItem;
+begin
+  if FileExists(HistFile) then
+    stamp := IntToStr(FileAge(HistFile)) + ':' + IntToStr(FileSizeOf(HistFile)) + ':' + FormatDateTime('hhnn', Now)
+  else
+    stamp := '-';
+  if stamp = FSchedStamp then
+    Exit;
+  FSchedStamp := stamp;
+  FSched := SchedList(HistLoad(3000), Now);
+  LvSched.Items.BeginUpdate;
+  try
+    LvSched.Items.Clear;
+    for i := 0 to High(FSched) do
+    begin
+      x := FSched[i];
+      if x.Waiting then
+        st := IfThen(x.H.Upload <> '', _('Chờ tới giờ · YouTube đã hẹn'), _('Chờ tới giờ đăng'))
+      else if (x.YtAt > Now) and (x.H.Upload <> '') then
+        st := Format(_('YouTube tự công khai lúc %s'), [FormatDateTime('hh:nn dd/mm', x.YtAt)])
+      else if (x.H.Upload <> '') or (x.H.Links <> '') then
+        st := _('Đã đăng')
+      else if x.H.Error <> '' then
+        st := FriendlyErr(x.H.Error)
+      else
+        st := _('Chưa đăng');
+      dests := HistDestNames(x.H, True);
+      if x.Waiting and (x.H.RetryDests <> '') then
+        dests := Trim(dests + IfThen(dests <> '', ' · ', '') + Format(_('chờ: %d nơi'),
+          [Length(StringReplace(StringReplace(x.H.RetryDests, ',yt,', ',', []), ',,', ',', [rfReplaceAll]).Split([','], TStringSplitOptions.ExcludeEmpty))]));
+      it := LvSched.Items.Add;
+      it.Caption := FormatDateTime('hh:nn  dd/mm/yyyy', x.At);
+      it.Data := Pointer(PtrInt(i + 1));
+      it.SubItems.Add(st);
+      it.SubItems.Add(IfThen(x.H.PostTitle <> '', x.H.PostTitle, x.H.Title));
+      it.SubItems.Add(dests);
+      it.SubItems.Add(x.H.SchedRule);
+      it.SubItems.Add(x.H.FilePath);
+    end;
+  finally
+    LvSched.Items.EndUpdate;
+  end;
+end;
+
+{ đăng ngay các nơi còn chờ giờ: đặt giờ hẹn = bây giờ rồi xếp việc (YouTube giữ giờ công khai đã hẹn trên YouTube) }
+procedure TMainForm.SchPostNow(Sender: TObject);
+var
+  it: TListItem;
+  k, n: Integer;
+  now_: string;
+begin
+  n := 0;
+  now_ := SchedIso(Now);
+  for it in LvSched.Items do
+    if it.Selected then
+    begin
+      k := PtrInt(it.Data) - 1;
+      if (k < 0) or (k > High(FSched)) or not FSched[k].Waiting then
+        Continue;
+      HistSetRetry(FSched[k].H.Time, FSched[k].H.FilePath, now_, FSched[k].H.RetryRule, FSched[k].H.RetryDests);
+      HistSetSched(FSched[k].H.Time, FSched[k].H.FilePath, now_, FSched[k].H.SchedRule);
+      Inc(n);
+    end;
+  if n = 0 then
+  begin
+    MessageDlg(AppName, _('Chọn video đang "Chờ tới giờ đăng" (YouTube đã hẹn giờ công khai trên YouTube – đổi ở YouTube Studio nếu cần).'),
+      mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if JobMgr.QueueDueUploads > 0 then
+    RefreshQueue;
+  FSchedStamp := '';
+  RefreshSched;
+end;
+
+procedure TMainForm.SchRemove(Sender: TObject);
+var
+  it: TListItem;
+  k, n: Integer;
+begin
+  n := 0;
+  for it in LvSched.Items do
+    if it.Selected then
+      Inc(n);
+  if n = 0 then
+    Exit;
+  if MessageDlg(AppName, Format(_('Bỏ %d video khỏi lịch? Nền tảng còn chờ sẽ không tự đăng (file vẫn giữ, đăng lại từ Lịch sử).') + ' ' +
+    _('Video YouTube đã hẹn giờ công khai thì đổi ở YouTube Studio.'), [n]), mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  for it in LvSched.Items do
+    if it.Selected then
+    begin
+      k := PtrInt(it.Data) - 1;
+      if (k < 0) or (k > High(FSched)) then
+        Continue;
+      HistSetRetry(FSched[k].H.Time, FSched[k].H.FilePath, '', '', '');
+      HistSetSched(FSched[k].H.Time, FSched[k].H.FilePath, '', '');
+    end;
+  FSchedStamp := '';
+  RefreshSched;
+end;
+
+procedure TMainForm.SchOpenFile(Sender: TObject);
+var
+  k: Integer;
+begin
+  if LvSched.Selected = nil then
+    Exit;
+  k := PtrInt(LvSched.Selected.Data) - 1;
+  if (k >= 0) and (k <= High(FSched)) and FileExists(FSched[k].H.FilePath) then
+    OpenDocument(FSched[k].H.FilePath);
+end;
+
 { Lịch sử › Tải lên YouTube: các video đang chọn chưa tải lên + file còn trên máy → việc "Tải lên YouTube" ở Hàng đợi }
 procedure TMainForm.HUpload(Sender: TObject);
 var
@@ -6241,7 +6515,7 @@ var
   k: PtrInt;
   pick: array of THistItem;
   skipped, again: Integer;
-  del: Boolean;
+  del, dupOk: Boolean;
 begin
   pick := nil;
   skipped := 0;
@@ -6260,10 +6534,10 @@ begin
     MessageDlg(AppName, _('Chọn video có file còn trên máy (Ctrl / Shift + bấm để chọn nhiều).'), mtInformation, [mbOK], 0);
     Exit;
   end;
-  if not PickUploadRule(Self, Length(pick), again, FUpRule, del) then
+  if not PickUploadRule(Self, Length(pick), again, FUpRule, del, dupOk) then
     Exit;
   for i := 0 to High(pick) do
-    JobMgr.AddUpload(pick[i], FUpRule, del);
+    JobMgr.AddUpload(pick[i], FUpRule, del, '', dupOk);
   if skipped > 0 then
     JobMgr.Event(Format(_('Bỏ qua %d video không còn file trên máy.'), [skipped]));
   JobMgr.Tick;
@@ -6286,6 +6560,21 @@ begin
     HistClear;
     RefreshHistory;
   end;
+end;
+
+{ Lịch sử › Cắt clip nổi bật… (video / live đã tải, file còn trên máy) }
+procedure TMainForm.HHighlights(Sender: TObject);
+var
+  k: PtrInt;
+begin
+  for k in HistSelIdx do
+    if (FHist[k].FilePath <> '') and FileExists(FHist[k].FilePath) then
+    begin
+      ShowHighlights(Self, FHist[k].FilePath, FHist[k].Title);
+      RefreshQueue;
+      Exit;
+    end;
+  MessageDlg(AppName, _('Chọn video có file còn trên máy.'), mtInformation, [mbOK], 0);
 end;
 
 procedure TMainForm.HProcess(Sender: TObject);
@@ -6912,6 +7201,9 @@ begin
     s.GoogleClientSecret := Trim(EClientSecret.Text);
     s.YtDailyMax := SpYtMax.Value;
     s.YtQuotaSync := XYtSync.Checked;
+    s.TrackViews := XTrackViews.Checked;
+    s.SubModel := SUB_MODELS[Max(0, CSubModel.ItemIndex)];
+    s.SubLang := SUB_LANG_KEYS[Max(0, CSubLang.ItemIndex)];
     s.MonitorOn := XMonitor.Checked;
     s.AutoStart := XAutoStart.Checked;
     s.MonitorWindow := Trim(EMonWin.Text);
@@ -7008,6 +7300,36 @@ begin
   StartBg(1);
 end;
 
+{ trạng thái Phụ đề tự động: whisper.cpp + mô hình đang chọn }
+procedure TMainForm.ShowSubs;
+var
+  m: string;
+  ok: Boolean;
+begin
+  m := SUB_MODELS[Max(0, CSubModel.ItemIndex)];
+  ok := (WhisperExe <> '') and SubModelReady(m);
+  if ok then
+    LblSubs.Caption := _('Sẵn sàng – whisper.cpp: ') + WhisperExe
+  else
+    LblSubs.Caption := IfThen(WhisperExe = '', _('Chưa có whisper.cpp.') + ' ', '') +
+      IfThen(not SubModelReady(m), Format(_('Chưa tải mô hình %s.'), [m]), '');
+  LblSubs.Font.Color := IfThen(ok, ClrOk, ClrMuted);
+end;
+
+{ đổi mô hình → chỉ cập nhật trạng thái; bấm nút → lưu lựa chọn rồi tải }
+procedure TMainForm.SSubsGet(Sender: TObject);
+begin
+  if Sender = CSubModel then
+  begin
+    ShowSubs;
+    Exit;
+  end;
+  Store.Settings.SubModel := SUB_MODELS[Max(0, CSubModel.ItemIndex)];
+  Store.Settings.SubLang := SUB_LANG_KEYS[Max(0, CSubLang.ItemIndex)];
+  Store.Save;
+  StartBg(6);
+end;
+
 procedure TMainForm.SUpdate(Sender: TObject);
 begin
   StartBg(2);
@@ -7081,7 +7403,7 @@ end;
 { F1: mở Hướng dẫn đúng mục của thẻ đang xem (số mục giống nhau ở bản Việt / Anh) }
 procedure TMainForm.FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
 const
-  TabSec: array[0..6] of string = ('4', '5', '6', '7', '9', '10', '15');
+  TabSec: array[0..7] of string = ('4', '5', '14', '6', '7', '9', '10', '15');
 begin
   if (Key = VK_OEM_COMMA) and (Shift = [ssCtrl]) then
   begin
@@ -7100,7 +7422,7 @@ begin
   else if (Key = VK_F1) and (Shift = []) then
   begin
     Key := 0;
-    if Pages.ActivePageIndex in [0..6] then
+    if Pages.ActivePageIndex in [0..7] then
       ShowGuide(gkUser, TabSec[Pages.ActivePageIndex])
     else
       ShowGuide(gkUser);

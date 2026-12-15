@@ -1,7 +1,7 @@
 { tVideoAuto – lịch sử tải / ghi (DataDir/history.jsonl, mỗi dòng một bản ghi JSON). Không phụ thuộc LCL. }
 unit tva_history;
 
-{$mode objfpc}{$H+}
+{$mode objfpc}{$H+}{$modeswitch nestedprocvars}
 
 interface
 
@@ -31,6 +31,12 @@ type
     RetryAt, RetryRule, RetryDests: string;
     { nội dung đăng đã chốt (JSON "post"): mẫu đã điền biến (cả {random…}) lúc bắt đầu đăng – mọi nơi + mọi lần thử lại dùng đúng bản này }
     PostTitle, PostDesc, PostTags: string;
+    { YouTube (JSON "yt"): giờ video công khai (giờ máy ISO – lên lịch thì là giờ tự công khai), tài khoản đăng,
+      lượt xem sau 24 giờ / 7 ngày (-1 = chưa đo, -2 = lỡ mốc – app tắt quá lâu) }
+    YtAt, YtAcc: string;
+    Views1, Views7: Int64;
+    { Lịch đăng (JSON "sched"): khung giờ đăng đã giao (giờ máy ISO) + quy tắc – giao một lần, đăng lại dùng đúng giờ này }
+    SchedAt, SchedRule: string;
   end;
   THistItems = array of THistItem;
 
@@ -47,6 +53,12 @@ function HistSetUpload(const ATime, AFile, AUpload, ALinks, AErr: string; ADelet
 function HistSetRetry(const ATime, AFile, ARetryAt, ARule, ADests: string): Boolean;
 { ghi nội dung đăng đã chốt (tiêu đề / mô tả / thẻ) vào bản ghi khớp thời gian + đường dẫn file }
 function HistSetPost(const ATime, AFile, ATitle, ADesc, ATags: string): Boolean;
+{ ghi giờ công khai + tài khoản YouTube (đo lượt xem sau này) }
+function HistSetYt(const ATime, AFile, AAt, AAcc: string): Boolean;
+{ ghi / xoá (AAt = '') khung giờ đăng theo lịch }
+function HistSetSched(const ATime, AFile, AAt, ARule: string): Boolean;
+{ ghi lượt xem 24 giờ / 7 ngày (giá trị < -2 = giữ nguyên) }
+function HistSetViews(const ATime, AFile: string; D1, D7: Int64): Boolean;
 function HistRenameFiles(const Olds, News: array of string): Integer;
 { gộp danh sách link "Tên|link" (cùng tên → thay link mới) }
 function HistMergeLinks(const Old, New_: string): string;
@@ -97,6 +109,10 @@ begin
       o.Add('retry', TJSONObject.Create(['at', H.RetryAt, 'rule', H.RetryRule, 'dests', H.RetryDests]));
     if H.PostTitle <> '' then
       o.Add('post', TJSONObject.Create(['title', H.PostTitle, 'desc', H.PostDesc, 'tags', H.PostTags]));
+    if H.YtAt <> '' then
+      o.Add('yt', TJSONObject.Create(['at', H.YtAt, 'acc', H.YtAcc, 'd1', H.Views1, 'd7', H.Views7]));
+    if H.SchedAt <> '' then
+      o.Add('sched', TJSONObject.Create(['at', H.SchedAt, 'rule', H.SchedRule]));
     EnterCriticalSection(HLock);
     try
       AssignFile(f, HistFile);
@@ -179,6 +195,24 @@ begin
             PostTitle := TJSONObject(o.Find('post')).Get('title', '');
             PostDesc := TJSONObject(o.Find('post')).Get('desc', '');
             PostTags := TJSONObject(o.Find('post')).Get('tags', '');
+          end;
+          YtAt := '';
+          YtAcc := '';
+          Views1 := -1;
+          Views7 := -1;
+          if o.Find('yt') is TJSONObject then
+          begin
+            YtAt := TJSONObject(o.Find('yt')).Get('at', '');
+            YtAcc := TJSONObject(o.Find('yt')).Get('acc', '');
+            Views1 := TJSONObject(o.Find('yt')).Get('d1', Int64(-1));
+            Views7 := TJSONObject(o.Find('yt')).Get('d7', Int64(-1));
+          end;
+          SchedAt := '';
+          SchedRule := '';
+          if o.Find('sched') is TJSONObject then
+          begin
+            SchedAt := TJSONObject(o.Find('sched')).Get('at', '');
+            SchedRule := TJSONObject(o.Find('sched')).Get('rule', '');
           end;
         end;
         Inc(n);
@@ -432,6 +466,97 @@ begin
     sl.Free;
     LeaveCriticalSection(HLock);
   end;
+end;
+
+type
+  THistEdit = procedure(O: TJSONObject) is nested;
+
+{ sửa bản ghi mới nhất khớp thời gian + đường dẫn file }
+function HistEdit(const ATime, AFile: string; Edit: THistEdit): Boolean;
+var
+  sl: TStringList;
+  i: Integer;
+  d: TJSONData;
+begin
+  Result := False;
+  EnterCriticalSection(HLock);
+  sl := TStringList.Create;
+  try
+    if not FileExists(HistFile) then
+      Exit;
+    sl.LoadFromFile(HistFile);
+    for i := sl.Count - 1 downto 0 do
+    begin
+      try
+        d := GetJSON(sl[i]);
+      except
+        Continue;
+      end;
+      try
+        if not (d is TJSONObject) or (TJSONObject(d).Get('time', '') <> ATime) or (TJSONObject(d).Get('file', '') <> AFile) then
+          Continue;
+        Edit(TJSONObject(d));
+        sl[i] := d.AsJSON;
+        Result := True;
+        Break;
+      finally
+        d.Free;
+      end;
+    end;
+    if Result then
+      sl.SaveToFile(HistFile);
+  finally
+    sl.Free;
+    LeaveCriticalSection(HLock);
+  end;
+end;
+
+function HistSetYt(const ATime, AFile, AAt, AAcc: string): Boolean;
+  procedure Ed(O: TJSONObject);
+  begin
+    if O.Find('yt') <> nil then
+      O.Delete('yt');
+    O.Add('yt', TJSONObject.Create(['at', AAt, 'acc', AAcc, 'd1', -1, 'd7', -1]));
+  end;
+begin
+  Result := HistEdit(ATime, AFile, @Ed);
+end;
+
+function HistSetSched(const ATime, AFile, AAt, ARule: string): Boolean;
+  procedure Ed(O: TJSONObject);
+  begin
+    if O.Find('sched') <> nil then
+      O.Delete('sched');
+    if AAt <> '' then
+      O.Add('sched', TJSONObject.Create(['at', AAt, 'rule', ARule]));
+  end;
+begin
+  Result := HistEdit(ATime, AFile, @Ed);
+end;
+
+function HistSetViews(const ATime, AFile: string; D1, D7: Int64): Boolean;
+  procedure Ed(O: TJSONObject);
+  var
+    y: TJSONObject;
+  begin
+    if not (O.Find('yt') is TJSONObject) then
+      Exit;
+    y := TJSONObject(O.Find('yt'));
+    if D1 >= -2 then
+    begin
+      if y.Find('d1') <> nil then
+        y.Delete('d1');
+      y.Add('d1', D1);
+    end;
+    if D7 >= -2 then
+    begin
+      if y.Find('d7') <> nil then
+        y.Delete('d7');
+      y.Add('d7', D7);
+    end;
+  end;
+begin
+  Result := HistEdit(ATime, AFile, @Ed);
 end;
 
 function HistSetPost(const ATime, AFile, ATitle, ADesc, ATags: string): Boolean;

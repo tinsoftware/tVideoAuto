@@ -685,6 +685,13 @@ begin
       o.Add('links', h[i].Links);
     if h[i].PostTitle <> '' then
       o.Add('post_title', h[i].PostTitle);
+    if h[i].YtAt <> '' then
+    begin
+      if h[i].Views1 >= 0 then
+        o.Add('views_24h', h[i].Views1);
+      if h[i].Views7 >= 0 then
+        o.Add('views_7d', h[i].Views7);
+    end;
     if h[i].Error <> '' then
       o.Add('error', FriendlyErr(h[i].Error));
     arr.Add(o);

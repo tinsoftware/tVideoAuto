@@ -69,7 +69,7 @@ function EditTelegramHelp(AOwner: TComponent): Boolean;
   True khi người dùng đã nhập tệp → ClientId / ClientSecret có giá trị. }
 function ShowYtGuide(AOwner: TComponent; out ClientId, ClientSecret: string): Boolean;
 { Lịch sử › Tải lên YouTube: chọn quy tắc (đã bật Tải lên YouTube + chọn tài khoản); False = hủy / chưa có quy tắc }
-function PickUploadRule(AOwner: TComponent; Count, Again: Integer; var RuleName: string; out DelAfter: Boolean): Boolean;
+function PickUploadRule(AOwner: TComponent; Count, Again: Integer; var RuleName: string; out DelAfter, DupOk: Boolean): Boolean;
 { Cài đặt › Tải lên & đăng › Thêm: nhập thông tin rồi kiểm tra đăng nhập (Kind: vimeo | dailymotion | peertube | telegram) }
 function AddUploadAccount(AOwner: TComponent; const Kind: string; const EditId: string = ''): Boolean;
 { tên các nơi đăng của quy tắc, VD "YouTube, Vimeo – Tên" }
@@ -90,7 +90,7 @@ function LibRenameDialog(AOwner: TComponent; Count: Integer; var Tpl: string; Pr
 implementation
 
 uses
-  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, tva_proform, LazUTF8;
+  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, tva_proform, tva_history, tva_ytstats, tva_postsched, tva_highlight, LazUTF8;
 
 { TFieldForm }
 
@@ -967,10 +967,16 @@ var
   f: TFieldForm;
   vars: TStringArray;
   memos: array of TMemo;
+  drops: array of TCheckBox;
+  poor: array of TStringArray;
   pro: Boolean;
-  i, n: Integer;
-  t, note: string;
+  i, n, k: Integer;
+  t, note, perf, pv: string;
+  hist: THistItems;
+  st: TValueStats;
+  keep: TStringArray;
 begin
+  hist := HistLoad(5000);
   Store.Lock;
   try
     vars := Copy(Store.Settings.RandomVars);
@@ -994,6 +1000,8 @@ begin
       f.AddProButton;
     end;
     SetLength(memos, n);
+    SetLength(drops, n);
+    SetLength(poor, n);
     for i := 0 to n - 1 do
     begin
       t := '';
@@ -1005,9 +1013,32 @@ begin
       if (not pro) and (i >= FREE_RANDOM_VARS) then
         note := _('Tính năng PRO – bản miễn phí chỉ dùng {random1}.') + IfThen(i <= High(vars),
           ' ' + _('Giá trị vẫn được giữ, chưa dùng khi đặt tên.'), '');
+      // hiệu quả: lượt xem 24 giờ trung bình của video có giá trị này trong tiêu đề / mô tả đã đăng
+      perf := '';
+      pv := '';
+      if i <= High(vars) then
+      begin
+        st := RandomValueStats(vars[i], hist);
+        for k := 0 to High(st) do
+          if st[k].Count > 0 then
+          begin
+            perf := perf + IfThen(perf <> '', ' · ', '') + Format('%s %s (%d)', [st[k].Value, ViewsText(Round(st[k].Avg)), st[k].Count]) +   {noi18n}
+              IfThen(IsPoorValue(st[k], st), ' ' + _('– kém'), '');
+            if IsPoorValue(st[k], st) then
+            begin
+              pv := pv + IfThen(pv <> '', ', ', '') + st[k].Value;
+              Insert(st[k].Value, poor[i], Length(poor[i]));
+            end;
+          end;
+        if perf <> '' then
+          note := Trim(note + ' ' + _('Lượt xem 24 giờ trung bình (số video): ') + perf);
+      end;
       memos[i] := f.AddMemo('{random' + IntToStr(i + 1) + '}', t, 4, note);
       if (not pro) and (i >= FREE_RANDOM_VARS) and (i > High(vars)) then
         memos[i].Enabled := False;
+      if pv <> '' then
+        drops[i] := f.AddCheck(Format(_('Bỏ giá trị kém: %s'), [pv]), False,
+          Format(_('Kém = có từ %d video và lượt xem trung bình dưới một nửa mức chung của biến.'), [POOR_MIN_COUNT]));
     end;
     f.Finish;
     Result := f.ShowModal = mrOk;
@@ -1015,7 +1046,13 @@ begin
     begin
       vars := nil;
       for i := 0 to n - 1 do
-        Insert(string.Join(LineEnding, RandomValues(memos[i].Text)), vars, Length(vars));
+      begin
+        keep := nil;
+        for t in RandomValues(memos[i].Text) do
+          if (drops[i] = nil) or not drops[i].Checked or not AnsiMatchText(t, poor[i]) then
+            Insert(t, keep, Length(keep));
+        Insert(string.Join(LineEnding, keep), vars, Length(vars));
+      end;
       // bỏ các biến trống ở cuối (biến trống ở giữa giữ chỗ để {randomN} phía sau không đổi số)
       while (Length(vars) > 0) and (vars[High(vars)] = '') do
         SetLength(vars, Length(vars) - 1);
@@ -1154,10 +1191,10 @@ var
   k: Integer;
   eName, eFolder, eFile, eTitle, eTags, ePl: TEdit;
   mDesc: TMemo;
-  xMp4, xUp, xDel: TCheckBox;
-  sMin, sGap, sSplit: TTvaSpin;
+  xMp4, xUp, xDel, xNoDup, xSubs, xHlV: TCheckBox;
+  sMin, sGap, sSplit, sEvery, spHlCnt, spHlSec: TTvaSpin;
   cAcc, cPriv, cSch: TTvaCombo;
-  eSch: TEdit;
+  eSch, eFrom, eTo: TEdit;
   schMode: Integer;
   schVal: string;
   accs: TYtAccounts;
@@ -1237,18 +1274,25 @@ begin
     f.CProc := f.AddCombo(_('Mẫu xử lý'), pnames, k, _('Quản lý mẫu ở thẻ Xử lý video.'));
     f.CProc.OnChange := @f.ProcPick;
     f.EProc := f.AddEdit(_('Chuỗi xử lý'), R.ProcSpec,
-      _('VD crop=9:16;scale=1080;speed=2 – các bước: trim crop scale rotate flip speed mute audio split quality.'));
+      _('VD crop=9:16;scale=1080;speed=2 – các bước: trim crop scale rotate flip speed mute audio split quality subs highlights.'));
     f.EProc.OnChange := @f.ProcEdit;
     f.AddNote(' ', ClrMuted);
     f.LProc := f.LastNote;
     f.ProcEdit(nil);
     xKeep := f.AddCheck(_('Giữ cả file gốc (chỉ tải lên YouTube bản đã xử lý)'), R.ProcKeep);
+    spHlCnt := f.AddSpin(_('Tự cắt clip nổi bật sau khi ghi live'), R.Highlights, 0, HL_MAX_COUNT,
+      _('Số clip (0 = tắt). Tự tìm đoạn tiếng to / reo hò, chuyển cảnh nhiều → "<tên> - clip N.mp4" cạnh file live, xem ở Lịch sử.'));
+    spHlSec := f.AddSpin(_('Độ dài mỗi clip (giây)'), R.HlSec, HL_MIN_SEC, HL_MAX_SEC,
+      _('Shorts / Reels / TikTok: 15–60 giây.'));
+    xHlV := f.AddCheck(_('Cắt clip dọc 9:16 (1080×1920)'), R.HlVertical);
     f.Section(_('Tải lên YouTube'));
     xUp := f.AddCheck(_('Tự tải lên YouTube sau khi xử lý xong'), R.Upload);
     cAcc := f.AddCombo(_('Tài khoản'), names, ai, _('Kết nối tài khoản ở thẻ Cài đặt › Tải lên & đăng.'));
     eTitle := f.AddEdit(_('Tiêu đề'), R.UploadTitle, _('Biến như tên file (bấm nút biến ở trên khi đang ở ô này). Tối đa 100 ký tự.'));
     eTitle.OnEnter := @f.TplEnter;
-    mDesc := f.AddMemo(_('Mô tả'), R.UploadDesc, 4);
+    mDesc := f.AddMemo(_('Mô tả'), R.UploadDesc, 4,
+      _('Gõ {chapters} để chèn mục lục chương tự động (00:00 Mở đầu…) lấy từ phụ đề – đặt cuối mô tả.') + ' ' +
+      _('Không đủ 3 chương, mỗi chương ≥ 10 giây (luật YouTube) thì để trống. Cần mô hình nhận dạng giọng nói nếu video chưa có phụ đề.'));
     eTags := f.AddEdit(_('Thẻ (tags)'), R.UploadTags, _('Phân cách bằng dấu phẩy.'));
     cPriv := f.AddCombo(_('Chế độ hiển thị'), [_('Riêng tư'), _('Không công khai'), _('Công khai')], pi,
       _('Dự án Google Cloud chưa được YouTube duyệt (audit) thì video luôn bị khóa ở Riêng tư.'));
@@ -1270,6 +1314,9 @@ begin
     eSch := f.AddEdit(_('Số giờ / giờ công khai'), schVal,
       _('Sau … giờ: số giờ 1–720, VD 3. Vào lúc: giờ:phút theo giờ máy, VD 20:00 – còn dưới 15 phút thì sang hôm sau.'));
     ePl := f.AddEdit(_('Playlist ID'), R.UploadPlaylist, _('Tùy chọn – VD PLxxxx… (lấy từ link playlist).'));
+    xSubs := f.AddCheck(_('Tải phụ đề lên YouTube'), R.UploadSubs,
+      _('Dùng phụ đề .srt cạnh video, chưa có thì tự nhận dạng giọng nói ngay trên máy (whisper.cpp). Tốn 400 đơn vị hạn mức / video.') + ' ' +
+      _('Đã in phụ đề vào hình (subs=burn) thì không cần bật.'));
     f.Section(_('Đăng lên nền tảng khác'));
     SetLength(xDest, Length(ups));
     for i := 0 to High(ups) do
@@ -1278,8 +1325,17 @@ begin
       f.AddNote(_('Chưa có tài khoản Vimeo / Dailymotion / PeerTube / Telegram – thêm ở Cài đặt › Tải lên & đăng.'), ClrMuted)
     else
       f.AddNote(_('Dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị ở trên. Tích chọn là tự đăng sau khi xử lý xong (không cần bật YouTube).'), ClrMuted);
+    f.Section(_('Lịch đăng'));
+    sEvery := f.AddSpin(_('Đăng mỗi … giờ'), R.PostEvery, 0, 24,
+      _('0 = đăng ngay khi xong. Có lịch: mỗi video một khung giờ, cách nhau N giờ trong khung từ – đến (xem ở thẻ Lịch đăng).'));
+    eFrom := f.AddEdit(_('Từ (giờ:phút)'), R.PostFrom);
+    eTo := f.AddEdit(_('Đến (giờ:phút)'), R.PostTo,
+      _('YouTube: tải lên ngay ở Riêng tư + tự công khai đúng giờ (máy tắt cũng được). Nền tảng khác: app đăng khi tới giờ (cần app / --watch đang chạy).'));
     xDel := f.AddCheck(_('Xóa file trên máy sau khi tải lên thành công'), R.DeleteAfterUpload,
       _('Chỉ xóa khi đã đăng xong ở mọi nơi đã chọn.'));
+    xNoDup := f.AddCheck(_('Không đăng video trùng nội dung đã đăng lên cùng kênh'), R.NoDupPost,
+      _('So dấu vân tay hình ảnh với video đã đăng qua tVideoAuto lên cùng tài khoản – nhận ra cả khi đã cắt bớt, đổi độ phân giải.') + ' ' +
+      _('Trùng thì giữ file và báo, không đăng. Không áp dụng cho nơi chỉ chép file (Drive, FTP…).'));
     f.AddNote(_(RightsNote), ClrWarn);
     f.Finish;
     Result := f.ShowModal = mrOk;
@@ -1309,6 +1365,13 @@ begin
       if (cSch.ItemIndex > 0) and (R.UploadSchedule = '') then
         MessageDlg(AppName, _('Số giờ / giờ công khai chưa đúng (VD 3 hoặc 20:00) – quy tắc đã lưu không lên lịch.'), mtWarning, [mbOK], 0);
       R.DeleteAfterUpload := xDel.Checked;
+      R.NoDupPost := xNoDup.Checked;
+      R.UploadSubs := xSubs.Checked;
+      R.PostEvery := sEvery.Value;
+      if HhMmMin(eFrom.Text, -1) >= 0 then
+        R.PostFrom := Format('%.2d:%.2d', [HhMmMin(eFrom.Text, 0) div 60, HhMmMin(eFrom.Text, 0) mod 60]);
+      if HhMmMin(eTo.Text, -1) >= 0 then
+        R.PostTo := Format('%.2d:%.2d', [HhMmMin(eTo.Text, 0) div 60, HhMmMin(eTo.Text, 0) mod 60]);
       dl := '';
       for i := 0 to High(ups) do
         if xDest[i].Checked then
@@ -1316,6 +1379,9 @@ begin
       R.Dests := dl;
       R.ProcSpec := NormalizeSpec(f.EProc.Text);
       R.ProcKeep := xKeep.Checked;
+      R.Highlights := spHlCnt.Value;
+      R.HlSec := spHlSec.Value;
+      R.HlVertical := xHlV.Checked;
     end;
   finally
     f.Free;
@@ -2995,7 +3061,7 @@ begin
     Chk.Checked := Dels[Cb.ItemIndex];
 end;
 
-function PickUploadRule(AOwner: TComponent; Count, Again: Integer; var RuleName: string; out DelAfter: Boolean): Boolean;
+function PickUploadRule(AOwner: TComponent; Count, Again: Integer; var RuleName: string; out DelAfter, DupOk: Boolean): Boolean;
 var
   pk: TUpPick;
   f: TFieldForm;
@@ -3004,9 +3070,11 @@ var
   i, k: Integer;
   cb: TTvaCombo;
   arr: array of string;
+  xDup: TCheckBox;
 begin
   Result := False;
   DelAfter := False;
+  DupOk := False;
   names := TStringList.Create;
   info := TStringList.Create;
   pk := TUpPick.Create;
@@ -3046,6 +3114,8 @@ begin
       pk.Chk := f.AddCheck(_('Xóa file trên máy sau khi tải lên thành công'), pk.Dels[k],
         _('Mặc định theo quy tắc đang chọn. Bỏ chọn để giữ file lần này. Lịch sử vẫn ghi đường dẫn cũ và link YouTube.'));
       cb.OnChange := @pk.RuleChange;
+      xDup := f.AddCheck(_('Vẫn đăng dù trùng nội dung'), False,
+        _('Bỏ qua kiểm tra trùng nội dung lần này (quy tắc bật "Không đăng video trùng nội dung").'));
       if Again > 0 then
         f.AddNote(Format(_('%d video đã đăng trước đó – sẽ đăng thêm lần nữa lên các nơi của quy tắc.'), [Again]), ClrWarn);
       if f.OkButton is TTvaButton then
@@ -3059,6 +3129,7 @@ begin
       begin
         RuleName := names[Max(0, cb.ItemIndex)];
         DelAfter := pk.Chk.Checked;
+        DupOk := xDup.Checked;
       end;
     finally
       f.Free;

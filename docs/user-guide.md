@@ -64,7 +64,7 @@ restarts itself to apply the change.
 | Top bar | Logo, icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **About** (version, **Check for updates**, shortcuts, contact), **Settings** (far right – opens the Settings tab, **Ctrl+,**) |
 | Link row | **PASTE LINK** · link box · **DOWNLOAD** · *Find videos in page source* · *In-app browser* (Windows) · **Rule** box |
 | Quick options bar | **Profile** · **Type** · **Quality** · **Format** · **Thumbnail** · **Subtitles** · save-folder button · open save folder · **Download options** |
-| Tabs | **Queue** · **History** · **Library** · **Watched channels** · **Rules** · **Video tools** · **Settings** |
+| Tabs | **Queue** · **History** · **Posting schedule** · **Library** · **Watched channels** · **Rules** · **Video tools** · **Settings** |
 | Status bar | **Watching: ON / OFF** button · number of channels being watched · free space on the save drive (% bar) · tFolderAudit link |
 
 **Watching: ON / OFF** (bottom left) turns all channel checks (lives and new videos) on or off. Turn it off when you want the
@@ -148,7 +148,7 @@ Every video downloaded / recorded / processed: time, platform, channel, size, lo
 - **Colour by kind** (colour legend right above the list): ● Downloaded *green* ·
   ● Live recorded *purple* · ● Processed *teal* ·
   ● On YouTube *red* · ● Posted elsewhere *blue* ·
-  ● Waiting to re-upload *yellow* (YouTube quota used up – with the automatic re-upload time) · ● Error *orange*.
+  ● Waiting to post *yellow* (per the [Posting schedule](#posting-schedule) or YouTube quota used up – with the automatic posting time) · ● Error *orange*.
   Cards: a coloured bar on the left + the status text; table: the *Status* column (on Windows the whole row takes that colour).
 - **Group by:** *None · Day* (default – *Today*, *Yesterday*, then each date) *· Channel · Channel group* (the watched channel's
   *Group*) *· Platform · Type* (Video / Livestream / Channel – playlist / Video tools). Each group has a header line with the number
@@ -164,6 +164,9 @@ Every video downloaded / recorded / processed: time, platform, channel, size, lo
 - The **File** column says when the file is gone: *Deleted after uploading to YouTube – old path* (rule option *Delete the local file
   after a successful upload*) or *No longer on this computer – old path* (deleted / moved some other way).
 - **Video tools:** sends the selected videos to the *Video tools* tab.
+- **Highlight clips…** (right-click): finds the best moments of a long video / live and cuts them into short clips – see [Highlight clips](#highlight-clips).
+- **Views 24h** (column in the table view) and the *Views: … (24 hours) · … (7 days)* line on cards: YouTube views after posting –
+  see [Views after posting](#views-after-posting).
 - **Watch channels:** select one or more videos → adds **their channels** to *Watched channels* (auto-download new videos,
   auto-record lives where the platform has lives). Channels already there are skipped.
 
@@ -351,6 +354,8 @@ and an **Own processing chain** column. When you click PROCESS, files with *(no 
 | Split into parts | N minutes or N equal parts | `split=10` · `split=3x` |
 | Merge files | – (≥ 2 files, runs first) | `join` |
 | Encoding quality | fast · normal · high | `quality=high` |
+| Auto subtitles | .srt file · burned in | `subs=srt` · `subs=burn` |
+| Highlight clips | clips × seconds | `highlights=3x45` |
 
 Video / audio steps are combined into **a single re-encode** – quality is not lost several times. Trimming / splitting alone
 does not re-encode (`-c copy`, very fast; cuts happen at *keyframes* so they may be a few seconds off).
@@ -376,6 +381,39 @@ The **Result preview** panel under the file list (drag the splitter to resize) s
 
 In a rule (*Extra processing after download*) pick a preset / chain → every video and live of the channels using that rule is
 processed automatically before uploading to YouTube. Tick *Keep the original file too* to keep the unprocessed version.
+
+### Auto subtitles
+
+The **Auto subtitles** step (`subs`) listens to the video and writes subtitles – it runs **on this computer** with whisper.cpp (the
+video is never sent anywhere; no internet needed once the model is downloaded), after the other steps of the chain.
+
+1. *Settings › Tools & updates › Speech recognition model*: pick the **Model** (*Fast – base* · *Balanced – small*, recommended ·
+   *Most accurate – turbo*, slower) and **Spoken language** (*Auto-detect* or a fixed one) → **Get model / install whisper.cpp** (Windows
+   also downloads whisper.cpp; macOS: `brew install whisper-cpp`; Linux: install the `whisper-cpp` package or build it and put
+   `whisper-cli` on the PATH).
+2. Add the *Auto subtitles* step: **.srt** → `<name>.<language>.srt` next to the video (players and YouTube read it);
+   **burned in** → text drawn into the picture (good for Reels / TikTok), the .srt file is kept too.
+
+A 10-minute video takes roughly 1–3 minutes with *small* (depends on the computer).
+
+### Highlight clips
+
+Turns **a live several hours long into a few short clips worth watching** (Shorts, Reels, TikTok) – the app finds **loud / cheering**
+moments (compared with this video's normal level, plus how sharply it rises over the previous seconds) and **busy scene changes**,
+no internet or AI needed.
+
+- **Highlight clips dialog** – *History › right-click › Highlight clips…*, or the small 🎬 button on a finished live card in the Queue:
+  the app analyses the video (a live of a few hours takes 1–3 minutes) and suggests clips with a **Score** (0–100, against the rest of the
+  video) and **Why** (*loud / cheering*, *N scene changes*). Change **Clips**, **Length (s)**, **Vertical 9:16** – the list updates at once
+  without re-analysing. Select a clip → a frame from its middle shows on the right. **EXPORT** = each clip becomes a *Video tools* job in the
+  Queue (`<name> - clip N.mp4` next to the original); **Export & post** = after cutting, each clip is posted with the chosen rule.
+- **Automatically after recording a live** – *Rules › Edit › Extra processing after download*: **Auto-cut highlight clips after recording a
+  live** (number of clips, 0 = off), **Clip length**, **Vertical 9:16 clips**. Clips are saved next to the live file and added to History
+  (*Processed*); the live file is still posted as usual.
+- **Preset** in the Video tools tab: *Vertical highlight clips 9:16 (3 × 45 s)* = `highlights=3x45;crop=9:16;scale=1080`. The `highlights`
+  step runs first and the following steps (frame, resolution, subtitles…) apply to each clip; it can't be combined with *Trim* / *Split*.
+
+Scores are based on **sound and picture**, not on what is said – review the clips before posting.
 
 ## 11. Videos that need sign-in (Facebook, Instagram, private…)
 
@@ -487,6 +525,59 @@ status (*Ready* / *Channel upload limit reached today* / *Project quota used up*
   published are not repeated). The schedule is stored in *History*, so it survives restarting the app and also works with `--watch`.
   To do it right away, upload again from *History*.
 
+### Posting schedule
+
+Post at a steady pace instead of all at once (channels that post regularly get recommended better): *Rules › Edit › Posting schedule* →
+**Post every … hours** (0 = post as soon as done), **From** – **To** (e.g. every 3 hours from 07:00 to 22:00 → 07:00, 10:00, 13:00…).
+Each finished video gets the rule's **next free time slot** (at least N hours after the previous one, at the earliest 10 minutes from now).
+
+- **YouTube:** uploaded **right away** as *Private* with a scheduled publish time – YouTube makes it public at the slot, **even if this
+  computer is off**.
+- **Other platforms** (Vimeo, Telegram, Facebook…): the app **posts when the slot arrives** – the app (in the tray) or
+  `tVideoAuto-cli --watch` must be running; if the computer was off at that time, it posts as soon as it's back. The file is kept until
+  it is posted everywhere.
+- **Posting schedule tab** (after History): every video with a slot – **Post time**, **Status** (*Waiting for post time* · *Waiting ·
+  YouTube scheduled* · *YouTube publishes at …* · *Published*), locked title, destinations, rule, file. **Post now** = post the waiting
+  destinations right away (the publish time on YouTube stays – change it in YouTube Studio); **Unschedule** = waiting destinations
+  won't be posted automatically any more (the file is kept; post again from History).
+
+### Subtitles on YouTube & auto chapters `{chapters}`
+
+- *Rules › Edit › Upload to YouTube* › **Upload subtitles to YouTube**: if the video has a `.srt` file with the same name (from the
+  *Auto subtitles* step or downloaded with it), the app adds it to the YouTube video after posting (language taken from the file name).
+  Costs **400 quota units** per video (an upload costs 1,600). YouTube accounts connected with an older version must **Reconnect** once
+  to grant the extra caption permission.
+- **`{chapters}` variable** in the *Description*: the app builds a **chapter list** from the subtitles – splitting at the longest pause around
+  each mark (about one chapter every 2–3 minutes, 3–15 chapters), each titled with the first sentence of its part:
+
+  ```
+  00:00 Hi everyone, today I'm reviewing
+  02:31 Design and feel in the hand
+  05:12 Real-world battery life
+  ```
+
+  Put `{chapters}` **at the end of the description** (after your intro and links). YouTube only shows chapters when the first one is at
+  **00:00**, there are **at least 3**, each **at least 10 seconds** long – otherwise the variable stays empty (it never breaks the
+  description). Shorts have no chapters. If the video has no subtitles yet, the app runs speech recognition first (needs the model in
+  *Settings › Tools & updates*). Edit chapter titles in YouTube Studio if you want them shorter.
+
+### Duplicate content check
+
+Before posting, the app compares the **video fingerprint** (16 evenly spread frames) with the videos **already posted to the same channel /
+account** – it also recognises trimmed, resized or re-encoded copies. A duplicate → **not posted there**, the file is kept, and ⚠
+*Duplicate of “…” posted at …* is shown. Turn it on / off in *Rules › Edit* (**Don't post videos that duplicate content already posted to
+the same channel**, on by default); to post once anyway: *History › Upload / publish* › tick **Post even if duplicate content**.
+Destinations that only copy files (Drive, FTP…) are not checked. This is **your own** check against posting the same video twice by
+mistake – not a way around a platform's copyright system.
+
+### Views after posting
+
+Turn on in *Settings › Upload & publish › Track post-upload views* (on by default): **24 hours** and **7 days** after a YouTube video goes
+public, the app asks YouTube for its view count (1 quota unit for up to 50 videos) → the *Views 24h* column and the *Views* line in History,
+and `get_history` for AI assistants. A missed mark (computer off for over 2 days / 10 days) is skipped.
+The **Random variables** dialog uses these numbers: each value shows *average views (videos)*; poor values (from 3 videos, average below
+half of the variable's overall level) get a **Remove poor values** box – tick it to stop picking that value.
+
 ### Publish to other platforms (Vimeo, Dailymotion, PeerTube, Telegram, Facebook, Drive…)
 
 *Settings › Upload & publish › Add account* → pick the platform → fill in → **CONNECT** (the app checks right away). The table below lists
@@ -557,11 +648,11 @@ The left column picks a settings group; each group has its own page (long pages 
 | **Download** | Save folder · **Keep at least free (MB)** – below this, no new job starts and running jobs stop safely (default 2048, 0 = off) · Download options · Move finished videos to the History tab · Videos downloaded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Prefer H.264 + AAC · Speed limit · Proxy · Clipboard download suggestions ([section 13](#13-clipboard-download-suggestions)) |
 | **Channel watch & live** | Start channel watching when the app opens · Channel watch schedule · Schedule new-video downloads · Livestreams recorded at once · Random wait before recording a live |
 | **Sign-in & cookies** | See [section 11](#11-videos-that-need-sign-in-facebook-instagram-private) |
-| **Upload & publish** | YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 14](#14-uploading-to-youtube--other-platforms) |
+| **Upload & publish** | Track post-upload views · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 14](#14-uploading-to-youtube--other-platforms) |
 | **Telegram** | Sending links from your phone – see [section 12](#12-sending-links-from-your-phone-via-telegram) |
 | **AI assistant (MCP)** | PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see [section 18](#18-command-line-servers), *AI assistants* |
 | **Linked apps** | tinsoftware desktop apps (tFolderAudit, tNetKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **About** |
-| **Tools & updates** | yt-dlp, ffmpeg: **Install / reinstall** · **Update yt-dlp** · Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) |
+| **Tools & updates** | yt-dlp, ffmpeg: **Install / reinstall** · **Speech recognition model** (auto subtitles – model, spoken language, **Get model / install whisper.cpp**) · **Update yt-dlp** · Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) |
 
 **Being polite to platforms:** the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds
 apart; when a platform says requests are too frequent (HTTP 429 / captcha) the app **backs off** 1 → 2 → 4… minutes (up to 30)
@@ -616,6 +707,9 @@ tVideoAuto-cli --check-live @channel                  # exit code 0 = live now
 tVideoAuto-cli --watch                                # watch channels & record lives until Ctrl+C (Telegram runs too)
 tVideoAuto-cli --channels | --add-channel <URL|@channel> [--name ..] [--group ..] [--new] [--no-live]
 tVideoAuto-cli --yt-quota                             # today's YouTube quota (Google Cloud connected: Google's real numbers)
+tVideoAuto-cli --upload <file> --rule <name> [--title ".."] [--allow-dup]   # post an existing file with a rule (follows its Posting schedule)
+tVideoAuto-cli --yt-views                             # measure due 24-hour / 7-day views + how each random-variable value performs
+tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # suggest highlights (to cut: --process "highlights=3x45;crop=9:16")
 tVideoAuto-cli --import channels.csv | --export channels.csv
 tVideoAuto-cli --process "<chain | preset name>" <file> [file…] [--out <folder>] [--dry-run]
 tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]   # Library: list videos on this computer (default: scan folders)

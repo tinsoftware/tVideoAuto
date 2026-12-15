@@ -121,6 +121,15 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Thẻ | Tags | |
 | Kết nối Telegram: Mã bot / Mã ghép | Bot token / Pairing code | |
 | Duyệt (audit) của YouTube / Hạn mức | YouTube audit / Quota | "Dự án chưa được YouTube duyệt (audit)" |
+| Lịch đăng (thẻ) | Posting schedule | thẻ sau Lịch sử; quy tắc: *Đăng mỗi … giờ, từ … đến …* |
+| Khung giờ đăng · Giờ đăng | Time slot · Post time | |
+| Đăng ngay · Bỏ khỏi lịch | Post now · Unschedule | |
+| Chờ đăng | Waiting to post | nhóm Lịch sử (gồm chờ lịch + chờ hạn mức) |
+| Hẹn giờ công khai (YouTube) | Scheduled publish | YouTube: *Riêng tư* + `publishAt` |
+| Lượt xem sau khi đăng (24 giờ / 7 ngày) | Views after posting (24h / 7 days) | |
+| Bỏ giá trị kém (biến ngẫu nhiên) | Remove poor values | |
+| Kiểm tra trùng nội dung | Duplicate content check | dấu vân tay video; không dùng "Content ID" |
+| Vẫn đăng dù trùng nội dung | Post even if duplicate content | |
 
 ## Bộ xử lý video
 
@@ -140,6 +149,13 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Chia thành nhiều phần | Split into parts (splitter) | |
 | Nối các file | Merge files (merger) | |
 | Chất lượng nén | Encoding quality | |
+| Phụ đề tự động (nhận dạng giọng nói) | Auto subtitles (speech recognition) | whisper.cpp chạy trên máy; bước `subs=srt\|burn` |
+| Phụ đề in vào hình | Burned-in subtitles | không dùng "hardsub" trên giao diện |
+| Mô hình nhận dạng giọng nói | Speech recognition model | base / small / turbo |
+| Chương tự động · biến `{chapters}` | Auto chapters · `{chapters}` variable | YouTube gọi *Chapters* (00:00 …) |
+| Cắt clip nổi bật | Highlight clips | bước `highlights=3x45`; không dùng "auto clipper" |
+| Điểm (clip nổi bật) | Score | 0–100, so với phần còn lại của chính video |
+| Xuất · Xuất & đăng | Export · Export & post | hộp Cắt clip nổi bật |
 | Trợ lý AI (MCP) | AI assistant (MCP) | Model Context Protocol – cùng tên với tNetKit / tFolderAudit |
 | Nhận lệnh từ xa / MCP từ xa | Receive commands remotely / remote MCP | |
 | Mã kết nối · Tạo mã mới | Connection token · New token | |

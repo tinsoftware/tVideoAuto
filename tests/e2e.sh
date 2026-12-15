@@ -4,7 +4,10 @@
 #  1b. Quy tắc có "xử lý thêm sau khi tải" (crop 9:16 + 360p, giữ file gốc); 1c. bộ xử lý --process (tốc độ + lật, chia phần, nối).
 #  2. Livestream HLS giả: phát 20 giây, ngắt 10 giây, phát lại 35 giây → --watch phải ghi và nối thành 1 file MP4.
 #  3. Bot Telegram (máy chủ Bot API giả): ghép /start, từ chối chat lạ, nhận link → tải → gửi file về.
+#  6b. Lượt xem sau khi đăng (--yt-views, YouTube API giả) + đánh giá giá trị biến ngẫu nhiên kém.
+#  6c. Phụ đề tự động (whisper giả) → .srt / in vào hình, {chapters} theo luật YouTube, tải phụ đề lên YouTube.
 #  7. Tự thêm vào cấu hình trợ lý AI (--mcp-install / --mcp-clients / --mcp-uninstall, HOME giả).
+#  5c. Kiểm tra trùng nội dung: bản mã hoá lại bị chặn, video khác vẫn đăng, --allow-dup đăng được.
 #  5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, chép lên Drive / FTP (tests/fake_upload.py, tests/fake_rclone.py + tests/uptest.lpr).
 # Cần: bin/tvacli, fpc, ffmpeg, ffprobe, yt-dlp, python3.
 set -euo pipefail
@@ -236,12 +239,12 @@ echo "✅ Cắt: ghi tiếp sang file mới OK"
 grep -q '"liveHold"' "$TVA_DATA/channels.json" && fail "hết live mà chưa bỏ tạm hoãn ghi live"
 echo "✅ Dừng ghi live → tạm hoãn tới khi hết live OK"
 OUT=$(TVA_LANG=vi "$CLI" --scan-html "$ROOT/tests/fb-sample.html" --best)
-echo "$OUT" | grep -q "Tìm thấy 4 video" || fail "quét mã nguồn trang: không thấy đủ 4 video – $OUT"
-echo "$OUT" | grep -q "\[story\]" || fail "quét mã nguồn trang: không nhận ra story"
+grep -q "Tìm thấy 4 video" <<<"$OUT" || fail "quét mã nguồn trang: không thấy đủ 4 video – $OUT"
+grep -q "\[story\]" <<<"$OUT" || fail "quét mã nguồn trang: không nhận ra story"
 # Trình duyệt trong app nối phản hồi GraphQL (bình luận nạp sau) vào sau HTML
 cat "$ROOT/tests/fb-sample.html" "$ROOT/tests/fb-graphql.txt" > "$W/fb-gql.html"
 OUT=$(TVA_LANG=vi "$CLI" --scan-html "$W/fb-gql.html")
-echo "$OUT" | grep -q "Tìm thấy 5 video" || fail "quét HTML + GraphQL: không thấy đủ 5 video – $OUT"
+grep -q "Tìm thấy 5 video" <<<"$OUT" || fail "quét HTML + GraphQL: không thấy đủ 5 video – $OUT"
 echo "$OUT" | grep "5000000000000005" | grep -q "story" && fail "video bình luận nạp thêm bị nhận nhầm là story"
 echo "✅ Tìm video trong mã nguồn trang OK"
 
@@ -364,6 +367,68 @@ print("tiêu đề đã đăng:", t)
 PY
 echo "✅ Tiêu đề đăng chốt một lần OK"
 
+echo "== 5c. Kiểm tra trùng nội dung (dấu vân tay video) – không đăng lại cùng nội dung lên cùng kênh =="
+DP=$W/dp
+mkdir -p "$DP/tools"
+for t in yt-dlp ffmpeg ffprobe; do ln -sf "$(command -v $t)" "$DP/tools/$t"; done
+cp -r "$W/ut/data/upload-accounts" "$DP/"
+cat > "$DP/rules.json" <<J
+[{"name":"Đăng","folder":"","file":"x","mp4":true,"upload":false,"dests":",$VID,","uploadTitle":"{title}"}]
+J
+ffmpeg -loglevel error -f lavfi -i "testsrc2=size=640x360:rate=25" -f lavfi -i sine=frequency=500 -t 12 -c:v libx264 -c:a aac "$DP/a.mp4"
+# cùng nội dung nhưng mã hoá lại (cỡ khác, chất lượng thấp hơn) → vẫn phải nhận là trùng
+ffmpeg -loglevel error -i "$DP/a.mp4" -vf scale=426:240 -c:v libx264 -crf 35 -c:a aac "$DP/a-reup.mp4"
+ffmpeg -loglevel error -f lavfi -i "mandelbrot=size=640x360:rate=25" -f lavfi -i sine=frequency=500 -t 12 -c:v libx264 -c:a aac "$DP/b.mp4"
+vc() { grep -c '"step": "create"' "$W/ut/log.jsonl"; }
+up() { TVA_DATA=$DP TVA_VIMEO_API=http://127.0.0.1:$UPP/vimeo "$CLI" --upload "$@" --rule "Đăng" > "$DP/run.log" 2>&1; }
+n0=$(vc)
+up "$DP/a.mp4" || { cat "$DP/run.log"; fail "đăng lần đầu lỗi"; }
+[ "$(vc)" -eq $((n0 + 1)) ] || fail "lần đầu phải đăng"
+[ "$(wc -l < "$DP/posted-fingerprints.jsonl")" -eq 1 ] || fail "chưa ghi dấu vân tay đã đăng"
+up "$DP/a-reup.mp4" && fail "bản mã hoá lại phải bị chặn (mã thoát ≠ 0)"
+grep -q "Trùng nội dung" "$DP/run.log" || { cat "$DP/run.log"; fail "không báo trùng nội dung"; }
+[ "$(vc)" -eq $((n0 + 1)) ] || fail "video trùng vẫn bị đăng"
+[ -f "$DP/a-reup.mp4" ] || fail "video trùng phải được giữ"
+up "$DP/b.mp4" || { cat "$DP/run.log"; fail "video khác bị nhận nhầm là trùng"; }
+[ "$(vc)" -eq $((n0 + 2)) ] || fail "video khác phải đăng"
+up "$DP/a-reup.mp4" --allow-dup || { cat "$DP/run.log"; fail "--allow-dup vẫn bị chặn"; }
+[ "$(vc)" -eq $((n0 + 3)) ] || fail "--allow-dup phải đăng"
+echo "✅ Kiểm tra trùng nội dung OK"
+
+echo "== 5d. Lịch đăng – nhịp đăng theo quy tắc: nơi khác chờ tới giờ rồi mới đăng =="
+SC=$W/sc
+mkdir -p "$SC/tools"
+for t in yt-dlp ffmpeg ffprobe; do ln -sf "$(command -v $t)" "$SC/tools/$t"; done
+cp -r "$W/ut/data/upload-accounts" "$SC/"
+cat > "$SC/rules.json" <<J
+[{"name":"Lịch","folder":"","file":"x","mp4":true,"upload":false,"dests":",$VID,","uploadTitle":"{title}","postEvery":3,"postFrom":"00:00","postTo":"23:59"}]
+J
+ffmpeg -loglevel error -f lavfi -i "testsrc=size=640x360:rate=25" -f lavfi -i sine=frequency=700 -t 8 -c:v libx264 -c:a aac "$SC/s.mp4"
+n0=$(vc)
+TVA_DATA=$SC TVA_VIMEO_API=http://127.0.0.1:$UPP/vimeo "$CLI" --upload "$SC/s.mp4" --rule "Lịch" > "$SC/run.log" 2>&1 \
+  || { cat "$SC/run.log"; fail "--upload theo lịch lỗi"; }
+[ "$(vc)" -eq "$n0" ] || fail "chưa tới giờ mà đã đăng"
+python3 - "$SC/history.jsonl" <<'PY' || fail "lịch sử chưa có khung giờ đăng / hẹn đăng"
+import json, sys, datetime as d
+h = [json.loads(l) for l in open(sys.argv[1]) if l.strip()][-1]
+at = d.datetime.fromisoformat(h["sched"]["at"])
+assert at > d.datetime.now() + d.timedelta(minutes=9), at
+assert at.minute == 0 and at.hour % 3 == 0, at
+assert h["retry"]["at"] == h["sched"]["at"], h
+PY
+# tới giờ (đẩy giờ hẹn về quá khứ) → --watch xếp việc đăng ngay lúc mở
+python3 - "$SC/history.jsonl" <<'PY'
+import json, sys
+L = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+L[-1]["retry"]["at"] = L[-1]["sched"]["at"] = "2020-01-01T00:00:00"
+open(sys.argv[1], "w").write("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in L))
+PY
+TVA_DATA=$SC TVA_VIMEO_API=http://127.0.0.1:$UPP/vimeo timeout 25 "$CLI" --watch > "$SC/watch.log" 2>&1 || true
+grep -q "Tới giờ đăng theo lịch" "$SC/watch.log" || { cat "$SC/watch.log"; fail "không báo tới giờ đăng"; }
+[ "$(vc)" -eq $((n0 + 1)) ] || { cat "$SC/watch.log"; fail "tới giờ mà chưa đăng"; }
+grep -q '"retry"' "$SC/history.jsonl" && fail "đăng xong vẫn còn hẹn đăng"
+echo "✅ Lịch đăng OK"
+
 echo "== 6. Hạn mức YouTube thật từ Google Cloud (Cloud Monitoring API giả) =="
 GCP=$((PORT + 10))
 python3 "$ROOT/tests/fake_gcloud.py" "$GCP" "$W/gc.jsonl" &
@@ -380,8 +445,8 @@ PY
 OUT=$(TVA_DATA=$W/gc TVA_LANG=vi TVA_GMON_BASE=http://127.0.0.1:$GCP TVA_GOOGLE_TOKEN_URL=http://127.0.0.1:$GCP/token \
   "$CLI" --yt-quota) || fail "--yt-quota lỗi: $OUT"
 echo "$OUT"
-echo "$OUT" | grep -q "9 / 100 video" || fail "chưa đọc đúng Video Uploads per day (9 / 100)"
-echo "$OUT" | grep -q "còn 91" || fail "số còn lại sai"
+grep -q "9 / 100 video" <<<"$OUT" || fail "chưa đọc đúng Video Uploads per day (9 / 100)"
+grep -q "còn 91" <<<"$OUT" || fail "số còn lại sai"
 echo "$OUT" | grep -Eq "50 / 10[.,]000" || fail "chưa đọc đúng Queries per day (50 / 10.000)"
 grep -q '"aggregation.crossSeriesReducer": "REDUCE_SUM"' "$W/gc.jsonl" || fail "chưa cộng dồn lượt dùng theo quota_metric"
 grep -q '"aggregation.groupByFields": "metric.label.quota_metric"' "$W/gc.jsonl" || fail "chưa nhóm theo quota_metric"
@@ -391,8 +456,119 @@ python3 -c "import json,sys,base64; p=sys.argv[1]; d=json.load(open(p)); d['refr
 if OUT=$(TVA_DATA=$W/gc TVA_LANG=vi TVA_GMON_BASE=http://127.0.0.1:$GCP TVA_GOOGLE_TOKEN_URL=http://127.0.0.1:$GCP/token "$CLI" --yt-quota); then
   fail "refresh token sai vẫn báo thành công"
 fi
-echo "$OUT" | grep -q "Kết nối lại" || fail "chưa báo kết nối lại khi phiên hết hạn: $OUT"
+grep -q "Kết nối lại" <<<"$OUT" || fail "chưa báo kết nối lại khi phiên hết hạn: $OUT"
 echo "✅ Hạn mức YouTube từ Google Cloud OK"
+
+echo "== 6b. Lượt xem sau khi đăng (24 giờ / 7 ngày) + hiệu quả từng giá trị biến ngẫu nhiên =="
+VW=$W/vw
+mkdir -p "$VW/youtube"
+python3 - "$VW" <<'PY'
+import json, sys, base64, os, datetime as dt
+d = sys.argv[1]
+json.dump({"googleClientId": "123456789-abc.apps.googleusercontent.com", "googleClientSecret": "sec-test", "ytQuotaSync": False,
+           "randomVars": [["Sáng nay", "Tối nay", "Nay"]]}, open(os.path.join(d, "settings.json"), "w"))
+json.dump({"id": "UCtest", "title": "Kênh mẫu", "refresh": "b64:" + base64.b64encode(b"rt-test").decode()},
+          open(os.path.join(d, "youtube", "UCtest.json"), "w"))
+now = dt.datetime.now()
+iso = lambda h: (now - dt.timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%S")
+# (id, giờ trước, tiêu đề đã đăng): 3 video "Sáng nay" nhiều lượt xem, 3 video "Tối nay" ít, 1 video 8 ngày trước (đo 7 ngày),
+# 1 video mới 2 giờ (chưa tới mốc), 1 video 5 ngày trước (lỡ mốc 24 giờ → -2)
+rows = [("01", 30, "Clip A – Sáng nay"), ("02", 26, "Clip B – Sáng nay"), ("03", 25, "Clip C – Tối nay"),
+        ("04", 40, "Clip D – Tối nay"), ("05", 47, "Clip E – Tối nay"), ("06", 8 * 24, "Clip F – Sáng nay"),
+        ("07", 2, "Clip G – Nay"), ("08", 5 * 24, "Clip H – Nay")]
+with open(os.path.join(d, "history.jsonl"), "w") as f:
+    for i, h, t in rows:
+        f.write(json.dumps({"time": iso(h + 1), "kind": "video", "title": t, "file": "/x/" + i + ".mp4", "status": "done",
+                            "upload": "https://youtu.be/vidAAAAAA" + i, "post": {"title": t, "desc": "", "tags": ""},
+                            "yt": {"at": iso(h), "acc": "UCtest", "d1": 1200 if i == "06" else -1, "d7": -1}}, ensure_ascii=False) + "\n")
+PY
+OUT=$(TVA_DATA=$VW TVA_LANG=vi TVA_YT_API=http://127.0.0.1:$GCP/youtube/v3 TVA_GOOGLE_TOKEN_URL=http://127.0.0.1:$GCP/token \
+  "$CLI" --yt-views) || fail "--yt-views lỗi: $OUT"
+echo "$OUT"
+python3 - "$VW/history.jsonl" <<'PY' || fail "lượt xem ghi vào Lịch sử sai"
+import json, sys
+h = {json.loads(l)["file"][3:5]: json.loads(l)["yt"] for l in open(sys.argv[1]) if l.strip()}
+assert h["01"]["d1"] == 1200 and h["03"]["d1"] == 150, h
+assert h["06"]["d7"] == 5000 and h["06"]["d1"] == 1200, h["06"]
+assert h["07"]["d1"] == -1, "chưa tới 24 giờ không được đo"
+assert h["08"]["d1"] == -2 and h["08"]["d7"] == -1, h["08"]
+PY
+grep -q "Đã ghi lượt xem cho 7 video" <<<"$OUT" || fail "số video đã đo sai"
+echo "$OUT" | grep -E "Sáng nay +1\.100 +\(3 video\)" -q || fail "trung bình Sáng nay sai"
+echo "$OUT" | grep -E "Tối nay .*\(3 video\) +kém" -q || fail "Tối nay phải bị đánh dấu kém"
+grep -q '"path": "/youtube/v3/videos"' "$W/gc.jsonl" || fail "chưa hỏi videos.list"
+echo "✅ Lượt xem sau khi đăng OK"
+
+echo "== 6c. Phụ đề tự động (whisper giả) + chương tự động {chapters} + tải phụ đề lên YouTube =="
+SB=$W/sb
+mkdir -p "$SB/lib" "$SB/out"
+fpc -O1 -dTVA_CONSOLE -Fu"$ROOT/src" -FU"$SB/lib" -o"$SB/subtest" "$ROOT/tests/subtest.lpr" >/dev/null || fail "không biên dịch được subtest"
+ffmpeg -loglevel error -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=300 -t 130 -c:v libx264 -c:a aac "$SB/talk.mp4"
+export TVA_WHISPER="$ROOT/tests/fake_whisper.py"
+TVA_DATA=$VW "$CLI" --process "subs=srt" "$SB/talk.mp4" --out "$SB/out" > "$SB/p.log" 2>&1 || { cat "$SB/p.log"; fail "--process subs=srt lỗi"; }
+SRT=$(ls "$SB"/out/*.vi.srt 2>/dev/null | head -1)
+[ -n "$SRT" ] || { ls -la "$SB/out"; cat "$SB/p.log"; fail "chưa có phụ đề .vi.srt cạnh video kết quả"; }
+[ "$(ls "$SB"/out/*.mp4 | wc -l)" -eq 1 ] || fail "phải có 1 video kết quả"
+TVA_DATA=$VW TVA_YT_UPLOAD_API=http://127.0.0.1:$GCP/upload/youtube/v3 TVA_GOOGLE_TOKEN_URL=http://127.0.0.1:$GCP/token \
+  "$SB/subtest" "$SRT" 130 || fail "phụ đề / chương / tải phụ đề lên YouTube"
+python3 - "$W/gc.jsonl" <<'PY' || fail "captions.insert gửi sai"
+import json, sys
+c = [json.loads(l) for l in open(sys.argv[1]) if '"step": "caption"' in l][-1]
+assert c["ct"] == "multipart/related" and "uploadType=multipart" in c["query"], c
+assert c["snippet"]["videoId"] == "vidAAAAAA01" and c["snippet"]["language"] == "vi", c
+assert c["cues"] > 10, c
+PY
+# in phụ đề vào hình (cần ffmpeg có libass)
+if ffmpeg -hide_banner -filters 2>/dev/null | grep -qw subtitles; then
+  TVA_DATA=$VW "$CLI" --process "scale=360;subs=burn" "$SB/talk.mp4" --out "$SB/burn" > "$SB/b.log" 2>&1 || { cat "$SB/b.log"; fail "subs=burn lỗi"; }
+  [ "$(ls "$SB"/burn/*.mp4 | wc -l)" -eq 1 ] && ls "$SB"/burn/*.vi.srt >/dev/null || { ls -la "$SB/burn"; fail "in phụ đề: thiếu video / .srt"; }
+fi
+# {chapters} trong mô tả khi đăng (video chưa có phụ đề → tự nhận dạng)
+CH=$W/ch
+mkdir -p "$CH/tools"
+for t in yt-dlp ffmpeg ffprobe; do ln -sf "$(command -v $t)" "$CH/tools/$t"; done
+cp -r "$W/ut/data/upload-accounts" "$CH/"
+cat > "$CH/rules.json" <<J
+[{"name":"Đăng","folder":"","file":"x","mp4":true,"upload":false,"dests":",$VID,","uploadTitle":"{title}","uploadDesc":"Mục lục:\n{chapters}","noDupPost":false}]
+J
+cp "$SB/talk.mp4" "$CH/talk2.mp4"
+TVA_DATA=$CH TVA_VIMEO_API=http://127.0.0.1:$UPP/vimeo "$CLI" --upload "$CH/talk2.mp4" --rule "Đăng" > "$CH/run.log" 2>&1 || { cat "$CH/run.log"; fail "đăng có {chapters} lỗi"; }
+python3 - "$W/ut/log.jsonl" <<'PY' || fail "{chapters} chưa vào mô tả"
+import json, sys
+d = [json.loads(l) for l in open(sys.argv[1]) if '"step": "create"' in l and '"vimeo"' in l][-1]["desc"]
+assert d.startswith("Mục lục:\n00:00 Chào mọi người"), d
+assert "\n00:44 Đầu tiên là phần thiết kế" in d and "\n01:22 " in d, d
+print(d)
+PY
+[ -f "$CH/talk2.vi.srt" ] || fail "phụ đề nhận dạng lúc đăng phải giữ cạnh video"
+unset TVA_WHISPER
+echo "✅ Phụ đề tự động + chương OK"
+
+echo "== 6d. Cắt clip nổi bật – tự tìm đoạn tiếng to / chuyển cảnh, cắt dọc 9:16 =="
+HL=$W/hl
+mkdir -p "$HL"
+# 90 giây: tiếng nhỏ, riêng 50–60 giây tiếng to
+ffmpeg -loglevel error -f lavfi -i "testsrc2=size=640x360:rate=25:d=90" -f lavfi -i "sine=f=300:d=90" \
+  -filter_complex "[1:a]volume='if(between(t,50,60),1.0,0.05)':eval=frame[a]" -map 0:v -map "[a]" -c:v libx264 -preset ultrafast -c:a aac "$HL/live.mp4"
+OUT=$("$CLI" --highlights "$HL/live.mp4" --count 2 --sec 20) || fail "--highlights lỗi: $OUT"
+echo "$OUT"
+python3 - "$OUT" <<'PY' || fail "gợi ý đầu không chứa đoạn tiếng to (50–60 giây)"
+import sys, re
+best = max(sys.argv[1].splitlines(), key=lambda l: int(re.search(r"(\d+)/100", l).group(1)))
+a, b = re.findall(r"(\d+):(\d\d)", best)[:2]
+s, e = int(a[0]) * 60 + int(a[1]), int(b[0]) * 60 + int(b[1])
+assert s <= 50 and e >= 60 and e - s == 20, best
+PY
+"$CLI" --process "highlights=2x20;crop=9:16;scale=480" "$HL/live.mp4" > "$HL/p.log" 2>&1 || { cat "$HL/p.log"; fail "--process highlights lỗi"; }
+N=$(ls "$HL" | grep -c ' - clip [12]\.mp4$' || true)
+[ "$N" -eq 2 ] || { ls "$HL"; fail "phải ra đúng 2 clip (có $N)"; }
+for f in "$HL"/*' - clip '*.mp4; do
+  WH=$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 "$f")
+  D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
+  [ "$WH" = "480,854" ] || fail "clip phải dọc 480×854 (có $WH)"
+  python3 -c "import sys; assert 19 <= float('$D') <= 21" || fail "clip phải dài 20 giây (có $D)"
+done
+echo "✅ Clip nổi bật OK"
 
 echo "== 7. Tự thêm tvideoauto vào cấu hình trợ lý AI (HOME giả – skill tkit-link mục 7a) =="
 H=$W/mcphome; mkdir -p $H/.config/Claude $H/.cursor $H/.codex

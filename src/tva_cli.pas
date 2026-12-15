@@ -12,7 +12,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library,
-  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients;
+  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients, tva_history, tva_ytstats, tva_highlight;
 
 type
   TCliLog = class
@@ -108,7 +108,7 @@ function IsCliMode: Boolean;
 begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or HasOpt('--yt-quota') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
-    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--presets') or HasOpt('--startup') or
+    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--upload') or HasOpt('--highlights') or HasOpt('--yt-views') or HasOpt('--presets') or HasOpt('--startup') or
     HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or HasOpt('--mcp-uninstall') or HasOpt('--mcp-remote-url') or
     HasOpt('--capabilities') or HasOpt('--find-app');
 end;
@@ -216,6 +216,9 @@ begin
   WriteLn('  tVideoAuto --check-update                 ' + _('kiểm tra bản mới (không tải)'));
   WriteLn(_('  tVideoAuto --process <chuỗi xử lý | tên mẫu xử lý> <file> [file…] [--out <thư mục>]'));
   WriteLn(_('      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý'));
+  WriteLn('  tVideoAuto --yt-views                     ' + _('đo ngay lượt xem 24 giờ / 7 ngày của video đã đăng YouTube + hiệu quả biến ngẫu nhiên'));
+  WriteLn(_('  tVideoAuto --upload <file> --rule <tên quy tắc> [--title <tiêu đề>] [--allow-dup]'));
+  WriteLn(_('      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng'));
   WriteLn('  tVideoAuto --presets                       ' + _('liệt kê mẫu xử lý video đã lưu'));
   WriteLn(_('  tVideoAuto --scan-html <file.html> [--page-url <link trang>] [--best] [--download]'));
   WriteLn('      ' + _('tìm video trong mã nguồn trang đã lưu (Facebook bình luận, story…); --best: tải qua mã video (cần cookie)'));
@@ -593,14 +596,18 @@ var
   yq: TYtqState;
   i, a, u: Integer;
   url, err: string;
+  hls: THighlights;
   ss: TStringStream;
   found: TFoundVideos;
   t: TToolInfo;
   upd: TUpdateInfo;
   files: TStringList;
   v: string;
-  qd: QWord;
+  qd, qv: QWord;
   kf: TKitFound;
+  hi: THistItem;
+  hh: THistItems;
+  vs: TValueStats;
   st: TProcSteps;
   t0: TDateTime;
   tacts: TStringArray;
@@ -871,6 +878,57 @@ begin
       for i := 0 to Store.Presets.Count - 1 do
         WriteLn(Format('%-40s  %s', [Store.Presets.Names[i], Store.Presets.ValueFromIndex[i]]));
     end
+    else if HasOpt('--yt-views') then
+    begin
+      // đo các video tới mốc rồi in hiệu quả từng giá trị biến ngẫu nhiên (lượt xem 24 giờ trung bình)
+      a := YtViewsCheck(Now, @lg.Log);
+      WriteLn(Format(_('Đã ghi lượt xem cho %d video.'), [a]));
+      hh := HistLoad(5000);
+      for i := 0 to High(Store.Settings.RandomVars) do
+      begin
+        vs := RandomValueStats(Store.Settings.RandomVars[i], hh);
+        WriteLn(Format('{random%d}', [i + 1]));   {noi18n}
+        for u := 0 to High(vs) do
+          WriteLn(Format('  %-30s %8s  (%d video)%s', [vs[u].Value, IfThen(vs[u].Count > 0, ViewsText(Round(vs[u].Avg)), '–'),   {noi18n}
+            vs[u].Count, IfThen(IsPoorValue(vs[u], vs), '  ' + _('kém'), '')]));
+      end;
+    end
+    else if HasOpt('--highlights') then
+    begin
+      // --highlights <file> [--count 3] [--sec 45]: gợi ý đoạn nổi bật (không cắt) – cắt: --process "highlights=3x45;…"
+      url := ExpandFileName(OptVal('--highlights'));
+      if not FindHighlights(url, StrToIntDef(OptVal('--count'), 3), StrToIntDef(OptVal('--sec'), 45), hls, err) then
+      begin
+        WriteLn(err);
+        Exit(1);
+      end;
+      for i := 0 to High(hls) do
+        WriteLn(Format('%d. %s – %s  %s %d/100 · %s', [i + 1, HlTime(hls[i].Start), HlTime(hls[i].Start + hls[i].Len),
+          _('điểm'), hls[i].Score, HlReason(hls[i])]));
+      Exit(0);
+    end
+    else if HasOpt('--upload') then
+    begin
+      // --upload <file> --rule <tên>: đăng file có sẵn (giống Lịch sử › Tải lên / đăng)
+      url := ExpandFileName(OptVal('--upload'));
+      if (OptVal('--upload') = '') or not FileExists(url) then
+      begin
+        WriteLn(_('Không thấy file trên máy.'));
+        Exit(1);
+      end;
+      if Store.RuleByName(OptVal('--rule')) = nil then
+      begin
+        WriteLn(_('Chưa chọn quy tắc (--rule <tên>).'));
+        Exit(1);
+      end;
+      hi := Default(THistItem);
+      hi.Kind := 'video';
+      hi.FilePath := url;
+      hi.Title := IfThen(OptVal('--title') <> '', OptVal('--title'), ChangeFileExt(ExtractFileName(url), ''));
+      hi.Size := FileSizeOf(url);
+      JobMgr.AddUpload(hi, OptVal('--rule'), False, '', HasOpt('--allow-dup'));
+      Result := WaitJobs;
+    end
     else if HasOpt('--process') then
     begin
       // --process <chuỗi | tên bộ xử lý> <file…>: lấy các tham số sau đó tới khi gặp tùy chọn --…
@@ -940,14 +998,21 @@ begin
       t0 := Now;
       tacts := EnvUtf8('TVA_TEST_LIVE').Split([',']);
       qd := 0;
+      qv := 0;
       repeat
         CheckSynchronize(500);
         TestLiveActs(tacts, t0);
         // video chờ tự tải lên lại (hết hạn mức YouTube) – kiểm tra lúc mở rồi mỗi 5 phút
+        // + tới giờ Lịch đăng: mỗi phút; lượt xem 24 giờ / 7 ngày sau khi đăng: mỗi 5 phút
         if GetTickCount64 >= qd then
         begin
           JobMgr.QueueDueUploads;
-          qd := GetTickCount64 + 300000;
+          if Store.Settings.TrackViews and (GetTickCount64 >= qv) then
+          begin
+            YtViewsCheck(Now, @lg.Log);
+            qv := GetTickCount64 + 300000;
+          end;
+          qd := GetTickCount64 + 60000;
         end;
         for err in JobMgr.PopEvents do
           WriteLn(FormatDateTime('hh:nn:ss', Now) + ' » ' + err);

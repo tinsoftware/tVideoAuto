@@ -13,7 +13,7 @@ uses
 
 type
   TRowAction = (raNone, raStop, raRetry, raOpen, raPrio, raDir, raLog, raBrowser, raCopy, raDelete, raWatch, raCut, raResume, raYouTube,
-    raUpload, raEdit, raCheck, raToggle);
+    raUpload, raEdit, raCheck, raToggle, raHighlight);
   TRowActions = array of TRowAction;
 
   TJobRow = record
@@ -33,6 +33,7 @@ type
     Live: Boolean;         // đang ghi live (màu đỏ)
     CanWatch: Boolean;     // kênh của video chưa có trong Kênh theo dõi → hiện nút "Theo dõi kênh này"
     CanCut: Boolean;       // live đang ghi → nút nhỏ "Cắt" (ghi tiếp sang file mới)
+    CanHl: Boolean;        // live đã ghi xong, file còn → nút nhỏ "Cắt clip nổi bật"
     Held: Boolean;         // live đã dừng, kênh đang tạm hoãn ghi live → nút chính "Tiếp tục theo dõi"
     YouTube: Boolean;      // đã tải lên / đăng → nút nhỏ "Mở link đã đăng"
     UpCap: string;         // chữ nút chính khi mở link đã đăng ('' = "YouTube")
@@ -313,6 +314,8 @@ begin
     Insert(raWatch, Result, Length(Result) - 3);
   if R.CanCut then
     Insert(raCut, Result, 0);
+  if R.CanHl then
+    Insert(raHighlight, Result, 0);
   if R.YouTube and (ActOf(R) <> raYouTube) then
     Insert(raYouTube, Result, 0);
 end;
@@ -335,6 +338,7 @@ begin
     raToggle: Result := 'power';
     raOpen: Result := 'play';
     raResume: Result := 'radio';
+    raHighlight: Result := 'clapperboard';
   else
     Result := '';
   end;
@@ -358,6 +362,7 @@ begin
     raToggle: Result := _('Bật / tắt');
     raOpen: Result := _('Mở file');
     raResume: Result := _('Tiếp tục theo dõi live');
+    raHighlight: Result := _('Cắt clip nổi bật (tự tìm đoạn hay)…');
   else
     Result := '';
   end;
