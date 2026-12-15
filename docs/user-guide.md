@@ -620,7 +620,7 @@ tVideoAuto-cli --import channels.csv | --export channels.csv
 tVideoAuto-cli --process "<chain | preset name>" <file> [file…] [--out <folder>] [--dry-run]
 tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]   # Library: list videos on this computer (default: scan folders)
 tVideoAuto-cli --capabilities                          # JSON: version & options accepted when another tinsoftware app calls (tKit Link)
-tVideoAuto-cli --find-app tfa|tnk|tva                  # find a tinsoftware app on this computer (exit 0 found · 1 missing · 2 bad name)
+tVideoAuto-cli --find-app tfa|tnk|tva|tck              # find a tinsoftware app on this computer (exit 0 found · 1 missing · 2 bad name)
 tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help
 ```
 

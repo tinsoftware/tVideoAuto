@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..2927] of string = (
+  EMB_EN: array[0..2929] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '   Phần %d: %s – %s (gốc %s – %s)',
@@ -706,6 +706,8 @@ const
     '/ creates subfolders, e.g. {group}/{channel}/{yyyy}-{mm}. An empty variable (channel without a group) → that level is skipped.',
     'Dọn dẹp bản cũ',
     'Clean up old versions',
+    'Dọn rác máy tính an toàn: tệp tạm, bộ nhớ đệm trình duyệt, Zalo, kho model AI & cache lập trình – xem trước, cách ly, hoàn tác.',
+    'Safely cleans PC junk: temporary files, browser caches, Zalo, AI model stores & developer caches – preview, quarantine, undo.',
     'Dừng',
     'Stop',
     'Dừng quét',

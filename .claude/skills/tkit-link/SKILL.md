@@ -1,12 +1,12 @@
 ---
 name: tkit-link
-description: Quy ước liên kết giữa các app máy tính tinsoftware (tKit – tFolderAudit, tNetKit, tVideoAuto, tCleanKit…) – app tự ghi danh, tìm nhau trên máy, gọi nhau bằng tham số, xử lý khi app kia chưa cài (tự cài từ Release chính thức có SHA-256, chọn đường dẫn, mở trang tải); nút Thêm vào mọi trợ lý AI (MCP) có trên máy (Claude Desktop cả bản Store, Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code, Cline, Codex, LM Studio). Dùng khi làm tính năng gọi sang / nhận lệnh từ app tinsoftware khác, khi thêm app tKit mới, hoặc khi người dùng nhắc tKit Link, tnk_tfa, "mở bằng tFolderAudit / tNetKit / tVideoAuto".
+description: Quy ước liên kết giữa các app máy tính tinsoftware (tKit – tFolderAudit, tNetKit, tVideoAuto, tCleanKit…) – app tự ghi danh, tìm nhau trên máy, gọi nhau bằng tham số, xử lý khi app kia chưa cài (tự cài từ Release chính thức có SHA-256, chọn đường dẫn, mở trang tải); nút Thêm vào mọi trợ lý AI (MCP) có trên máy (Claude Desktop cả bản Store, Claude Code, Cursor, Windsurf, Antigravity, Gemini CLI, VS Code, Cline, Codex, LM Studio). Dùng khi làm tính năng gọi sang / nhận lệnh từ app tinsoftware khác, khi thêm app tKit mới, hoặc khi người dùng nhắc tKit Link, tnk_tfa, "mở bằng tFolderAudit / tNetKit / tVideoAuto / tCleanKit".
 ---
 
 # tKit Link – liên kết các app máy tính tinsoftware
 
 > **Bản gốc:** `tinsoftware/tFolderAudit` – skill này (`.claude/skills/tkit-link/SKILL.md`) + unit `src/tkit_link.pas`.
-> Chép **nguyên văn** cả hai sang từng app tKit (tNetKit, tVideoAuto, app sau này). Sửa quy ước thì sửa bản gốc trước, rồi chép.
+> Chép **nguyên văn** cả hai sang từng app tKit (tNetKit, tVideoAuto, tCleanKit, app sau này). Sửa quy ước thì sửa bản gốc trước, rồi chép.
 > Áp dụng cùng TS-SKILL (thương hiệu, tên thật) và tGKIT (giao diện app PC).
 
 ## 1. Mục tiêu
@@ -23,7 +23,7 @@ description: Quy ước liên kết giữa các app máy tính tinsoftware (tKit
 | `tfa` | tFolderAudit | `tFolderAudit(.exe)` | `tFolderAudit-cli.exe` · `tfolderaudit-cli` | `tinsoftware/tFolderAudit-releases` | tinsoftware.net/app/tfolderaudit |
 | `tnk` | tNetKit | `tNetKit(.exe)` | `tNetKit-cli.exe` · `tnkcli` | `tinsoftware/tNetKit` | tinsoftware.net/app/tnetkit |
 | `tva` | tVideoAuto | `tVideoAuto(.exe)` | `tVideoAuto-cli(.exe)` | `tinsoftware/tVideoAuto-releases` | tinsoftware.net/app/tvideoauto |
-| `tck` | tCleanKit (gọi tắt tCK) | `tCleanKit(.exe)` | `tCleanKit-cli.exe` · `tcleankit-cli` | `tinsoftware/tCleanKit` | tinsoftware.net/app/tcleankit |
+| `tck` | tCleanKit | `tCleanKit(.exe)` | `tCleanKit-cli.exe` · `tckcli` | `tinsoftware/tCleanKit-releases` | tinsoftware.net/app/tcleankit |
 
 App mới: thêm một dòng vào bảng này + `KIT_APPS` (bản gốc) rồi chép sang mọi app. Exe đổi tên / thêm bản dòng lệnh → sửa ở đây.
 
@@ -76,8 +76,9 @@ Gọi sớm lúc khởi động, ở **cả bản giao diện lẫn bản dòng 
 | tVideoAuto | `find-videos` | (dòng lệnh) `--find-videos ["<thư mục>"] [--csv <tệp>]` | liệt kê video trên máy (Thư viện) |
 | tVideoAuto | `process` | (dòng lệnh) `--process <chuỗi \| mẫu> <file…> [--out <thư mục>]` | xử lý video (cắt, đổi khung, tốc độ…) |
 | tVideoAuto | `mcp` | (dòng lệnh) `--mcp` | máy chủ MCP cho trợ lý AI |
-| tCleanKit | `page` | `--page clean\|details\|ai\|apps\|software\|history\|settings` | mở thẳng thẻ: `clean` Dọn dẹp (màn hình lớn) · `ai` AI & Lập trình (model Ollama / Hugging Face / LM Studio, cache pip / npm / Docker) · `apps` Ứng dụng (Zalo…) |
-| tCleanKit | `scan`, `clean-plan`, `mcp` | (dòng lệnh) quét chỉ đọc · kế hoạch dọn có mã xác nhận · `--mcp` | xem `docs/huong-dan-dong-lenh.md` của tCleanKit |
+| tCleanKit | `page` | `--page clean\|details\|ai\|apps\|software\|history\|settings\|scan` | mở thẳng thẻ (`scan` = thẻ Dọn dẹp và quét rác ngay – chỉ đọc) |
+| tCleanKit | `scan` | (dòng lệnh) `--scan [--rules <id,…>] [--json]` | quét rác chỉ đọc: dung lượng theo quy tắc, mức an toàn |
+| tCleanKit | `mcp`, `mcp-clients` | (dòng lệnh) `--mcp` · `--mcp-clients` / `--mcp-install <key\|all>` / `--mcp-uninstall <key\|all>` | máy chủ MCP cho trợ lý AI · tự thêm vào trợ lý AI (mục 7a) |
 | tFolderAudit → tCleanKit | `page` | Ổ đĩa & chia sẻ › Thùng rác › **Dọn rác khác…** → `--page clean` · chuột phải thư mục rác / cache trong cây (`CleanKitPageFor`: Temp, Cache, Logs… → `clean`; `.ollama`, `huggingface`, `node_modules`, `.npm`, `pip`, `.gradle`, `.nuget`, `.cache`… → `ai`; `Zalo`, `ZaloPC` → `apps`) › **Dọn bằng tCleanKit…** · không có cap → mở thường | tFA chỉ chỉ chỗ – không tự xoá thay tCleanKit |
 | tVideoAuto → tFolderAudit | – | Thư viện › *Tìm nâng cao*: `--source-file <csv> --name tVideoAuto` (các thư mục quét) · không có cap → `"<thư mục>" --page types` · không có cả hai → mở thường | |
 
@@ -110,7 +111,7 @@ Nút / menu **vẫn hiện** (đừng ẩn – người dùng không biết có 
 | Mục trong menu Cài đặt | `KitLinkTitle` + biểu tượng Lucide `KIT_LINK_ICON` (`link`) | đứng **ngay trước** *Bản quyền & cập nhật* (không có thì cuối danh sách) |
 | Tiêu đề trang | `KitLinkTitle` | |
 | Đoạn giới thiệu | `KitLinkIntro` | chữ phụ (màu chữ mờ), đủ 3 dòng – không cắt |
-| Từng app | duyệt `KIT_APPS` **theo thứ tự**, **bỏ app đang chạy** | tFA thấy tNK, tVA · tNK thấy tFA, tVA · tVA thấy tFA, tNK |
+| Từng app | duyệt `KIT_APPS` **theo thứ tự**, **bỏ app đang chạy** | tFA thấy tNK, tVA, tCleanKit · tNK thấy tFA, tVA, tCleanKit · tVA thấy tFA, tNK, tCleanKit · tCleanKit thấy tFA, tNK, tVA |
 | ↳ Tiêu đề nhóm | `KIT_APPS[i].Name` | kiểu tiêu đề mục (Sec) màu xanh thương hiệu |
 | ↳ Dòng mô tả | `KitAppDesc(key)` | chữ phụ, cho phép 2 dòng |
 | ↳ Dòng trạng thái | `KitStatusText(key)` | *Đã có · phiên bản X · đường dẫn* · *(đường dẫn tự chọn)* · *Chưa có trên máy này.* – **tính lại mỗi lần mở trang & sau mỗi nút** |
@@ -134,7 +135,7 @@ Bản dịch tiếng Anh (thêm vào `lang/en.po` của app – giữ đúng nh�
 | Kiểm kê dung lượng & phân quyền thư mục, file trùng lặp, báo cáo cho IT. | Audits folder size & permissions, duplicate files, reports for IT. |
 | Quét mạng nội bộ, kho thiết bị, giám sát – tìm thư mục chia sẻ rồi gửi sang tFolderAudit kiểm kê. | Local network scan, device inventory, monitoring – finds shared folders and sends them to tFolderAudit for auditing. |
 | Tải video / playlist theo quy tắc, quản lý thư viện video và xử lý hàng loạt (cắt, đổi khung, tốc độ…). | Downloads videos / playlists by rules, manages a video library and batch-processes videos (trim, reframe, speed…). |
-| Dọn rác hệ thống, trình duyệt, Zalo, cache AI & lập trình an toàn – xem trước, cách ly, hoàn tác. | Safely cleans system, browser, Zalo, AI & developer caches – preview, quarantine, undo. |
+| Dọn rác máy tính an toàn: tệp tạm, bộ nhớ đệm trình duyệt, Zalo, kho model AI & cache lập trình – xem trước, cách ly, hoàn tác. | Safely cleans PC junk: temporary files, browser caches, Zalo, AI model stores & developer caches – preview, quarantine, undo. |
 | Đã có · phiên bản %s · %s | Installed · version %s · %s |
 | Đã có · %s | Installed · %s |
 | (đường dẫn tự chọn) | (custom path) |
@@ -238,7 +239,7 @@ gốc, giữ số thực; Cursor / Codex được thêm; `--mcp-clients` báo *�
 | tFolderAudit (`tfa`) | Bản gốc – nút Thêm vào mọi trợ lý AI, `--mcp-clients/--mcp-install/--mcp-uninstall`, CI | ✔ từ 1.0.15 |
 | tVideoAuto (`tva`) | Có / thêm máy chủ MCP `--mcp` → chép lõi mục 7a (`tva_mcpclients.pas`, tên `tvideoauto`), trang Cài đặt › Trợ lý AI (MCP) đúng bố cục, 4 tham số dòng lệnh, test CI HOME giả, i18n EN, hướng dẫn vi + en | ✔ từ 1.0.19 (`tva_mcpclients.pas`, e2e mục 7) |
 | tNetKit (`tnk`) | Đã có `--mcp` → chép lõi mục 7a (`tnk_mcpclients.pas`, tên `tnetkit`), trang Cài đặt › Trợ lý AI (MCP), 4 tham số dòng lệnh, test CI, i18n, hướng dẫn | ☐ lần build sau |
-| tCleanKit (`tck`) | Đã có `--mcp` → chép lõi mục 7a (`tck_mcpclients.pas`, tên `tcleankit`), trang Cài đặt › Trợ lý AI (MCP), 4 tham số dòng lệnh, test CI, i18n, hướng dẫn. Đồng bộ `tkit_link.pas` từ bản gốc (kho `tinsoftware/tCleanKit`) | ☐ lần build sau |
+| tCleanKit (`tck`) | Có `--mcp` → `tck_mcpclients.pas` (tên `tcleankit`), Cài đặt › Trợ lý AI (MCP), 4 tham số dòng lệnh, test CI HOME giả, i18n, hướng dẫn; đã thêm vào bảng mục 2 + `KIT_APPS` | ✔ từ 0.1.1 |
 
 Mỗi app làm xong: đánh ✔ + số phiên bản ở bảng này **trong bản gốc** (tFolderAudit) rồi chép skill sang các app.
 

@@ -583,7 +583,7 @@ tVideoAuto-cli --import kenh.csv | --export kenh.csv
 tVideoAuto-cli --process "<chuỗi | tên mẫu>" <file> [file…] [--out <thư mục>] [--dry-run]
 tVideoAuto-cli --find-videos [<thư mục>] [--csv <file.csv>]   # Thư viện: liệt kê video trên máy (mặc định thư mục quét)
 tVideoAuto-cli --capabilities                          # JSON: phiên bản & tham số nhận khi app tinsoftware khác gọi (tKit Link)
-tVideoAuto-cli --find-app tfa|tnk|tva                  # tìm app tinsoftware trên máy (mã thoát 0 có · 1 chưa có · 2 sai tên)
+tVideoAuto-cli --find-app tfa|tnk|tva|tck              # tìm app tinsoftware trên máy (mã thoát 0 có · 1 chưa có · 2 sai tên)
 tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help
 ```
 

@@ -230,7 +230,7 @@ begin
   WriteLn('');
   WriteLn(_('Liên kết app tinsoftware (tKit Link):'));
   WriteLn('  tVideoAuto --capabilities                  ' + _('in JSON: phiên bản & các tham số tVideoAuto nhận khi app khác gọi sang'));
-  WriteLn('  tVideoAuto --find-app <tfa|tnk|tva>        ' + _('tìm app tinsoftware khác trên máy (đường dẫn, phiên bản, nguồn tìm thấy)'));
+  WriteLn('  tVideoAuto --find-app <tfa|tnk|tva|tck>      ' + _('tìm app tinsoftware khác trên máy (đường dẫn, phiên bản, nguồn tìm thấy)'));
   WriteLn('  tVideoAuto --watch --mcp-serve             ' + _('máy chủ không giao diện: bật máy chủ MCP 127.0.0.1 dù cài đặt đang tắt'));
   WriteLn('  tVideoAuto --startup on|off|status         ' + _('khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)'));
   WriteLn(_('  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join'));
@@ -624,7 +624,7 @@ begin
   end;
   if HasOpt('--find-app') then
   begin
-    // chẩn đoán: tìm app tinsoftware khác trên máy (tfa · tnk · tva)
+    // chẩn đoán: tìm app tinsoftware khác trên máy (tfa · tnk · tva · tck)
     v := OptVal('--find-app', '');
     if KitApp(v) < 0 then
     begin
