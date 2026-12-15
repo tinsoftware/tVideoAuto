@@ -85,7 +85,7 @@ msgstr "Download & install"
 msgid "Mở trang tải"
 msgstr "Open download page"
 
-#: src/tkit_link.pas:601 src/tva_dialogs.pas:2189 src/tva_dialogs.pas:2556 src/tva_hldlg.pas:185
+#: src/tkit_link.pas:601 src/tva_dialogs.pas:2189 src/tva_dialogs.pas:2556 src/tva_hldlg.pas:554
 msgid "Đóng"
 msgstr "Close"
 
@@ -1469,7 +1469,7 @@ msgstr "Plays on every computer / TV and re-uploads without errors. Clear to get
 msgid "Hồ sơ = bộ tùy chọn tải có tên. Chọn ở thanh tải nhanh hoặc gán cho từng kênh theo dõi. Bỏ dấu chọn để ẩn khỏi ô chọn nhanh."
 msgstr "A profile is a named set of download options. Pick it in the quick bar or assign it to a watched channel. Untick to hide it from the quick picker."
 
-#: src/tva_dialogs.pas:1758
+#: src/tva_dialogs.pas:1758 src/tva_hldlg.pas:606
 msgid "Thêm"
 msgstr "Add"
 
@@ -2113,15 +2113,15 @@ msgstr "Enter / F3: next match"
 msgid "Không tìm thấy."
 msgstr "Not found."
 
-#: src/tva_highlight.pas:150 src/tva_jobs.pas:2700 src/tva_jobs.pas:2840 src/tva_proc.pas:797
+#: src/tva_highlight.pas:150 src/tva_jobs.pas:2700 src/tva_jobs.pas:2840 src/tva_proc.pas:800
 msgid "Không tìm thấy file: "
 msgstr "File not found: "
 
-#: src/tva_highlight.pas:155 src/tva_jobs.pas:2829 src/tva_proc.pas:599 src/tva_proc.pas:1310
+#: src/tva_highlight.pas:155 src/tva_jobs.pas:2829 src/tva_proc.pas:602 src/tva_proc.pas:1313
 msgid "Chưa có ffmpeg – vào Cài đặt › Công cụ & cập nhật để cài."
 msgstr "ffmpeg is missing – install it in Settings › Tools & updates."
 
-#: src/tva_highlight.pas:166 src/tva_highlight.pas:197 src/tva_proc.pas:623 src/tva_proc.pas:1075
+#: src/tva_highlight.pas:166 src/tva_highlight.pas:197 src/tva_proc.pas:626 src/tva_proc.pas:1078
 msgid "Đã dừng."
 msgstr "Stopped."
 
@@ -2145,73 +2145,209 @@ msgstr "%d scene changes"
 msgid "tiếng đều, ít thay đổi"
 msgstr "steady sound, few changes"
 
-#: src/tva_hldlg.pas:92
+#: src/tva_hldlg.pas:412 src/tva_hldlg.pas:856
 msgid "Cắt clip nổi bật"
 msgstr "Highlight clips"
 
-#: src/tva_hldlg.pas:124
-msgid "Đang phân tích độ ồn và chuyển cảnh… (video dài vài giờ mất 1–3 phút)"
-msgstr "Analysing loudness and scene changes… (a video several hours long takes 1–3 minutes)"
+#: src/tva_hldlg.pas:458
+msgid "Clip nổi bật (tự tìm)"
+msgstr "Highlights (auto)"
 
-#: src/tva_hldlg.pas:127
+#: src/tva_hldlg.pas:459
+msgid "App tự tìm các đoạn sôi động nhất (tiếng to, chuyển cảnh nhiều) – chỉnh lại được"
+msgstr "The app finds the liveliest moments (loud audio, many scene changes) – you can adjust them"
+
+#: src/tva_hldlg.pas:462
+msgid "Chia phần (tự chọn)"
+msgstr "Split (manual)"
+
+#: src/tva_hldlg.pas:463
+msgid "Tự đặt điểm cắt: chia video thành nhiều đoạn, chọn đoạn cần giữ"
+msgstr "Set your own split points: cut the video into parts and pick the ones to keep"
+
+#: src/tva_hldlg.pas:475
 msgid "Số clip"
 msgstr "Clips"
 
-#: src/tva_hldlg.pas:136
+#: src/tva_hldlg.pas:484
 msgid "Dài (giây)"
 msgstr "Length (s)"
 
-#: src/tva_hldlg.pas:148
-msgid "Cắt dọc 9:16 (Shorts, Reels, TikTok)"
-msgstr "Vertical 9:16 (Shorts, Reels, TikTok)"
+#: src/tva_hldlg.pas:500
+msgid "Chia đều mỗi (giây)"
+msgstr "Split evenly every (s)"
 
-#: src/tva_hldlg.pas:164
-msgid "Xuất"
-msgstr "Export"
+#: src/tva_hldlg.pas:509
+msgid "Chia"
+msgstr "Split"
 
-#: src/tva_hldlg.pas:165
-msgid "Cắt các clip đang chọn → việc Xử lý video ở Hàng đợi, lưu cạnh video gốc"
-msgstr "Cut the selected clips → Video tools jobs in the Queue, saved next to the original video"
+#: src/tva_hldlg.pas:509
+msgid "Xoá các điểm cắt hiện có rồi chia đều cả video"
+msgstr "Clear the current split points and split the whole video evenly"
 
-#: src/tva_hldlg.pas:174
+#: src/tva_hldlg.pas:514
+msgid "Bỏ hết điểm cắt"
+msgstr "Clear split points"
+
+#: src/tva_hldlg.pas:525
+msgid "Xử lý thêm mỗi đoạn"
+msgstr "Extra processing per part"
+
+#: src/tva_hldlg.pas:530
+msgid "Không – giữ nguyên khung hình"
+msgstr "None – keep the original frame"
+
+#: src/tva_hldlg.pas:532
+msgid "Dọc 9:16 · 1080p (Shorts, Reels, TikTok)"
+msgstr "Vertical 9:16 · 1080p (Shorts, Reels, TikTok)"
+
+#: src/tva_hldlg.pas:564
 msgid "Xuất & đăng"
 msgstr "Export & post"
 
-#: src/tva_hldlg.pas:175
-msgid "Cắt xong tự đăng từng clip theo quy tắc chọn (YouTube Shorts, TikTok…)"
-msgstr "After cutting, post each clip with the chosen rule (YouTube Shorts, TikTok…)"
+#: src/tva_hldlg.pas:565
+msgid "Cắt xong tự đăng từng đoạn theo quy tắc chọn (YouTube Shorts, TikTok…)"
+msgstr "After cutting, post each part with the chosen rule (YouTube Shorts, TikTok…)"
 
-#: src/tva_hldlg.pas:212
-msgid "Ảnh giữa đoạn đang chọn. Chọn nhiều đoạn: Ctrl / Shift + bấm."
-msgstr "Frame from the middle of the selected clip. Select several: Ctrl / Shift + click."
+#: src/tva_hldlg.pas:575
+msgid "Xuất"
+msgstr "Export"
 
-#: src/tva_hldlg.pas:224
-msgid "Clip"
-msgstr "Clip"
+#: src/tva_hldlg.pas:576
+msgid "Cắt các đoạn đã tích → việc Xử lý video ở Hàng đợi, lưu cạnh video gốc"
+msgstr "Cut the ticked parts → Video tools jobs in the Queue, saved next to the original video"
 
-#: src/tva_hldlg.pas:225
-msgid "Đoạn"
-msgstr "Range"
+#: src/tva_hldlg.pas:606
+msgid "Chia phần: thêm điểm cắt tại vị trí đang xem (phím S). Clip nổi bật: thêm một clip bắt đầu từ đây."
+msgstr "Split: add a split point at the current position (S key). Highlights: add a clip starting here."
 
-#: src/tva_hldlg.pas:226
-msgid "Điểm"
-msgstr "Score"
+#: src/tva_hldlg.pas:612
+msgid "Bỏ đoạn"
+msgstr "Remove part"
 
-#: src/tva_hldlg.pas:227
+#: src/tva_hldlg.pas:612
+msgid "Chia phần: gộp đoạn đang chọn vào đoạn trước (bỏ điểm cắt). Clip nổi bật: bỏ clip."
+msgstr "Split: merge the selected part into the previous one (removes the split point). Highlights: remove the clip."
+
+#: src/tva_hldlg.pas:633
+msgid "Bắt đầu"
+msgstr "Start"
+
+#: src/tva_hldlg.pas:634
+msgid "Kết thúc"
+msgstr "End"
+
+#: src/tva_hldlg.pas:635
+msgid "Dài"
+msgstr "Duration"
+
+#: src/tva_hldlg.pas:636
 msgid "Vì sao"
 msgstr "Why"
 
-#: src/tva_hldlg.pas:308
-msgid "Video dài %s · %d đoạn gợi ý (điểm so với phần còn lại của chính video). Chọn đoạn muốn giữ rồi bấm Xuất."
-msgstr "Video length %s · %d suggested clips (scored against the rest of this video). Select the ones to keep, then click Export."
+#: src/tva_hldlg.pas:659
+msgid "Phát từ đây"
+msgstr "Play from here"
 
-#: src/tva_hldlg.pas:340
-msgid "Clip %d · %s – %s · điểm %d/100"
-msgstr "Clip %d · %s – %s · score %d/100"
+#: src/tva_hldlg.pas:659
+msgid "Phát video từ vị trí đang xem (phím Space)"
+msgstr "Play the video from the current position (Space)"
 
-#: src/tva_hldlg.pas:378 src/tva_jobs.pas:2366
+#: src/tva_hldlg.pas:664
+msgid "Lùi 5 giây (Shift + ←)"
+msgstr "Back 5 seconds (Shift + ←)"
+
+#: src/tva_hldlg.pas:667
+msgid "Lùi 1 khung hình (Ctrl + ←); ← lùi 1 giây"
+msgstr "Back 1 frame (Ctrl + ←); ← goes back 1 second"
+
+#: src/tva_hldlg.pas:670
+msgid "Tới 1 khung hình (Ctrl + →); → tới 1 giây"
+msgstr "Forward 1 frame (Ctrl + →); → goes forward 1 second"
+
+#: src/tva_hldlg.pas:673
+msgid "Tới 5 giây (Shift + →)"
+msgstr "Forward 5 seconds (Shift + →)"
+
+#: src/tva_hldlg.pas:684
+msgid "Đặt đầu"
+msgstr "Set start"
+
+#: src/tva_hldlg.pas:684
+msgid "Đầu đoạn đang chọn = vị trí đang xem (phím I)"
+msgstr "Start of the selected part = current position (I key)"
+
+#: src/tva_hldlg.pas:690
+msgid "Đặt cuối"
+msgstr "Set end"
+
+#: src/tva_hldlg.pas:690
+msgid "Cuối đoạn đang chọn = vị trí đang xem (phím O)"
+msgstr "End of the selected part = current position (O key)"
+
+#: src/tva_hldlg.pas:696
+msgid "Phát đoạn"
+msgstr "Play part"
+
+#: src/tva_hldlg.pas:696
+msgid "Phát đúng đoạn đang chọn từ đầu tới cuối"
+msgstr "Play exactly the selected part, start to end"
+
+#: src/tva_hldlg.pas:727
+msgid "Không đọc được thời lượng video."
+msgstr "Couldn't read the video duration."
+
+#: src/tva_hldlg.pas:828
+msgid "%d đoạn · %s"
+msgstr "%d part(s) · %s"
+
+#: src/tva_hldlg.pas:856
+msgid "Chia phần video"
+msgstr "Split video"
+
+#: src/tva_hldlg.pas:999
+msgid "Phát video"
+msgstr "Play video"
+
+#: src/tva_hldlg.pas:1000
+msgid "Đã mở bằng ứng dụng mặc định – tua tới %s."
+msgstr "Opened with the default app – seek to %s."
+
+#: src/tva_hldlg.pas:1102
+msgid "Tự chọn"
+msgstr "Manual"
+
+#: src/tva_hldlg.pas:1229
+msgid "Đang phân tích độ ồn và chuyển cảnh… (video dài vài giờ mất 1–3 phút)"
+msgstr "Analysing loudness and scene changes… (a video several hours long takes 1–3 minutes)"
+
+#: src/tva_hldlg.pas:1230
+msgid "Kéo thanh thời gian hoặc dùng ← → để tìm chỗ cắt, bấm Thêm (S) để đặt điểm cắt. Đang phân tích độ sôi động…"
+msgstr "Drag the timeline or use ← → to find a cut point, click Add (S) to set a split point. Analysing activity…"
+
+#: src/tva_hldlg.pas:1233
+msgid "Video dài %s · %d đoạn gợi ý (điểm so với phần còn lại của chính video). Kéo mép đoạn trên thanh thời gian để chỉnh."
+msgstr "Video length %s · %d suggested clip(s) (scored against the rest of the same video). Drag a clip's edges on the timeline to adjust."
+
+#: src/tva_hldlg.pas:1235
+msgid "Video dài %s · %d đoạn. Kéo thanh thời gian / ← → để tìm chỗ cắt, Thêm (S) đặt điểm cắt, kéo mép đoạn để chỉnh."
+msgstr "Video length %s · %d part(s). Drag the timeline / ← → to find a cut, Add (S) sets a split point, drag a part's edges to adjust."
+
+#: src/tva_hldlg.pas:1245
+msgid "Khung hình tại %s (khung %d)"
+msgstr "Frame at %s (frame %d)"
+
+#: src/tva_hldlg.pas:1331 src/tva_jobs.pas:2366
 msgid "%s – clip nổi bật %d"
 msgstr "%s – highlight %d"
+
+#: src/tva_hldlg.pas:1335
+msgid "phần"
+msgstr "part"
+
+#: src/tva_hldlg.pas:1336
+msgid "%s – phần %d"
+msgstr "%s – part %d"
 
 #: src/tva_joblist.pas:350 src/tva_main.pas:1154
 msgid "Tải ngay (không chờ lượt)"
@@ -2457,7 +2593,7 @@ msgstr "@%s is not live right now. Add it to Watched channels to record automati
 msgid "Link là phiên live %s – chuyển sang ghi live."
 msgstr "The link is a live session of %s – switched to live recording."
 
-#: src/tva_jobs.pas:1711 src/tva_proc.pas:1079
+#: src/tva_jobs.pas:1711 src/tva_proc.pas:1082
 msgid "Nhận dạng giọng nói (whisper.cpp)…"
 msgstr "Speech recognition (whisper.cpp)…"
 
@@ -2581,7 +2717,7 @@ msgstr "Video processing failed, original kept: "
 msgid "Chia thành từng phần %d phút…"
 msgstr "Splitting into %d-minute parts…"
 
-#: src/tva_jobs.pas:2528 src/tva_proc.pas:975
+#: src/tva_jobs.pas:2528 src/tva_proc.pas:978
 msgid " - phần %d"
 msgstr " - part %d"
 
@@ -2601,7 +2737,7 @@ msgstr "Rule \"%s\" has no destination (Rules › Edit › Upload to YouTube / P
 msgid " (nối %d file)"
 msgstr " (%d files merged)"
 
-#: src/tva_jobs.pas:2862 src/tva_proc.pas:1184 src/tva_proc.pas:1233
+#: src/tva_jobs.pas:2862 src/tva_proc.pas:1187 src/tva_proc.pas:1236
 msgid "Nối các file…"
 msgstr "Merging files…"
 
@@ -5089,19 +5225,19 @@ msgstr "Audio M4A (original quality)"
 msgid "Mặc định"
 msgstr "Default"
 
-#: src/tva_model.pas:1807 src/tva_proc.pas:440
+#: src/tva_model.pas:1807 src/tva_proc.pas:443
 msgid "Xoay phải 90°"
 msgstr "Rotate right 90°"
 
-#: src/tva_model.pas:1808 src/tva_proc.pas:441
+#: src/tva_model.pas:1808 src/tva_proc.pas:444
 msgid "Xoay trái 90°"
 msgstr "Rotate left 90°"
 
-#: src/tva_model.pas:1809 src/tva_proc.pas:442
+#: src/tva_model.pas:1809 src/tva_proc.pas:445
 msgid "Xoay 180°"
 msgstr "Rotate 180°"
 
-#: src/tva_model.pas:1810 src/tva_proc.pas:445
+#: src/tva_model.pas:1810 src/tva_proc.pas:448
 msgid "Lật dọc"
 msgstr "Flip vertical"
 
@@ -5297,317 +5433,321 @@ msgstr "Don't see the video you want? Expand more comments / play the video in t
 msgid "Tải qua mã video dùng cookie của Trình duyệt trong app."
 msgstr "Downloading by video ID uses the in-app browser's cookies."
 
-#: src/tva_proc.pas:350
+#: src/tva_proc.pas:353
 msgid "Bước xử lý không hợp lệ: \"%s\""
 msgstr "Invalid processing step: \"%s\""
 
-#: src/tva_proc.pas:363 src/tva_proc.pas:1135
+#: src/tva_proc.pas:366 src/tva_proc.pas:1138
 msgid "Giá trị không hợp lệ ở bước \"%s\": %s"
 msgstr "Invalid value in step \"%s\": %s"
 
-#: src/tva_proc.pas:379
+#: src/tva_proc.pas:382
 msgid "Bước \"%s\" không dùng chung với \"%s\" (clip nổi bật tự chọn đoạn)."
 msgstr "Step \"%s\" can't be combined with \"%s\" (highlight clips pick the ranges themselves)."
 
-#: src/tva_proc.pas:414
+#: src/tva_proc.pas:417
 msgid "Cắt đoạn (từ – đến)"
 msgstr "Trim (from – to)"
 
-#: src/tva_proc.pas:415
+#: src/tva_proc.pas:418
 msgid "Cắt khung hình (crop)"
 msgstr "Crop frame"
 
-#: src/tva_proc.pas:416
+#: src/tva_proc.pas:419
 msgid "Đổi độ phân giải (scale)"
 msgstr "Resize (scale up / down)"
 
-#: src/tva_proc.pas:417
+#: src/tva_proc.pas:420
 msgid "Xoay hình"
 msgstr "Rotate"
 
-#: src/tva_proc.pas:418
+#: src/tva_proc.pas:421
 msgid "Lật hình (ngang / dọc)"
 msgstr "Flip (horizontal / vertical)"
 
-#: src/tva_proc.pas:419
+#: src/tva_proc.pas:422
 msgid "Tốc độ (tua nhanh / chậm)"
 msgstr "Speed (fast / slow motion)"
 
-#: src/tva_proc.pas:420 src/tva_proc.pas:452
+#: src/tva_proc.pas:423 src/tva_proc.pas:455
 msgid "Tắt tiếng"
 msgstr "Mute"
 
-#: src/tva_proc.pas:421
+#: src/tva_proc.pas:424
 msgid "Chuyển thành âm thanh"
 msgstr "Convert to audio"
 
-#: src/tva_proc.pas:422
+#: src/tva_proc.pas:425
 msgid "Chia thành nhiều phần (splitter)"
 msgstr "Split into parts (splitter)"
 
-#: src/tva_proc.pas:423
+#: src/tva_proc.pas:426
 msgid "Nối các file (joiner)"
 msgstr "Merge files (merger)"
 
-#: src/tva_proc.pas:424
+#: src/tva_proc.pas:427
 msgid "Chất lượng nén"
 msgstr "Encoding quality"
 
-#: src/tva_proc.pas:425
+#: src/tva_proc.pas:428
 msgid "Phụ đề tự động (nhận dạng giọng nói)"
 msgstr "Auto subtitles (speech recognition)"
 
-#: src/tva_proc.pas:426
+#: src/tva_proc.pas:429
 msgid "Cắt clip nổi bật (tự tìm đoạn hay)"
 msgstr "Highlight clips (find the best moments)"
 
-#: src/tva_proc.pas:436
+#: src/tva_proc.pas:439
 msgid "Cắt đoạn %s"
 msgstr "Trim %s"
 
-#: src/tva_proc.pas:437 src/tva_proc.pas:437
+#: src/tva_proc.pas:440 src/tva_proc.pas:440
 msgid "Khung %s"
 msgstr "Frame %s"
 
-#: src/tva_proc.pas:444
+#: src/tva_proc.pas:447
 msgid "Lật ngang"
 msgstr "Flip horizontal"
 
-#: src/tva_proc.pas:446
+#: src/tva_proc.pas:449
 msgid "Lật ngang + dọc"
 msgstr "Flip horizontal + vertical"
 
-#: src/tva_proc.pas:449
+#: src/tva_proc.pas:452
 msgid "Tua nhanh ×%s"
 msgstr "Speed up ×%s"
 
-#: src/tva_proc.pas:451
+#: src/tva_proc.pas:454
 msgid "Chậm ×%s"
 msgstr "Slow down ×%s"
 
-#: src/tva_proc.pas:456
+#: src/tva_proc.pas:459
 msgid "Chia %s phần"
 msgstr "Split into %s parts"
 
-#: src/tva_proc.pas:458
+#: src/tva_proc.pas:461
 msgid "Mỗi phần %s phút"
 msgstr "%s minutes per part"
 
-#: src/tva_proc.pas:459
+#: src/tva_proc.pas:462
 msgid "Nối file"
 msgstr "Merge files"
 
-#: src/tva_proc.pas:461
+#: src/tva_proc.pas:464
 msgid "Nén nhanh"
 msgstr "Fast encoding"
 
-#: src/tva_proc.pas:462
+#: src/tva_proc.pas:465
 msgid "Nén đẹp"
 msgstr "High-quality encoding"
 
-#: src/tva_proc.pas:463
+#: src/tva_proc.pas:466
 msgid "Nén cân bằng"
 msgstr "Balanced encoding"
 
-#: src/tva_proc.pas:465
+#: src/tva_proc.pas:468
 msgid "Phụ đề in vào hình"
 msgstr "Burned-in subtitles"
 
-#: src/tva_proc.pas:466
+#: src/tva_proc.pas:469
 msgid "Phụ đề .srt"
 msgstr "Subtitles .srt"
 
-#: src/tva_proc.pas:468
+#: src/tva_proc.pas:471
 msgid "%s clip nổi bật × %s giây"
 msgstr "%s highlight clips × %s s"
 
-#: src/tva_proc.pas:835 src/tva_proc.pas:1550
+#: src/tva_proc.pas:838 src/tva_proc.pas:1553
 msgid "Không thể vừa tắt tiếng vừa chuyển thành âm thanh."
 msgstr "Cannot mute and convert to audio at the same time."
 
-#: src/tva_proc.pas:841
+#: src/tva_proc.pas:844
 msgid "Điểm bắt đầu cắt đoạn nằm sau cuối video."
 msgstr "The trim start is past the end of the video."
 
-#: src/tva_proc.pas:852 src/tva_proc.pas:1555
+#: src/tva_proc.pas:855 src/tva_proc.pas:1558
 msgid "Video không có tiếng – không chuyển thành âm thanh được."
 msgstr "The video has no sound – cannot convert to audio."
 
-#: src/tva_proc.pas:932
+#: src/tva_proc.pas:935
 msgid "Đang xử lý…"
 msgstr "Processing…"
 
-#: src/tva_proc.pas:940
+#: src/tva_proc.pas:943
 msgid "ffmpeg không tạo được file kết quả."
 msgstr "ffmpeg did not produce an output file."
 
-#: src/tva_proc.pas:946
+#: src/tva_proc.pas:949
 msgid "Chuỗi xử lý không có bước nào thay đổi video."
 msgstr "The processing chain has no step that changes the video."
 
-#: src/tva_proc.pas:955
+#: src/tva_proc.pas:958
 msgid "Chia thành nhiều phần…"
 msgstr "Splitting into parts…"
 
-#: src/tva_proc.pas:962
+#: src/tva_proc.pas:965
 msgid "Không đọc được thời lượng để chia phần."
 msgstr "Cannot read the duration to split into parts."
 
-#: src/tva_proc.pas:988
+#: src/tva_proc.pas:991
 msgid "Không đổi tên được file kết quả: "
 msgstr "Cannot rename the output file: "
 
-#: src/tva_proc.pas:1020
+#: src/tva_proc.pas:1023
 msgid "In phụ đề vào hình…"
 msgstr "Burning in subtitles…"
 
-#: src/tva_proc.pas:1063
+#: src/tva_proc.pas:1066
 msgid "ffmpeg lỗi: "
 msgstr "ffmpeg error: "
 
-#: src/tva_proc.pas:1139
+#: src/tva_proc.pas:1142
 msgid "Tìm đoạn nổi bật (độ ồn, chuyển cảnh)…"
 msgstr "Finding highlights (loudness, scene changes)…"
 
-#: src/tva_proc.pas:1149
+#: src/tva_proc.pas:1152
 msgid "Cắt clip nổi bật %d / %d"
 msgstr "Cutting highlight %d / %d"
 
-#: src/tva_proc.pas:1169
+#: src/tva_proc.pas:1172
 msgid "Cần ít nhất 2 file để nối."
 msgstr "At least 2 files are needed to merge."
 
-#: src/tva_proc.pas:1228
+#: src/tva_proc.pas:1231
 msgid "Chuẩn hóa file %d/%d…"
 msgstr "Normalizing file %d/%d…"
 
-#: src/tva_proc.pas:1323
+#: src/tva_proc.pas:1326
 msgid "Không đọc được thông tin file (không phải video / âm thanh?)."
 msgstr "Cannot read the file info (not a video / audio file?)."
 
-#: src/tva_proc.pas:1386
+#: src/tva_proc.pas:1389
 msgid "File không có hình và tiếng."
 msgstr "The file has no video and no audio."
 
-#: src/tva_proc.pas:1408
+#: src/tva_proc.pas:1411
 msgid "%s (khung #%d)"
 msgstr "%s (frame #%d)"
 
-#: src/tva_proc.pas:1453
+#: src/tva_proc.pas:1456
 msgid "Cắt khung hình: giữ vùng %d×%d tại x = %d, y = %d (trên khung %d×%d)."
 msgstr "Crop: keep a %d×%d area at x = %d, y = %d (of the %d×%d frame)."
 
-#: src/tva_proc.pas:1464
+#: src/tva_proc.pas:1467
 msgid "Cắt khung %s: giữ vùng giữa %d×%d (x = %d) – bỏ %d px bên trái, %d px bên phải."
 msgstr "Crop %s: keep the centre %d×%d (x = %d) – removes %d px on the left, %d px on the right."
 
-#: src/tva_proc.pas:1467
+#: src/tva_proc.pas:1470
 msgid "Cắt khung %s: giữ vùng giữa %d×%d (y = %d) – bỏ %d px phía trên, %d px phía dưới."
 msgstr "Crop %s: keep the centre %d×%d (y = %d) – removes %d px at the top, %d px at the bottom."
 
-#: src/tva_proc.pas:1470
+#: src/tva_proc.pas:1473
 msgid "Cắt khung %s: khung đã đúng tỉ lệ – không bỏ phần nào (%d×%d)."
 msgstr "Crop %s: the frame already has this aspect ratio – nothing removed (%d×%d)."
 
-#: src/tva_proc.pas:1504
+#: src/tva_proc.pas:1507
 msgid "Đổi độ phân giải: %d×%d → %d×%d (phóng to ×%s – không nét hơn bản gốc)."
 msgstr "Resolution: %d×%d → %d×%d (upscaled ×%s – not sharper than the source)."
 
-#: src/tva_proc.pas:1507
+#: src/tva_proc.pas:1510
 msgid "Đổi độ phân giải: giữ %d×%d (đã đúng cỡ)."
 msgstr "Resolution: keep %d×%d (already this size)."
 
-#: src/tva_proc.pas:1509
+#: src/tva_proc.pas:1512
 msgid "Đổi độ phân giải: %d×%d → %d×%d (thu nhỏ)."
 msgstr "Resolution: %d×%d → %d×%d (downscaled)."
 
-#: src/tva_proc.pas:1519
+#: src/tva_proc.pas:1522
 msgid "%s: %d×%d → %d×%d."
 msgstr "%s: %d×%d → %d×%d."
 
-#: src/tva_proc.pas:1523
+#: src/tva_proc.pas:1526
 msgid "%s: lộn ngược khung hình, giữ %d×%d."
 msgstr "%s: frame turned upside down, keeps %d×%d."
 
-#: src/tva_proc.pas:1528
+#: src/tva_proc.pas:1531
 msgid "Lật ngang: ảnh gương trái ↔ phải (chữ trong video sẽ bị ngược)."
 msgstr "Flip horizontal: mirror left ↔ right (text in the video will be reversed)."
 
-#: src/tva_proc.pas:1529
+#: src/tva_proc.pas:1532
 msgid "Lật dọc: trên ↔ dưới."
 msgstr "Flip vertical: top ↔ bottom."
 
-#: src/tva_proc.pas:1530
+#: src/tva_proc.pas:1533
 msgid "Lật ngang + dọc (giống xoay 180°)."
 msgstr "Flip horizontal + vertical (same as rotate 180°)."
 
-#: src/tva_proc.pas:1538
+#: src/tva_proc.pas:1541
 msgid "Nối file: các file trong danh sách được nối thành một trước khi xử lý (xem trước theo file đang chọn)."
 msgstr "Join files: the files in the list are joined into one before processing (the preview shows the selected file)."
 
-#: src/tva_proc.pas:1541
+#: src/tva_proc.pas:1544
 msgid "Phụ đề tự động: nhận dạng giọng nói (whisper.cpp, ngay trên máy) sau các bước khác rồi in chữ vào hình; giữ thêm file .srt."
 msgstr "Auto subtitles: speech recognition (whisper.cpp, on this computer) after the other steps, then burned into the picture; the .srt file is kept too."
 
-#: src/tva_proc.pas:1543
+#: src/tva_proc.pas:1546
 msgid "Phụ đề tự động: nhận dạng giọng nói (whisper.cpp, ngay trên máy) sau các bước khác → file .srt cùng tên video."
 msgstr "Auto subtitles: speech recognition (whisper.cpp, on this computer) after the other steps → .srt file with the video's name."
 
-#: src/tva_proc.pas:1565
+#: src/tva_proc.pas:1568
 msgid "Điểm bắt đầu cắt đoạn (%s) nằm sau cuối video (%s)."
 msgstr "The trim start (%s) is past the end of the video (%s)."
 
-#: src/tva_proc.pas:1570
+#: src/tva_proc.pas:1573
 msgid "Cắt đoạn: giữ từ %s đến %s – dài %s; bỏ %s ở đầu, %s ở cuối."
 msgstr "Trim: keep %s to %s – %s long; removes %s at the start, %s at the end."
 
-#: src/tva_proc.pas:1578
+#: src/tva_proc.pas:1581
 msgid "Clip nổi bật: tự tìm tối đa %d đoạn dài %d giây có tiếng to / reo hò, chuyển cảnh nhiều; mỗi đoạn ra một file \"… - clip N\"."
 msgstr "Highlight clips: finds up to %d clips of %d seconds with loud / cheering sound and busy scene changes; each becomes a file \"… - clip N\"."
 
-#: src/tva_proc.pas:1579
+#: src/tva_proc.pas:1582
 msgid "Các bước sau áp cho từng clip. Xem trước theo cả video."
 msgstr "The following steps apply to each clip. The preview shows the whole video."
 
-#: src/tva_proc.pas:1582
+#: src/tva_proc.pas:1585
 msgid "Tốc độ ×%s: %s → %s; tiếng đổi nhịp, giữ cao độ (atempo)."
 msgstr "Speed ×%s: %s → %s; audio tempo changes, pitch kept (atempo)."
 
-#: src/tva_proc.pas:1585
+#: src/tva_proc.pas:1588
 msgid "Tắt tiếng: bỏ hẳn luồng âm thanh."
 msgstr "Mute: the audio stream is removed."
 
-#: src/tva_proc.pas:1593
+#: src/tva_proc.pas:1596
 msgid "Chuyển thành âm thanh: MP3 (VBR chất lượng cao ~190 kbps), bỏ hình."
 msgstr "Convert to audio: MP3 (high-quality VBR ~190 kbps), video removed."
 
-#: src/tva_proc.pas:1594
+#: src/tva_proc.pas:1597
 msgid "Chuyển thành âm thanh: M4A (AAC 192 kbps), bỏ hình."
 msgstr "Convert to audio: M4A (AAC 192 kbps), video removed."
 
-#: src/tva_proc.pas:1596
+#: src/tva_proc.pas:1599
 msgid "Chuyển thành âm thanh: WAV (PCM 16-bit, không nén – file lớn), bỏ hình."
 msgstr "Convert to audio: WAV (16-bit PCM, uncompressed – large file), video removed."
 
-#: src/tva_proc.pas:1619
+#: src/tva_proc.pas:1622
 msgid "Nén lại một lần: H.264 CRF %s, preset %s%s."
 msgstr "Re-encode once: H.264 CRF %s, preset %s%s."
 
-#: src/tva_proc.pas:1623
+#: src/tva_proc.pas:1626
 msgid "Không nén lại: giữ nguyên luồng hình / tiếng (-c copy) – nhanh, không giảm chất lượng."
 msgstr "No re-encode: video / audio streams are copied (-c copy) – fast, no quality loss."
 
-#: src/tva_proc.pas:1650
+#: src/tva_proc.pas:1653
 msgid "Chia thành %d phần, mỗi phần ~%s%s."
 msgstr "Split into %d parts, ~%s each%s."
 
-#: src/tva_proc.pas:1651
+#: src/tva_proc.pas:1654
 msgid "(cắt ở khung hình khóa – mỗi phần có thể lệch vài giây)"
 msgstr "(cut at keyframes – each part may be off by a few seconds)"
 
-#: src/tva_proc.pas:1694
+#: src/tva_proc.pas:1697
 msgid "Không lấy được khung hình."
 msgstr "Cannot grab the frame."
+
+#: src/tva_proc.pas:1738
+msgid "Chưa có trình phát tua được (ffplay, mpv hoặc VLC) – cài VLC rồi thử lại."
+msgstr "No player that can seek was found (ffplay, mpv or VLC) – install VLC and try again."
 
 #: src/tva_procview.pas:165
 msgid "Tới khung đầu của đoạn giữ lại"
@@ -6361,19 +6501,19 @@ msgstr "Downloading %s …"
 msgid "Lỗi tải: "
 msgstr "Download error: "
 
-#: src/tva_ytdlp.pas:755
+#: src/tva_ytdlp.pas:755 src/tva_ytdlp.pas:804
 msgid "Không tìm thấy đủ file trong gói tải về."
 msgstr "Could not find all files in the downloaded package."
 
-#: src/tva_ytdlp.pas:813
+#: src/tva_ytdlp.pas:822
 msgid "Linux: cài ffmpeg bằng trình quản lý gói (VD: sudo apt install ffmpeg)."
 msgstr "Linux: install ffmpeg with your package manager (e.g. sudo apt install ffmpeg)."
 
-#: src/tva_ytdlp.pas:837
+#: src/tva_ytdlp.pas:846
 msgid "Đã cài đủ công cụ."
 msgstr "All tools installed."
 
-#: src/tva_ytdlp.pas:837
+#: src/tva_ytdlp.pas:846
 msgid "Chưa cài đủ công cụ – xem thông báo lỗi phía trên."
 msgstr "Some tools are missing – see the errors above."
 
@@ -6572,6 +6712,12 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "Clients › Create client › Application type: Desktop app › Create › bấm Download JSON. Rồi bấm \"Nhập tệp JSON\" ở dưới"
 #~ msgstr "Clients › Create client › Application type: Desktop app › Create › click Download JSON. Then click \"Import JSON file\" below"
 
+#~ msgid "Clip"
+#~ msgstr "Clip"
+
+#~ msgid "Clip %d · %s – %s · điểm %d/100"
+#~ msgstr "Clip %d · %s – %s · score %d/100"
+
 #~ msgid "Cài đặt › Kết nối tài khoản › trình duyệt mở › chọn tài khoản / kênh. Google báo \"chưa xác minh\" vì khóa là của chính bạn:"
 #~ msgstr "Settings › Connect account › the browser opens › pick the account / channel. Google says \"unverified\" because the key is your own:"
 
@@ -6593,6 +6739,12 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "Cắt"
 #~ msgstr "Split"
 
+#~ msgid "Cắt các clip đang chọn → việc Xử lý video ở Hàng đợi, lưu cạnh video gốc"
+#~ msgstr "Cut the selected clips → Video tools jobs in the Queue, saved next to the original video"
+
+#~ msgid "Cắt dọc 9:16 (Shorts, Reels, TikTok)"
+#~ msgstr "Vertical 9:16 (Shorts, Reels, TikTok)"
+
 #~ msgid "Cắt mỗi 10 phút"
 #~ msgstr "Split every 10 minutes"
 
@@ -6607,6 +6759,9 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 
 #~ msgid "Cắt thành từng phần (phút)"
 #~ msgstr "Split into parts of (minutes)"
+
+#~ msgid "Cắt xong tự đăng từng clip theo quy tắc chọn (YouTube Shorts, TikTok…)"
+#~ msgstr "After cutting, post each clip with the chosen rule (YouTube Shorts, TikTok…)"
 
 #~ msgid "Dán link từ bộ nhớ tạm"
 #~ msgstr "Paste link from clipboard"
@@ -6770,6 +6925,9 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "VD crop=9:16;scale=1080;speed=2 – các bước: trim crop scale rotate flip speed mute audio split quality."
 #~ msgstr "E.g. crop=9:16;scale=1080;speed=2 – steps: trim crop scale rotate flip speed mute audio split quality."
 
+#~ msgid "Video dài %s · %d đoạn gợi ý (điểm so với phần còn lại của chính video). Chọn đoạn muốn giữ rồi bấm Xuất."
+#~ msgstr "Video length %s · %d suggested clips (scored against the rest of this video). Select the ones to keep, then click Export."
+
 #~ msgid "Video giới hạn độ tuổi – cần cookie của tài khoản đã xác minh tuổi (Cài đặt › Đăng nhập nền tảng)."
 #~ msgstr "Age-restricted video – needs cookies of an age-verified account (Settings › Platform sign-in)."
 
@@ -6818,6 +6976,12 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 #~ msgid "xóa file sau khi tải lên"
 #~ msgstr "delete file after upload"
 
+#~ msgid "Điểm"
+#~ msgstr "Score"
+
+#~ msgid "Đoạn"
+#~ msgstr "Range"
+
 #~ msgid "Đã hết hạn mức tải lên YouTube hôm nay (quota) – thử lại ngày mai."
 #~ msgstr "Today's YouTube upload quota is used up – try again tomorrow."
 
@@ -6841,6 +7005,9 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 
 #~ msgid "để gửi việc qua lại, VD Thư viện › Tìm nâng cao gửi các thư mục video sang tFolderAudit. Chưa có thì cài tự động từ trang phát hành chính thức."
 #~ msgstr "to hand work to one another, e.g. Library › Advanced search sends your video folders to tFolderAudit. Missing apps can be installed automatically from the official release page."
+
+#~ msgid "Ảnh giữa đoạn đang chọn. Chọn nhiều đoạn: Ctrl / Shift + bấm."
+#~ msgstr "Frame from the middle of the selected clip. Select several: Ctrl / Shift + click."
 
 #~ msgid "Ổ lưu chỉ còn trống %s (dưới %d GB) – tạm không bắt đầu việc mới. Dọn bớt ổ hoặc đổi nơi lưu."
 #~ msgstr "Only %s free on the save drive (below %d GB) – not starting new jobs. Free up space or change the save folder."

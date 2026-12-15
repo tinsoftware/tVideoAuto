@@ -98,6 +98,9 @@ function PlanProcess(const Info: TMediaInfo; const Steps: TProcSteps; const SrcE
 { lấy 1 khung hình tại T giây (khung gốc nếu VF = ''), thu vừa MaxW × MaxH → file PNG }
 function GrabFrame(const Src: string; T: Double; const VF: string; MaxW, MaxH: Integer; const Dst: string;
   out Err: string): Boolean;
+{ phát video từ giây T (Len > 0: chỉ đoạn dài Len giây) bằng trình phát ngoài tua được: ffplay (đi kèm ffmpeg) → mpv → VLC;
+  không có → False, Err = lời nhắn (giao diện mở bằng ứng dụng mặc định) }
+function PlayAt(const FN: string; T, Len: Double; out Err: string): Boolean;
 { 75.5 → "1:15.500"; 3725 → "1:02:05.000" }
 function TimeCode(Sec: Double): string;
 { thời lượng gọn: 75.4 → "1:15"; 3725 → "1:02:05"; dưới 10 giây giữ 1 số lẻ: 4.25 → "0:04.3" }
@@ -108,7 +111,7 @@ function FrameAt(T, Fps: Double): Int64;
 implementation
 
 uses
-  StrUtils, Math, tva_sys, tva_ffmpeg, tva_i18n, tva_subs, tva_highlight;
+  StrUtils, Math, Process, tva_sys, tva_ffmpeg, tva_i18n, tva_subs, tva_highlight;
 
 const
   FS: TFormatSettings = (CurrencyFormat: 1; NegCurrFormat: 5; ThousandSeparator: ','; DecimalSeparator: '.';
@@ -1692,6 +1695,87 @@ begin
   Result := FileExists(Dst) and (FileSizeOf(Dst) > 0);
   if not Result then
     Err := IfThen(Trim(o) <> '', Trim(o), _('Không lấy được khung hình.'));
+end;
+
+function PlayAt(const FN: string; T, Len: Double; out Err: string): Boolean;
+var
+  exe, kind, c: string;
+  p: TProcess;
+  cands: array of string;
+begin
+  Err := '';
+  kind := 'ffplay';
+  exe := FindTool('ffplay');
+  if exe = '' then
+  begin
+    kind := 'mpv';
+    exe := FindTool('mpv');
+  end;
+  if exe = '' then
+  begin
+    kind := 'vlc';
+    exe := FindTool('vlc');
+    if exe = '' then
+    begin
+      {$IF defined(WINDOWS)}
+      cands := [GetEnvironmentVariable('ProgramFiles') + '\VideoLAN\VLC\vlc.exe',
+        GetEnvironmentVariable('ProgramFiles(x86)') + '\VideoLAN\VLC\vlc.exe'];
+      {$ELSEIF defined(DARWIN)}
+      cands := ['/Applications/VLC.app/Contents/MacOS/VLC'];
+      {$ELSE}
+      cands := ['/usr/bin/vlc', '/snap/bin/vlc'];
+      {$ENDIF}
+      for c in cands do
+        if FileExists(c) then
+        begin
+          exe := c;
+          Break;
+        end;
+    end;
+  end;
+  if exe = '' then
+  begin
+    Err := _('Chưa có trình phát tua được (ffplay, mpv hoặc VLC) – cài VLC rồi thử lại.');
+    Exit(False);
+  end;
+  p := TProcess.Create(nil);
+  try
+    p.Executable := exe;
+    if kind = 'ffplay' then
+    begin
+      p.Parameters.AddStrings(['-hide_banner', '-loglevel', 'error', '-autoexit', '-window_title',
+        ExtractFileName(FN) + '  @ ' + TimeCode(T), '-x', '960', '-y', '540', '-ss', FNum(Max(0, T))]);
+      if Len > 0 then
+        p.Parameters.AddStrings(['-t', FNum(Len)]);
+    end
+    else if kind = 'mpv' then
+    begin
+      p.Parameters.Add('--start=' + FNum(Max(0, T)));
+      if Len > 0 then
+        p.Parameters.Add('--length=' + FNum(Len));
+      p.Parameters.Add('--keep-open=no');
+    end
+    else
+    begin
+      p.Parameters.Add('--start-time=' + FNum(Max(0, T)));
+      if Len > 0 then
+        p.Parameters.AddStrings(['--stop-time=' + FNum(T + Len), '--play-and-exit']);
+    end;
+    p.Parameters.Add(FN);
+    p.Options := [poNoConsole];
+    try
+      p.Execute;
+      Result := True;
+    except
+      on E: Exception do
+      begin
+        Err := E.Message;
+        Result := False;
+      end;
+    end;
+  finally
+    p.Free;
+  end;
 end;
 
 end.

@@ -405,10 +405,22 @@ moments (compared with this video's normal level, plus how sharply it rises over
 no internet or AI needed.
 
 - **Highlight clips dialog** – *History ›* **Highlight clips** button (or right-click › *Highlight clips…*), *Library › right-click › Highlight clips…*, or the small 🎬 button on a finished live card in the Queue:
-  the app analyses the video (a live of a few hours takes 1–3 minutes) and suggests clips with a **Score** (0–100, against the rest of the
-  video) and **Why** (*loud / cheering*, *N scene changes*). Change **Clips**, **Length (s)**, **Vertical 9:16** – the list updates at once
-  without re-analysing. Select a clip → a frame from its middle shows on the right. **EXPORT** = each clip becomes a *Video tools* job in the
-  Queue (`<name> - clip N.mp4` next to the original); **Export & post** = after cutting, each clip is posted with the chosen rule.
+  the dialog has **2 modes** sharing one editor:
+  - **Highlights (auto)** – the app analyses the video (a live of a few hours takes 1–3 minutes) and suggests clips with a **Score**
+    (0–100, against the rest of the video) and **Why** (*loud / cheering*, *N scene changes*). Change **Clips**, **Length (s)** – the list
+    updates at once without re-analysing; **Add** = add a clip of your own starting at the current position.
+  - **Split (manual)** – like *MP4 Splitter*: set your own **split points** to cut the video into consecutive parts, then tick the parts to keep.
+    **Add** (**S** key) = split point at the current position · **Remove part** = merge into the previous part · **Split evenly every … s** · **Clear split points**.
+  - **Editor:** a large frame at the current position (in the frame of *Extra processing* – e.g. vertical 9:16); the **timeline** shows a grey
+    curve of the video's "activity" (sound + scene changes – spot the good parts by eye), parts in blue, click / drag to seek, **drag the
+    edges** of the selected part to adjust the cut; back / forward 5 seconds and 1 frame; **Set start** / **Set end** (**I** / **O** keys) =
+    edge of the selected part at the current position. The parts list has **tick boxes** (only ticked parts are exported), **Start · End ·
+    Duration**; double-click = play the part.
+  - **Play from here** (**Space**) / **Play part** – opens a player window at exactly that point with *ffplay* (Windows: downloaded with
+    ffmpeg), *mpv* or *VLC*; with none of them the default app opens the file. ← → keys go back / forward 1 second (Shift: 5 s, Ctrl: 1 frame).
+  - **Extra processing per part:** *None* · *Vertical 9:16 · 1080p* · or a **saved processing preset** from the Video tools tab (rotate, speed, logo, subtitles…).
+  - **EXPORT** = each ticked part becomes a *Video tools* job in the Queue (`<name> - clip N.mp4` / `<name> - part N.mp4` next to the
+    original); **Export & post** = after cutting, each part is posted with the chosen rule.
 - **Automatically after recording a live** – *Rules › Edit › Extra processing after download*: **Highlights after a live** (number of
   clips, 0 = off), **Clip length**, **Vertical 9:16 clips**. Clips are saved next to the live file and added to History
   (*Processed*); the live file is still posted as usual.

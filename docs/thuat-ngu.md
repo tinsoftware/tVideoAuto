@@ -147,6 +147,8 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Cắt đoạn | Trim | |
 | Tắt tiếng | Mute | |
 | Chia thành nhiều phần | Split into parts (splitter) | |
+| Chia phần (tự chọn) · điểm cắt | Split (manual) · split point | chế độ 2 của hộp Cắt clip nổi bật (kiểu MP4 Splitter); chế độ 1: *Clip nổi bật (tự tìm)* – Highlights (auto) |
+| Xử lý thêm mỗi đoạn | Extra processing per part | bộ xử lý đã lưu áp cho từng đoạn xuất |
 | Nối các file | Merge files (merger) | |
 | Chất lượng nén | Encoding quality | |
 | Phụ đề tự động (nhận dạng giọng nói) | Auto subtitles (speech recognition) | whisper.cpp chạy trên máy; bước `subs=srt\|burn` |

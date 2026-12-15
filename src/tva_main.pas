@@ -5367,7 +5367,7 @@ begin
   if Data = 40 then
   begin
     // TVA_DLG=highlights (+ TVA_HL_FILE=<video>): hộp Cắt clip nổi bật
-    ShowHighlights(Self, GetEnvironmentVariable('TVA_HL_FILE'), _('Live mẫu'));
+    ShowHighlights(Self, GetEnvironmentVariable('TVA_HL_FILE'), _('Live mẫu'), StrToIntDef(GetEnvironmentVariable('TVA_HL_MODE'), 0));
     Exit;
   end;
   if Data = 31 then

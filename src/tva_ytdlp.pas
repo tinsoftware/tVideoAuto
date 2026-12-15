@@ -794,7 +794,16 @@ begin
     {$IF defined(WINDOWS)}
     if Fetch('https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip',
       d + 'ffmpeg.zip', Log) then
-      Result := UnzipPick(d + 'ffmpeg.zip', ['ffmpeg.exe', 'ffprobe.exe'], Log) and Result
+    begin
+      // kèm ffplay.exe – trình phát tua được (Cắt clip / Chia phần); gói không có thì thôi
+      UnzipPick(d + 'ffmpeg.zip', ['ffmpeg.exe', 'ffprobe.exe', 'ffplay.exe'], nil);
+      if not (FileExists(d + 'ffmpeg.exe') and FileExists(d + 'ffprobe.exe')) then
+      begin
+        Result := False;
+        if Assigned(Log) then
+          Log(_('Không tìm thấy đủ file trong gói tải về.'));
+      end;
+    end
     else
       Result := False;
     {$ELSEIF defined(DARWIN)}

@@ -383,10 +383,21 @@ Biến **live dài nhiều giờ thành vài clip ngắn đáng xem** (Shorts, R
 mức thường của chính video, kèm độ "bùng lên" so với vài giây trước) và **chuyển cảnh nhiều**, không cần mạng hay AI.
 
 - **Hộp Cắt clip nổi bật** – *Lịch sử ›* nút **Clip nổi bật** (hoặc chuột phải › *Cắt clip nổi bật…*), *Thư viện › chuột phải › Cắt clip nổi bật…*, hoặc nút nhỏ 🎬 trên thẻ live đã ghi xong ở Hàng đợi:
-  app phân tích (live vài giờ mất 1–3 phút) rồi gợi ý các đoạn kèm **Điểm** (0–100, so với phần còn lại của video) và **Vì sao**
-  (*tiếng to / reo hò*, *N lần chuyển cảnh*). Đổi **Số clip**, **Dài (giây)**, **Cắt dọc 9:16** – danh sách đổi ngay, không phân tích lại.
-  Chọn đoạn → ảnh giữa đoạn hiện bên phải. **XUẤT** = mỗi đoạn thành một việc *Xử lý video* ở Hàng đợi (`<tên> - clip N.mp4` cạnh
-  video gốc); **Xuất & đăng** = cắt xong tự đăng từng clip theo quy tắc chọn.
+  hộp có **2 chế độ** dùng chung một trình sửa:
+  - **Clip nổi bật (tự tìm)** – app phân tích (live vài giờ mất 1–3 phút) rồi gợi ý các đoạn kèm **Điểm** (0–100, so với phần còn lại
+    của video) và **Vì sao** (*tiếng to / reo hò*, *N lần chuyển cảnh*). Đổi **Số clip**, **Dài (giây)** – danh sách đổi ngay, không phân tích lại;
+    **Thêm** = thêm một clip tự chọn bắt đầu từ vị trí đang xem.
+  - **Chia phần (tự chọn)** – kiểu *MP4 Splitter*: tự đặt **điểm cắt** để chia video thành nhiều phần liền nhau rồi tích phần cần giữ.
+    **Thêm** (phím **S**) = điểm cắt tại vị trí đang xem · **Bỏ đoạn** = gộp vào phần trước · **Chia đều mỗi … giây** · **Bỏ hết điểm cắt**.
+  - **Trình sửa:** khung hình lớn tại vị trí đang xem (theo khung của *Xử lý thêm* – VD dọc 9:16); **thanh thời gian** có đường xám
+    = độ "sôi động" của video (âm thanh + chuyển cảnh – tìm chỗ hay bằng mắt), các đoạn tô xanh, bấm / kéo để tua, **kéo mép đoạn** đang
+    chọn để chỉnh điểm cắt; nút lùi / tới 5 giây và 1 khung hình; **Đặt đầu** / **Đặt cuối** (phím **I** / **O**) = mép đoạn đang chọn tại
+    vị trí đang xem. Danh sách đoạn có **ô tích** (chỉ xuất đoạn tích), **Bắt đầu · Kết thúc · Dài**; bấm đúp = phát đoạn.
+  - **Phát từ đây** (phím **Space**) / **Phát đoạn** – mở cửa sổ phát đúng vị trí bằng *ffplay* (Windows: tải kèm ffmpeg), *mpv* hoặc *VLC*;
+    máy không có trình phát nào thì mở bằng ứng dụng mặc định. Phím ← → lùi / tới 1 giây (Shift: 5 giây, Ctrl: 1 khung).
+  - **Xử lý thêm mỗi đoạn:** *Không* · *Dọc 9:16 · 1080p* · hoặc một **bộ xử lý đã lưu** ở thẻ Xử lý video (xoay, tốc độ, logo, phụ đề…).
+  - **XUẤT** = mỗi đoạn tích thành một việc *Xử lý video* ở Hàng đợi (`<tên> - clip N.mp4` / `<tên> - phần N.mp4` cạnh video gốc);
+    **Xuất & đăng** = cắt xong tự đăng từng đoạn theo quy tắc chọn.
 - **Tự động sau khi ghi live** – *Quy tắc › Sửa › Xử lý thêm sau khi tải*: **Clip nổi bật sau khi ghi live** (số clip, 0 = tắt),
   **Độ dài mỗi clip**, **Cắt clip dọc 9:16**. Clip lưu cạnh file live và ghi vào Lịch sử (*Đã xử lý*); file live vẫn đăng như thường.
 - **Mẫu** ở thẻ Xử lý video: *Clip nổi bật dọc 9:16 (3 × 45 giây)* = `highlights=3x45;crop=9:16;scale=1080`. Bước `highlights` chạy
