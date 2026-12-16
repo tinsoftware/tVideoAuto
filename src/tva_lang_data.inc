@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3497] of string = (
+  EMB_EN: array[0..3499] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -2194,6 +2194,8 @@ const
     'Retry',
     'Thử nghiệm: Dailymotion đang chuyển sang API mới – báo tinsoftware nếu đăng lỗi.',
     'Experimental: Dailymotion is moving to a new API – tell tinsoftware if publishing fails.',
+    'TikTok báo kênh đang live nhưng chưa lấy được luồng phát – tự thử lại sau ít phút trên chính thẻ này.',
+    'TikTok reports the channel is live but no stream could be fetched yet – this card retries automatically in a few minutes.',
     'TikTok không trả về mã làm mới – thử kết nối lại.',
     'TikTok returned no refresh token – try connecting again.',
     'TikTok: không tìm thấy tài khoản @%s',

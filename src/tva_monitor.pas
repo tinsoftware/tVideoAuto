@@ -129,7 +129,8 @@ begin
               else
               begin
                 c.StatusText := _('ĐANG LIVE');
-                if not JobMgr.HasActiveLive(c.Id, url) then
+                // lần ghi trước của kênh không lấy được gì → thử lại chính thẻ đó (giãn dần), không thêm thẻ trùng
+                if not JobMgr.HasActiveLive(c.Id, url) and not JobMgr.ReuseFailedLive(c.Id, url, li.Started) then
                   JobMgr.AddUrl(url, jkLive, q, c.Rule, c);
               end;
             end;

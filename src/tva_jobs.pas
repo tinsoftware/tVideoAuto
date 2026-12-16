@@ -93,6 +93,9 @@ type
     Priority: Boolean;        // "Tải ngay": bắt đầu ngay, không chờ lượt (vẫn tôn trọng nền tảng đang báo gọi quá dày)
     Done, Count: Integer;     // playlist: số video xong / tổng (nếu biết)
     Parts: Integer;           // live: số phần đã ghi
+    LiveStart: Int64;         // live: giờ bắt đầu phiên (unix) theo API – phân biệt phiên mới khi thử lại
+    LiveTries: Integer;       // live: số lần theo dõi kênh thử lại thẻ này vì chưa ghi được (giãn dần)
+    LiveNoStream: Boolean;    // live TikTok: API báo đang live nhưng chưa đưa link luồng
     Files: TStringList;       // file kết quả
     Upload: string;           // link đã đăng đầu tiên (YouTube nếu có, không thì link web đầu tiên của Links)
     UploadYt: string;         // link YouTube ('' = không đăng YouTube)
@@ -161,6 +164,10 @@ type
       Gọi định kỳ (giao diện / --watch); trả số việc đã thêm }
     function QueueDueUploads: Integer;
     function HasActiveLive(const ChannelId: string; const Url: string = ''): Boolean;
+    { kênh báo đang live nhưng lần ghi trước của kênh kết thúc mà không có dữ liệu (bỏ qua / lỗi):
+      dùng lại thẻ đó (thử lại, giãn 5 → 10 → 20 → 30 phút; phiên mới – Started khác – thử ngay) thay vì thêm thẻ mới,
+      bỏ các thẻ trùng cũ hơn. True = đã xử lý (đã thử lại / đang chờ giãn) – không thêm việc mới }
+    function ReuseFailedLive(const ChannelId, Url: string; Started: Int64): Boolean;
     { giữ phiên live cho việc J: False nếu việc khác đang ghi đúng phiên này (cùng khóa) }
     function ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
     { CountStopped: việc người dùng đã dừng cũng tính là "đã có" (theo dõi kênh không tự thêm lại) }
@@ -642,6 +649,74 @@ begin
   finally
     Unlock;
   end;
+end;
+
+function TJobMgr.ReuseFailedLive(const ChannelId, Url: string; Started: Int64): Boolean;
+const
+  WAIT_MIN: array[0..3] of Integer = (5, 10, 20, 30);
+var
+  i, n: Integer;
+  j, last: TJob;
+  dups: array of Integer;
+  again: Boolean;
+begin
+  Result := False;
+  last := nil;
+  dups := nil;
+  again := False;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+    begin
+      j := Job(i);
+      if (j.Kind <> jkLive) or not ((j.ChannelId = ChannelId) and (ChannelId <> '') or ((Url <> '') and SameText(j.Url, Url))) then
+        Continue;
+      if not (j.State in [jsSkipped, jsFailed]) or (j.Files.Count > 0) or (j.Parts > 0) then
+        Continue;
+      if (j.Thread <> nil) and not j.Thread.Finished then
+        Continue;
+      if (last = nil) or (j.Finished > last.Finished) then
+      begin
+        if last <> nil then
+        begin
+          SetLength(dups, Length(dups) + 1);
+          dups[High(dups)] := last.Id;
+        end;
+        last := j;
+      end
+      else
+      begin
+        SetLength(dups, Length(dups) + 1);
+        dups[High(dups)] := j.Id;
+      end;
+    end;
+    if last <> nil then
+    begin
+      Result := True;
+      if (Started > 0) and (last.LiveStart > 0) and (Started <> last.LiveStart) then
+      begin
+        last.LiveTries := 0;   // phiên live mới → thử ngay
+        again := True;
+      end
+      else
+      begin
+        n := Min(last.LiveTries, High(WAIT_MIN));
+        again := MinutesBetween(Now, last.Finished) >= WAIT_MIN[n];
+        if again then
+          Inc(last.LiveTries);
+      end;
+      if again then
+        last.Added := Now;
+    end;
+  finally
+    Unlock;
+  end;
+  for i := 0 to High(dups) do
+    Remove(dups[i]);
+  if again then
+    Retry(last.Id)
+  else if Length(dups) > 0 then
+    Changed;
 end;
 
 function TJobMgr.ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
@@ -2062,6 +2137,10 @@ begin
       Exit;
     end;
     FTik := tt.Ok and (tt.StreamUrl <> '');
+    JobMgr.Lock;
+    FJob.LiveStart := tt.StartTime;
+    FJob.LiveNoStream := tt.Ok and tt.Live and (tt.StreamUrl = '');
+    JobMgr.Unlock;
     SetThumb(tt.Cover);
     if FTik then
     begin
@@ -2170,7 +2249,11 @@ begin
       begin
         // link live nhưng kênh không live → Bỏ qua (không tính là lỗi)
         JobMgr.Lock;
-        FJob.Msg := FriendlyErr(FJob.Error);
+        if FJob.LiveNoStream then
+          // API TikTok báo đang live nhưng không đưa link luồng, trang live (yt-dlp) lại báo không live
+          FJob.Msg := _('TikTok báo kênh đang live nhưng chưa lấy được luồng phát – tự thử lại sau ít phút trên chính thẻ này.')
+        else
+          FJob.Msg := FriendlyErr(FJob.Error);
         FJob.Error := '';
         JobMgr.Unlock;
         SetState(FJob, jsSkipped);

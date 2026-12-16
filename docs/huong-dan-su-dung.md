@@ -819,6 +819,7 @@ Link là chìa khoá – lộ thì bấm **Tạo mã mới**. Máy chủ không 
 | *Bị giới hạn tạm thời (429)* / captcha | App tự nghỉ rồi thử lại. Giảm số tải cùng lúc, tăng thời gian kiểm tra kênh (live ≥ 60 giây) |
 | YouTube báo *xác minh bạn không phải bot* | Dùng cookies (đăng nhập), cập nhật yt-dlp, giảm tần suất |
 | Kênh live nhưng app không ghi | Kiểm tra: nút **Theo dõi: BẬT**, kênh không bị tắt, trong *khung giờ* / *lịch theo dõi*, kênh không đang *tạm hoãn* (đã bấm Dừng phiên này) |
+| Live TikTok báo *chưa lấy được luồng phát* | TikTok báo kênh đang live nhưng không đưa link luồng (hay gặp ở một số vùng). App giữ **một thẻ** cho kênh và tự thử lại trên chính thẻ đó, giãn dần 5 → 10 → 20 → 30 phút; phiên live mới thì thử ngay |
 | Không bắt đầu việc mới, báo ổ đầy | Giải phóng ổ hoặc giảm *Giữ trống tối thiểu* |
 | File live bị chia nhiều phần | Live ngắt lâu hơn thời gian *Nối lại nếu live ngắt dưới* của quy tắc – tăng số phút |
 | Video mở trên TV / điện thoại không có hình | Dùng hồ sơ *Full HD 1080p – mở được trên TV (MP4 H.264)* |
