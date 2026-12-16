@@ -147,6 +147,8 @@ Danh sách mọi video đã tải / ghi / xử lý: thời gian, nền tảng, k
 - **Nhóm theo:** *Không nhóm · Ngày* (mặc định – *Hôm nay*, *Hôm qua*, rồi từng ngày) *· Kênh · Nhóm kênh* (ô *Nhóm* của kênh
   theo dõi) *· Nền tảng · Loại* (Video / Livestream / Kênh – playlist / Xử lý video). Mỗi nhóm có dòng tiêu đề kèm số video;
   bấm dòng tiêu đề để chọn cả nhóm.
+- Thanh nút: **Mở file** (nút chính) · **Mở thư mục** · **Tải lên / đăng** · **Clip nổi bật** · **Thao tác khác ▾** (*Mở link đã đăng · Theo dõi kênh ·
+  Xử lý video · Làm mới · Xóa lịch sử*) · **Nhóm theo** · **Kiểu xem**. Hàng tùy chọn tải (Hồ sơ · Loại · Chất lượng…) chỉ hiện ở thẻ Hàng đợi.
 - **Mở file · Mở thư mục · Mở link đã đăng** (YouTube hoặc nền tảng khác; đăng nhiều nơi → hiện danh sách chọn từng link + *Sao chép tất cả link*; cũng có ở menu chuột phải) · **Làm mới** · **Xóa lịch sử** (chỉ xóa danh sách, không xóa file).
 - **Tải lên / đăng:** chọn một hay nhiều video (file còn trên máy) → chọn **quy tắc** có nơi đăng (YouTube và / hoặc Vimeo,
   Dailymotion, PeerTube, Telegram – mục 14) → mỗi video thành một việc *Tải lên / đăng* ở Hàng đợi. Tiêu đề, mô tả, thẻ, chế độ
@@ -181,6 +183,8 @@ từ nơi khác – để tìm, sắp xếp và dùng tiếp (xử lý, tải l�
 - **Kiểu xem:** **Thẻ (ảnh bìa)** (mặc định) hoặc **Bảng**. Ảnh bìa lấy từ Lịch sử (video tải bằng tVideoAuto); video khác app tạo
   ảnh ở nền bằng ffmpeg (khung giây thứ 3, lưu trong thư mục dữ liệu `library-thumbs`) – thẻ tự hiện ảnh khi tạo xong.
 - **Nhóm theo:** *Không nhóm · Thư mục · Ngày sửa* (*Hôm nay*, *Hôm qua*, ngày). Bấm tiêu đề nhóm (kiểu thẻ) để chọn cả nhóm.
+- Thanh nút: **Quét lại** · **Thư mục quét** · **Mở file** · **Mở thư mục** · **Tải lên / đăng** · **Thao tác khác ▾** (*Xử lý video ·
+  Cắt clip nổi bật… · Đổi tên theo mẫu… · Chuyển vào thư mục… · Chuyển vào Thùng rác · Xuất CSV*) · Kiểu xem · Nhóm theo · Sắp xếp · **Tìm nâng cao**.
 - **Thao tác** (nút trên thanh hoặc chuột phải, chọn nhiều bằng Ctrl / Shift): **Mở file** (Enter / nhấp đúp) · **Mở thư mục** ·
   *Sao chép đường dẫn* · **Xử lý video** (gửi sang thẻ Xử lý video) · **Tải lên / đăng** (theo quy tắc, như ở Lịch sử – file
   không có trong Lịch sử thì tiêu đề lấy theo tên file) · *Mở link gốc* (video tải bằng tVideoAuto) · **Chuyển vào Thùng rác**

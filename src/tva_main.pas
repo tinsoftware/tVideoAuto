@@ -127,7 +127,8 @@ type
     FLibScope: Integer;            // 0 tất cả · 1 đã tải bằng tVideoAuto · 2 thư mục lưu · 3 thư mục khác
     FLibScanned: Boolean;
     FLibList: TJobList;            // kiểu xem thẻ (ảnh bìa)
-    BtnLibView, BtnLibGroup: TTvaButton;
+    BtnLibView, BtnLibGroup, BtnLibMore, BtnHMore: TTvaButton;
+    LibMoreMenu, HMoreMenu: TPopupMenu;   // nút "Khác ▾" – thao tác ít dùng
     LibViewMenu, LibGroupMenu: TPopupMenu;
     FLibThumbs: TLibThumbs;        // luồng tạo ảnh bìa (chỉ chạy khi xem thẻ)
     FLibThumbMade: Integer;
@@ -324,6 +325,7 @@ type
     procedure HViewClick(Sender: TObject);
     procedure HViewPick(Sender: TObject);
     procedure HGroupClick(Sender: TObject);
+    procedure MoreClick(Sender: TObject);
     procedure HGroupPick(Sender: TObject);
     procedure CViewClick(Sender: TObject);
     procedure CViewPick(Sender: TObject);
@@ -400,6 +402,7 @@ type
     procedure SMcpLog(Sender: TObject);
     procedure SLinkClick(Sender: TObject);
     procedure SetNavChange(Sender: TObject);
+    procedure SyncOptBar;
     procedure SProClick(Sender: TObject);
     procedure SBuyClick(Sender: TObject);
     procedure SCleanKitClick(Sender: TObject);
@@ -1237,28 +1240,26 @@ begin
   TsHistory := Pages.AddTabSheet;
   TsHistory.Caption := _('Lịch sử');
   bar := MkBar(TsHistory);
-  MkBtn(bar, _('Mở file'), 'play', bkLight, @HOpenFile);
+  MkBtn(bar, _('Mở file'), 'play', bkPrimary, @HOpenFile);
   MkBtn(bar, _('Mở thư mục'), 'folder-open', bkLight, @HOpenDir);
-  MkBtn(bar, _('Mở link đã đăng'), 'square-play', bkLight, @HOpenYt);
   with MkBtn(bar, _('Tải lên / đăng'), 'file-up', bkLight, @HUpload) do
   begin
     Tag := 1;   // giữ chữ khi thanh hẹp
     Hint := _('Tải các video đang chọn (file còn trên máy) lên YouTube và nền tảng khác theo một quy tắc');
     ShowHint := True;
   end;
-  MkBtn(bar, _('Xử lý video'), 'wand-sparkles', bkLight, @HProcess);
   with MkBtn(bar, _('Clip nổi bật'), 'clapperboard', bkLight, @HHighlights) do
   begin
+    Tag := 1;
     Hint := _('Tìm và cắt các đoạn hay nhất của video đang chọn thành clip ngắn (Shorts / Reels / TikTok)');
     ShowHint := True;
   end;
-  with MkBtn(bar, _('Theo dõi kênh'), 'radio', bkPrimary, @HWatch) do
-  begin
-    Hint := _('Đưa kênh của các video đang chọn vào Kênh theo dõi: tự tải video mới, tự ghi live');
-    ShowHint := True;
-  end;
-  MkBtn(bar, _('Làm mới'), 'refresh-cw', bkLight, @HRefresh);
-  MkBtn(bar, _('Xóa lịch sử'), 'trash-2', bkLight, @HClear);
+  // thao tác ít dùng gom vào "Khác ▾" – thanh gọn, không còn hàng nút chỉ có biểu tượng
+  BtnHMore := MkBtn(bar, _('Thao tác khác'), 'ellipsis', bkLight, @MoreClick);
+  BtnHMore.Tag := 1;
+  HMoreMenu := MkMenu([_('Mở link đã đăng'), _('Theo dõi kênh'), _('Xử lý video'), '-', _('Làm mới'), _('Xóa lịch sử')],
+    [@HOpenYt, @HWatch, @HProcess, nil, @HRefresh, @HClear]);
+  MenuIcons(HMoreMenu, ['square-play', 'radio', 'wand-sparkles', '', 'refresh-cw', 'trash-2']);
   FHistLegend := TPaintBox.Create(Self);
   with FHistLegend do
   begin
@@ -2125,7 +2126,7 @@ begin
   b := Bt(_('Kích hoạt Pro…'), 'key-round', bkPrimary, @SProClick, fx);
   Bt(_('Mua bản quyền'), 'shopping-cart', bkLight, @SBuyClick, b.Left + b.Width + S(10));
   Inc(y, S(48));
-  Note(_('Pro mở: biến ngẫu nhiên thứ 2 trở đi, Trợ lý AI (MCP).') + ' ' +
+  Note(_('Tính năng PRO:') + ' ' + ProFeatureList + '. ' +   // danh sách chung ở tva_proform – thêm tính năng PRO chỉ sửa một chỗ
     _('Máy không có Internet: Kích hoạt Pro hiện "Mã máy này" – lấy mã cho máy đó ở tbox.tinsoftware.net/activate bằng điện thoại hoặc máy khác.'));
   Sec(_('Cập nhật tVideoAuto'));
   XUpdCheck := Cb(_('Tự kiểm tra bản mới khi mở app (tối đa 1 lần / ngày)'),
@@ -2952,8 +2953,29 @@ begin
 end;
 
 { đổi thẻ → làm mới ngay danh sách vừa hiện (khi ẩn không vẽ lại cho nhẹ) }
+{ hàng tùy chọn tải (Hồ sơ · Loại · Chất lượng…) chỉ ở thẻ Hàng đợi – như 4K Video Downloader; ô dán link + TẢI XUỐNG vẫn ở mọi thẻ }
+procedure TMainForm.SyncOptBar;
+var
+  want: Boolean;
+begin
+  if OptBar = nil then
+    Exit;
+  want := Pages.ActivePage = TsQueue;
+  if OptBar.Visible = want then
+    Exit;
+  DisableAlign;
+  try
+    if want then
+      OptBar.Top := QuickBar.Top + QuickBar.Height;   // giữ ngay dưới ô dán link (alTop xếp theo Top)
+    OptBar.Visible := want;
+  finally
+    EnableAlign;
+  end;
+end;
+
 procedure TMainForm.PagesChange(Sender: TObject);
 begin
+  SyncOptBar;
   if Pages.ActivePage = TsQueue then
     RefreshQueue
   else if Pages.ActivePage = TsChannels then
@@ -3508,6 +3530,19 @@ begin
   Store.Unlock;
   Store.Save;
   ApplyHistView;
+end;
+
+procedure TMainForm.MoreClick(Sender: TObject);
+var
+  p: TPoint;
+  m: TPopupMenu;
+begin
+  if Sender = BtnLibMore then
+    m := LibMoreMenu
+  else
+    m := HMoreMenu;
+  p := TControl(Sender).ClientToScreen(Point(0, TControl(Sender).Height));
+  m.PopUp(p.X, p.Y);
 end;
 
 procedure TMainForm.HGroupClick(Sender: TObject);
@@ -4223,6 +4258,7 @@ var
 begin
   Inc(FTick);
   TabBar.Sync;
+  SyncOptBar;   // đổi thẻ bằng mã (Pages.ActivePage := …) không gọi OnChange
   if YtqVersion <> FYtqVer then
     ShowYtq;   // bộ đếm tải lên YouTube vừa có số mới (luồng nền / sau khi tải lên)
   // video chờ tự tải lên lại (hết hạn mức YouTube) / tới giờ Lịch đăng – 10 giây sau khi mở rồi mỗi phút (đọc Lịch sử)

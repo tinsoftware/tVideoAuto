@@ -155,6 +155,8 @@ Every video downloaded / recorded / processed: time, platform, channel, size, lo
 - **Group by:** *None · Day* (default – *Today*, *Yesterday*, then each date) *· Channel · Channel group* (the watched channel's
   *Group*) *· Platform · Type* (Video / Livestream / Channel – playlist / Video tools). Each group has a header line with the number
   of videos; click it to select the whole group.
+- Toolbar: **Open file** (main button) · **Open folder** · **Upload / publish** · **Highlight clips** · **More actions ▾** (*Open published link ·
+  Watch channels · Video tools · Refresh · Clear history*) · **Group by** · **View**. The download options row (Profile · Type · Quality…) only shows on the Queue tab.
 - **Open file · Open folder · Open published link** (YouTube or another platform; posted to several places → a list to pick each link + *Copy all links*; also in the right-click menu) · **Refresh** · **Clear history**
   (clears the list only, files stay).
 - **Upload / publish:** select one or more videos (file still on disk) → pick a **rule** with destinations (YouTube and / or Vimeo,
@@ -194,6 +196,8 @@ and videos from elsewhere – so you can find, sort and reuse them (process, upl
   show it when ready.
 - **Group by:** *None · Folder · Modified* (*Today*, *Yesterday*, date). Click a group header (card view) to select the
   whole group.
+- Toolbar: **Rescan** · **Scan folders** · **Open file** · **Open folder** · **Upload / publish** · **More actions ▾** (*Video tools ·
+  Highlight clips… · Rename by template… · Move to folder… · Move to Trash · Export CSV*) · View · Group by · Sort · **Advanced search**.
 - **Actions** (toolbar buttons or right-click; select several with Ctrl / Shift): **Open file** (Enter / double-click) · **Open folder** ·
   *Copy path* · **Video tools** (sends the files to the Video tools tab) · **Upload / publish** (using a rule, as in History – for files
   not in History the title is the file name) · *Open source link* (videos downloaded with tVideoAuto) · **Move to Trash** (Delete key;

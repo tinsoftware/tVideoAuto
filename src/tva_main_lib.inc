@@ -23,24 +23,18 @@ begin
   BtnLibDirs.Tag := 1;
   MkBtn(bar, _('Mở file'), 'play', bkLight, @LibOpen);
   MkBtn(bar, _('Mở thư mục'), 'folder-open', bkLight, @LibOpenDir);
-  MkBtn(bar, _('Xử lý video'), 'wand-sparkles', bkLight, @LibProcess);
   with MkBtn(bar, _('Tải lên / đăng'), 'file-up', bkLight, @LibUpload) do
   begin
+    Tag := 1;   // giữ chữ khi thanh hẹp
     Hint := _('Tải các video đang chọn lên YouTube và nền tảng khác theo một quy tắc');
     ShowHint := True;
   end;
-  with MkBtn(bar, _('Đổi tên theo mẫu'), 'text-cursor-input', bkLight, @LibRename) do
-  begin
-    Hint := _('Đổi tên hàng loạt các video đang chọn theo mẫu {name} {date} {n}… (kèm ảnh bìa, phụ đề cùng tên)');
-    ShowHint := True;
-  end;
-  with MkBtn(bar, _('Chuyển vào thư mục'), 'folder-output', bkLight, @LibMove) do
-  begin
-    Hint := _('Chuyển các video đang chọn (kèm ảnh bìa, phụ đề cùng tên) sang thư mục khác');
-    ShowHint := True;
-  end;
-  MkBtn(bar, _('Chuyển vào Thùng rác'), 'trash-2', bkLight, @LibTrash);
-  MkBtn(bar, _('Xuất CSV'), 'file-down', bkLight, @LibExport);
+  // thao tác ít dùng gom vào "Khác ▾" (đổi tên / chuyển kèm ảnh bìa, phụ đề cùng tên)
+  BtnLibMore := MkBtn(bar, _('Thao tác khác'), 'ellipsis', bkLight, @MoreClick);
+  BtnLibMore.Tag := 1;
+  LibMoreMenu := MkMenu([_('Xử lý video'), _('Cắt clip nổi bật…'), '-', _('Đổi tên theo mẫu…'), _('Chuyển vào thư mục…'), _('Chuyển vào Thùng rác'), '-', _('Xuất CSV')],
+    [@LibProcess, @LibHighlights, nil, @LibRename, @LibMove, @LibTrash, nil, @LibExport]);
+  MenuIcons(LibMoreMenu, ['wand-sparkles', 'clapperboard', '', 'text-cursor-input', 'folder-output', 'trash-2', '', 'file-down']);
   BtnLibView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @LibViewClick);
   BtnLibGroup := MkBtn(bar, _('Nhóm theo'), 'layers', bkLight, @LibGroupClick);
 
