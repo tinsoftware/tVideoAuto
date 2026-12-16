@@ -12,7 +12,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library,
-  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients, tva_history, tva_ytstats, tva_highlight;
+  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients, tva_history, tva_ytstats, tva_highlight, tva_thumb, tva_cleanup;
 
 type
   TCliLog = class
@@ -108,7 +108,7 @@ function IsCliMode: Boolean;
 begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or HasOpt('--yt-quota') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
-    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--upload') or HasOpt('--highlights') or HasOpt('--yt-views') or HasOpt('--presets') or HasOpt('--startup') or
+    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--upload') or HasOpt('--highlights') or HasOpt('--thumb') or HasOpt('--cleanup') or HasOpt('--yt-views') or HasOpt('--presets') or HasOpt('--startup') or
     HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or HasOpt('--mcp-uninstall') or HasOpt('--mcp-remote-url') or
     HasOpt('--capabilities') or HasOpt('--find-app');
 end;
@@ -597,13 +597,18 @@ var
   i, a, u: Integer;
   url, err: string;
   hls: THighlights;
+  tp: TThumbPick;
+  outJpg: string;
   ss: TStringStream;
   found: TFoundVideos;
   t: TToolInfo;
   upd: TUpdateInfo;
   files: TStringList;
   v: string;
-  qd, qv: QWord;
+  qd, qv, qc: QWord;
+  ci: TCleanItems;
+  cc: TCleanCfg;
+  cfreed: Int64;
   kf: TKitFound;
   hi: THistItem;
   hh: THistItems;
@@ -893,6 +898,51 @@ begin
             vs[u].Count, IfThen(IsPoorValue(vs[u], vs), '  ' + _('kém'), '')]));
       end;
     end
+    else if HasOpt('--cleanup') then
+    begin
+      // --cleanup [--dry-run]: Tự dọn ổ đĩa theo Cài đặt (video đã đăng xong, trong thư mục lưu)
+      Store.Lock;
+      try
+        cc := CleanCfgOf(Store.Settings);
+      finally
+        Store.Unlock;
+      end;
+      if cc.Mode = CLEAN_OFF then
+      begin
+        WriteLn(_('Tự dọn ổ đĩa đang tắt (Cài đặt › Tải xuống › Lưu trữ).'));
+        Exit(0);
+      end;
+      ci := CleanPlan(cc, HistLoad(5000), Now);
+      for i := 0 to High(ci) do
+        WriteLn(Format('%s  %s  %s%s', [FormatDateTime('yyyy-mm-dd', ci[i].Posted), HumanBytes(ci[i].Size), ci[i].FileName,
+          IfThen(ci[i].LowSpace, '  (' + _('ổ sắp đầy') + ')', '')]));
+      WriteLn(Format(_('%d video · %s'), [Length(ci), CleanModeName(cc.Mode)]));
+      if HasOpt('--dry-run') or (Length(ci) = 0) then
+        Exit(0);
+      i := CleanRun(cc, ci, cfreed, err, @lg.Log);
+      WriteLn(Format(_('Đã dọn %d video (%s).'), [i, HumanBytes(cfreed)]));
+      if err <> '' then
+      begin
+        WriteLn(err);
+        Exit(1);
+      end;
+      Exit(0);
+    end
+    else if HasOpt('--thumb') then
+    begin
+      // --thumb <file> [--text "chữ"] [--out ảnh.jpg]: Ảnh bìa tự động (khung hình đẹp nhất, 1280×720)
+      url := ExpandFileName(OptVal('--thumb'));
+      outJpg := OptVal('--out');
+      if outJpg = '' then
+        outJpg := ChangeFileExt(url, '.thumb.jpg');
+      if not ThumbBestTime(url, tp, err) or not ThumbRender(url, tp.At, OptVal('--text'), outJpg, err) then
+      begin
+        WriteLn(err);
+        Exit(1);
+      end;
+      WriteLn(Format('%s  %s %s%s', [outJpg, _('khung hình lúc'), HlTime(tp.At), IfThen(tp.Moment, ' · ' + _('khoảnh khắc sôi động'), '')]));
+      Exit(0);
+    end
     else if HasOpt('--highlights') then
     begin
       // --highlights <file> [--count 3] [--sec 45]: gợi ý đoạn nổi bật (không cắt) – cắt: --process "highlights=3x45;…"
@@ -999,6 +1049,7 @@ begin
       tacts := EnvUtf8('TVA_TEST_LIVE').Split([',']);
       qd := 0;
       qv := 0;
+      qc := GetTickCount64 + 120000;   // Tự dọn ổ đĩa: 2 phút sau khi chạy, rồi mỗi 6 giờ
       repeat
         CheckSynchronize(500);
         TestLiveActs(tacts, t0);
@@ -1011,6 +1062,18 @@ begin
           begin
             YtViewsCheck(Now, @lg.Log);
             qv := GetTickCount64 + 300000;
+          end;
+          if GetTickCount64 >= qc then
+          begin
+            Store.Lock;
+            try
+              cc := CleanCfgOf(Store.Settings);
+            finally
+              Store.Unlock;
+            end;
+            if (cc.Mode <> CLEAN_OFF) and (CleanNow(cc, @lg.Log, err) >= 0) and (err <> '') then
+              WriteLn(FormatDateTime('hh:nn:ss', Now) + ' » ' + err);
+            qc := GetTickCount64 + 6 * 3600000;
           end;
           qd := GetTickCount64 + 60000;
         end;

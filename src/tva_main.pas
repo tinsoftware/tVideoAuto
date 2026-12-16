@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, Types, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform, tva_subnav, tva_library, tva_postsched, tva_hldlg;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform, tva_subnav, tva_library, tva_postsched, tva_hldlg, tva_youtube, tva_cleanup;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khóa lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -104,6 +104,10 @@ type
     LvSched: TListView;
     LblSched: TLabel;
     FSched: TSchedItems;
+    BestPb: TPaintBox;
+    BestCombo: TTvaCombo;
+    FBest: TBestGrid;
+    FBestAccs: TYtAccounts;
     FSchedStamp: string;
     // ---- Thư viện (tva_main_lib.inc)
     TsLibrary: TTabSheet;
@@ -212,6 +216,10 @@ type
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
     EMonWin, ELiveDelay: TEdit;
     SMinFree: TTvaSpin;
+    CClean, CCleanArc: TTvaCombo;
+    SCleanDays, SCleanGB: TTvaSpin;
+    FCleanAccIds: array of string;
+    FCleanTop: Integer;   // vị trí mục Tự dọn ổ đĩa trên trang Tải xuống (bấm thanh Ổ lưu → cuộn tới)
     CCookie, CLang, CZoom: TTvaCombo;
     LblTools, LblYtq: TLabel;
     LvYt, LvUp: TListView;           // Cài đặt › Tải lên & đăng: tài khoản YouTube / nền tảng khác
@@ -501,6 +509,11 @@ type
     procedure RDelete(Sender: TObject);
     procedure SSave(Sender: TObject);
     procedure SBrowseOut(Sender: TObject);
+    procedure FillCleanArc(const SelId: string);
+    function CleanCfgUI: TCleanCfg;
+    procedure SCleanNow(Sender: TObject);
+    procedure CleanLog(const Msg: string);
+    procedure UsageClick(Sender: TObject);
     procedure SBrowseCookie(Sender: TObject);
     procedure SInstall(Sender: TObject);
     procedure SUpdate(Sender: TObject);
@@ -518,6 +531,11 @@ type
     procedure QueueCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
     procedure HistLegendPaint(Sender: TObject);
+    procedure BestRefresh(const H: THistItems);
+    procedure BestAccChange(Sender: TObject);
+    function BestCellRect(D, Hr: Integer): TRect;
+    procedure BestPaint(Sender: TObject);
+    procedure BestMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure HistLegendUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure HistLegendMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure HistFilterEnv(const V: string);
@@ -537,7 +555,7 @@ var
 implementation
 
 uses
-  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_youtube, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
+  DateUtils, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
   tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients;
 
 {$IFDEF WINDOWS}
@@ -827,7 +845,7 @@ procedure TMainForm.BuildUI;
 
 var
   i: Integer;
-  bar: TPanel;
+  bar, pnl: TPanel;
   q: TQuality;
   lbl: TLabel;
   mi: TMenuItem;
@@ -1028,6 +1046,10 @@ begin
   Usage.Parent := StatusBar;
   Usage.Color := StatusBar.Color;
   Usage.SetBounds(StatusBar.Width - S(330), S(2), S(250), S(36));
+  Usage.Cursor := crHandPoint;
+  Usage.OnClick := @UsageClick;
+  Usage.Hint := _('Tự dọn ổ đĩa – Cài đặt › Tải xuống');
+  Usage.ShowHint := True;
   // ô giới thiệu app khác của tinsoftware ở góc phải (quy ước TS-SKILL, kiểu 2 dòng) – chuột phải để ẩn;
   // chuột phải thanh trạng thái để hiện lại. tFolderAudit, tNetKit chỉ chạy trên Windows / Linux → không giới thiệu
   // trên macOS. Nhiều app → xoay vòng 30 giây; tFolderAudit đứng đầu (câu cảnh báo ổ đầy gắn với nó – SetWarn)
@@ -1310,6 +1332,36 @@ begin
   LblSched.ShowAccelChar := False;
   LblSched.Caption := _('Bật ở Quy tắc › Sửa › Lịch đăng: "Đăng mỗi N giờ, từ … đến …". Mỗi video xong được giao một khung giờ.') + ' ' +
     _('YouTube tải lên ngay ở Riêng tư và tự công khai đúng giờ; nền tảng khác app đăng khi tới giờ (app hoặc --watch phải đang chạy).');
+  // Giờ đăng tốt nhất: bản đồ nhiệt + chọn kênh
+  pnl := TPanel.Create(Self);
+  pnl.Parent := TsSched;
+  pnl.Align := alBottom;
+  pnl.Height := S(212);
+  pnl.BevelOuter := bvNone;
+  pnl.Color := clWhite;
+  pnl.BorderSpacing.Left := S(10);
+  pnl.BorderSpacing.Right := S(10);
+  pnl.BorderSpacing.Top := S(8);
+  pnl.BorderSpacing.Bottom := S(6);
+  BestPb := TPaintBox.Create(Self);
+  BestPb.Parent := pnl;
+  BestPb.Align := alClient;
+  BestPb.OnPaint := @BestPaint;
+  BestPb.OnMouseMove := @BestMove;
+  BestPb.ShowHint := True;
+  BestCombo := TTvaCombo.Create(Self);
+  BestCombo.Parent := pnl;
+  BestCombo.Style := csDropDownList;
+  BestCombo.Anchors := [akTop, akRight];
+  BestCombo.Items.Add(_('Mọi kênh YouTube'));
+  FBestAccs := YtAccounts;
+  for i := 0 to High(FBestAccs) do
+    BestCombo.Items.Add(FBestAccs[i].Title);
+  BestCombo.ItemIndex := 0;
+  BestCombo.SetBounds(pnl.Width - S(230), S(6), S(220), S(28));
+  BestCombo.Hint := _('Xem giờ đăng tốt nhất của một kênh');
+  BestCombo.ShowHint := True;
+  BestCombo.OnChange := @BestAccChange;
   LvSched := MkList(TsSched, [_('Giờ đăng'), _('Trạng thái'), _('Tiêu đề'), _('Nơi đăng'), _('Quy tắc'), _('File')],
     [130, 260, 320, 200, 140, 400]);
   LvSched.MultiSelect := True;
@@ -1702,6 +1754,21 @@ begin
   SMinFree.Increment := 100;
   Note(_('Mặc định 2048 MB (2 GB) · thấp nhất 200 MB · 0 = tắt. Ghi live dài nên để từ 2 GB.'));
 
+  Sec(_('Tự dọn ổ đĩa'));
+  FCleanTop := y - S(40);
+  CClean := Co(_('Video đã đăng xong'), [CleanModeName(CLEAN_OFF), CleanModeName(CLEAN_TRASH), CleanModeName(CLEAN_DELETE),
+    CleanModeName(CLEAN_ARCHIVE)], _('Thùng rác: khôi phục được, nhưng chưa giải phóng dung lượng cho tới khi dọn Thùng rác.'));
+  SCleanDays := Sp(_('Khi đã đăng xong quá … ngày'), 0, 3650, _('0 = không dọn theo ngày.'));
+  SCleanGB := Sp(_('Hoặc khi ổ lưu còn trống dưới … GB'), 0, 100000,
+    _('Dọn video đã đăng lâu nhất trước cho tới khi đủ chỗ (chỉ video đã đăng từ 1 ngày trước). 0 = không.'));
+  CCleanArc := Co(_('Nơi lưu trữ'), [], _('Chỉ dùng khi chọn "Chuyển lên nơi lưu trữ": chép xong mới xóa trên máy.') + ' ' +
+    _('Thêm tài khoản Google Drive / OneDrive / Dropbox / FTP / SFTP ở Cài đặt › Tải lên & đăng.'));
+  Bt(_('Xem trước & dọn ngay'), 'trash-2', bkLight, @SCleanNow, fx);
+  Inc(y, S(44));
+  Note(_('Chỉ dọn video đã đăng xong (YouTube hoặc nền tảng khác) nằm trong thư mục lưu video.') + ' ' +
+    _('Video chưa đăng, còn chờ đăng / có khung giờ Lịch đăng, hoặc ở thư mục khác không bao giờ bị dọn.') + ' ' +
+    _('Tự chạy 2 phút sau khi mở app rồi mỗi 6 giờ (cả --watch); nhật ký cleanup-log.csv trong thư mục dữ liệu.'));
+
   Sec(_('Tải xuống'));
   Lb(_('Tùy chọn tải'));
   LblDlOpts := TLabel.Create(Self);
@@ -1818,15 +1885,15 @@ begin
   b := Bt(_('Sửa'), 'pencil', bkLight, @SUpEdit, BtnUpAdd.Left + BtnUpAdd.Width + S(8));
   Bt(_('Gỡ'), 'x', bkLight, @SUpRemove, b.Left + b.Width + S(8));
   Inc(y, S(44));
-  Note(_('Vimeo, Dailymotion, PeerTube, kênh / nhóm Telegram, Facebook Page; chép file lên Google Drive, OneDrive, Dropbox, FTP / SFTP.') + ' ' +
+  Note(_('Vimeo, Dailymotion, PeerTube, kênh / nhóm Telegram, Facebook Page, Instagram Reels, TikTok; chép file lên Google Drive, OneDrive, Dropbox, FTP / SFTP.') + ' ' +
     _('Chọn nơi đăng trong quy tắc (Quy tắc › Sửa › Đăng lên nền tảng khác); dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị với YouTube.') + ' ' +
     _('Mã bí mật lưu mã hóa trên máy.'));
   // menu chọn loại: nền tảng video · (vạch) · lưu file (rclone); Tag = vị trí trong UP_KINDS
-  UpKindMenu := MkMenu(['Vimeo', 'Dailymotion', 'PeerTube', _('Kênh / nhóm Telegram'), 'Facebook Page', '-', {noi18n}
+  UpKindMenu := MkMenu(['Vimeo', 'Dailymotion', 'PeerTube', _('Kênh / nhóm Telegram'), 'Facebook Page', 'Instagram Reels', 'TikTok', '-', {noi18n}
     'Google Drive', 'OneDrive', 'Dropbox', 'FTP', 'SFTP'], {noi18n}
-    [@SUpKind, @SUpKind, @SUpKind, @SUpKind, @SUpKind, nil, @SUpKind, @SUpKind, @SUpKind, @SUpKind, @SUpKind]);
+    [@SUpKind, @SUpKind, @SUpKind, @SUpKind, @SUpKind, @SUpKind, @SUpKind, nil, @SUpKind, @SUpKind, @SUpKind, @SUpKind, @SUpKind]);
   for i := 0 to UpKindMenu.Items.Count - 1 do
-    UpKindMenu.Items[i].Tag := IfThen(i < 5, i, i - 1);
+    UpKindMenu.Items[i].Tag := IfThen(i < 7, i, i - 1);
 
 
   Page(_('Telegram'), 'send');
@@ -2554,6 +2621,10 @@ begin
   EMonWin.Text := s.MonitorWindow;
   ELiveDelay.Text := s.LiveDelay;
   SMinFree.Value := s.MinFreeMB;
+  CClean.ItemIndex := EnsureRange(s.CleanMode, 0, 3);
+  SCleanDays.Value := s.CleanDays;
+  SCleanGB.Value := s.CleanFreeGB;
+  FillCleanArc(s.CleanArchive);
   XTray.Checked := s.MinimizeToTray;
   XArchive.Checked := s.AutoArchive;
   XUpdCheck.Checked := s.UpdateCheck;
@@ -3723,6 +3794,14 @@ begin
   finally
     LvUp.Items.EndUpdate;
   end;
+  // nơi lưu trữ của Tự dọn ổ đĩa dùng cùng danh sách tài khoản
+  if CCleanArc <> nil then
+  begin
+    if (CCleanArc.ItemIndex >= 0) and (CCleanArc.ItemIndex <= High(FCleanAccIds)) then
+      FillCleanArc(FCleanAccIds[CCleanArc.ItemIndex])
+    else
+      FillCleanArc(Store.Settings.CleanArchive);
+  end;
 end;
 
 { bảng tài khoản YouTube + dòng tổng: tài khoản đã kết nối (máy này) + lượt tải lên hôm nay từ bộ đếm (đã có trong bộ nhớ) }
@@ -4128,7 +4207,10 @@ begin
   if (FTick mod 600 = 0) and (Length(YtAccounts) > 0) then
     YtqRefreshAsync;
   if FTick mod 3600 = 60 then
-    YtViewsCheckAsync;   // lượt xem 24 giờ / 7 ngày sau khi đăng – 30 giây sau khi mở rồi mỗi 30 phút   // 5 phút hỏi lại – máy khác cùng khoá có thể vừa tải lên
+    YtViewsCheckAsync;
+  // Tự dọn ổ đĩa: 2 phút sau khi mở rồi mỗi 6 giờ (luồng nền)
+  if (FTick mod 43200 = 240) and not CleanBusy and (Store.Settings.CleanMode <> CLEAN_OFF) then
+    TCleanThread.Create(CleanCfgOf(Store.Settings), nil, @CleanLog);   // lượt xem 24 giờ / 7 ngày sau khi đăng – 30 giây sau khi mở rồi mỗi 30 phút   // 5 phút hỏi lại – máy khác cùng khoá có thể vừa tải lên
   ProcProbeTick;
   if FLibScan <> nil then
     LibPoll;
@@ -6430,6 +6512,7 @@ var
   i, n: Integer;
   it: TListItem;
   x: TSchedItem;
+  hh: THistItems;
 begin
   if FileExists(HistFile) then
     stamp := IntToStr(FileAge(HistFile)) + ':' + IntToStr(FileSizeOf(HistFile)) + ':' + FormatDateTime('hhnn', Now)
@@ -6438,7 +6521,9 @@ begin
   if stamp = FSchedStamp then
     Exit;
   FSchedStamp := stamp;
-  FSched := SchedList(HistLoad(3000), Now);
+  hh := HistLoad(3000);
+  FSched := SchedList(hh, Now);
+  BestRefresh(hh);
   // số video còn chờ đăng hiện trên thẻ: "Lịch đăng (3)"
   n := 0;
   for i := 0 to High(FSched) do
@@ -7252,6 +7337,11 @@ begin
     s.MonitorWindow := Trim(EMonWin.Text);
     s.LiveDelay := Trim(ELiveDelay.Text);
     s.MinFreeMB := SMinFree.Value;
+    s.CleanMode := Max(0, CClean.ItemIndex);
+    s.CleanDays := SCleanDays.Value;
+    s.CleanFreeGB := SCleanGB.Value;
+    if (CCleanArc.ItemIndex >= 0) and (CCleanArc.ItemIndex <= High(FCleanAccIds)) then
+      s.CleanArchive := FCleanAccIds[CCleanArc.ItemIndex];
     if (s.MinFreeMB > 0) and (s.MinFreeMB < MIN_FREE_MB) then
       s.MinFreeMB := MIN_FREE_MB;
     s.MinimizeToTray := XTray.Checked;
@@ -8178,6 +8268,313 @@ var
 begin
   v := ColorToRGB(C);
   Result := RGBToColor(Round(255 - (255 - Red(v)) * A), Round(255 - (255 - Green(v)) * A), Round(255 - (255 - Blue(v)) * A));
+end;
+
+{ ---- Giờ đăng tốt nhất (thẻ Lịch đăng): bản đồ nhiệt giờ × thứ từ lượt xem 24 giờ đầu – màu xanh lá = dữ liệu của tôi }
+
+function BestDayName(D: Integer): string;
+begin
+  case D of
+    0: Result := _('Thứ Hai');
+    1: Result := _('Thứ Ba');
+    2: Result := _('Thứ Tư');
+    3: Result := _('Thứ Năm');
+    4: Result := _('Thứ Sáu');
+    5: Result := _('Thứ Bảy');
+  else
+    Result := _('Chủ Nhật');
+  end;
+end;
+
+function BestDayShort(D: Integer): string;
+begin
+  case D of
+    0: Result := _('T2');
+    1: Result := _('T3');
+    2: Result := _('T4');
+    3: Result := _('T5');
+    4: Result := _('T6');
+    5: Result := _('T7');
+  else
+    Result := _('CN');
+  end;
+end;
+
+procedure TMainForm.BestRefresh(const H: THistItems);
+var
+  acc: string;
+begin
+  acc := '';
+  if (BestCombo <> nil) and (BestCombo.ItemIndex > 0) and (BestCombo.ItemIndex <= Length(FBestAccs)) then
+    acc := FBestAccs[BestCombo.ItemIndex - 1].Id;
+  FBest := BestTimes(H, acc);
+  if BestPb <> nil then
+    BestPb.Invalidate;
+end;
+
+procedure TMainForm.BestAccChange(Sender: TObject);
+begin
+  BestRefresh(HistLoad(3000));
+end;
+
+{ vùng lưới: trái chừa nhãn thứ, phải chừa chú giải }
+function TMainForm.BestCellRect(D, Hr: Integer): TRect;
+var
+  x0, y0, cw, ch: Integer;
+begin
+  x0 := S(52);
+  y0 := S(40);
+  cw := Max(S(10), (BestPb.Width - x0 - S(150)) div 24);
+  ch := S(19);
+  Result := Rect(x0 + Hr * cw, y0 + D * (ch + S(2)), x0 + (Hr + 1) * cw - S(2), y0 + D * (ch + S(2)) + ch);
+end;
+
+procedure TMainForm.BestPaint(Sender: TObject);
+var
+  c: TCanvas;
+  d, hr, i, x, y: Integer;
+  rc: TRect;
+  lo, hi, v, a: Double;
+  enough: Boolean;
+  my: TColor;
+  t: string;
+  tops: TMinutes;
+begin
+  c := BestPb.Canvas;
+  c.Brush.Color := clWhite;
+  c.FillRect(BestPb.ClientRect);
+  my := HexToColor(HexMy);
+  enough := FBest.Videos >= BEST_MIN_VIDEOS;
+  // tiêu đề + tóm tắt
+  c.Font.Name := UIFontHead;
+  c.Font.Size := FS(10);
+  c.Font.Style := [fsBold];
+  c.Font.Color := ClrText;
+  c.Brush.Style := bsClear;
+  t := _('Giờ đăng tốt nhất');
+  c.TextOut(S(12), S(10), t);
+  x := S(12) + c.TextWidth(t) + S(14);
+  c.Font.Name := Font.Name;
+  c.Font.Size := FS(9);
+  c.Font.Style := [];
+  c.Font.Color := ClrMuted;
+  if enough then
+  begin
+    tops := BestTopHours(FBest, 3);
+    t := '';
+    for i in tops do
+      t := t + IfThen(t <> '', ', ', '') + Format('%.2d:00', [i]);
+    t := Format(_('Dựa trên %d video YouTube (lượt xem 24 giờ đầu so với mức thường của kênh) · tốt nhất: %s'), [FBest.Videos, t]);
+  end
+  else
+    t := Format(_('Đang có %d / %d video YouTube có lượt xem 24 giờ'), [FBest.Videos, BEST_MIN_VIDEOS]);
+  c.TextOut(x, S(12), t);
+  // điểm thấp / cao nhất để tô màu
+  lo := 1E9;
+  hi := -1E9;
+  for d := 0 to 6 do
+    for hr := 0 to 23 do
+    begin
+      lo := Min(lo, FBest.Cell[d, hr]);
+      hi := Max(hi, FBest.Cell[d, hr]);
+    end;
+  for d := 0 to 6 do
+  begin
+    rc := BestCellRect(d, 0);
+    c.Brush.Style := bsClear;
+    c.Font.Color := ClrMuted;
+    c.TextOut(S(12), rc.Top + (rc.Height - c.TextHeight('T')) div 2, BestDayShort(d));
+    for hr := 0 to 23 do
+    begin
+      rc := BestCellRect(d, hr);
+      if enough and (hi > lo) then
+      begin
+        v := (FBest.Cell[d, hr] - lo) / (hi - lo);
+        a := 0.08 + 0.92 * v;
+        c.Brush.Color := TintColor(my, a);
+      end
+      else
+        c.Brush.Color := HexToColor('#EEF1F4');
+      c.Brush.Style := bsSolid;
+      c.Pen.Style := psClear;
+      c.RoundRect(rc, S(4), S(4));
+      // chấm nhỏ: đã có video đăng vào ô này
+      if FBest.Cnt[d, hr] > 0 then
+      begin
+        c.Brush.Color := IfThen(enough and (hi > lo) and ((FBest.Cell[d, hr] - lo) / (hi - lo) > 0.55), clWhite, ClrMuted);
+        x := (rc.Left + rc.Right) div 2;
+        y := (rc.Top + rc.Bottom) div 2;
+        c.Ellipse(x - S(2), y - S(2), x + S(2) + 1, y + S(2) + 1);
+      end;
+    end;
+  end;
+  c.Pen.Style := psSolid;
+  c.Brush.Style := bsClear;
+  // giờ dưới lưới
+  c.Font.Color := ClrMuted;
+  for hr := 0 to 23 do
+    if hr mod 3 = 0 then
+    begin
+      rc := BestCellRect(6, hr);
+      c.TextOut(rc.Left, rc.Bottom + S(4), Format('%dh', [hr]));
+    end;
+  // chú giải bên phải
+  rc := BestCellRect(0, 23);
+  x := rc.Right + S(22);
+  y := rc.Top;
+  c.TextOut(x, y, _('Lượt xem'));
+  for i := 0 to 4 do
+  begin
+    c.Brush.Style := bsSolid;
+    c.Pen.Style := psClear;
+    c.Brush.Color := TintColor(my, 0.08 + 0.23 * i);
+    c.RoundRect(x + i * S(20), y + S(22), x + i * S(20) + S(17), y + S(38), S(3), S(3));
+  end;
+  c.Brush.Style := bsClear;
+  c.Pen.Style := psSolid;
+  c.TextOut(x, y + S(42), _('thấp'));
+  t := _('cao');
+  c.TextOut(x + 5 * S(20) - S(3) - c.TextWidth(t), y + S(42), t);
+  c.Brush.Color := ClrMuted;
+  c.Brush.Style := bsSolid;
+  c.Pen.Style := psClear;
+  c.Ellipse(x + S(2), y + S(72), x + S(7), y + S(77));
+  c.Brush.Style := bsClear;
+  c.TextOut(x + S(12), y + S(66), _('đã có video'));
+  // chưa đủ dữ liệu: ghi chú giữa lưới
+  if not enough then
+  begin
+    rc := Rect(BestCellRect(2, 3).Left, BestCellRect(2, 3).Top, BestCellRect(4, 20).Right, BestCellRect(4, 20).Bottom);
+    c.Brush.Color := clWhite;
+    c.Brush.Style := bsSolid;
+    c.Pen.Color := ClrLine;
+    c.Pen.Style := psSolid;
+    c.RoundRect(rc, S(8), S(8));
+    c.Font.Color := ClrText;
+    c.Font.Style := [fsBold];
+    t := _('Chưa đủ dữ liệu');
+    c.TextOut((rc.Left + rc.Right - c.TextWidth(t)) div 2, rc.Top + S(14), t);
+    c.Font.Style := [];
+    c.Font.Color := ClrMuted;
+    t := _('Bật Cài đặt › Tải lên & đăng › Theo dõi lượt xem – mỗi video YouTube đăng qua app được tính sau 24 giờ.');
+    c.TextRect(rc, Max(rc.Left + S(10), (rc.Left + rc.Right - c.TextWidth(t)) div 2), rc.Top + S(40), t);
+  end;
+end;
+
+procedure TMainForm.BestMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+var
+  d, hr: Integer;
+  t: string;
+begin
+  t := '';
+  if FBest.Videos >= BEST_MIN_VIDEOS then
+    for d := 0 to 6 do
+      for hr := 0 to 23 do
+        if PtInRect(BestCellRect(d, hr), Point(X, Y)) then
+          t := Format(_('%s %.2d:00 – %s× mức thường · %d video đã đăng'), [BestDayName(d), hr,
+            FormatFloat('0.0#', FBest.Cell[d, hr]), FBest.Cnt[d, hr]]);
+  if t <> BestPb.Hint then
+  begin
+    BestPb.Hint := t;
+    Application.CancelHint;
+  end;
+end;
+
+{ ---- Tự dọn ổ đĩa (Cài đặt › Tải xuống) }
+
+procedure TMainForm.FillCleanArc(const SelId: string);
+var
+  a: TUpAccount;
+begin
+  CCleanArc.Items.Clear;
+  FCleanAccIds := nil;
+  for a in UpAccounts do
+    if IsCloudKind(a.Kind) or (a.Kind = 'ftp') or (a.Kind = 'sftp') then
+    begin
+      CCleanArc.Items.Add(UpAccountLabel(a));
+      Insert(a.Id, FCleanAccIds, Length(FCleanAccIds));
+    end;
+  CCleanArc.ItemIndex := -1;
+  if Length(FCleanAccIds) = 0 then
+  begin
+    CCleanArc.Items.Add(_('Chưa có tài khoản lưu trữ'));
+    CCleanArc.ItemIndex := 0;
+  end
+  else
+    CCleanArc.ItemIndex := Max(0, AnsiIndexStr(SelId, FCleanAccIds));
+end;
+
+function TMainForm.CleanCfgUI: TCleanCfg;
+begin
+  Result.Mode := Max(0, CClean.ItemIndex);
+  Result.Days := SCleanDays.Value;
+  Result.FreeGB := SCleanGB.Value;
+  Result.Archive := '';
+  if (CCleanArc.ItemIndex >= 0) and (CCleanArc.ItemIndex <= High(FCleanAccIds)) then
+    Result.Archive := FCleanAccIds[CCleanArc.ItemIndex];
+  Result.OutDir := Trim(EOut.Text);
+end;
+
+{ gọi từ luồng nền → chỉ đẩy vào sự kiện của JobMgr (an toàn luồng), giao diện hiện như thông báo thường }
+procedure TMainForm.CleanLog(const Msg: string);
+begin
+  JobMgr.Event(Msg);
+end;
+
+procedure TMainForm.SCleanNow(Sender: TObject);
+var
+  cfg: TCleanCfg;
+  items: TCleanItems;
+  i: Integer;
+  tot: Int64;
+  t: string;
+begin
+  cfg := CleanCfgUI;
+  if cfg.Mode = CLEAN_OFF then
+  begin
+    MessageDlg(AppName, _('Chọn cách dọn trước (Thùng rác / Xóa hẳn / Chuyển lên nơi lưu trữ).'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if (cfg.Mode = CLEAN_ARCHIVE) and (cfg.Archive = '') then
+  begin
+    MessageDlg(AppName, _('Chưa có nơi lưu trữ – thêm tài khoản Google Drive / OneDrive / Dropbox / FTP / SFTP ở Cài đặt › Tải lên & đăng.'),
+      mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  if CleanBusy then
+  begin
+    MessageDlg(AppName, _('Đang dọn – chờ lượt này xong.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  items := CleanPlan(cfg, HistLoad(5000), Now);
+  if Length(items) = 0 then
+  begin
+    MessageDlg(AppName, _('Chưa có video nào cần dọn theo cài đặt này.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  tot := 0;
+  t := '';
+  for i := 0 to High(items) do
+  begin
+    Inc(tot, items[i].Size);
+    if i < 12 then
+      t := t + '• ' + ExtractFileName(items[i].FileName) + '  (' + HumanBytes(items[i].Size) + ', ' +
+        FormatDateTime('dd/mm/yyyy', items[i].Posted) + ')' + LineEnding;
+  end;
+  if Length(items) > 12 then
+    t := t + Format(_('… và %d video khác'), [Length(items) - 12]) + LineEnding;
+  if MessageDlg(AppName, Format(_('%s %d video đã đăng (%s)?'), [CleanModeName(cfg.Mode), Length(items), HumanBytes(tot)]) +
+    LineEnding + LineEnding + t, mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  TCleanThread.Create(cfg, items, @CleanLog);
+end;
+
+{ bấm thanh Ổ lưu ở thanh trạng thái → Cài đặt › Tải xuống, cuộn tới Tự dọn ổ đĩa }
+procedure TMainForm.UsageClick(Sender: TObject);
+begin
+  Pages.ActivePage := TsSettings;
+  SetNav.ActivePage := TPanel(SetPages[1].Parent);
+  SetPages[1].VertScrollBar.Position := Max(0, FCleanTop);
 end;
 
 { chú giải màu trên danh sách Lịch sử = nút lọc: [Tất cả N] [● Đã tải N] [● Đã ghi live N] … (chọn được nhiều dạng) }

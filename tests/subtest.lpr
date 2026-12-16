@@ -1,6 +1,6 @@
 { Kiểm thử phụ đề tự động + chương tự động (tva_subs) và tải phụ đề lên YouTube (captions.insert) bằng máy chủ giả.
   Chạy trong tests/e2e.sh mục 6c: TVA_DATA (có settings.json + youtube/UCtest.json), TVA_YT_UPLOAD_API, TVA_GOOGLE_TOKEN_URL.
-  Tham số: <file .srt do whisper giả tạo> <thời lượng video (giây)>. }
+  Tham số: <file .srt do whisper giả tạo> <thời lượng video (giây)> [ảnh bìa .jpg – thumbnails.set]. }
 program subtest;
 
 {$mode objfpc}{$H+}
@@ -44,6 +44,8 @@ begin
   Check('ChaptersValid: chỉ 2 chương', not ChaptersValid('00:00 A' + LineEnding + '01:00 B', 120), '');
   Check('ChaptersValid: giờ', ChaptersValid('0:00:00 A' + LineEnding + '0:30:00 B' + LineEnding + '1:00:00 C', 4000), '');
   Check('YtUploadCaption', YtUploadCaption('UCtest', 'vidAAAAAA01', ParamStr(1), SrtLang(ParamStr(1)), err), err);
+  if ParamStr(3) <> '' then
+    Check('YtSetThumbnail', YtSetThumbnail('UCtest', 'vidAAAAAA01', ParamStr(3), err), err);
   if bad > 0 then
     Halt(1);
 end.

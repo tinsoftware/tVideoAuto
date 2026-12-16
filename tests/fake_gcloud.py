@@ -2,7 +2,7 @@
 """Máy chủ Google giả cho e2e mục 6 (hạn mức YouTube thật – tva_gcquota):
 POST /token (đổi refresh token "rt-test" → access token "at-test"),
 GET /v3/projects/<số>/timeSeries (Cloud Monitoring: quota/rate/net_usage + quota/limit),
-POST /upload/youtube/v3/captions (tải phụ đề lên – tests/subtest.lpr),
+POST /upload/youtube/v3/captions (tải phụ đề lên – tests/subtest.lpr), POST /upload/youtube/v3/thumbnails/set (Ảnh bìa tự động),
 GET /youtube/v3/videos?part=statistics&id=a,b (lượt xem – e2e mục 6b, VIEWS bên dưới; id lạ = video đã xoá → không trả).
 Ghi từng yêu cầu vào <log.jsonl>. Dùng: fake_gcloud.py <cổng> <log.jsonl>"""
 import json, sys
@@ -42,6 +42,12 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length", 0))
         raw = self.rfile.read(n)
         u = urlparse(self.path)
+        if u.path == "/upload/youtube/v3/thumbnails/set":
+            ok = self.headers.get("Content-Type", "") == "image/jpeg" and raw[:2] == b"\xff\xd8" and len(raw) < 2 * 1024 * 1024
+            self.log({"step": "thumbnail", "query": u.query, "ok": ok, "bytes": len(raw)})
+            if self.headers.get("Authorization", "") != "Bearer at-test":
+                return self.send(401, {"error": {"code": 401, "message": "bad auth"}})
+            return self.send(200 if ok else 400, {"items": [{"default": {"url": "https://i.ytimg.com/x.jpg"}}]})
         if u.path == "/upload/youtube/v3/captions":
             # captions.insert (multipart/related): phần 1 JSON snippet, phần 2 nội dung .srt
             ct = self.headers.get("Content-Type", "")

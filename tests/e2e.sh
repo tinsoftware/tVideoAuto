@@ -319,7 +319,7 @@ done
 if "$CLI" --add-channel https://www.facebook.com/111 >/dev/null 2>&1; then fail "thêm trùng Facebook id=111"; fi
 echo "✅ Chống trùng kênh OK"
 
-echo "== 5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram / Facebook, chép lên Drive / FTP (máy chủ + rclone giả) =="
+echo "== 5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram / Facebook / Instagram / TikTok, chép lên Drive / FTP (máy chủ + rclone giả) =="
 UPP=$((PORT + 9))
 mkdir -p "$W/ut/lib" "$W/ut/data"
 fpc -O1 -dTVA_CONSOLE -Fu"$ROOT/src" -FU"$W/ut/lib" -o"$W/ut/uptest" "$ROOT/tests/uptest.lpr" >/dev/null || fail "không biên dịch được uptest"
@@ -328,12 +328,16 @@ sleep 1
 ffmpeg -loglevel error -f lavfi -i testsrc=size=360x640:rate=25 -f lavfi -i sine=frequency=330 -t 5 \
   -c:v libx264 -c:a aac "$W/ut/reel.mp4"
 TVA_DATA=$W/ut/data TVA_VIMEO_API=http://127.0.0.1:$UPP/vimeo TVA_DM_API=http://127.0.0.1:$UPP/dm TVA_TG_API=http://127.0.0.1:$UPP \
-  TVA_FB_API=http://127.0.0.1:$UPP/fb TVA_RCLONE="$ROOT/tests/fake_rclone.py" FAKE_RCLONE_ROOT=$W/ut/remote \
+  TVA_FB_API=http://127.0.0.1:$UPP/fb TVA_TIKTOK_API=http://127.0.0.1:$UPP/tk TVA_TIKTOK_CODE=tkcode TVA_RCLONE="$ROOT/tests/fake_rclone.py" FAKE_RCLONE_ROOT=$W/ut/remote \
   FAKE_RCLONE_LOG=$W/ut/rclone.jsonl "$W/ut/uptest" "$UPP" "$W/srv/clip.mp4" "$W/ut/reel.mp4" || fail "đăng video lên nền tảng khác"
 grep -q '"svc": "vimeo", "step": "patch"' "$W/ut/log.jsonl" || fail "Vimeo chưa nhận file"
 grep -q '"step": "finish", "complete": true, "published": "false"' "$W/ut/log.jsonl" || fail "Facebook video chưa nhận đủ / sai chế độ"
 grep -q '"step": "reel-upload", "ok": true' "$W/ut/log.jsonl" || fail "Facebook Reels chưa nhận file"
 grep -q '"step": "reel-finish", "state": "DRAFT"' "$W/ut/log.jsonl" || fail "Facebook Reels không công khai phải là bản nháp"
+grep -q '"svc": "instagram", "step": "upload", "ok": true' "$W/ut/log.jsonl" || fail "Instagram Reels chưa nhận file"
+grep -q '"svc": "instagram", "step": "publish", "ok": true' "$W/ut/log.jsonl" || fail "Instagram Reels đăng trước khi xử lý xong"
+grep -q '"svc": "tiktok", "step": "put", "ok": true' "$W/ut/log.jsonl" || fail "TikTok chưa nhận file"
+grep -q '"inbox": false, "ok": true, "privacy": "SELF_ONLY"' "$W/ut/log.jsonl" || fail "TikTok đăng thẳng khi app chưa duyệt phải là SELF_ONLY"
 [ "$(grep -c '"step": "transfer"' "$W/ut/log.jsonl")" -ge 3 ] || fail "Facebook video phải gửi nhiều phần"
 [ -f "$W/ut/remote/drive/tVideoAuto/2026/clip.mp4" ] || fail "Google Drive (rclone) chưa có file"
 [ -f "$W/ut/remote/ftp/video/clip.mp4" ] || fail "FTP (rclone) chưa có file"
@@ -499,7 +503,7 @@ echo "$OUT" | grep -E "Tối nay .*\(3 video\) +kém" -q || fail "Tối nay ph�
 grep -q '"path": "/youtube/v3/videos"' "$W/gc.jsonl" || fail "chưa hỏi videos.list"
 echo "✅ Lượt xem sau khi đăng OK"
 
-echo "== 6c. Phụ đề tự động (whisper giả) + chương tự động {chapters} + tải phụ đề lên YouTube =="
+echo "== 6c. Phụ đề tự động (whisper giả) + chương tự động {chapters} + tải phụ đề lên YouTube + Ảnh bìa tự động =="
 SB=$W/sb
 mkdir -p "$SB/lib" "$SB/out"
 fpc -O1 -dTVA_CONSOLE -Fu"$ROOT/src" -FU"$SB/lib" -o"$SB/subtest" "$ROOT/tests/subtest.lpr" >/dev/null || fail "không biên dịch được subtest"
@@ -509,14 +513,18 @@ TVA_DATA=$VW "$CLI" --process "subs=srt" "$SB/talk.mp4" --out "$SB/out" > "$SB/p
 SRT=$(ls "$SB"/out/*.vi.srt 2>/dev/null | head -1)
 [ -n "$SRT" ] || { ls -la "$SB/out"; cat "$SB/p.log"; fail "chưa có phụ đề .vi.srt cạnh video kết quả"; }
 [ "$(ls "$SB"/out/*.mp4 | wc -l)" -eq 1 ] || fail "phải có 1 video kết quả"
+"$CLI" --thumb "$SB/talk.mp4" --text "Ảnh bìa thử nghiệm có tiếng Việt" --out "$SB/thumb.jpg" || fail "--thumb lỗi"
+[ "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$SB/thumb.jpg")" = "1280,720" ] || fail "ảnh bìa phải 1280×720"
 TVA_DATA=$VW TVA_YT_UPLOAD_API=http://127.0.0.1:$GCP/upload/youtube/v3 TVA_GOOGLE_TOKEN_URL=http://127.0.0.1:$GCP/token \
-  "$SB/subtest" "$SRT" 130 || fail "phụ đề / chương / tải phụ đề lên YouTube"
+  "$SB/subtest" "$SRT" 130 "$SB/thumb.jpg" || fail "phụ đề / chương / tải phụ đề lên YouTube"
 python3 - "$W/gc.jsonl" <<'PY' || fail "captions.insert gửi sai"
 import json, sys
 c = [json.loads(l) for l in open(sys.argv[1]) if '"step": "caption"' in l][-1]
 assert c["ct"] == "multipart/related" and "uploadType=multipart" in c["query"], c
 assert c["snippet"]["videoId"] == "vidAAAAAA01" and c["snippet"]["language"] == "vi", c
 assert c["cues"] > 10, c
+t = [json.loads(l) for l in open(sys.argv[1]) if '"step": "thumbnail"' in l][-1]
+assert t["ok"] and t["query"] == "videoId=vidAAAAAA01", t
 PY
 # in phụ đề vào hình (cần ffmpeg có libass)
 if ffmpeg -hide_banner -filters 2>/dev/null | grep -qw subtitles; then
@@ -569,6 +577,36 @@ for f in "$HL"/*' - clip '*.mp4; do
   python3 -c "import sys; assert 19 <= float('$D') <= 21" || fail "clip phải dài 20 giây (có $D)"
 done
 echo "✅ Clip nổi bật OK"
+
+echo "== 6e. Tự dọn ổ đĩa – chỉ video đã đăng xong, trong thư mục lưu, quá hạn ngày =="
+CL=$W/cl
+mkdir -p "$CL/data" "$CL/out" "$CL/other"
+for f in old-posted old-posted2 old-unposted old-waiting new-posted; do head -c 2048 /dev/urandom > "$CL/out/$f.mp4"; done
+echo "1" > "$CL/out/old-posted.vi.srt"
+head -c 2048 /dev/urandom > "$CL/other/outside.mp4"
+python3 - "$CL" <<'PY'
+import json, os, sys, datetime
+d = sys.argv[1]
+old = (datetime.datetime.now() - datetime.timedelta(days=40)).strftime("%Y-%m-%dT%H:%M:%S")
+new = (datetime.datetime.now() - datetime.timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%S")
+json.dump({"outputDir": d + "/out", "cleanMode": 2, "cleanDays": 30, "trackViews": False}, open(d + "/data/settings.json", "w"))
+rows = [("old-posted", old, {"upload": "https://youtu.be/a"}), ("old-posted2", old, {"links": "Vimeo|https://vimeo.com/1"}),
+        ("old-unposted", old, {}), ("old-waiting", old, {"upload": "https://youtu.be/b", "retry": {"at": new, "rule": "x", "dests": ",v1,"}}),
+        ("new-posted", new, {"upload": "https://youtu.be/c"})]
+with open(d + "/data/history.jsonl", "w") as f:
+    for n, t, extra in rows:
+        f.write(json.dumps(dict({"time": t, "kind": "video", "title": n, "file": d + "/out/" + n + ".mp4", "status": "done"}, **extra)) + "\n")
+    f.write(json.dumps({"time": old, "kind": "video", "title": "x", "file": d + "/other/outside.mp4", "status": "done", "upload": "https://youtu.be/d"}) + "\n")
+PY
+OUT=$(TVA_DATA=$CL/data "$CLI" --cleanup --dry-run) || fail "--cleanup --dry-run lỗi: $OUT"
+echo "$OUT"
+[ "$(echo "$OUT" | grep -c '\.mp4')" -eq 2 ] || fail "dự kiến dọn đúng 2 video"
+[ -f "$CL/out/old-posted.mp4" ] || fail "--dry-run không được xóa"
+TVA_DATA=$CL/data "$CLI" --cleanup > "$CL/run.log" 2>&1 || { cat "$CL/run.log"; fail "--cleanup lỗi"; }
+[ ! -e "$CL/out/old-posted.mp4" ] && [ ! -e "$CL/out/old-posted2.mp4" ] && [ ! -e "$CL/out/old-posted.vi.srt" ] || fail "chưa xóa video đã đăng quá hạn (kèm phụ đề)"
+for f in out/old-unposted out/old-waiting out/new-posted other/outside; do [ -f "$CL/$f.mp4" ] || fail "không được xóa $f.mp4"; done
+grep -q ';delete;' "$CL/data/cleanup-log.csv" || fail "chưa ghi nhật ký dọn"
+echo "✅ Tự dọn ổ đĩa OK"
 
 echo "== 7. Tự thêm tvideoauto vào cấu hình trợ lý AI (HOME giả – skill tkit-link mục 7a) =="
 H=$W/mcphome; mkdir -p $H/.config/Claude $H/.cursor $H/.codex

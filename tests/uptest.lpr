@@ -1,6 +1,6 @@
 { Kiểm thử đăng video lên Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page bằng máy chủ giả (tests/fake_upload.py)
   và chép lên Google Drive / FTP bằng rclone giả (tests/fake_rclone.py).
-  Chạy trong tests/e2e.sh: TVA_DATA, TVA_VIMEO_API, TVA_DM_API, TVA_TG_API, TVA_FB_API, TVA_RCLONE trỏ tới bản giả.
+  Chạy trong tests/e2e.sh: TVA_DATA, TVA_VIMEO_API, TVA_DM_API, TVA_TG_API, TVA_FB_API, TVA_TIKTOK_API (+ TVA_TIKTOK_CODE), TVA_RCLONE trỏ tới bản giả.
   Tham số: <cổng> <file video ngang> <file video dọc>. }
 program uptest;
 
@@ -94,6 +94,33 @@ begin
   b.Kind := 'facebook';
   b.Secret := 'fb-short';
   Check('facebook bad secret', not UpConnect(b, 'fbapp', 'sai', err) and (err <> ''), err);
+  // Instagram Reels: tài khoản Business nối Page Mẫu → vùng chứa resumable → chờ FINISHED → media_publish → permalink
+  a := Default(TUpAccount);
+  a.Kind := 'instagram';
+  a.Secret := 'fb-short';
+  a.Server := '@mau.ig';
+  Check('instagram connect', UpConnect(a, 'fbapp', 'fbsec', err) and (a.Server = '1789') and (a.Title = '@mau.ig') and
+    (a.Secret = 'fb-page') and (a.Extra = '555'), a.Title + ' ' + err);
+  UpSaveAccount(a);
+  Check('instagram private refused', not UpUpload(a, ParamStr(3), 'x', '', '', 'private', nil, nil, url, err) and (err <> ''), err);
+  Check('instagram reels', UpUpload(a, ParamStr(3), 'Reel thử', 'Mô tả #abc', 'abc, hai tu', 'public', nil, nil, url, err) and
+    (url = 'https://www.instagram.com/reel/ABC/'), url + ' ' + err);
+  // TikTok: mã ủy quyền giả (TVA_TIKTOK_CODE) → Hộp thư (inbox) / đăng thẳng (direct – chưa duyệt chỉ SELF_ONLY); mã làm mới mới được lưu
+  a := Default(TUpAccount);
+  a.Kind := 'tiktok';
+  a.Extra := 'inbox';
+  Check('tiktok connect', UpConnect(a, 'tkkey', 'tksec', err) and (a.Title = 'TikTok Mẫu') and (a.Secret = 'tkkey|tksec|tk-rt1'),
+    a.Title + ' ' + a.Secret + ' ' + err);
+  UpSaveAccount(a);
+  Check('tiktok inbox', UpUpload(a, ParamStr(3), 'Clip thử', '', 'abc', 'public', nil, nil, url, err) and
+    (url = 'https://www.tiktok.com/tiktokstudio/upload'), url + ' ' + err);
+  Check('tiktok refresh saved', UpAccountById(a.Id, b) and (b.Secret = 'tkkey|tksec|tk-rt2'), b.Secret);
+  b.Extra := 'direct';
+  Check('tiktok direct', UpUpload(b, ParamStr(3), 'Clip thử', '', '', 'public', nil, nil, url, err) and
+    (url = 'https://www.tiktok.com/@/video/7123'), url + ' ' + err);
+  b := Default(TUpAccount);
+  b.Kind := 'tiktok';
+  Check('tiktok bad key', not UpConnect(b, 'tkkey', 'sai', err) and (err <> ''), err);
   // rclone: Google Drive (đăng nhập giả, link chia sẻ, token làm mới được lưu lại) + FTP (mật khẩu che, không link)
   a := Default(TUpAccount);
   a.Kind := 'gdrive';
@@ -106,7 +133,7 @@ begin
   a.Extra := 'video';
   Run(a, 'nguoi', 'mk-ftp', 'FTP: video/' + ExtractFileName(ParamStr(2)));
   Check('ftp password not plain', (Pos('mk-ftp', a.Secret) = 0) and (Pos('pass = obsc-', a.Secret) > 0), a.Secret);
-  Check('accounts listed', Length(UpAccounts) = 7, IntToStr(Length(UpAccounts)));
+  Check('accounts listed', Length(UpAccounts) = 9, IntToStr(Length(UpAccounts)));
   if bad > 0 then
     Halt(1);
 end.

@@ -21,18 +21,21 @@ uses
 type
   TUpAccount = record
     Id: string;
-    Kind: string;        // vimeo | dailymotion | peertube | telegram | facebook | gdrive | onedrive | dropbox | ftp | sftp
+    Kind: string;        // vimeo | dailymotion | peertube | telegram | facebook | instagram | tiktok | gdrive | onedrive | dropbox | ftp | sftp
     Title: string;       // tên hiển thị (tên tài khoản / kênh)
     Server: string;      // PeerTube: https://máy-chủ · Dailymotion: ID kênh · Telegram: chat (@kenh hoặc -100…) · Facebook: ID Page · FTP/SFTP: máy:cổng
-    Extra: string;       // PeerTube: ID kênh đăng · Dailymotion: danh mục · Telegram: @username kênh · Facebook: auto|video|reels · rclone: "thư mục|1" (1 = link chia sẻ)
-    Secret: string;      // đã giải mã: Vimeo token · Dailymotion "key:secret" · PeerTube "clientId:clientSecret:refresh" · Telegram mã bot ('' = bot ở Cài đặt) · Facebook mã Page · rclone: thân mục cấu hình [tva]
+    Extra: string;       // PeerTube: ID kênh đăng · Dailymotion: danh mục · Telegram: @username kênh · Facebook: auto|video|reels · Instagram: ID Page · TikTok: inbox|direct · rclone: "thư mục|1" (1 = link chia sẻ)
+    Secret: string;      // đã giải mã: Vimeo token · Dailymotion "key:secret" · PeerTube "clientId:clientSecret:refresh" · Telegram mã bot ('' = bot ở Cài đặt) · Facebook / Instagram mã Page · TikTok "client_key|client_secret|refresh_token" · rclone: thân mục cấu hình [tva]
   end;
   TUpAccounts = array of TUpAccount;
   TAbortFunc = function: Boolean of object;
 
 const
-  UP_KINDS: array[0..9] of string = ('vimeo', 'dailymotion', 'peertube', 'telegram', 'facebook',
+  UP_KINDS: array[0..11] of string = ('vimeo', 'dailymotion', 'peertube', 'telegram', 'facebook', 'instagram', 'tiktok',
     'gdrive', 'onedrive', 'dropbox', 'ftp', 'sftp');
+  // TikTok: địa chỉ trả về đăng ký trong app TikTok for Developers (Login Kit › Desktop) – cổng cố định
+  TIKTOK_PORT = 47890;
+  TIKTOK_REDIRECT = 'http://localhost:47890/tiktok/';
   TG_MAX_BYTES = 50 * 1024 * 1024;
 
 function UpKindName(const Kind: string): string;
@@ -103,6 +106,8 @@ begin
     'peertube': Result := 'PeerTube';
     'telegram': Result := 'Telegram';
     'facebook': Result := 'Facebook';
+    'instagram': Result := 'Instagram';
+    'tiktok': Result := 'TikTok';
     'gdrive': Result := 'Google Drive';
     'onedrive': Result := 'OneDrive';
     'dropbox': Result := 'Dropbox';
@@ -1237,6 +1242,30 @@ begin
     Result := ErrText(D, Code, Body);
 end;
 
+function FbLongToken(var Tok: string; const AppId, AppSecret: string; out Err: string): Boolean;
+var
+  d: TJSONData;
+  code: Integer;
+  body: string;
+begin
+  Err := '';
+  Result := True;
+  if (AppId = '') or (AppSecret = '') then
+    Exit;
+  d := PostFormSecret(FbApi + '/oauth/access_token', 'grant_type=fb_exchange_token&client_id=' + UrlEnc(AppId) +
+    '&client_secret=' + UrlEnc(AppSecret) + '&fb_exchange_token=' + UrlEnc(Tok), code, body);
+  try
+    if (code <> 200) or (JStrPath(d, 'access_token') = '') then
+    begin
+      Err := _('Không đổi được mã dài hạn – kiểm tra App ID / App Secret: ') + FbErr(d, code, body);
+      Exit(False);
+    end;
+    Tok := JStrPath(d, 'access_token');
+  finally
+    d.Free;
+  end;
+end;
+
 function FbConnect(var A: TUpAccount; const AppId, AppSecret: string; out Err: string): Boolean;
 var
   d: TJSONData;
@@ -1253,21 +1282,8 @@ begin
     Exit;
   end;
   // 1. đổi mã người dùng ngắn hạn (1–2 giờ) → dài hạn (~60 ngày) – mã Page lấy từ mã dài hạn thì không hết hạn
-  if (AppId <> '') and (AppSecret <> '') then
-  begin
-    d := PostFormSecret(FbApi + '/oauth/access_token', 'grant_type=fb_exchange_token&client_id=' + UrlEnc(AppId) +
-      '&client_secret=' + UrlEnc(AppSecret) + '&fb_exchange_token=' + UrlEnc(tok), code, body);
-    try
-      if (code <> 200) or (JStrPath(d, 'access_token') = '') then
-      begin
-        Err := _('Không đổi được mã dài hạn – kiểm tra App ID / App Secret: ') + FbErr(d, code, body);
-        Exit;
-      end;
-      tok := JStrPath(d, 'access_token');
-    finally
-      d.Free;
-    end;
-  end;
+  if not FbLongToken(tok, AppId, AppSecret, Err) then
+    Exit;
   // 2. các Page người này quản lý (kèm mã Page)
   hint := Trim(A.Server);
   d := Api('GET', FbApi + '/me/accounts?fields=id,name,access_token&limit=100', 'Authorization: OAuth ' + tok, [], code, body);
@@ -1518,6 +1534,533 @@ begin
     Result := (Err = '') and FbVideoUpload(A, FileName, Title, Desc, Privacy, OnPct, Abort, Url, Err);
 end;
 
+
+{ ---------- Instagram (Graph API – tài khoản Business / Creator nối với Facebook Page) ---------- }
+
+{ chú thích Instagram: tiêu đề + mô tả + #thẻ (tối đa 30 hashtag, 2200 ký tự) }
+function SocialCaption(const Title, Desc, Tags: string; MaxTags, MaxLen: Integer): string;
+var
+  t, h: string;
+  n: Integer;
+begin
+  Result := Trim(Title);
+  if Trim(Desc) <> '' then
+    Result := Result + LineEnding + LineEnding + Trim(Desc);
+  h := '';
+  n := 0;
+  for t in TagList(Tags, 100) do
+  begin
+    if n >= MaxTags then
+      Break;
+    if Pos('#' + StringReplace(t, ' ', '', [rfReplaceAll]), Result) > 0 then
+      Continue;   // mô tả đã có hashtag này
+    h := h + IfThen(h <> '', ' ', '') + '#' + StringReplace(t, ' ', '', [rfReplaceAll]);
+    Inc(n);
+  end;
+  if h <> '' then
+    Result := Result + LineEnding + LineEnding + h;
+  Result := Cut(Result, MaxLen);
+end;
+
+{ User = App ID, Pass = App Secret, A.Secret = mã người dùng, A.Server = gợi ý (@tên Instagram hoặc tên Page) →
+  A.Server = ID tài khoản Instagram, A.Title = @tên, A.Secret = mã Page, A.Extra = ID Page }
+function IgConnect(var A: TUpAccount; const AppId, AppSecret: string; out Err: string): Boolean;
+var
+  d: TJSONData;
+  code, i, hit: Integer;
+  body, tok, hint, names, ig, un: string;
+  arr: TJSONArray;
+  o: TJSONObject;
+begin
+  Result := False;
+  tok := Trim(A.Secret);
+  if tok = '' then
+  begin
+    Err := _('Dán mã truy cập (access token) lấy từ Graph API Explorer.');
+    Exit;
+  end;
+  if not FbLongToken(tok, AppId, AppSecret, Err) then
+    Exit;
+  hint := Trim(A.Server);
+  if StartsStr('@', hint) then
+    Delete(hint, 1, 1);
+  d := Api('GET', FbApi + '/me/accounts?fields=id,name,access_token,instagram_business_account%7Bid,username%7D&limit=100',
+    'Authorization: OAuth ' + tok, [], code, body);
+  try
+    if code <> 200 then
+    begin
+      Err := FbErr(d, code, body);
+      Exit;
+    end;
+    arr := nil;
+    if (d is TJSONObject) and (TJSONObject(d).Find('data') is TJSONArray) then
+      arr := TJSONArray(TJSONObject(d).Find('data'));
+    hit := -1;
+    names := '';
+    if arr <> nil then
+      for i := 0 to arr.Count - 1 do
+        if arr[i] is TJSONObject then
+        begin
+          o := TJSONObject(arr[i]);
+          ig := JStrPath(o, 'instagram_business_account.id');
+          un := JStrPath(o, 'instagram_business_account.username');
+          if ig = '' then
+            Continue;   // Page chưa nối tài khoản Instagram chuyên nghiệp
+          names := names + IfThen(names <> '', ', ', '') + '@' + un;
+          if hint = '' then
+          begin
+            if hit = -1 then
+              hit := i
+            else
+              hit := -2;   // nhiều tài khoản → phải chọn
+          end
+          else if SameText(un, hint) or SameText(ig, hint) or SameText(o.Get('name', ''), hint) then
+            hit := i;
+        end;
+    if hit >= 0 then
+    begin
+      o := TJSONObject(arr[hit]);
+      A.Server := JStrPath(o, 'instagram_business_account.id');
+      A.Title := '@' + JStrPath(o, 'instagram_business_account.username');
+      A.Secret := o.Get('access_token', '');
+      A.Extra := o.Get('id', '');
+      Result := A.Secret <> '';
+      if not Result then
+        Err := _('Không lấy được mã Page – cấp đủ quyền instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement.');
+      Exit;
+    end;
+    if names <> '' then
+      Err := Format(_('Có nhiều tài khoản Instagram: %s – điền @tên cần đăng.'), [names])
+    else
+      Err := _('Không thấy tài khoản Instagram nào – tài khoản phải là Business / Creator và nối với một Facebook Page bạn quản trị.') +
+        ' ' + _('Mã cần quyền instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement.');
+  finally
+    d.Free;
+  end;
+end;
+
+function IgUpload(const A: TUpAccount; const FileName, Title, Desc, Tags, Privacy: string; OnPct: TPctEvent;
+  Abort: TAbortFunc; out Url, Err: string): Boolean;
+var
+  d: TJSONData;
+  code, waited: Integer;
+  body, cid, upUrl, hdr, resp, auth, st, mid: string;
+  mi: TMediaInfo;
+begin
+  Result := False;
+  if Privacy <> 'public' then
+  begin
+    Err := _('Instagram không có chế độ Riêng tư / Không công khai khi đăng qua API – đổi quy tắc sang Công khai hoặc bỏ Instagram khỏi quy tắc.');
+    Exit;
+  end;
+  mi := ProbeMedia(FileName);
+  if mi.Ok and ((mi.Dur < 3) or (mi.Dur > 15 * 60 + 0.5)) then
+  begin
+    Err := Format(_('Instagram Reels nhận video 3 giây – 15 phút – file này %s.'), [HumanDuration(Round(mi.Dur))]);
+    Exit;
+  end;
+  auth := 'Authorization: OAuth ' + A.Secret;
+  // 1. tạo vùng chứa Reels, tải theo kiểu resumable
+  d := Api('POST', FbApi + '/' + A.Server + '/media', auth, ['-F', 'media_type=REELS', '-F', 'upload_type=resumable',
+    '-F', 'share_to_feed=true', '--form-string', 'caption=' + SocialCaption(Title, Desc, Tags, 30, 2200)], code, body);
+  try
+    cid := JStrPath(d, 'id');
+    upUrl := JStrPath(d, 'uri');
+    if (code <> 200) or (cid = '') or (upUrl = '') then
+    begin
+      Err := FbErr(d, code, body);
+      Exit;
+    end;
+  finally
+    d.Free;
+  end;
+  // 2. gửi nguyên file lên rupload
+  hdr := TmpName('ighdr', '.txt');
+  resp := TmpName('igup', '.json');
+  WriteSecretFile(hdr, auth + LineEnding + 'offset: 0' + LineEnding + 'file_size: ' + IntToStr(FileSizeOf(FileName)) + LineEnding);
+  try
+    CurlProgress(Concat(ProxyArgs, ['-X', 'POST', '-H', '@' + hdr, '--data-binary', '@' + FileName, '-o', resp, upUrl]),
+      OnPct, Abort);
+    if Assigned(Abort) and Abort() then
+    begin
+      Err := _('Đã dừng.');
+      Exit;
+    end;
+    d := LoadJsonFile(resp, body);
+    try
+      if not ((d is TJSONObject) and TJSONObject(d).Get('success', False)) then
+      begin
+        Err := FbErr(d, 0, body);
+        Exit;
+      end;
+    finally
+      d.Free;
+    end;
+  finally
+    DeleteFile(hdr);
+    DeleteFile(resp);
+  end;
+  // 3. chờ Instagram xử lý xong (tối đa 10 phút)
+  waited := 0;
+  repeat
+    d := Api('GET', FbApi + '/' + cid + '?fields=status_code,status', auth, [], code, body);
+    try
+      st := JStrPath(d, 'status_code');
+      if (st = 'ERROR') or (st = 'EXPIRED') or (code <> 200) then
+      begin
+        Err := 'Instagram: ' + IfThen(JStrPath(d, 'status') <> '', JStrPath(d, 'status'), FbErr(d, code, body));
+        Exit;
+      end;
+    finally
+      d.Free;
+    end;
+    if st = 'FINISHED' then
+      Break;
+    if (Assigned(Abort) and Abort()) or (waited > 600) then
+    begin
+      Err := IfThen(waited > 600, _('Instagram xử lý video quá lâu – thử lại sau.'), _('Đã dừng.'));
+      Exit;
+    end;
+    Sleep(IfThen(GetEnvironmentVariable('TVA_FB_API') <> '', 200, 5000));
+    Inc(waited, 5);
+  until False;
+  // 4. đăng
+  d := Api('POST', FbApi + '/' + A.Server + '/media_publish', auth, ['-F', 'creation_id=' + cid], code, body);
+  try
+    mid := JStrPath(d, 'id');
+    if (code <> 200) or (mid = '') then
+    begin
+      Err := FbErr(d, code, body);
+      Exit;
+    end;
+  finally
+    d.Free;
+  end;
+  Url := 'https://www.instagram.com/' + Copy(A.Title, 2, MaxInt) + '/reels/';
+  d := Api('GET', FbApi + '/' + mid + '?fields=permalink', auth, [], code, body);
+  try
+    if JStrPath(d, 'permalink') <> '' then
+      Url := JStrPath(d, 'permalink');
+  finally
+    d.Free;
+  end;
+  Result := True;
+end;
+
+{ ---------- TikTok (Content Posting API – app TikTok for Developers của riêng người dùng) ---------- }
+
+function TkApi: string;
+begin
+  Result := GetEnvironmentVariable('TVA_TIKTOK_API');   // kiểm thử: tests/fake_upload.py
+  if Result = '' then
+    Result := 'https://open.tiktokapis.com';
+end;
+
+function TkErr(D: TJSONData; Code: Integer; const Body: string): string;
+var
+  m, c: string;
+begin
+  c := JStrPath(D, 'error.code');
+  m := JStrPath(D, 'error.message');
+  if (c <> '') and (c <> 'ok') then
+    Result := 'TikTok ' + c + IfThen(m <> '', ': ' + m, '')
+  else
+    Result := ErrText(D, Code, Body);
+end;
+
+{ gửi JSON (thân trong file tạm – chữ có dấu không qua dòng lệnh) }
+function TkPostJson(const Path, Token: string; Obj: TJSONObject; out Code: Integer; out Body: string): TJSONData;
+var
+  fn: string;
+begin
+  fn := TmpName('tkjson', '.json');
+  WriteSecretFile(fn, Obj.AsJSON);
+  try
+    Result := Api('POST', TkApi + Path, 'Authorization: Bearer ' + Token,
+      ['-H', 'Content-Type: application/json; charset=UTF-8', '--data-binary', '@' + fn], Code, Body);
+  finally
+    DeleteFile(fn);
+  end;
+end;
+
+{ mã trạng thái HTTP cuối cùng trong file header (curl -D) – '' nếu không có }
+function HttpStatus(const HdrFile: string): string;
+var
+  sl: TStringList;
+  i: Integer;
+begin
+  Result := '';
+  if not FileExists(HdrFile) then
+    Exit;
+  sl := TStringList.Create;
+  try
+    sl.LoadFromFile(HdrFile);
+    for i := 0 to sl.Count - 1 do
+      if StartsText('HTTP/', sl[i]) then
+        Result := Copy(Trim(sl[i]), Pos(' ', Trim(sl[i])) + 1, 3);
+  finally
+    sl.Free;
+  end;
+end;
+
+procedure TkSplitSecret(const S: string; out Key, Sec, Refresh: string);
+var
+  p: TStringArray;
+begin
+  p := S.Split(['|']);
+  Key := '';
+  Sec := '';
+  Refresh := '';
+  if Length(p) > 0 then Key := p[0];
+  if Length(p) > 1 then Sec := p[1];
+  if Length(p) > 2 then Refresh := p[2];
+end;
+
+{ đổi mã ủy quyền / mã làm mới → mã truy cập (24 giờ); Refresh có thể được TikTok cấp mới }
+function TkToken(const Key, Sec, Form: string; var Refresh: string; out OpenId, Err: string): string;
+var
+  d: TJSONData;
+  code: Integer;
+  body: string;
+begin
+  Result := '';
+  d := PostFormSecret(TkApi + '/v2/oauth/token/', 'client_key=' + UrlEnc(Key) + '&client_secret=' + UrlEnc(Sec) + '&' + Form,
+    code, body);
+  try
+    Result := JStrPath(d, 'access_token');
+    OpenId := JStrPath(d, 'open_id');
+    if (code <> 200) or (Result = '') then
+    begin
+      Result := '';
+      Err := ErrText(d, code, body);
+      Exit;
+    end;
+    if JStrPath(d, 'refresh_token') <> '' then
+      Refresh := JStrPath(d, 'refresh_token');
+  finally
+    d.Free;
+  end;
+end;
+
+{ User = Client key, Pass = Client secret; A.Extra = inbox (gửi vào Hộp thư TikTok) | direct (đăng thẳng – cần app đã được duyệt).
+  Mở trình duyệt đăng nhập TikTok (PKCE kiểu app máy tính: code_challenge = SHA-256 hex). TVA_TIKTOK_CODE: bỏ qua trình duyệt khi kiểm thử. }
+function TkConnect(var A: TUpAccount; const Key, Sec: string; out Err: string): Boolean;
+var
+  verifier, state, scope, url, code_, refresh, at, oid, oldKey, oldSec, body: string;
+  d: TJSONData;
+  code: Integer;
+begin
+  Result := False;
+  TkSplitSecret(A.Secret, oldKey, oldSec, refresh);
+  if (Trim(Key) = '') or (Trim(Sec) = '') then
+  begin
+    Err := _('Điền Client key và Client secret của app TikTok for Developers.');
+    Exit;
+  end;
+  if A.Extra = '' then
+    A.Extra := 'inbox';
+  scope := 'user.info.basic,video.upload' + IfThen(A.Extra = 'direct', ',video.publish', '');
+  verifier := RandomToken(64);
+  state := RandomToken(16);
+  code_ := GetEnvironmentVariable('TVA_TIKTOK_CODE');
+  if code_ = '' then
+  begin
+    url := GetEnvironmentVariable('TVA_TIKTOK_AUTH');
+    if url = '' then
+      url := 'https://www.tiktok.com/v2/auth/authorize/';
+    url := url + '?client_key=' + UrlEnc(Trim(Key)) + '&scope=' + UrlEnc(scope) + '&response_type=code&redirect_uri=' +
+      UrlEnc(TIKTOK_REDIRECT) + '&state=' + state + '&code_challenge=' + Sha256Hex(verifier) + '&code_challenge_method=S256';
+    if not OAuthLoopback(url, TIKTOK_PORT, state, 'TikTok', code_, Err) then
+      Exit;
+  end;
+  refresh := '';
+  at := TkToken(Trim(Key), Trim(Sec), 'code=' + UrlEnc(code_) + '&grant_type=authorization_code&redirect_uri=' +
+    UrlEnc(TIKTOK_REDIRECT) + '&code_verifier=' + verifier, refresh, oid, Err);
+  if at = '' then
+    Exit;
+  if refresh = '' then
+  begin
+    Err := _('TikTok không trả về mã làm mới – thử kết nối lại.');
+    Exit;
+  end;
+  A.Server := oid;
+  A.Title := 'TikTok';
+  d := Api('GET', TkApi + '/v2/user/info/?fields=open_id,display_name', 'Authorization: Bearer ' + at, [], code, body);
+  try
+    if JStrPath(d, 'data.user.display_name') <> '' then
+      A.Title := JStrPath(d, 'data.user.display_name');
+  finally
+    d.Free;
+  end;
+  A.Secret := Trim(Key) + '|' + Trim(Sec) + '|' + refresh;
+  Result := True;
+end;
+
+function TkUpload(const A: TUpAccount; const FileName, Title, Desc, Tags, Privacy: string; OnPct: TPctEvent;
+  Abort: TAbortFunc; out Url, Err: string): Boolean;
+const
+  MB = 1024 * 1024;
+var
+  key, sec, refresh, oldRefresh, at, oid, body, pubId, upUrl, chunk, st, lvl, resp: string;
+  d: TJSONData;
+  o, src, post: TJSONObject;
+  opts: TJSONArray;
+  code, i, n, tries: Integer;
+  size, csize, a0, a1: Int64;
+  fs, cs: TFileStream;
+  saved: TUpAccount;
+begin
+  Result := False;
+  TkSplitSecret(A.Secret, key, sec, refresh);
+  oldRefresh := refresh;
+  at := TkToken(key, sec, 'grant_type=refresh_token&refresh_token=' + UrlEnc(refresh), refresh, oid, Err);
+  if at = '' then
+  begin
+    Err := _('Mã TikTok hết hạn hoặc bị thu hồi – Cài đặt › Tải lên & đăng › Sửa tài khoản TikTok để kết nối lại. ') + Err;
+    Exit;
+  end;
+  if (refresh <> oldRefresh) and UpAccountById(A.Id, saved) then
+  begin
+    saved.Secret := key + '|' + sec + '|' + refresh;   // TikTok cấp mã làm mới mới → lưu lại
+    UpSaveAccount(saved);
+  end;
+  size := FileSizeOf(FileName);
+  // ≤ 64 MB: một lần; lớn hơn: phần 10 MB (TikTok: mỗi phần 5–64 MB, phần cuối gộp phần dư)
+  if size <= 64 * MB then
+    csize := size
+  else
+    csize := 10 * MB;
+  n := Max(1, size div csize);
+  src := TJSONObject.Create(['source', 'FILE_UPLOAD', 'video_size', size, 'chunk_size', csize, 'total_chunk_count', n]);
+  o := TJSONObject.Create(['source_info', src]);
+  try
+    if A.Extra = 'direct' then
+    begin
+      // chế độ hiển thị: theo quy tắc nếu tài khoản cho phép; app chưa được TikTok duyệt chỉ có SELF_ONLY
+      lvl := 'SELF_ONLY';
+      post := TJSONObject.Create;
+      d := TkPostJson('/v2/post/publish/creator_info/query/', at, post, code, body);
+      post.Free;
+      try
+        if (d <> nil) and (d.FindPath('data.privacy_level_options') is TJSONArray) then
+        begin
+          opts := TJSONArray(d.FindPath('data.privacy_level_options'));
+          for i := 0 to opts.Count - 1 do
+            if (Privacy = 'public') and (opts[i].AsString = 'PUBLIC_TO_EVERYONE') then
+              lvl := 'PUBLIC_TO_EVERYONE';
+        end;
+      finally
+        d.Free;
+      end;
+      o.Add('post_info', TJSONObject.Create(['title', SocialCaption(Title, Desc, Tags, 30, 2200), 'privacy_level', lvl,
+        'disable_comment', False, 'disable_duet', False, 'disable_stitch', False]));
+      d := TkPostJson('/v2/post/publish/video/init/', at, o, code, body);
+    end
+    else
+      d := TkPostJson('/v2/post/publish/inbox/video/init/', at, o, code, body);
+  finally
+    o.Free;
+  end;
+  try
+    pubId := JStrPath(d, 'data.publish_id');
+    upUrl := JStrPath(d, 'data.upload_url');
+    if (code <> 200) or (pubId = '') or (upUrl = '') then
+    begin
+      Err := TkErr(d, code, body);
+      Exit;
+    end;
+  finally
+    d.Free;
+  end;
+  // gửi từng phần (PUT + Content-Range)
+  chunk := TmpName('tkchunk', '.bin');
+  resp := TmpName('tkresp', '.txt');
+  try
+    for i := 0 to n - 1 do
+    begin
+      if Assigned(Abort) and Abort() then
+      begin
+        Err := _('Đã dừng.');
+        Exit;
+      end;
+      a0 := Int64(i) * csize;
+      if i = n - 1 then
+        a1 := size - 1
+      else
+        a1 := a0 + csize - 1;
+      if n > 1 then
+      begin
+        fs := TFileStream.Create(FileName, fmOpenRead or fmShareDenyWrite);
+        try
+          cs := TFileStream.Create(chunk, fmCreate);
+          try
+            fs.Position := a0;
+            cs.CopyFrom(fs, a1 - a0 + 1);
+          finally
+            cs.Free;
+          end;
+        finally
+          fs.Free;
+        end;
+      end;
+      tries := 0;
+      repeat
+        DeleteFile(resp);
+        CurlProgress(Concat(ProxyArgs, ['-X', 'PUT', '-H', 'Content-Type: video/mp4', '-H', Format('Content-Range: bytes %d-%d/%d',
+          [a0, a1, size]), '--data-binary', '@' + IfThen(n > 1, chunk, FileName), '-o', NullDev, '-D', resp, upUrl]), nil, Abort);
+        st := HttpStatus(resp);
+        Inc(tries);
+      until (RightStr(st, 3) = '201') or (RightStr(st, 3) = '206') or (RightStr(st, 3) = '200') or (tries >= 3) or
+        (Assigned(Abort) and Abort());
+      if not ((RightStr(st, 3) = '201') or (RightStr(st, 3) = '206') or (RightStr(st, 3) = '200')) then
+      begin
+        Err := 'TikTok: ' + _('tải file lên lỗi') + ' (HTTP ' + RightStr(st, 3) + ')';
+        Exit;
+      end;
+      if Assigned(OnPct) and (size > 0) then
+        OnPct(100 * (a1 + 1) / size);
+    end;
+  finally
+    DeleteFile(chunk);
+    DeleteFile(resp);
+  end;
+  // chờ TikTok nhận xong (tối đa ~2 phút; quá thì coi như đã gửi – TikTok xử lý tiếp)
+  st := '';
+  for i := 1 to 40 do
+  begin
+    post := TJSONObject.Create(['publish_id', pubId]);
+    d := TkPostJson('/v2/post/publish/status/fetch/', at, post, code, body);
+    post.Free;
+    try
+      st := JStrPath(d, 'data.status');
+      if st = 'FAILED' then
+      begin
+        Err := 'TikTok: ' + JStrPath(d, 'data.fail_reason', 'FAILED');
+        Exit;
+      end;
+      if (st = 'SEND_TO_USER_INBOX') or (st = 'PUBLISH_COMPLETE') then
+      begin
+        if (d.FindPath('data.publicaly_available_post_id') is TJSONArray) and
+          (TJSONArray(d.FindPath('data.publicaly_available_post_id')).Count > 0) then
+          Url := 'https://www.tiktok.com/@/video/' + TJSONArray(d.FindPath('data.publicaly_available_post_id'))[0].AsString;
+        Break;
+      end;
+    finally
+      d.Free;
+    end;
+    if Assigned(Abort) and Abort() then
+    begin
+      Err := _('Đã dừng.');
+      Exit;
+    end;
+    Sleep(IfThen(GetEnvironmentVariable('TVA_TIKTOK_API') <> '', 100, 3000));
+  end;
+  // Hộp thư: chưa có link bài – mở app TikTok › Hộp thư để chỉnh & đăng
+  if Url = '' then
+    Url := 'https://www.tiktok.com/tiktokstudio/upload';
+  Result := True;
+end;
+
 { ---------- chung ---------- }
 
 function UpConnect(var A: TUpAccount; const User, Pass: string; out Err: string; Abort: TAbortFunc): Boolean;
@@ -1532,6 +2075,8 @@ begin
   end;
   case A.Kind of
     'facebook': Result := FbConnect(A, User, Pass, Err);
+    'instagram': Result := IgConnect(A, User, Pass, Err);
+    'tiktok': Result := TkConnect(A, User, Pass, Err);
     'vimeo': Result := VimeoConnect(A, Err);
     'dailymotion': Result := DmConnect(A, Err);
     'peertube': Result := PtConnect(A, User, Pass, Err);
@@ -1551,6 +2096,7 @@ begin
     'dailymotion': Result := Cut(Title, 255);
     'peertube': Result := Cut(Title, 120);
     'facebook': Result := Cut(Title, 250);
+    'instagram', 'tiktok': Result := Cut(Trim(Title), 150);
     'telegram': Result := Cut(Trim(Title), 1024);
   else
     Result := '';
@@ -1573,6 +2119,8 @@ begin
     'peertube': Result := PtUpload(A, FileName, Title, Desc, Tags, Privacy, OnPct, Abort, Url, Err);
     'telegram': Result := TgUpload(A, FileName, Title, Desc, OnPct, Abort, Url, Err);
     'facebook': Result := FbUpload(A, FileName, Title, Desc, Privacy, OnPct, Abort, Url, Err);
+    'instagram': Result := IgUpload(A, FileName, Title, Desc, Tags, Privacy, OnPct, Abort, Url, Err);
+    'tiktok': Result := TkUpload(A, FileName, Title, Desc, Tags, Privacy, OnPct, Abort, Url, Err);
     'gdrive', 'onedrive', 'dropbox', 'ftp', 'sftp': Result := RcUpload(A, FileName, OnPct, Abort, Url, Err);
   else
     begin

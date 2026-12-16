@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Máy chủ giả cho kiểm thử đăng video (tests/uptest.lpr): Vimeo (tus), Dailymotion (partner API), PeerTube, Telegram Bot API,
-Facebook Graph API (/fb: đổi mã dài hạn, /me/accounts, video tải theo phần, Reels + /rupload).
+Facebook Graph API (/fb: đổi mã dài hạn, /me/accounts, video tải theo phần, Reels + /rupload), Instagram Reels (/fb/<ig>/media,
+/igup, media_publish), TikTok Content Posting API (/tk: mã, hộp thư / đăng thẳng, PUT theo Content-Range, trạng thái).
 Không phải bản sao API thật – chỉ đủ để kiểm tra app gửi đúng trình tự. Ghi các yêu cầu vào <log>.jsonl.
 Cách chạy: fake_upload.py <cổng> <log>"""
 import json, sys, re
@@ -10,6 +11,7 @@ PORT = int(sys.argv[1])
 LOG = sys.argv[2]
 BASE = f"http://127.0.0.1:{PORT}"
 TUS = {}   # id -> số byte đã nhận
+IGPOLL = {"n": 0}   # lần hỏi trạng thái vùng chứa Instagram
 FB = {}    # phiên tải video Facebook: số byte đã nhận
 FB_CHUNK = 16384   # nhỏ để file thử đi qua nhiều phần
 
@@ -64,8 +66,20 @@ class H(BaseHTTPRequestHandler):
         if p.startswith("/fb/me/accounts"):
             if self.auth() != "OAuth fb-long":
                 return self.send(400, {"error": {"message": "Invalid OAuth access token", "code": 190}})
-            return self.send(200, {"data": [{"id": "555", "name": "Page Mẫu", "access_token": "fb-page"},
-                                            {"id": "556", "name": "Page Khác", "access_token": "fb-page2"}]})
+            pages = [{"id": "555", "name": "Page Mẫu", "access_token": "fb-page"},
+                     {"id": "556", "name": "Page Khác", "access_token": "fb-page2"}]
+            if "instagram_business_account" in p:
+                pages[0]["instagram_business_account"] = {"id": "1789", "username": "mau.ig"}
+            return self.send(200, {"data": pages})
+        if p.startswith("/fb/c1?"):
+            IGPOLL["n"] += 1
+            return self.send(200, {"status_code": "IN_PROGRESS" if IGPOLL["n"] < 2 else "FINISHED", "id": "c1"})
+        if p.startswith("/fb/m5?"):
+            return self.send(200, {"permalink": "https://www.instagram.com/reel/ABC/", "id": "m5"})
+        if p.startswith("/tk/v2/user/info/"):
+            if self.auth() != "Bearer tk-at":
+                return self.send(401, {"error": {"code": "access_token_invalid", "message": "bad"}})
+            return self.send(200, {"data": {"user": {"display_name": "TikTok Mẫu"}}, "error": {"code": "ok"}})
         self.send(404, {"error": "not found " + p})
 
     def do_HEAD(self):
@@ -91,6 +105,12 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/vimeo/videos/123/tags":
             log(svc="vimeo", step="tags", tags=[t["name"] for t in json.loads(b)])
             return self.send(200, [])
+        if self.path == "/tkup/p1":
+            rng = self.headers.get("Content-Range", "")
+            m = re.match(r"bytes (\d+)-(\d+)/(\d+)", rng)
+            ok = bool(m) and int(m.group(2)) - int(m.group(1)) + 1 == len(b) and self.headers.get("Content-Type") == "video/mp4"
+            log(svc="tiktok", step="put", ok=ok, range=rng)
+            return self.send(201 if ok else 400, {})
         self.send(404)
 
     def do_POST(self):
@@ -179,6 +199,52 @@ class H(BaseHTTPRequestHandler):
                 and self.headers.get("file_size") == str(len(b))
             log(svc="facebook", step="reel-upload", ok=ok, bytes=len(b))
             return self.send(200 if ok else 400, {"success": ok})
+        if p == "/fb/1789/media":
+            t = b.decode("utf-8", "replace")
+            if self.auth() != "OAuth fb-page":
+                return self.send(400, {"error": {"message": "Invalid OAuth access token", "code": 190}})
+            log(svc="instagram", step="container", reels=field(t, "media_type") == "REELS",
+                resumable=field(t, "upload_type") == "resumable", caption=field(t, "caption"))
+            IGPOLL["n"] = 0
+            return self.send(200, {"id": "c1", "uri": BASE + "/igup/c1"})
+        if p == "/igup/c1":
+            ok = self.auth() == "OAuth fb-page" and self.headers.get("offset") == "0" \
+                and self.headers.get("file_size") == str(len(b))
+            log(svc="instagram", step="upload", ok=ok, bytes=len(b))
+            return self.send(200 if ok else 400, {"success": ok})
+        if p == "/fb/1789/media_publish":
+            ok = field(b.decode("latin-1"), "creation_id") == "c1" and IGPOLL["n"] >= 2
+            log(svc="instagram", step="publish", ok=ok)
+            return self.send(200 if ok else 400, {"id": "m5"} if ok else {"error": {"message": "not ready", "code": 9007}})
+        if p == "/tk/v2/oauth/token/":
+            f = b.decode()
+            if "client_key=tkkey" not in f or "client_secret=tksec" not in f:
+                return self.send(400, {"error": "invalid_client", "error_description": "bad key"})
+            if "grant_type=authorization_code" in f and "code=tkcode" in f and "code_verifier=" in f \
+                    and "redirect_uri=http%3A%2F%2Flocalhost%3A47890%2Ftiktok%2F" in f:
+                return self.send(200, {"access_token": "tk-at", "refresh_token": "tk-rt1", "open_id": "oid1"})
+            if "grant_type=refresh_token" in f and ("refresh_token=tk-rt1" in f or "refresh_token=tk-rt2" in f):
+                return self.send(200, {"access_token": "tk-at", "refresh_token": "tk-rt2", "open_id": "oid1"})
+            return self.send(400, {"error": "invalid_grant", "error_description": "bad code"})
+        if p.startswith("/tk/v2/post/publish/"):
+            if self.auth() != "Bearer tk-at":
+                return self.send(401, {"error": {"code": "access_token_invalid", "message": "bad"}})
+            j = json.loads(b or b"{}")
+            if p.endswith("/creator_info/query/"):
+                return self.send(200, {"data": {"privacy_level_options": ["SELF_ONLY"]}, "error": {"code": "ok"}})
+            if p.endswith("/video/init/"):
+                si = j.get("source_info", {})
+                ok = si.get("source") == "FILE_UPLOAD" and si.get("total_chunk_count") == 1 and si.get("chunk_size") == si.get("video_size")
+                pi = j.get("post_info")
+                log(svc="tiktok", step="init", inbox="/inbox/" in p, ok=ok,
+                    privacy=pi.get("privacy_level") if pi else None, title=pi.get("title") if pi else None)
+                TUS["tkmode"] = "inbox" if "/inbox/" in p else "direct"
+                return self.send(200, {"data": {"publish_id": "p1", "upload_url": BASE + "/tkup/p1"}, "error": {"code": "ok"}})
+            if p.endswith("/status/fetch/"):
+                if TUS.get("tkmode") == "inbox":
+                    return self.send(200, {"data": {"status": "SEND_TO_USER_INBOX"}, "error": {"code": "ok"}})
+                return self.send(200, {"data": {"status": "PUBLISH_COMPLETE", "publicaly_available_post_id": [7123]},
+                                       "error": {"code": "ok"}})
         m = re.match(r"/bot([^/]+)/(\w+)", p)
         if m:
             tok, meth = m.groups()

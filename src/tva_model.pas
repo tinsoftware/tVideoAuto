@@ -109,11 +109,14 @@ type
     ProcKeep: Boolean;      // giữ cả file gốc bên cạnh file đã xử lý
     NoDupPost: Boolean;     // không đăng video trùng nội dung đã đăng lên cùng kênh (tva_dupcheck) – mặc định bật
     UploadSubs: Boolean;    // tải file phụ đề (.srt cùng tên – bước subs=srt / Phụ đề tự động) lên YouTube
+    AutoThumb: Boolean;     // Ảnh bìa tự động cho YouTube (tva_thumb: khung hình đẹp nhất + chữ ThumbText)
+    ThumbText: string;      // chữ trên ảnh bìa ({title} = tiêu đề đăng; trống = không chữ)
     Highlights: Integer;    // tự cắt N clip nổi bật sau khi ghi live (0 = tắt) – tva_highlight
     HlSec: Integer;         // độ dài mỗi clip nổi bật (giây)
     HlVertical: Boolean;    // clip nổi bật cắt dọc 9:16
     PostEvery: Integer;     // Lịch đăng: đăng mỗi N giờ (0 = đăng ngay khi xong)
     PostFrom, PostTo: string;   // khung giờ đăng 'HH:MM' (giờ máy)
+    PostBest: Boolean;      // chọn giờ trong khung theo dữ liệu lượt xem (tva_postsched.BestTimes); chưa đủ dữ liệu → lưới cố định
     constructor Create;
     procedure Assign(Src: TRule);
     function HasUpload: Boolean;   // tải lên YouTube (đã chọn tài khoản) hoặc có đích khác
@@ -184,6 +187,10 @@ type
     SkipVersion: string;       // bản người dùng chọn "bỏ qua"
     PresetsRev: Integer;       // phiên bản bộ mẫu xử lý đã bổ sung (để người dùng cũ nhận mẫu mới đúng 1 lần)
     MinFreeMB: Integer;        // ổ lưu còn trống dưới N MB → không bắt đầu việc mới, dừng an toàn việc đang chạy (0 = tắt, tối thiểu 200)
+    CleanMode: Integer;        // Tự dọn ổ đĩa (tva_cleanup): 0 tắt · 1 Thùng rác · 2 xóa hẳn · 3 chuyển lên nơi lưu trữ
+    CleanDays: Integer;        // video đã đăng xong quá N ngày (0 = không dọn theo ngày)
+    CleanFreeGB: Integer;      // ổ lưu còn trống dưới N GB → dọn video đã đăng lâu nhất trước (0 = không)
+    CleanArchive: string;      // ID tài khoản lưu trữ (Drive / OneDrive / Dropbox / FTP / SFTP) khi CleanMode = 3
     QueueView: Integer;        // kiểu xem hàng đợi: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết
     HistView, ChanView: Integer;  // kiểu xem Lịch sử / Kênh theo dõi: 0 thẻ (ảnh bìa) · 1 bảng
     HistGroup: Integer;        // Lịch sử nhóm theo: 0 không nhóm · 1 ngày · 2 kênh · 3 nhóm kênh · 4 nền tảng · 5 loại
@@ -1260,12 +1267,15 @@ begin
   ProcKeep := Src.ProcKeep;
   NoDupPost := Src.NoDupPost;
   UploadSubs := Src.UploadSubs;
+  AutoThumb := Src.AutoThumb;
+  ThumbText := Src.ThumbText;
   Highlights := Src.Highlights;
   HlSec := Src.HlSec;
   HlVertical := Src.HlVertical;
   PostEvery := Src.PostEvery;
   PostFrom := Src.PostFrom;
   PostTo := Src.PostTo;
+  PostBest := Src.PostBest;
 end;
 
 function TRule.ToJson: TJSONObject;
@@ -1295,6 +1305,10 @@ begin
   Result.Add('noDupPost', NoDupPost);
   if UploadSubs then
     Result.Add('uploadSubs', True);
+  if AutoThumb then
+    Result.Add('autoThumb', True);
+  if ThumbText <> '' then
+    Result.Add('thumbText', ThumbText);
   if Highlights > 0 then
   begin
     Result.Add('highlights', Highlights);
@@ -1306,6 +1320,8 @@ begin
     Result.Add('postEvery', PostEvery);
     Result.Add('postFrom', PostFrom);
     Result.Add('postTo', PostTo);
+    if PostBest then
+      Result.Add('postBest', True);
   end;
 end;
 
@@ -1332,12 +1348,15 @@ begin
   ProcKeep := JBool(O, 'processKeep', False);
   NoDupPost := JBool(O, 'noDupPost', True);
   UploadSubs := JBool(O, 'uploadSubs', False);
+  AutoThumb := JBool(O, 'autoThumb', False);
+  ThumbText := JStr(O, 'thumbText', '');
   Highlights := JInt(O, 'highlights', 0);
   HlSec := JInt(O, 'highlightSec', 45);
   HlVertical := JBool(O, 'highlightVertical', True);
   PostEvery := JInt(O, 'postEvery', 0);
   PostFrom := JStr(O, 'postFrom', '07:00');
   PostTo := JStr(O, 'postTo', '22:00');
+  PostBest := JBool(O, 'postBest', False);
 end;
 
 { TSettings }
@@ -1370,6 +1389,7 @@ begin
   Zoom := 110;
   LiveDelay := '3-9';
   MinFreeMB := 2048;
+  CleanDays := 30;
   UpdateCheck := True;
   ShowPromo := True;
   ClipWatch := False;
@@ -1478,6 +1498,10 @@ begin
   Result.Add('procOutDir', ProcOutDir);
   Result.Add('liveDelay', LiveDelay);
   Result.Add('minFreeMB', MinFreeMB);
+  Result.Add('cleanMode', CleanMode);
+  Result.Add('cleanDays', CleanDays);
+  Result.Add('cleanFreeGB', CleanFreeGB);
+  Result.Add('cleanArchive', CleanArchive);
   Result.Add('presetsRev', PresetsRev);
   Result.Add('updateCheck', UpdateCheck);
   Result.Add('showPromo', ShowPromo);
@@ -1582,6 +1606,10 @@ begin
   LiveDelay := JStr(O, 'liveDelay', '3-9');
   // bản cũ lưu theo GB (minFreeGB) → đổi sang MB
   MinFreeMB := JInt(O, 'minFreeMB', JInt(O, 'minFreeGB', 2) * 1024);
+  CleanMode := EnsureRange(JInt(O, 'cleanMode', 0), 0, 3);
+  CleanDays := Max(0, JInt(O, 'cleanDays', 30));
+  CleanFreeGB := Max(0, JInt(O, 'cleanFreeGB', 0));
+  CleanArchive := JStr(O, 'cleanArchive', '');
   if MinFreeMB < 0 then
     MinFreeMB := 0
   else if (MinFreeMB > 0) and (MinFreeMB < MIN_FREE_MB) then

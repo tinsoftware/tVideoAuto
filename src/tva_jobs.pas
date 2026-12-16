@@ -201,7 +201,7 @@ function StateColorKey(S: TJobState): Char;
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_i18n, tva_polite;
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_i18n, tva_polite, tva_thumb;
 
 type
   { tải ảnh bìa & thu nhỏ (curl + ffmpeg, đọc được cả .webp) – chạy riêng để không chặn luồng tải }
@@ -246,6 +246,19 @@ var
 begin
   FreeB := DiskFreeOf(Store.Settings.OutputDir, tot);
   Result := (Store.Settings.MinFreeMB > 0) and (FreeB >= 0) and (FreeB < Int64(Store.Settings.MinFreeMB) * 1024 * 1024);
+end;
+
+{ khung giờ đăng kế tiếp của quy tắc: lưới cách đều, hoặc giờ đăng tốt nhất theo lượt xem (PostBest – đủ dữ liệu) }
+function RuleSlot(R: TRule): TDateTime;
+var
+  h: THistItems;
+  best: TMinutes;
+begin
+  h := HistLoad(3000);
+  best := nil;
+  if R.PostBest then
+    best := BestSlotMinutes(BestTimes(h, IfThen(R.Upload, R.UploadAccount, '')), R.PostEvery, R.PostFrom, R.PostTo);
+  Result := NextPostSlotEx(R.Name, R.PostEvery, R.PostFrom, R.PostTo, Now, h, best);
 end;
 
 constructor TThumbThread.Create(AJobId: Integer; const AUrl: string);
@@ -1354,7 +1367,7 @@ end;
 function TJobThread.UploadAll(const F, Title, Desc, Tags: string; DelAfter: Boolean; out YtUrl, Links, Errs: string;
   out Deleted: Boolean; out RetryDests: string): Boolean;
 var
-  vid, err, url, id, ln, w, failed, pt, fp: string;
+  vid, err, url, id, ln, w, failed, pt, fp, thumb: string;
   acc: TUpAccount;
   n, ok: Integer;
   pubAt: TDateTime;
@@ -1435,6 +1448,17 @@ begin
           JobMgr.Event(Format(_('Đã tải phụ đề lên YouTube: “%s”'), [CleanTitle(Title)]))
         else
           JobMgr.Event('⚠ ' + _('Tải phụ đề lên YouTube lỗi: ') + err);   // video đã lên – không tính là lỗi đăng
+      end;
+      if FRule.AutoThumb then
+      begin
+        SetMsg(FJob, _('YouTube: tạo ảnh bìa…'));
+        thumb := DataDir + 'yt-thumb-' + IntToStr(FJob.Id) + '.jpg';
+        if MakeAutoThumb(F, StringReplace(FRule.ThumbText, '{title}', CleanTitle(Title), [rfReplaceAll, rfIgnoreCase]), thumb, err) and
+          YtSetThumbnail(FRule.UploadAccount, vid, thumb, err) then
+          JobMgr.Event(Format(_('Đã đặt ảnh bìa tự động: “%s”'), [CleanTitle(Title)]))
+        else
+          JobMgr.Event('⚠ ' + _('Ảnh bìa tự động lỗi: ') + err);   // video đã lên – không tính là lỗi đăng
+        DeleteFile(thumb);
       end;
       if FJob.Kind = jkUpload then
         FJob.DoneDests := FJob.DoneDests + ',yt,';
@@ -1758,9 +1782,12 @@ begin
       FRule.DeleteAfterUpload := r.DeleteAfterUpload;
       FRule.Dests := r.Dests;
       FRule.UploadSubs := r.UploadSubs;
+      FRule.AutoThumb := r.AutoThumb;
+      FRule.ThumbText := r.ThumbText;
       FRule.PostEvery := r.PostEvery;
       FRule.PostFrom := r.PostFrom;
       FRule.PostTo := r.PostTo;
+      FRule.PostBest := r.PostBest;
       FRule.NoDupPost := r.NoDupPost;
     end;
   finally
@@ -2589,7 +2616,7 @@ begin
         FSlot := 0;
         if rule.PostEvery > 0 then
         begin
-          FSlot := NextPostSlot(rule.Name, rule.PostEvery, rule.PostFrom, rule.PostTo, Now, HistLoad(3000));
+          FSlot := RuleSlot(rule);
           h.SchedAt := SchedIso(FSlot);
           h.SchedRule := rule.Name;
         end;
@@ -2763,7 +2790,7 @@ begin
         SchedParse(FJob.SchedAt, FSlot)   // đã giao giờ trước đó (tới giờ / đăng tiếp) – không giao lại
       else if FRule.PostEvery > 0 then
       begin
-        FSlot := NextPostSlot(FRule.Name, FRule.PostEvery, FRule.PostFrom, FRule.PostTo, Now, HistLoad(3000));
+        FSlot := RuleSlot(FRule);
         HistSetSched(FJob.HistTime, f, SchedIso(FSlot), FRule.Name);
         FJob.SchedAt := SchedIso(FSlot);
       end;

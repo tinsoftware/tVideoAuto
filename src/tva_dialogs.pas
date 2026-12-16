@@ -1191,7 +1191,8 @@ var
   k: Integer;
   eName, eFolder, eFile, eTitle, eTags, ePl: TEdit;
   mDesc: TMemo;
-  xMp4, xUp, xDel, xNoDup, xSubs, xHlV: TCheckBox;
+  xMp4, xUp, xDel, xNoDup, xSubs, xHlV, xThumb, xBest: TCheckBox;
+  eThumb: TEdit;
   sMin, sGap, sSplit, sEvery, spHlCnt, spHlSec: TTvaSpin;
   cAcc, cPriv, cSch: TTvaCombo;
   eSch, eFrom, eTo: TEdit;
@@ -1317,12 +1318,17 @@ begin
     xSubs := f.AddCheck(_('Tải phụ đề lên YouTube'), R.UploadSubs,
       _('Dùng phụ đề .srt cạnh video, chưa có thì tự nhận dạng giọng nói ngay trên máy (whisper.cpp). Tốn 400 đơn vị hạn mức / video.') + ' ' +
       _('Đã in phụ đề vào hình (subs=burn) thì không cần bật.'));
+    xThumb := f.AddCheck(_('Ảnh bìa tự động'), R.AutoThumb,
+      _('Chọn khung hình đẹp nhất (nét, đủ sáng, ưu tiên khoảnh khắc sôi động) làm ảnh bìa 1280×720. Tốn 50 đơn vị hạn mức / video.') + ' ' +
+      _('Kênh phải đã xác minh số điện thoại mới đặt được ảnh bìa tùy chỉnh.'));
+    eThumb := f.AddEdit(_('Chữ trên ảnh bìa'), R.ThumbText,
+      _('Trống = không chữ. {title} = tiêu đề đăng; tự xuống dòng, tối đa 3 dòng.'));
     f.Section(_('Đăng lên nền tảng khác'));
     SetLength(xDest, Length(ups));
     for i := 0 to High(ups) do
       xDest[i] := f.AddCheck(UpAccountLabel(ups[i]), Pos(',' + ups[i].Id + ',', ',' + StringReplace(R.Dests, ' ', '', [rfReplaceAll]) + ',') > 0);
     if Length(ups) = 0 then
-      f.AddNote(_('Chưa có tài khoản Vimeo / Dailymotion / PeerTube / Telegram – thêm ở Cài đặt › Tải lên & đăng.'), ClrMuted)
+      f.AddNote(_('Chưa có tài khoản nền tảng khác (Vimeo, Facebook, Instagram, TikTok…) – thêm ở Cài đặt › Tải lên & đăng.'), ClrMuted)
     else
       f.AddNote(_('Dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị ở trên. Tích chọn là tự đăng sau khi xử lý xong (không cần bật YouTube).'), ClrMuted);
     f.Section(_('Lịch đăng'));
@@ -1331,6 +1337,9 @@ begin
     eFrom := f.AddEdit(_('Từ (giờ:phút)'), R.PostFrom);
     eTo := f.AddEdit(_('Đến (giờ:phút)'), R.PostTo,
       _('YouTube: tải lên ngay ở Riêng tư + tự công khai đúng giờ (máy tắt cũng được). Nền tảng khác: app đăng khi tới giờ (cần app / --watch đang chạy).'));
+    xBest := f.AddCheck(_('Chọn giờ theo dữ liệu (giờ đăng tốt nhất)'), R.PostBest,
+      _('Trong khung từ – đến, đăng vào các giờ video của kênh có nhiều lượt xem 24 giờ đầu nhất (xem bản đồ ở thẻ Lịch đăng).') + ' ' +
+      Format(_('Cần ≥ %d video YouTube đã có lượt xem; chưa đủ thì đăng theo lưới cách đều.'), [BEST_MIN_VIDEOS]));
     xDel := f.AddCheck(_('Xóa file trên máy sau khi tải lên thành công'), R.DeleteAfterUpload,
       _('Chỉ xóa khi đã đăng xong ở mọi nơi đã chọn.'));
     xNoDup := f.AddCheck(_('Không đăng video trùng nội dung đã đăng lên cùng kênh'), R.NoDupPost,
@@ -1367,7 +1376,10 @@ begin
       R.DeleteAfterUpload := xDel.Checked;
       R.NoDupPost := xNoDup.Checked;
       R.UploadSubs := xSubs.Checked;
+      R.AutoThumb := xThumb.Checked;
+      R.ThumbText := Trim(eThumb.Text);
       R.PostEvery := sEvery.Value;
+      R.PostBest := xBest.Checked;
       if HhMmMin(eFrom.Text, -1) >= 0 then
         R.PostFrom := Format('%.2d:%.2d', [HhMmMin(eFrom.Text, 0) div 60, HhMmMin(eFrom.Text, 0) mod 60]);
       if HhMmMin(eTo.Text, -1) >= 0 then
@@ -2829,6 +2841,7 @@ end;
 function AddUploadAccount(AOwner: TComponent; const Kind: string; const EditId: string): Boolean;
 const
   FB_MODES: array[0..2] of string = ('auto', 'video', 'reels');
+  TK_MODES: array[0..1] of string = ('inbox', 'direct');
 var
   f: TFieldForm;
   e1, e2, e3, e4: TEdit;
@@ -2872,6 +2885,12 @@ begin
         begin
           v4 := old.Server;
           mode := Max(0, IndexStr(old.Extra, FB_MODES));
+        end;
+      'instagram': v4 := old.Title;
+      'tiktok':
+        begin
+          v1 := Copy(old.Secret, 1, Pos('|', old.Secret + '|') - 1);
+          mode := Max(0, IndexStr(old.Extra, TK_MODES));
         end;
       'gdrive', 'onedrive', 'dropbox':
         begin
@@ -2947,6 +2966,32 @@ begin
               _('Reels: video dọc 9:16, 3–90 giây; Facebook giới hạn 30 Reels đăng qua API mỗi 24 giờ.'));
             f.AddNote(_('Riêng tư / Không công khai trong quy tắc → lưu bản nháp trên Page (chưa đăng).'), ClrMuted);
           end;
+        'instagram':
+          begin
+            f.AddNote(_('Cần tài khoản Instagram Business / Creator đã nối với một Facebook Page, và Meta app của riêng bạn – Hướng dẫn (F1) mục 14 › Instagram Reels.'),
+              ClrMuted);
+            e1 := f.AddEdit(_('App ID'), v1, _('developers.facebook.com › My Apps › app của bạn › App settings › Basic.'));
+            e2 := f.AddEdit(_('App Secret'), '', _('Chỉ dùng một lần để đổi sang mã dài hạn – app không lưu.'));
+            e2.PasswordChar := '*';
+            e3 := f.AddEdit(_('Mã truy cập'), '',
+              _('User access token: Graph API Explorer › Get User Access Token với quyền instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement.'));
+            e3.PasswordChar := '*';
+            e4 := f.AddEdit(_('Tài khoản Instagram'), v4, _('@tên Instagram cần đăng – để trống nếu chỉ có 1 tài khoản nối với Page.'));
+            f.AddNote(_('Đăng dạng Reels (video 3 giây – 15 phút), luôn Công khai: Instagram không có chế độ Riêng tư khi đăng qua API.'), ClrMuted);
+          end;
+        'tiktok':
+          begin
+            f.AddNote(_('Cần app TikTok for Developers của riêng bạn (sản phẩm Login Kit + Content Posting API) – Hướng dẫn (F1) mục 14 › TikTok.'),
+              ClrMuted);
+            e1 := f.AddEdit(_('Client key'), v1, _('developers.tiktok.com › Manage apps › app của bạn › Client key.'));
+            e2 := f.AddEdit(_('Client secret'), '', _('Lưu mã hóa trên máy (dùng để làm mới phiên đăng nhập).'));
+            e2.PasswordChar := '*';
+            cMode := f.AddCombo(_('Cách đăng'), [_('Hộp thư TikTok (nháp) – bạn mở app TikTok để đăng'),
+              _('Đăng thẳng – cần app đã được TikTok duyệt')], mode,
+              _('App chưa được duyệt: Đăng thẳng chỉ đăng được ở chế độ Chỉ mình tôi.'));
+            f.AddNote(Format(_('Đăng ký Redirect URI trong Login Kit: %s – bấm Kết nối → trình duyệt mở trang đăng nhập TikTok.'),
+              [TIKTOK_REDIRECT]), ClrMuted);
+          end;
         'gdrive', 'onedrive', 'dropbox':
           begin
             e1 := f.AddEdit(_('Thư mục lưu'), v1, Format(_('Thư mục trong %s (tự tạo). Dùng / cho nhiều cấp, VD tVideoAuto/2026.'),
@@ -2986,7 +3031,7 @@ begin
       if (e3 <> nil) and (Kind = 'dailymotion') then v3 := Trim(e3.Text);
       if e4 <> nil then v4 := Trim(e4.Text);
       if cCat <> nil then cat := Max(0, cCat.ItemIndex);
-      if cMode <> nil then mode := EnsureRange(cMode.ItemIndex, 0, 2);
+      if cMode <> nil then mode := EnsureRange(cMode.ItemIndex, 0, IfThen(Kind = 'tiktok', 1, 2));
       if xShare <> nil then share := xShare.Checked;
       user := '';
       pass := '';
@@ -3016,6 +3061,19 @@ begin
             a.Secret := Trim(e3.Text);
             a.Server := v4;
             a.Extra := FB_MODES[mode];
+          end;
+        'instagram':
+          begin
+            user := v1;
+            pass := Trim(e2.Text);
+            a.Secret := Trim(e3.Text);
+            a.Server := v4;
+          end;
+        'tiktok':
+          begin
+            user := v1;
+            pass := Trim(e2.Text);
+            a.Extra := TK_MODES[mode];
           end;
         'gdrive', 'onedrive', 'dropbox':
           a.Extra := v1 + IfThen(share, '|1', '');

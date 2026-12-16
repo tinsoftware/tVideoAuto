@@ -60,6 +60,8 @@ function YtScheduleText(const Sched: string): string;
 
 { tải phụ đề .srt lên video YouTube (captions.insert – 400 đơn vị hạn mức; cần quyền youtube.force-ssl) }
 function YtUploadCaption(const AccountId, VideoId, SrtFile, Lang: string; out Err: string): Boolean;
+{ đặt ảnh bìa tùy chỉnh (thumbnails.set, JPG/PNG < 2 MB) – kênh phải đã xác minh số điện thoại }
+function YtSetThumbnail(const AccountId, VideoId, ImgFile: string; out Err: string): Boolean;
 
 { dùng chung cho các nền tảng khác (tva_uploaders) }
 function Curl: string;
@@ -67,6 +69,11 @@ function UrlEnc(const S: string): string;
 function RandomToken(Len: Integer): string;
 procedure WriteSecretFile(const FN, Content: string);
 function CurlJson(const Args: array of string; out Code: Integer; out Body: string): TJSONData;
+{ SHA-256 dạng hex chữ thường (TikTok PKCE cho app máy tính) }
+function Sha256Hex(const Msg: RawByteString): string;
+{ đăng nhập OAuth qua địa chỉ vòng lặp ở cổng cố định Port (nền tảng bắt đăng ký sẵn địa chỉ trả về, VD TikTok):
+  mở AuthUrl trong trình duyệt, chờ tối đa 5 phút; Code = mã ủy quyền nếu state khớp }
+function OAuthLoopback(const AuthUrl: string; Port: Integer; const State, Who: string; out Code, Err: string): Boolean;
 
 implementation
 
@@ -502,7 +509,7 @@ end;
 type
   TLoopback = class
     Srv: TInetServer;
-    Code, State, Err: string;
+    Code, State, Err, Who: string;
     Done: Boolean;
     Deadline: QWord;
     procedure OnConn(Sender: TObject; Data: TSocketStream);
@@ -552,7 +559,10 @@ begin
     State := QueryParam(line, 'state');
     Err := QueryParam(line, 'error');
     if Code <> '' then
-      html := '<h2 style="font-family:sans-serif">tVideoAuto: ' + _('Đã kết nối YouTube. Bạn có thể đóng thẻ này.') + '</h2>'
+      if Who <> '' then
+        html := '<h2 style="font-family:sans-serif">tVideoAuto: ' + Format(_('Đã kết nối %s. Bạn có thể đóng thẻ này.'), [Who]) + '</h2>'
+      else
+        html := '<h2 style="font-family:sans-serif">tVideoAuto: ' + _('Đã kết nối YouTube. Bạn có thể đóng thẻ này.') + '</h2>'
     else
       html := '<h2 style="font-family:sans-serif">tVideoAuto: ' + _('Chưa kết nối được') + ' (' + Err + ')</h2>';
     resp := 'HTTP/1.1 200 OK'#13#10'Content-Type: text/html; charset=utf-8'#13#10'Connection: close'#13#10 +
@@ -635,6 +645,38 @@ begin
     sl.Free;
     DeleteFile(hdr);
     DeleteFile(body);
+  end;
+end;
+
+function YtSetThumbnail(const AccountId, VideoId, ImgFile: string; out Err: string): Boolean;
+var
+  at, hdr, outp: string;
+  code: Integer;
+  d: TJSONData;
+begin
+  Result := False;
+  Err := '';
+  at := AccessToken(AccountId, Err);
+  if at = '' then
+    Exit;
+  hdr := DataDir + 'yt-hdr-' + RandomToken(6) + '.txt';
+  WriteSecretFile(hdr, 'Authorization: Bearer ' + at);
+  try
+    d := CurlJson(['-X', 'POST', '-H', '@' + hdr, '-H', 'Content-Type: ' + IfThen(SameText(ExtractFileExt(ImgFile), '.png'), 'image/png', 'image/jpeg'),
+      '--data-binary', '@' + ImgFile, YtUploadBase + '/thumbnails/set?videoId=' + UrlEnc(VideoId)], code, outp);
+    try
+      Result := code = 200;
+      if not Result then
+      begin
+        Err := ApiError(d, code);
+        if (code = 403) and (Pos('forbidden', LowerCase(outp)) > 0) then
+          Err := _('Kênh chưa được đặt ảnh bìa tùy chỉnh – xác minh số điện thoại ở youtube.com/verify rồi thử lại.') + ' (' + Err + ')';
+      end;
+    finally
+      d.Free;
+    end;
+  finally
+    DeleteFile(hdr);
   end;
 end;
 
@@ -733,6 +775,56 @@ begin
       Err := _('Google không trả về refresh token – thử lại.');
       Exit;
     end;
+    Result := True;
+  finally
+    lb.Srv.Free;
+    lb.Free;
+  end;
+end;
+
+function Sha256Hex(const Msg: RawByteString): string;
+var
+  raw: RawByteString;
+  i: Integer;
+begin
+  raw := Sha256Raw(Msg);
+  Result := '';
+  for i := 1 to Length(raw) do
+    Result := Result + LowerCase(IntToHex(Ord(raw[i]), 2));
+end;
+
+function OAuthLoopback(const AuthUrl: string; Port: Integer; const State, Who: string; out Code, Err: string): Boolean;
+var
+  lb: TLoopback;
+begin
+  Result := False;
+  Code := '';
+  Err := '';
+  lb := TLoopback.Create;
+  try
+    lb.Who := Who;
+    try
+      lb.Srv := TInetServer.Create('127.0.0.1', Port);
+    except
+      lb.Srv := nil;
+    end;
+    if lb.Srv = nil then
+    begin
+      Err := Format(_('Cổng %d đang bận – đóng app đang dùng cổng này rồi thử lại.'), [Port]);
+      Exit;
+    end;
+    lb.Srv.OnConnect := @lb.OnConn;
+    lb.Srv.OnIdle := @lb.OnIdle;
+    lb.Srv.AcceptIdleTimeOut := 500;
+    lb.Deadline := GetTickCount64 + 5 * 60 * 1000;
+    OpenInShell(AuthUrl);
+    lb.Srv.StartAccepting;
+    if (lb.Code = '') or (lb.State <> State) then
+    begin
+      Err := _('Đăng nhập bị hủy hoặc quá thời gian.') + IfThen(lb.Err <> '', ' (' + lb.Err + ')', '');
+      Exit;
+    end;
+    Code := lb.Code;
     Result := True;
   finally
     lb.Srv.Free;

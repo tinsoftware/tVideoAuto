@@ -130,6 +130,12 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Bỏ giá trị kém (biến ngẫu nhiên) | Remove poor values | |
 | Kiểm tra trùng nội dung | Duplicate content check | dấu vân tay video; không dùng "Content ID" |
 | Vẫn đăng dù trùng nội dung | Post even if duplicate content | |
+| Giờ đăng tốt nhất · Chọn giờ theo dữ liệu | Best time to post · Pick times from data | bản đồ giờ × thứ ở thẻ Lịch đăng (lượt xem 24 giờ đầu); không dịch "heatmap" trên giao diện |
+| Ảnh bìa tự động · Chữ trên ảnh bìa | Auto thumbnail · Thumbnail text | YouTube `thumbnails.set`; "ảnh bìa" = thumbnail ở mọi chỗ |
+| Instagram Reels | Instagram Reels | tài khoản Business / Creator nối Facebook Page; luôn Công khai |
+| Hộp thư TikTok (nháp) · Đăng thẳng | TikTok inbox (draft) · Direct post | đúng tên TikTok (Upload to inbox / Direct Post); Chỉ mình tôi ↔ Only me |
+| Tự dọn ổ đĩa | Auto disk cleanup | Cài đặt › Tải xuống; chỉ video đã đăng xong trong thư mục lưu |
+| Xóa hẳn · Chuyển lên nơi lưu trữ · Nơi lưu trữ | Delete permanently · Move to archive storage · Archive storage | nơi lưu trữ = tài khoản Drive / OneDrive / Dropbox / FTP / SFTP |
 
 ## Bộ xử lý video
 

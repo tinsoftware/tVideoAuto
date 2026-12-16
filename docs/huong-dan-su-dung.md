@@ -521,6 +521,16 @@ tiếp** của quy tắc (cách video trước ít nhất N giờ, sớm nhất 
   nơi còn chờ (giờ công khai trên YouTube giữ nguyên – đổi ở YouTube Studio); **Bỏ khỏi lịch** = nơi còn chờ không tự đăng nữa
   (file vẫn giữ, đăng lại từ Lịch sử).
 
+**Giờ đăng tốt nhất** (dưới danh sách ở thẻ Lịch đăng): bản đồ **giờ × thứ** tô màu theo **lượt xem 24 giờ đầu** của các video YouTube
+đã đăng qua app – mỗi video so với mức thường của **chính kênh đó** (kênh lớn, kênh nhỏ ngang nhau), ô càng đậm càng nhiều người xem;
+chấm nhỏ = đã có video đăng vào giờ đó. Dòng trên cùng ghi 3 giờ tốt nhất; ô chọn bên phải xem riêng **một kênh**; rê chuột lên ô
+để xem số (VD *Thứ Bảy 20:00 – 1,4× mức thường · 3 video đã đăng*). Cần **≥ 20 video** có lượt xem 24 giờ (bật *Theo dõi lượt xem*) –
+chưa đủ thì bản đồ để xám và ghi *Chưa đủ dữ liệu*.
+
+*Quy tắc › Sửa › Lịch đăng* › **Chọn giờ theo dữ liệu (giờ đăng tốt nhất)**: trong khung *Từ – Đến*, app đăng vào **các giờ điểm cao
+nhất** của kênh (vẫn cách nhau ≥ N giờ, số khung mỗi ngày như lưới cách đều) thay cho 07:00, 10:00, 13:00…; chưa đủ dữ liệu thì dùng
+lưới cách đều như cũ.
+
 ### Phụ đề lên YouTube & chương tự động `{chapters}`
 
 - *Quy tắc › Sửa › Tải lên YouTube* › **Tải phụ đề lên YouTube**: video có file `.srt` cùng tên (từ bước *Phụ đề tự động* hoặc tải kèm) →
@@ -538,6 +548,19 @@ tiếp** của quy tắc (cách video trước ít nhất N giờ, sớm nhất 
   Nên đặt `{chapters}` **cuối mô tả** (sau phần giới thiệu, link). YouTube chỉ hiện chương khi: chương đầu **00:00**, **≥ 3 chương**,
   mỗi chương **≥ 10 giây** – không đạt thì biến để trống (không làm hỏng mô tả). Shorts không có chương. Video chưa có phụ đề thì app
   tự nhận dạng giọng nói trước (cần mô hình ở *Cài đặt › Công cụ & cập nhật*). Nên sửa tên chương ở YouTube Studio nếu cần gọn hơn.
+
+### Ảnh bìa tự động
+
+*Quy tắc › Sửa › Tải lên YouTube* › **Ảnh bìa tự động**: sau khi đăng, app chọn **khung hình đẹp nhất** của video – rải 16 mốc đều
+(bỏ đoạn đầu / cuối), video từ 1 phút thêm 4 **khoảnh khắc sôi động** nhất (tiếng to, chuyển cảnh – như *Cắt clip nổi bật*); khung tối
+đen, trắng xóa, một màu hoặc nhòe bị loại, còn lại chấm theo độ nét, độ tương phản, độ sáng – rồi xuất ảnh **1280×720** đặt làm ảnh bìa.
+Video dọc / vuông được đặt giữa trên nền chính nó làm mờ (không méo, không viền đen).
+
+- **Chữ trên ảnh bìa** (tùy chọn): VD `{title}` (tiêu đề đăng) hoặc chữ cố định – phông Exo 2 đậm, viền đen, góc dưới trái, tự xuống
+  dòng, tối đa 3 dòng. Để trống = ảnh không chữ.
+- Tốn **50 đơn vị hạn mức** / video. YouTube chỉ cho đặt ảnh bìa tùy chỉnh khi kênh đã **xác minh số điện thoại**
+  (youtube.com/verify) – chưa xác minh thì video vẫn đăng, app báo ⚠ *Ảnh bìa tự động lỗi*.
+- Thử trước bằng dòng lệnh: `tVideoAuto-cli --thumb <video> [--text "chữ"] [--out ảnh.jpg]`.
 
 ### Kiểm tra trùng nội dung
 
@@ -567,6 +590,8 @@ tài khoản đã thêm: chọn một dòng → **Sửa** (bấm đúp cũng đ�
 | **PeerTube** | Địa chỉ máy chủ (VD `https://peertube.example.org`) + tên đăng nhập + mật khẩu – mật khẩu chỉ dùng một lần, app không lưu. |
 | **Kênh / nhóm Telegram** | Thêm bot (ở *Cài đặt › Telegram* hoặc bot riêng) vào kênh làm **quản trị viên có quyền đăng bài** → điền `@tenkenh` hoặc ID `-100…`. Telegram chỉ cho bot gửi file **tối đa 50 MB**. |
 | **Facebook Page** | Meta app của riêng bạn – xem [Facebook Page](#facebook-page-video--reels) bên dưới. |
+| **Instagram Reels** | Tài khoản Instagram Business / Creator nối với một Facebook Page + Meta app của riêng bạn – xem [Instagram Reels](#instagram-reels) bên dưới. |
+| **TikTok** | App TikTok for Developers của riêng bạn – xem [TikTok](#tiktok) bên dưới. |
 | **Google Drive · OneDrive · Dropbox** | Thư mục lưu → **KẾT NỐI** → trình duyệt mở trang đăng nhập → **Cho phép** → quay lại app. Xem [Lưu lên ổ mạng](#lưu-lên-google-drive-onedrive-dropbox-ftp--sftp-rclone). |
 | **FTP · SFTP** | Máy chủ (`máy:cổng`), tên đăng nhập, mật khẩu, thư mục lưu – VD ổ NAS trong nhà. |
 
@@ -597,6 +622,39 @@ lưu App Secret**. Đổi mật khẩu Facebook hoặc gỡ quyền app → mã 
   Suite để đăng sau. *Công khai* → đăng ngay.
 - Tiêu đề, mô tả lấy từ quy tắc; Reels dùng tiêu đề + mô tả làm chú thích.
 
+### Instagram Reels
+
+Instagram chỉ cho đăng qua API với tài khoản **Business** hoặc **Creator** đã **nối với một Facebook Page** (Instagram › *Cài đặt ›
+Loại tài khoản*; nối Page ở Meta Business Suite). Dùng chung **Meta app** như Facebook Page ở trên:
+
+1. Meta app (chế độ Development) – thêm sản phẩm **Instagram** (*Instagram API with Facebook Login*).
+2. **Graph API Explorer** › *Get User Access Token* với quyền **instagram_basic**, **instagram_content_publish**,
+   **pages_show_list**, **pages_read_engagement** → chép mã.
+3. tVideoAuto: *Cài đặt › Tải lên & đăng › Thêm tài khoản › Instagram Reels* → dán **App ID**, **App Secret**, **mã truy cập**;
+   ô *Tài khoản Instagram* điền `@tên` (để trống nếu chỉ có 1 tài khoản nối với Page) → **KẾT NỐI**.
+
+- Đăng dạng **Reels** (hiện cả ở lưới bài đăng), video **3 giây – 15 phút**; chú thích = tiêu đề + mô tả + thẻ thành `#hashtag`
+  (tối đa 30). Instagram tự cắt ảnh bìa từ video.
+- Instagram **không có chế độ Riêng tư / nháp** khi đăng qua API – quy tắc phải để **Công khai**, nếu không app báo lỗi và không đăng.
+- Giới hạn của Instagram: **50 bài đăng qua API mỗi 24 giờ** cho một tài khoản.
+
+### TikTok
+
+TikTok cho đăng qua **Content Posting API** của app TikTok for Developers **của riêng bạn**:
+
+1. **developers.tiktok.com** › *Manage apps* › **Connect an app** → thêm sản phẩm **Login Kit** và **Content Posting API**
+   (bật *Upload* – và *Direct Post* nếu muốn đăng thẳng).
+2. *Login Kit › Redirect URI* (loại Desktop): thêm `http://localhost:47890/tiktok/` (app hiện sẵn địa chỉ này trong hộp thêm tài khoản).
+3. tVideoAuto: *Cài đặt › Tải lên & đăng › Thêm tài khoản › TikTok* → dán **Client key**, **Client secret**, chọn **Cách đăng** →
+   **KẾT NỐI** → trình duyệt mở trang đăng nhập TikTok → **Cho phép** → quay lại app.
+
+- **Hộp thư TikTok (nháp)** (mặc định, không cần TikTok duyệt app): video gửi vào hộp thư của tài khoản – mở app TikTok trên điện thoại,
+  thêm nhạc / hiệu ứng nếu muốn rồi **Đăng**. Lịch sử ghi link TikTok Studio.
+- **Đăng thẳng**: đăng luôn, chú thích = tiêu đề + mô tả + thẻ thành `#hashtag`. App **chưa được TikTok duyệt** (audit) thì video chỉ ở chế độ
+  **Chỉ mình tôi**; đã duyệt và quy tắc *Công khai* → công khai cho mọi người.
+- Khóa đăng nhập (mã làm mới) lưu **mã hóa trên máy**, tự làm mới mỗi lần đăng; gỡ quyền app trên TikTok → kết nối lại.
+- Cổng `47890` đang bị app khác dùng → app báo, đóng app đó rồi thử lại.
+
 ### Lưu lên Google Drive, OneDrive, Dropbox, FTP / SFTP (rclone)
 
 Chép video vừa tải vào ổ mạng / NAS – dùng **rclone** (mã nguồn mở), app tự tải về thư mục `tools` khi thêm tài khoản đầu tiên.
@@ -618,14 +676,30 @@ Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài thì 
 | Trang | Nội dung chính |
 |---|---|
 | **Chung** | Ngôn ngữ, cỡ chữ · **Khởi động cùng máy tính** (chạy ẩn ở khay) · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube |
-| **Tải xuống** | Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm ([mục 13](#13-gợi-ý-tải-từ-bảng-tạm)) |
+| **Tải xuống** | Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · **Tự dọn ổ đĩa** (xem dưới) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm ([mục 13](#13-gợi-ý-tải-từ-bảng-tạm)) |
 | **Theo dõi kênh & live** | Bật theo dõi kênh khi mở app · Lịch theo dõi kênh · Lập lịch tải video mới · Số livestream ghi cùng lúc · Chờ ngẫu nhiên trước khi ghi live |
 | **Đăng nhập & cookies** | Xem [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
-| **Tải lên & đăng** | Theo dõi lượt xem sau khi đăng · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem [mục 14](#14-tải-lên-youtube--nền-tảng-khác) |
+| **Tải lên & đăng** | Theo dõi lượt xem sau khi đăng · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem [mục 14](#14-tải-lên-youtube--nền-tảng-khác) |
 | **Telegram** | Gửi link từ điện thoại – xem [mục 12](#12-gửi-link-từ-điện-thoại-qua-telegram) |
 | **Trợ lý AI (MCP)** | PRO – cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto: cho phép kết nối · cho thao tác · cho tải lên / đăng · đoạn cấu hình (nút Sao chép) · MCP từ xa – xem [mục 18](#18-bản-dòng-lệnh-máy-chủ), phần *Trợ lý AI* |
 | **Ứng dụng liên kết** | Các app máy tính tinsoftware (tFolderAudit, tNetKit) tự tìm thấy nhau trên máy (mỗi app tự ghi danh khi mở – không cần quyền quản trị): trạng thái (phiên bản, đường dẫn) · **Mở** · **Cài / cài lại…** (tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256 – Linux: cài gói ở trang tải) · **Chọn đường dẫn…** (app đặt ở chỗ khác) · **Giới thiệu** |
 | **Công cụ & cập nhật** | yt-dlp, ffmpeg: **Cài / cài lại** · **Mô hình nhận dạng giọng nói** (phụ đề tự động – mô hình, ngôn ngữ nói, **Tải mô hình / cài whisper.cpp**) · **Cập nhật yt-dlp** · Tự kiểm tra bản mới khi mở app · **Kiểm tra cập nhật** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) |
+
+### Tự dọn ổ đĩa
+
+*Cài đặt › Tải xuống › Tự dọn ổ đĩa* (hoặc bấm thanh **Ổ lưu** ở thanh trạng thái) – dọn **video đã đăng xong** cho ổ không đầy:
+
+- **Video đã đăng xong:** *Tắt* · **Chuyển vào Thùng rác** (khôi phục được – nhưng chưa giải phóng dung lượng tới khi dọn Thùng rác) ·
+  **Xóa hẳn** · **Chuyển lên nơi lưu trữ** (chép lên tài khoản Google Drive / OneDrive / Dropbox / FTP / SFTP đã thêm ở *Tải lên & đăng*,
+  chép xong mới xóa trên máy).
+- **Khi đã đăng xong quá … ngày** (mặc định 30; 0 = không dọn theo ngày) và / hoặc **khi ổ lưu còn trống dưới … GB** – dọn video đã
+  đăng **lâu nhất trước** cho tới khi đủ chỗ (chỉ video đã đăng từ 1 ngày trước).
+- **Chỉ dọn** video có link đăng (YouTube hoặc nền tảng khác) nằm **trong thư mục lưu video**. **Không bao giờ dọn:** video chưa đăng,
+  còn chờ đăng (hết hạn mức, đăng lỗi) hoặc có khung giờ Lịch đăng sắp tới, file ở thư mục khác (Thư viện, `--upload`).
+  File đi kèm cùng tên (ảnh bìa, phụ đề…) đi theo video.
+- **Xem trước & dọn ngay**: liệt kê video sẽ dọn (tên, dung lượng, ngày) → xác nhận. Ngoài ra app tự chạy **2 phút sau khi mở** rồi
+  **mỗi 6 giờ** (cả `--watch`); kết quả hiện như thông báo, nhật ký `cleanup-log.csv` trong thư mục dữ liệu.
+- Dòng lệnh: `tVideoAuto-cli --cleanup --dry-run` (chỉ liệt kê) · `tVideoAuto-cli --cleanup` (dọn theo cài đặt).
 
 **Lịch sự với nền tảng:** app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền
 tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 → 4… phút (tối đa 30) rồi thử lại. Giữ mặc định để ít bị chặn.
@@ -678,6 +752,8 @@ tVideoAuto-cli --yt-quota                             # hạn mức YouTube hôm
 tVideoAuto-cli --upload <file> --rule <tên> [--title ".."] [--allow-dup]   # đăng file có sẵn theo quy tắc (theo Lịch đăng nếu có)
 tVideoAuto-cli --yt-views                             # đo lượt xem 24 giờ / 7 ngày tới hạn + hiệu quả từng giá trị biến ngẫu nhiên
 tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # gợi ý đoạn nổi bật (cắt: --process "highlights=3x45;crop=9:16")
+tVideoAuto-cli --thumb <file> [--text "chữ"] [--out ảnh.jpg]   # Ảnh bìa tự động: khung hình đẹp nhất, 1280×720
+tVideoAuto-cli --cleanup [--dry-run]                  # Tự dọn ổ đĩa theo Cài đặt (--dry-run: chỉ liệt kê)
 tVideoAuto-cli --import kenh.csv | --export kenh.csv
 tVideoAuto-cli --process "<chuỗi | tên mẫu>" <file> [file…] [--out <thư mục>] [--dry-run]
 tVideoAuto-cli --find-videos [<thư mục>] [--csv <file.csv>]   # Thư viện: liệt kê video trên máy (mặc định thư mục quét)

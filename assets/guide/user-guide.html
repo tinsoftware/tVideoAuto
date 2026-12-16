@@ -358,6 +358,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><strong>Other platforms</strong> (Vimeo, Telegram, Facebook…): the app <strong>posts when the slot arrives</strong> – the app (in the tray) or <code>tVideoAuto-cli --watch</code> must be running; if the computer was off at that time, it posts as soon as it's back. The file is kept until it is posted everywhere.</li>
 <li><strong>Posting schedule tab</strong> (after Video tools; the number on the tab = videos still waiting to post, e.g. <em>Posting schedule (3)</em>): every video with a slot – <strong>Post time</strong>, <strong>Status</strong> (<em>Waiting for post time</em> · <em>Waiting · YouTube scheduled</em> · <em>YouTube publishes at …</em> · <em>Published</em>), locked title, destinations, rule, file. <strong>Post now</strong> = post the waiting destinations right away (the publish time on YouTube stays – change it in YouTube Studio); <strong>Unschedule</strong> = waiting destinations won't be posted automatically any more (the file is kept; post again from History).</li>
 </ul>
+<p><strong>Best time to post</strong> (below the list on the Posting schedule tab): an <strong>hour × weekday</strong> map colored by the <strong>first-24-hour views</strong> of the YouTube videos posted from the app – each video is compared with <strong>its own channel's</strong> usual level (big and small channels count equally); darker = more views, a small dot = a video was posted at that time. The top line shows the 3 best hours; the box on the right shows <strong>one channel</strong>; hover a cell for the numbers (e.g. <em>Saturday 20:00 – 1.4× usual · 3 videos posted</em>). Needs <strong>≥ 20 videos</strong> with 24-hour views (turn on <em>Track post-upload views</em>) – until then the map is grey with <em>Not enough data yet</em>.</p>
+<p><em>Rules › Edit › Posting schedule</em> › <strong>Pick times from data (best time to post)</strong>: within <em>From – To</em>, the app posts at the channel's <strong>highest-scoring hours</strong> (still ≥ N hours apart, as many slots per day as the even grid) instead of 07:00, 10:00, 13:00…; without enough data the even grid is used as before.</p>
 <h3 id="subtitles-on-youtube--auto-chapters-chapters">Subtitles on YouTube &amp; auto chapters <code>{chapters}</code></h3>
 <ul>
 <li><em>Rules › Edit › Upload to YouTube</em> › <strong>Upload subtitles to YouTube</strong>: if the video has a <code>.srt</code> file with the same name (from the <em>Auto subtitles</em> step or downloaded with it), the app adds it to the YouTube video after posting (language taken from the file name). Costs <strong>400 quota units</strong> per video (an upload costs 1,600). YouTube accounts connected with an older version must <strong>Reconnect</strong> once to grant the extra caption permission.</li>
@@ -367,6 +369,13 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
   02:31 Design and feel in the hand
   05:12 Real-world battery life</code></pre>
 <p>Put <code>{chapters}</code> <strong>at the end of the description</strong> (after your intro and links). YouTube only shows chapters when the first one is at <strong>00:00</strong>, there are <strong>at least 3</strong>, each <strong>at least 10 seconds</strong> long – otherwise the variable stays empty (it never breaks the description). Shorts have no chapters. If the video has no subtitles yet, the app runs speech recognition first (needs the model in <em>Settings › Tools &amp; updates</em>). Edit chapter titles in YouTube Studio if you want them shorter.</p>
+<h3 id="auto-thumbnail">Auto thumbnail</h3>
+<p><em>Rules › Edit › Upload to YouTube</em> › <strong>Auto thumbnail</strong>: after posting, the app picks the <strong>best frame</strong> of the video – 16 evenly spread points (skipping the very start / end), plus the 4 most <strong>lively moments</strong> for videos of 1 minute or more (loud audio, scene changes – as in <em>Highlight clips</em>); black, washed-out, single-color or blurry frames are dropped, the rest are scored on sharpness, contrast and brightness – then exports a <strong>1280×720</strong> image and sets it as the thumbnail. Vertical / square videos are centered on a blurred copy of themselves (no stretching, no black bars).</p>
+<ul>
+<li><strong>Thumbnail text</strong> (optional): e.g. <code>{title}</code> (the posted title) or fixed text – bold Exo 2 font, black outline, bottom left, wraps automatically, up to 3 lines. Empty = no text.</li>
+<li>Uses <strong>50 quota units</strong> per video. YouTube only allows custom thumbnails on <strong>phone-verified</strong> channels (youtube.com/verify) – if not verified the video is still posted and the app shows ⚠ <em>Auto thumbnail failed</em>.</li>
+<li>Try it first from the command line: <code>tVideoAuto-cli --thumb &lt;video&gt; [--text &quot;text&quot;] [--out image.jpg]</code>.</li>
+</ul>
 <h3 id="duplicate-content-check">Duplicate content check</h3>
 <p>Before posting, the app compares the <strong>video fingerprint</strong> (16 evenly spread frames) with the videos <strong>already posted to the same channel / account</strong> – it also recognises trimmed, resized or re-encoded copies. A duplicate → <strong>not posted there</strong>, the file is kept, and ⚠ <em>Duplicate of “…” posted at …</em> is shown. Turn it on / off in <em>Rules › Edit</em> (<strong>Don't post videos that duplicate content already posted to the same channel</strong>, on by default); to post once anyway: <em>History › Upload / publish</em> › tick <strong>Post even if duplicate content</strong>. Destinations that only copy files (Drive, FTP…) are not checked. This is <strong>your own</strong> check against posting the same video twice by mistake – not a way around a platform's copyright system.</p>
 <h3 id="views-after-posting">Views after posting</h3>
@@ -379,6 +388,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><strong>PeerTube</strong></td><td>Server address (e.g. <code>https://peertube.example.org</code>) + username + password – the password is used once and not stored.</td></tr>
 <tr><td><strong>Telegram channel / group</strong></td><td>Add the bot (from <em>Settings › Telegram</em> or your own) to the channel as an <strong>admin allowed to post</strong> → enter <code>@channelname</code> or the <code>-100…</code> ID. Telegram bots can only send files <strong>up to 50 MB</strong>.</td></tr>
 <tr><td><strong>Facebook Page</strong></td><td>Your own Meta app – see <a href="#facebook-page-videos--reels">Facebook Page</a> below.</td></tr>
+<tr><td><strong>Instagram Reels</strong></td><td>An Instagram Business / Creator account linked to a Facebook Page + your own Meta app – see <a href="#instagram-reels">Instagram Reels</a> below.</td></tr>
+<tr><td><strong>TikTok</strong></td><td>Your own TikTok for Developers app – see <a href="#tiktok">TikTok</a> below.</td></tr>
 <tr><td><strong>Google Drive · OneDrive · Dropbox</strong></td><td>Save folder → <strong>CONNECT</strong> → the browser opens the sign-in page → <strong>Allow</strong> → back to the app. See <a href="#saving-to-google-drive-onedrive-dropbox-ftp--sftp-rclone">Saving to cloud drives</a>.</td></tr>
 <tr><td><strong>FTP · SFTP</strong></td><td>Server (<code>host:port</code>), username, password, save folder – e.g. a NAS at home.</td></tr>
 </tbody></table></div>
@@ -397,6 +408,27 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li><em>Private / Unlisted</em> in the rule → the video is uploaded to the Page but <strong>not published</strong> (draft) – publish it later in Meta Business Suite. <em>Public</em> → published right away.</li>
 <li>Title and description come from the rule; Reels use title + description as the caption.</li>
 </ul>
+<h3 id="instagram-reels">Instagram Reels</h3>
+<p>Instagram only allows API posting for <strong>Business</strong> or <strong>Creator</strong> accounts <strong>linked to a Facebook Page</strong> (Instagram › <em>Settings › Account type</em>; link the Page in Meta Business Suite). It uses the same <strong>Meta app</strong> as Facebook Page above:</p>
+<ol>
+<li>Meta app (Development mode) – add the <strong>Instagram</strong> product (<em>Instagram API with Facebook Login</em>).</li>
+<li><strong>Graph API Explorer</strong> › <em>Get User Access Token</em> with <strong>instagram_basic</strong>, <strong>instagram_content_publish</strong>, <strong>pages_show_list</strong>, <strong>pages_read_engagement</strong> → copy the token.</li>
+<li>tVideoAuto: <em>Settings › Upload &amp; publish › Add account › Instagram Reels</em> → paste the <strong>App ID</strong>, <strong>App Secret</strong>, <strong>access token</strong>; in <em>Instagram account</em> enter the <code>@username</code> (leave empty if only 1 account is linked to your Pages) → <strong>CONNECT</strong>.</li>
+<li>Posted as <strong>Reels</strong> (also shown on the profile grid), videos of <strong>3 seconds – 15 minutes</strong>; caption = title + description + tags as <code>#hashtags</code> (up to 30). Instagram picks the cover from the video.</li>
+<li>Instagram has <strong>no Private / draft mode</strong> for API posts – the rule must be <strong>Public</strong>, otherwise the app reports an error and doesn't post.</li>
+<li>Instagram's limit: <strong>50 API-published posts per 24 hours</strong> per account.</li>
+</ol>
+<h3 id="tiktok">TikTok</h3>
+<p>TikTok allows posting through the <strong>Content Posting API</strong> of <strong>your own</strong> TikTok for Developers app:</p>
+<ol>
+<li><strong>developers.tiktok.com</strong> › <em>Manage apps</em> › <strong>Connect an app</strong> → add the <strong>Login Kit</strong> and <strong>Content Posting API</strong> products (turn on <em>Upload</em> – and <em>Direct Post</em> if you want to post directly).</li>
+<li><em>Login Kit › Redirect URI</em> (Desktop): add <code>http://localhost:47890/tiktok/</code> (the add-account dialog shows this address).</li>
+<li>tVideoAuto: <em>Settings › Upload &amp; publish › Add account › TikTok</em> → paste the <strong>Client key</strong>, <strong>Client secret</strong>, choose the <strong>Posting mode</strong> → <strong>CONNECT</strong> → the browser opens the TikTok sign-in page → <strong>Authorize</strong> → return to the app.</li>
+<li><strong>TikTok inbox (draft)</strong> (default, no TikTok app review needed): the video goes to the account's inbox – open the TikTok app on your phone, add music / effects if you like, then <strong>Post</strong>. History records the TikTok Studio link.</li>
+<li><strong>Direct post</strong>: posted right away, caption = title + description + tags as <code>#hashtags</code>. If the app <strong>isn't approved by TikTok</strong> (audit) the video is <strong>Only me</strong>; once approved and the rule is <em>Public</em>, it's public to everyone.</li>
+<li>The sign-in key (refresh token) is stored <strong>encrypted on this computer</strong> and refreshed on every post; if you remove the app's access on TikTok, connect again.</li>
+<li>If port <code>47890</code> is used by another app, the app tells you – close that app and try again.</li>
+</ol>
 <h3 id="saving-to-google-drive-onedrive-dropbox-ftp--sftp-rclone">Saving to Google Drive, OneDrive, Dropbox, FTP / SFTP (rclone)</h3>
 <p>Copies downloaded videos to a cloud drive / NAS using <strong>rclone</strong> (open source); the app downloads it into the <code>tools</code> folder when you add the first account.</p>
 <ul>
@@ -410,15 +442,24 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p>The left column picks a settings group; each group has its own page (long pages scroll inside). Remember to click <strong>SAVE SETTINGS</strong> (top left of the Settings tab) after making changes – it saves every page at once.</p>
 <div class="tbl"><table><thead><tr><th>Page</th><th>Main options</th></tr></thead><tbody>
 <tr><td><strong>General</strong></td><td>Language, text size · <strong>Start with the computer</strong> (hidden in the tray) · Closing the window = minimize to the system tray · Start minimized · Notify when a channel goes live, has a new video, or a video is uploaded to YouTube</td></tr>
-<tr><td><strong>Download</strong></td><td>Save folder · <strong>Keep at least free (MB)</strong> – below this, no new job starts and running jobs stop safely (default 2048, 0 = off) · Download options · Move finished videos to the History tab · Videos downloaded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Prefer H.264 + AAC · Speed limit · Proxy · Clipboard download suggestions (<a href="#13-clipboard-download-suggestions">section 13</a>)</td></tr>
+<tr><td><strong>Download</strong></td><td>Save folder · <strong>Keep at least free (MB)</strong> – below this, no new job starts and running jobs stop safely (default 2048, 0 = off) · <strong>Auto disk cleanup</strong> (see below) · Download options · Move finished videos to the History tab · Videos downloaded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Prefer H.264 + AAC · Speed limit · Proxy · Clipboard download suggestions (<a href="#13-clipboard-download-suggestions">section 13</a>)</td></tr>
 <tr><td><strong>Channel watch &amp; live</strong></td><td>Start channel watching when the app opens · Channel watch schedule · Schedule new-video downloads · Livestreams recorded at once · Random wait before recording a live</td></tr>
 <tr><td><strong>Sign-in &amp; cookies</strong></td><td>See <a href="#11-videos-that-need-sign-in-facebook-instagram-private">section 11</a></td></tr>
-<tr><td><strong>Upload &amp; publish</strong></td><td>Track post-upload views · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, Google Drive / OneDrive / Dropbox / FTP / SFTP – see <a href="#14-uploading-to-youtube--other-platforms">section 14</a></td></tr>
+<tr><td><strong>Upload &amp; publish</strong></td><td>Track post-upload views · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – see <a href="#14-uploading-to-youtube--other-platforms">section 14</a></td></tr>
 <tr><td><strong>Telegram</strong></td><td>Sending links from your phone – see <a href="#12-sending-links-from-your-phone-via-telegram">section 12</a></td></tr>
 <tr><td><strong>AI assistant (MCP)</strong></td><td>PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see <a href="#18-command-line-servers">section 18</a>, <em>AI assistants</em></td></tr>
 <tr><td><strong>Linked apps</strong></td><td>tinsoftware desktop apps (tFolderAudit, tNetKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · <strong>Open</strong> · <strong>Install / reinstall…</strong> (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · <strong>Choose path…</strong> (app stored elsewhere) · <strong>About</strong></td></tr>
 <tr><td><strong>Tools &amp; updates</strong></td><td>yt-dlp, ffmpeg: <strong>Install / reinstall</strong> · <strong>Speech recognition model</strong> (auto subtitles – model, spoken language, <strong>Get model / install whisper.cpp</strong>) · <strong>Update yt-dlp</strong> · Check for updates on startup · <strong>Check for updates</strong> · <strong>Clean up old versions</strong> (old update files &amp; temp files)</td></tr>
 </tbody></table></div>
+<h3 id="auto-disk-cleanup">Auto disk cleanup</h3>
+<p><em>Settings › Download › Auto disk cleanup</em> (or click the <strong>Storage</strong> bar in the status bar) – cleans up <strong>fully posted videos</strong> so the disk doesn't fill up:</p>
+<ul>
+<li><strong>Fully posted videos:</strong> <em>Off</em> · <strong>Move to Trash</strong> (can be restored – but space isn't freed until the Trash is emptied) · <strong>Delete permanently</strong> · <strong>Move to archive storage</strong> (copies to a Google Drive / OneDrive / Dropbox / FTP / SFTP account added in <em>Upload &amp; publish</em>, then deletes the local file once the copy is done).</li>
+<li><strong>When posted more than … days ago</strong> (default 30; 0 = not by age) and / or <strong>when free space drops below … GB</strong> – the <strong>oldest</strong> posted videos go first until there's enough space (only videos posted at least 1 day ago).</li>
+<li><strong>Only</strong> videos with a post link (YouTube or another platform) <strong>inside the save folder</strong> are touched. <strong>Never cleaned up:</strong> videos not posted yet, still waiting to post (quota, failed post) or with an upcoming Posting schedule slot, files in other folders (Library, <code>--upload</code>). Companion files with the same name (thumbnail, subtitles…) go with the video.</li>
+<li><strong>Preview &amp; clean up now</strong>: lists the videos that would be cleaned up (name, size, date) → confirm. The app also runs it <strong>2 minutes after it opens</strong> and then <strong>every 6 hours</strong> (also <code>--watch</code>); results show as notifications, log: <code>cleanup-log.csv</code> in the data folder.</li>
+<li>Command line: <code>tVideoAuto-cli --cleanup --dry-run</code> (list only) · <code>tVideoAuto-cli --cleanup</code> (clean up per Settings).</li>
+</ul>
 <p><strong>Being polite to platforms:</strong> the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds apart; when a platform says requests are too frequent (HTTP 429 / captcha) the app <strong>backs off</strong> 1 → 2 → 4… minutes (up to 30) and retries. Keep the defaults to avoid being blocked.</p>
 <h2 id="16-updating-the-app">16. Updating the app</h2>
 <ul>
@@ -457,6 +498,8 @@ tVideoAuto-cli --yt-quota                             # today&#x27;s YouTube quo
 tVideoAuto-cli --upload &lt;file&gt; --rule &lt;name&gt; [--title &quot;..&quot;] [--allow-dup]   # post an existing file with a rule (follows its Posting schedule)
 tVideoAuto-cli --yt-views                             # measure due 24-hour / 7-day views + how each random-variable value performs
 tVideoAuto-cli --highlights &lt;file&gt; [--count 3] [--sec 45]   # suggest highlights (to cut: --process &quot;highlights=3x45;crop=9:16&quot;)
+tVideoAuto-cli --thumb &lt;file&gt; [--text &quot;text&quot;] [--out image.jpg]   # Auto thumbnail: best frame, 1280×720
+tVideoAuto-cli --cleanup [--dry-run]                  # Auto disk cleanup per Settings (--dry-run: list only)
 tVideoAuto-cli --import channels.csv | --export channels.csv
 tVideoAuto-cli --process &quot;&lt;chain | preset name&gt;&quot; &lt;file&gt; [file…] [--out &lt;folder&gt;] [--dry-run]
 tVideoAuto-cli --find-videos [&lt;folder&gt;] [--csv &lt;file.csv&gt;]   # Library: list videos on this computer (default: scan folders)
