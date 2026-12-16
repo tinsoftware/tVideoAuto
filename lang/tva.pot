@@ -1622,7 +1622,7 @@ msgstr ""
 msgid "Giới thiệu "
 msgstr ""
 
-#: src/tva_dialogs.pas:2186
+#: src/tva_dialogs.pas:2186 src/tva_main.pas:2133
 msgid "Kiểm tra bản mới"
 msgstr ""
 
@@ -4256,10 +4256,6 @@ msgstr ""
 
 #: src/tva_main.pas:2132
 msgid "Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), có kiểm tra mã SHA-256 trước khi cài."
-msgstr ""
-
-#: src/tva_main.pas:2133
-msgid "Kiểm tra cập nhật"
 msgstr ""
 
 #: src/tva_main.pas:2141

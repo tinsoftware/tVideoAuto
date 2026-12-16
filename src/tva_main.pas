@@ -2130,7 +2130,7 @@ begin
   Sec(_('Cập nhật tVideoAuto'));
   XUpdCheck := Cb(_('Tự kiểm tra bản mới khi mở app (tối đa 1 lần / ngày)'),
     Format(_('Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), có kiểm tra mã SHA-256 trước khi cài.'), [AppVersion]));
-  Bt(_('Kiểm tra cập nhật'), 'cloud-download', bkLight, @SCheckUpdate, fx);
+  Bt(_('Kiểm tra bản mới'), 'cloud-download', bkLight, @SCheckUpdate, fx);
   LblUpd := TLabel.Create(Self);
   LblUpd.Parent := SetBox;
   LblUpd.ShowAccelChar := False;

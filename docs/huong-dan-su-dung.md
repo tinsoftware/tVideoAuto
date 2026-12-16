@@ -685,7 +685,7 @@ Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài thì 
 | **Trợ lý AI (MCP)** | PRO – cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto: cho phép kết nối · cho thao tác · cho tải lên / đăng · đoạn cấu hình (nút Sao chép) · MCP từ xa – xem [mục 18](#18-bản-dòng-lệnh-máy-chủ), phần *Trợ lý AI* |
 | **Ứng dụng liên kết** | Các app máy tính tinsoftware (tFolderAudit, tNetKit, tCleanKit) tự tìm thấy nhau trên máy (mỗi app tự ghi danh khi mở – không cần quyền quản trị): trạng thái (phiên bản, đường dẫn) · **Mở** · **Cài / cài lại…** (tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256 – Linux: cài gói ở trang tải) · **Chọn đường dẫn…** (app đặt ở chỗ khác) · **Giới thiệu** |
 | **Công cụ** | yt-dlp, ffmpeg: **Cài / cài lại** · **Mô hình nhận dạng giọng nói** (phụ đề tự động – mô hình, ngôn ngữ nói, **Tải mô hình / cài whisper.cpp**) · **Cập nhật yt-dlp** |
-| **Bản quyền & cập nhật** | **Bản quyền Pro**: trạng thái (dùng thử / Pro) · **Kích hoạt Pro…** · **Mua bản quyền** – [Kích hoạt Pro](#kích-hoạt-pro) · **Cập nhật tVideoAuto**: Tự kiểm tra bản mới khi mở app · **Kiểm tra cập nhật** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) |
+| **Bản quyền & cập nhật** | **Bản quyền Pro**: trạng thái (dùng thử / Pro) · **Kích hoạt Pro…** · **Mua bản quyền** – [Kích hoạt Pro](#kích-hoạt-pro) · **Cập nhật tVideoAuto**: Tự kiểm tra bản mới khi mở app · **Kiểm tra bản mới** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) |
 
 ### Tự dọn ổ đĩa
 
@@ -711,7 +711,7 @@ tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 →
 ## 16. Cập nhật app
 
 - App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút **Có bản mới …**; bấm vào là app tải,
-  kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm nút **Giới thiệu** (ⓘ) › **Kiểm tra bản mới**, hay *Cài đặt › Bản quyền & cập nhật › Kiểm tra cập nhật*.
+  kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm nút **Giới thiệu** (ⓘ) › **Kiểm tra bản mới**, hay *Cài đặt › Bản quyền & cập nhật › Kiểm tra bản mới*.
 - Khung **Có bản mới** hiện mục **Có gì mới** – danh sách thay đổi của bản đó (cũng có trên trang phát hành), rồi chọn **Cập nhật ngay**
   (máy không tự cập nhật được thì **Mở trang tải về**) hoặc **Để sau**; tích **Bỏ qua bản này** để không nhắc lại bản đó.
 - Các video đang tải sẽ dừng khi cập nhật – nên cập nhật lúc rảnh.

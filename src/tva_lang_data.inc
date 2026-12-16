@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3529] of string = (
+  EMB_EN: array[0..3527] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -1315,8 +1315,6 @@ const
     'Kiểm tra',
     'Check',
     'Kiểm tra bản mới',
-    'Check for updates',
-    'Kiểm tra cập nhật',
     'Check for updates',
     'Kiểm tra live mỗi (giây)',
     'Check live every (seconds)',

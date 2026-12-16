@@ -1621,7 +1621,7 @@ msgstr "Restore the built-in profiles (shown again, original order and options)?
 msgid "Giới thiệu "
 msgstr "About "
 
-#: src/tva_dialogs.pas:2186
+#: src/tva_dialogs.pas:2186 src/tva_main.pas:2133
 msgid "Kiểm tra bản mới"
 msgstr "Check for updates"
 
@@ -4256,10 +4256,6 @@ msgstr "Check for updates on startup (at most once a day)"
 #: src/tva_main.pas:2132
 msgid "Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), có kiểm tra mã SHA-256 trước khi cài."
 msgstr "Current version %s. Updates come from the official release page (GitHub Releases) and are SHA-256 verified before installing."
-
-#: src/tva_main.pas:2133
-msgid "Kiểm tra cập nhật"
-msgstr "Check for updates"
 
 #: src/tva_main.pas:2141
 msgid "Dọn dẹp bản cũ"
@@ -7287,6 +7283,9 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 
 #~ msgid "Khởi động & lịch theo dõi"
 #~ msgstr "Startup & watch schedule"
+
+#~ msgid "Kiểm tra cập nhật"
+#~ msgstr "Check for updates"
 
 #~ msgid "Kênh %s đã hết lượt tải lên trong ngày của YouTube – tự mở lại lúc %s (giờ máy)."
 #~ msgstr "Channel %s has reached YouTube's daily upload limit – resumes at %s (local time)."
