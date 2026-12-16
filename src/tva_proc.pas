@@ -599,7 +599,7 @@ begin
   ff := FindTool('ffmpeg');
   if ff = '' then
   begin
-    Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ & cập nhật để cài.');
+    Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ để cài.');
     Exit(False);
   end;
   r := TFFRun.Create;
@@ -1310,7 +1310,7 @@ begin
   probe := FindTool('ffprobe');
   if probe = '' then
   begin
-    Result.Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ & cập nhật để cài.');
+    Result.Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ để cài.');
     Exit;
   end;
   if not FileExists(FN) then
@@ -1682,7 +1682,7 @@ begin
   ff := FindTool('ffmpeg');
   if ff = '' then
   begin
-    Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ & cập nhật để cài.');
+    Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ để cài.');
     Exit(False);
   end;
   DeleteFile(Dst);

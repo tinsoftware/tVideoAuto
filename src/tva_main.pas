@@ -196,7 +196,7 @@ type
     FClipExp: TList;          // TExpandThread đang mở link rút gọn
     FHistKeys: TStringList;   // VideoKey của Lịch sử (nhận ra video đã tải dù khác dạng link)
     FHistKeysOf: string;
-    LblUpd, LblClean: TLabel;
+    LblUpd, LblClean, LblPro: TLabel;
     // Telegram
     XTg, XTgLive, XTgAuto, XTgFile: TCheckBox;
     // Cài đặt › Trợ lý AI (MCP): đoạn cấu hình Claude Desktop / Claude Code / VS Code, trạng thái, MCP từ xa
@@ -210,7 +210,7 @@ type
     // cài đặt
     SetBox: TScrollBox;          // trang Cài đặt đang dựng / đang xem
     SetNav: TTvaSubNav;
-    SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Ứng dụng liên kết · 8 Công cụ & cập nhật
+    SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Ứng dụng liên kết · 8 Công cụ · 9 Bản quyền & cập nhật
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
     SPar, SLive, SPerSite, SReqGap: TTvaSpin;
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
@@ -400,6 +400,8 @@ type
     procedure SMcpLog(Sender: TObject);
     procedure SLinkClick(Sender: TObject);
     procedure SetNavChange(Sender: TObject);
+    procedure SProClick(Sender: TObject);
+    procedure SBuyClick(Sender: TObject);
     procedure ShowKitLinks;
     procedure SMcpToken(Sender: TObject);
     procedure SMcpCopyUrl(Sender: TObject);
@@ -703,7 +705,7 @@ begin
   if not ToolsReady then
   begin
     Pages.ActivePage := TsSettings;
-    SetNav.ActivePage := TPanel(SetPages[8].Parent);   // Công cụ & cập nhật – đang cài yt-dlp + ffmpeg
+    SetNav.ActivePage := TPanel(SetPages[8].Parent);   // Công cụ – đang cài yt-dlp + ffmpeg
     StartBg(1);
   end
   else
@@ -2066,7 +2068,7 @@ begin
   end;
 
 
-  Page(_('Công cụ & cập nhật'), 'wrench');
+  Page(_('Công cụ'), 'wrench');
   Sec(_('Công cụ tải (yt-dlp, ffmpeg)'));
   LblTools := TLabel.Create(Self);
   LblTools.Parent := SetBox;
@@ -2105,6 +2107,21 @@ begin
   Bt(_('Tải mô hình / cài whisper.cpp'), 'download', bkLight, @SSubsGet, fx);
   Inc(y, S(48));
 
+  // ---- Bản quyền & cập nhật (như tFolderAudit) ----
+  Page(_('Bản quyền & cập nhật'), 'badge-check');
+  Sec(_('Bản quyền Pro'));
+  LblPro := TLabel.Create(Self);
+  LblPro.Parent := SetBox;
+  LblPro.ShowAccelChar := False;
+  LblPro.Font.Color := ClrText;
+  LblPro.SetBounds(fx, y, fw, S(22));
+  LblPro.Caption := ProStatusText;
+  Inc(y, S(32));
+  b := Bt(_('Kích hoạt Pro…'), 'key-round', bkPrimary, @SProClick, fx);
+  Bt(_('Mua bản quyền'), 'shopping-cart', bkLight, @SBuyClick, b.Left + b.Width + S(10));
+  Inc(y, S(48));
+  Note(_('Pro mở: biến ngẫu nhiên thứ 2 trở đi, Trợ lý AI (MCP).') + ' ' +
+    _('Máy không có Internet: Kích hoạt Pro hiện "Mã máy này" – lấy mã cho máy đó ở tbox.tinsoftware.net/activate bằng điện thoại hoặc máy khác.'));
   Sec(_('Cập nhật tVideoAuto'));
   XUpdCheck := Cb(_('Tự kiểm tra bản mới khi mở app (tối đa 1 lần / ngày)'),
     Format(_('Đang dùng bản %s. Bản mới lấy từ trang phát hành chính thức (GitHub Releases), có kiểm tra mã SHA-256 trước khi cài.'), [AppVersion]));
@@ -2122,11 +2139,13 @@ begin
   LblClean.ShowAccelChar := False;
   LblClean.AutoSize := False;
   LblClean.Font.Color := ClrMuted;
-  LblClean.SetBounds(fx + S(200), y + S(8), fw - S(200), S(22));
+  LblClean.WordWrap := True;
+  LblClean.SetBounds(fx + S(200), y, fw - S(200), S(40));
   ShowLeftovers;
   Inc(y, S(48));
   Page('', '');   // chốt chiều cao trang cuối
   SetNav.OnChange := @SetNavChange;
+  SetNav.SetBadge(TPanel(SetPages[6].Parent), 'PRO', False);
 
 end;
 
@@ -8004,6 +8023,20 @@ procedure TMainForm.SetNavChange(Sender: TObject);
 begin
   if (Length(SetPages) > 7) and (SetNav.ActivePage = TPanel(SetPages[7].Parent)) then
     ShowKitLinks;
+  if (Length(SetPages) > 9) and (SetNav.ActivePage = TPanel(SetPages[9].Parent)) and (LblPro <> nil) then
+    LblPro.Caption := ProStatusText;
+end;
+
+procedure TMainForm.SProClick(Sender: TObject);
+begin
+  ShowProActivate(Self);
+  if LblPro <> nil then
+    LblPro.Caption := ProStatusText;
+end;
+
+procedure TMainForm.SBuyClick(Sender: TObject);
+begin
+  OpenURL(LICENSE_BUY_URL);
 end;
 
 procedure TMainForm.SLinkClick(Sender: TObject);

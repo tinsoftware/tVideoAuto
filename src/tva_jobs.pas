@@ -1926,7 +1926,7 @@ begin
     end;
     if FindTool('yt-dlp') = '' then
     begin
-      SetState(FJob, jsFailed, _('Chưa có yt-dlp – vào Cài đặt › Công cụ & cập nhật để cài.'));
+      SetState(FJob, jsFailed, _('Chưa có yt-dlp – vào Cài đặt › Công cụ để cài.'));
       Exit;
     end;
     // link rút gọn của nút Chia sẻ TikTok (vt.tiktok.com/…) → mở ra link thật; là link live thì chuyển sang ghi live
@@ -2955,7 +2955,7 @@ var
 begin
   if FindTool('ffmpeg') = '' then
   begin
-    SetState(FJob, jsFailed, _('Chưa có ffmpeg – vào Cài đặt › Công cụ & cập nhật để cài.'));
+    SetState(FJob, jsFailed, _('Chưa có ffmpeg – vào Cài đặt › Công cụ để cài.'));
     Exit;
   end;
   if not ParseSpec(FJob.Spec, steps, err) then

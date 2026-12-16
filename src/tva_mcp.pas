@@ -222,7 +222,7 @@ end;
 function McpLockedMsg: string;
 begin
   Result := Format(_('%s là tính năng PRO.'), [_('Trợ lý AI (MCP)')]) + ' ' + ProStatusText + '. ' +
-    _('Kích hoạt: tVideoAuto › Giới thiệu › Kích hoạt Pro.');
+    _('Kích hoạt: tVideoAuto › Cài đặt › Bản quyền & cập nhật › Kích hoạt Pro.');
 end;
 
 function McpConfigSnippet(const Exe: string): string;

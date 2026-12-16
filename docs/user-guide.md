@@ -389,7 +389,7 @@ processed automatically before uploading to YouTube. Tick *Keep the original fil
 The **Auto subtitles** step (`subs`) listens to the video and writes subtitles – it runs **on this computer** with whisper.cpp (the
 video is never sent anywhere; no internet needed once the model is downloaded), after the other steps of the chain.
 
-1. *Settings › Tools & updates › Speech recognition model*: pick the **Model** (*Fast – base* · *Balanced – small*, recommended ·
+1. *Settings › Tools › Speech recognition model*: pick the **Model** (*Fast – base* · *Balanced – small*, recommended ·
    *Most accurate – turbo*, slower) and **Spoken language** (*Auto-detect* or a fixed one) → **Get model / install whisper.cpp** (Windows
    also downloads whisper.cpp; macOS: `brew install whisper-cpp`; Linux: install the `whisper-cpp` package or build it and put
    `whisper-cli` on the PATH).
@@ -583,7 +583,7 @@ enough data the even grid is used as before.
   Put `{chapters}` **at the end of the description** (after your intro and links). YouTube only shows chapters when the first one is at
   **00:00**, there are **at least 3**, each **at least 10 seconds** long – otherwise the variable stays empty (it never breaks the
   description). Shorts have no chapters. If the video has no subtitles yet, the app runs speech recognition first (needs the model in
-  *Settings › Tools & updates*). Edit chapter titles in YouTube Studio if you want them shorter.
+  *Settings › Tools*). Edit chapter titles in YouTube Studio if you want them shorter.
 
 ### Auto thumbnail
 
@@ -727,7 +727,8 @@ The left column picks a settings group; each group has its own page (long pages 
 | **Telegram** | Sending links from your phone – see [section 12](#12-sending-links-from-your-phone-via-telegram) |
 | **AI assistant (MCP)** | PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see [section 18](#18-command-line-servers), *AI assistants* |
 | **Linked apps** | tinsoftware desktop apps (tFolderAudit, tNetKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **About** |
-| **Tools & updates** | yt-dlp, ffmpeg: **Install / reinstall** · **Speech recognition model** (auto subtitles – model, spoken language, **Get model / install whisper.cpp**) · **Update yt-dlp** · Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) |
+| **Tools** | yt-dlp, ffmpeg: **Install / reinstall** · **Speech recognition model** (auto subtitles – model, spoken language, **Get model / install whisper.cpp**) · **Update yt-dlp** |
+| **License & updates** | **Pro license**: status (trial / Pro) · **Activate Pro…** · **Buy a license** – [Activate Pro](#activate-pro) · **tVideoAuto updates**: Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) |
 
 ### Auto disk cleanup
 
@@ -754,19 +755,19 @@ and retries. Keep the defaults to avoid being blocked.
 
 - The app checks for a new version on startup (at most once a day). When one is available the top bar shows an
   **Update … available** button; click it and the app downloads it, verifies it (SHA-256), replaces its files and **restarts**.
-  Or click **About** (ⓘ) › **Check for updates**, or *Settings › Tools & updates › Check for updates*.
+  Or click **About** (ⓘ) › **Check for updates**, or *Settings › License & updates › Check for updates*.
 - The **new version** box shows **What's new** – the list of changes in that version (also on the release page) – then choose **Update now**
   (or **Open download page** when this computer can't update itself) or **Later**; tick **Skip this version** to stop reminders for it.
 - Running downloads stop during the update – update when the app is idle.
 - **Clean up old versions** deletes old versions and temp files from previous updates (the app also cleans up on start).
 - **yt-dlp** (the downloader) should be updated often – platforms change frequently. The app updates it automatically as set in
-  *Download options*; when a platform suddenly fails: *Settings › Tools & updates › Update yt-dlp*.
+  *Download options*; when a platform suddenly fails: *Settings › Tools › Update yt-dlp*.
 
 ### Activate Pro
 
 - On first run the app starts a **30-day Pro trial**; when it ends, **PRO** features are locked and the free part (downloads, live
   recording, watched channels, rules, video tools, Library, uploads…) keeps working. Current PRO features: 2 or more random variables · AI assistant (MCP).
-- Open **About** (ⓘ) › **Activate Pro** – the screen shows the status (*Pro trial: N days left* / *Pro – user name*), the **machine
+- Open *Settings › License & updates* › **Activate Pro…** (or **About** (ⓘ) › **Activate Pro**) – the screen shows the status (*Pro trial: N days left* / *Pro – user name*), the **machine
   ID** (*Copy machine ID* button) and a key box:
   - **Short key** `TVA-XXXX-XXXX-XXXX-XXXX` → **Activate** (online, the server counts the computers using the key).
   - **Long key** `TVA1-…` or a **`.lic` file** (*Open .lic file…* / *Paste*) → **offline** activation.
@@ -865,7 +866,7 @@ The link is a key – if it leaks, click **New token**. Headless: turn on `mcpRe
 
 | Problem | What to do |
 |---|---|
-| One platform suddenly fails for every video | *Settings › Tools & updates › Update yt-dlp* |
+| One platform suddenly fails for every video | *Settings › Tools › Update yt-dlp* |
 | *Sign-in required* / private / age-restricted / Instagram fails | Use the *In-app browser* or cookies – [section 11](#11-videos-that-need-sign-in-facebook-instagram-private) |
 | *Temporarily rate-limited (429)* / captcha | The app backs off and retries. Lower simultaneous downloads, check channels less often (live ≥ 60 seconds) |
 | YouTube asks to *confirm you're not a bot* | Use cookies (sign in), update yt-dlp, check less often |

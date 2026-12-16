@@ -152,7 +152,7 @@ begin
   end;
   if FindTool('ffmpeg') = '' then
   begin
-    Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ & cập nhật để cài.');
+    Err := _('Chưa có ffmpeg – vào Cài đặt › Công cụ để cài.');
     Exit;
   end;
   sl := TStringList.Create;

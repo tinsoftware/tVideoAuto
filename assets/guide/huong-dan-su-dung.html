@@ -275,7 +275,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <h3 id="phụ-đề-tự-động">Phụ đề tự động</h3>
 <p>Bước <strong>Phụ đề tự động</strong> (<code>subs</code>) nghe tiếng trong video và viết thành phụ đề – chạy <strong>ngay trên máy</strong> bằng whisper.cpp (không gửi video đi đâu, không cần mạng sau khi tải mô hình), sau các bước khác của chuỗi.</p>
 <ol>
-<li><em>Cài đặt › Công cụ &amp; cập nhật › Mô hình nhận dạng giọng nói</em>: chọn <strong>Mô hình</strong> (<em>Nhanh – base</em> · <em>Cân bằng – small</em>, khuyên dùng · <em>Chính xác nhất – turbo</em>, chậm hơn), <strong>Ngôn ngữ nói</strong> (<em>Tự nhận ra</em> hoặc chọn sẵn) → <strong>Tải mô hình / cài whisper.cpp</strong> (Windows tự tải cả whisper.cpp; macOS: <code>brew install whisper-cpp</code>; Linux: cài gói <code>whisper-cpp</code> hoặc tự build rồi đặt <code>whisper-cli</code> vào PATH).</li>
+<li><em>Cài đặt › Công cụ › Mô hình nhận dạng giọng nói</em>: chọn <strong>Mô hình</strong> (<em>Nhanh – base</em> · <em>Cân bằng – small</em>, khuyên dùng · <em>Chính xác nhất – turbo</em>, chậm hơn), <strong>Ngôn ngữ nói</strong> (<em>Tự nhận ra</em> hoặc chọn sẵn) → <strong>Tải mô hình / cài whisper.cpp</strong> (Windows tự tải cả whisper.cpp; macOS: <code>brew install whisper-cpp</code>; Linux: cài gói <code>whisper-cpp</code> hoặc tự build rồi đặt <code>whisper-cli</code> vào PATH).</li>
 <li>Thêm bước <em>Phụ đề tự động</em>: <strong>.srt</strong> → file <code>&lt;tên&gt;.&lt;ngôn ngữ&gt;.srt</code> cạnh video (trình phát và YouTube đều đọc được); <strong>in vào hình</strong> → chữ in thẳng vào video (hợp Reels / TikTok), vẫn giữ file .srt.</li>
 </ol>
 <p>Video dài 10 phút mất khoảng 1–3 phút với <em>small</em> (tuỳ máy).</p>
@@ -367,7 +367,7 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <pre><code>  00:00 Chào mọi người hôm nay mình review
   02:31 Thiết kế và cầm nắm
   05:12 Thời lượng pin thực tế</code></pre>
-<p>Nên đặt <code>{chapters}</code> <strong>cuối mô tả</strong> (sau phần giới thiệu, link). YouTube chỉ hiện chương khi: chương đầu <strong>00:00</strong>, <strong>≥ 3 chương</strong>, mỗi chương <strong>≥ 10 giây</strong> – không đạt thì biến để trống (không làm hỏng mô tả). Shorts không có chương. Video chưa có phụ đề thì app tự nhận dạng giọng nói trước (cần mô hình ở <em>Cài đặt › Công cụ &amp; cập nhật</em>). Nên sửa tên chương ở YouTube Studio nếu cần gọn hơn.</p>
+<p>Nên đặt <code>{chapters}</code> <strong>cuối mô tả</strong> (sau phần giới thiệu, link). YouTube chỉ hiện chương khi: chương đầu <strong>00:00</strong>, <strong>≥ 3 chương</strong>, mỗi chương <strong>≥ 10 giây</strong> – không đạt thì biến để trống (không làm hỏng mô tả). Shorts không có chương. Video chưa có phụ đề thì app tự nhận dạng giọng nói trước (cần mô hình ở <em>Cài đặt › Công cụ</em>). Nên sửa tên chương ở YouTube Studio nếu cần gọn hơn.</p>
 <h3 id="ảnh-bìa-tự-động">Ảnh bìa tự động</h3>
 <p><em>Quy tắc › Sửa › Tải lên YouTube</em> › <strong>Ảnh bìa tự động</strong>: sau khi đăng, app chọn <strong>khung hình đẹp nhất</strong> của video – rải 16 mốc đều (bỏ đoạn đầu / cuối), video từ 1 phút thêm 4 <strong>khoảnh khắc sôi động</strong> nhất (tiếng to, chuyển cảnh – như <em>Cắt clip nổi bật</em>); khung tối đen, trắng xóa, một màu hoặc nhòe bị loại, còn lại chấm theo độ nét, độ tương phản, độ sáng – rồi xuất ảnh <strong>1280×720</strong> đặt làm ảnh bìa. Video dọc / vuông được đặt giữa trên nền chính nó làm mờ (không méo, không viền đen).</p>
 <ul>
@@ -448,7 +448,8 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <tr><td><strong>Telegram</strong></td><td>Gửi link từ điện thoại – xem <a href="#12-gửi-link-từ-điện-thoại-qua-telegram">mục 12</a></td></tr>
 <tr><td><strong>Trợ lý AI (MCP)</strong></td><td>PRO – cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto: cho phép kết nối · cho thao tác · cho tải lên / đăng · đoạn cấu hình (nút Sao chép) · MCP từ xa – xem <a href="#18-bản-dòng-lệnh-máy-chủ">mục 18</a>, phần <em>Trợ lý AI</em></td></tr>
 <tr><td><strong>Ứng dụng liên kết</strong></td><td>Các app máy tính tinsoftware (tFolderAudit, tNetKit) tự tìm thấy nhau trên máy (mỗi app tự ghi danh khi mở – không cần quyền quản trị): trạng thái (phiên bản, đường dẫn) · <strong>Mở</strong> · <strong>Cài / cài lại…</strong> (tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256 – Linux: cài gói ở trang tải) · <strong>Chọn đường dẫn…</strong> (app đặt ở chỗ khác) · <strong>Giới thiệu</strong></td></tr>
-<tr><td><strong>Công cụ &amp; cập nhật</strong></td><td>yt-dlp, ffmpeg: <strong>Cài / cài lại</strong> · <strong>Mô hình nhận dạng giọng nói</strong> (phụ đề tự động – mô hình, ngôn ngữ nói, <strong>Tải mô hình / cài whisper.cpp</strong>) · <strong>Cập nhật yt-dlp</strong> · Tự kiểm tra bản mới khi mở app · <strong>Kiểm tra cập nhật</strong> · <strong>Dọn dẹp bản cũ</strong> (bản cập nhật cũ &amp; file tạm)</td></tr>
+<tr><td><strong>Công cụ</strong></td><td>yt-dlp, ffmpeg: <strong>Cài / cài lại</strong> · <strong>Mô hình nhận dạng giọng nói</strong> (phụ đề tự động – mô hình, ngôn ngữ nói, <strong>Tải mô hình / cài whisper.cpp</strong>) · <strong>Cập nhật yt-dlp</strong></td></tr>
+<tr><td><strong>Bản quyền &amp; cập nhật</strong></td><td><strong>Bản quyền Pro</strong>: trạng thái (dùng thử / Pro) · <strong>Kích hoạt Pro…</strong> · <strong>Mua bản quyền</strong> – <a href="#kích-hoạt-pro">Kích hoạt Pro</a> · <strong>Cập nhật tVideoAuto</strong>: Tự kiểm tra bản mới khi mở app · <strong>Kiểm tra cập nhật</strong> · <strong>Dọn dẹp bản cũ</strong> (bản cập nhật cũ &amp; file tạm)</td></tr>
 </tbody></table></div>
 <h3 id="tự-dọn-ổ-đĩa">Tự dọn ổ đĩa</h3>
 <p><em>Cài đặt › Tải xuống › Tự dọn ổ đĩa</em> (hoặc bấm thanh <strong>Ổ lưu</strong> ở thanh trạng thái) – dọn <strong>video đã đăng xong</strong> cho ổ không đầy:</p>
@@ -462,16 +463,16 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <p><strong>Lịch sự với nền tảng:</strong> app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền tảng báo gọi quá dày (HTTP 429 / captcha) app <strong>tự nghỉ</strong> 1 → 2 → 4… phút (tối đa 30) rồi thử lại. Giữ mặc định để ít bị chặn.</p>
 <h2 id="16-cập-nhật-app">16. Cập nhật app</h2>
 <ul>
-<li>App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút <strong>Có bản mới …</strong>; bấm vào là app tải, kiểm tra toàn vẹn (SHA-256), thay file và <strong>tự mở lại</strong>. Hoặc bấm nút <strong>Giới thiệu</strong> (ⓘ) › <strong>Kiểm tra bản mới</strong>, hay <em>Cài đặt › Công cụ &amp; cập nhật › Kiểm tra cập nhật</em>.</li>
+<li>App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút <strong>Có bản mới …</strong>; bấm vào là app tải, kiểm tra toàn vẹn (SHA-256), thay file và <strong>tự mở lại</strong>. Hoặc bấm nút <strong>Giới thiệu</strong> (ⓘ) › <strong>Kiểm tra bản mới</strong>, hay <em>Cài đặt › Bản quyền &amp; cập nhật › Kiểm tra cập nhật</em>.</li>
 <li>Khung <strong>Có bản mới</strong> hiện mục <strong>Có gì mới</strong> – danh sách thay đổi của bản đó (cũng có trên trang phát hành), rồi chọn <strong>Cập nhật ngay</strong> (máy không tự cập nhật được thì <strong>Mở trang tải về</strong>) hoặc <strong>Để sau</strong>; tích <strong>Bỏ qua bản này</strong> để không nhắc lại bản đó.</li>
 <li>Các video đang tải sẽ dừng khi cập nhật – nên cập nhật lúc rảnh.</li>
 <li><strong>Dọn dẹp bản cũ</strong> xóa bản cũ và file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).</li>
-<li><strong>yt-dlp</strong> (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo <em>Tùy chọn tải</em>; khi một nền tảng đột nhiên tải lỗi: <em>Cài đặt › Công cụ &amp; cập nhật › Cập nhật yt-dlp</em>.</li>
+<li><strong>yt-dlp</strong> (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo <em>Tùy chọn tải</em>; khi một nền tảng đột nhiên tải lỗi: <em>Cài đặt › Công cụ › Cập nhật yt-dlp</em>.</li>
 </ul>
 <h3 id="kích-hoạt-pro">Kích hoạt Pro</h3>
 <ul>
 <li>Lần chạy đầu app tự <strong>dùng thử Pro 30 ngày</strong>; hết hạn thì các tính năng <strong>PRO</strong> khóa lại, phần miễn phí (tải video, ghi live, theo dõi kênh, quy tắc, xử lý video, Thư viện, tải lên…) vẫn dùng bình thường. Tính năng PRO hiện có: từ 2 biến ngẫu nhiên trở lên · Trợ lý AI (MCP).</li>
-<li>Mở <strong>Giới thiệu</strong> (ⓘ) › <strong>Kích hoạt Pro</strong> – màn hình hiện trạng thái (<em>Dùng thử Pro: còn N ngày</em> / <em>Pro – tên người dùng</em>), <strong>mã máy</strong> (nút <em>Chép mã máy</em>) và ô nhập mã:<ul>
+<li>Mở <em>Cài đặt › Bản quyền &amp; cập nhật</em> › <strong>Kích hoạt Pro…</strong> (hoặc <strong>Giới thiệu</strong> (ⓘ) › <strong>Kích hoạt Pro</strong>) – màn hình hiện trạng thái (<em>Dùng thử Pro: còn N ngày</em> / <em>Pro – tên người dùng</em>), <strong>mã máy</strong> (nút <em>Chép mã máy</em>) và ô nhập mã:<ul>
 <li><strong>Mã ngắn</strong> <code>TVA-XXXX-XXXX-XXXX-XXXX</code> → <strong>Kích hoạt</strong> (online, máy chủ đếm số máy đã dùng mã).</li>
 <li><strong>Mã dài</strong> <code>TVA1-…</code> hoặc <strong>file <code>.lic</code></strong> (<em>Mở file .lic…</em> / <em>Dán</em>) → kích hoạt <strong>không cần mạng</strong>.</li>
 <li>Máy không có Internet: <strong>Chép link trang kích hoạt</strong> (kèm mã máy) → mở trên điện thoại / máy khác, nhập mã ngắn → nhận mã dài gắn máy này rồi dán vào ô.</li>
@@ -531,7 +532,7 @@ claude mcp add --scope user tvideoauto -- &quot;C:\Tools\tVideoAuto\tVideoAuto-c
 </ul>
 <h2 id="19-xử-lý-sự-cố">19. Xử lý sự cố</h2>
 <div class="tbl"><table><thead><tr><th>Hiện tượng</th><th>Cách xử lý</th></tr></thead><tbody>
-<tr><td>Một nền tảng đột nhiên tải lỗi hàng loạt</td><td><em>Cài đặt › Công cụ &amp; cập nhật › Cập nhật yt-dlp</em></td></tr>
+<tr><td>Một nền tảng đột nhiên tải lỗi hàng loạt</td><td><em>Cài đặt › Công cụ › Cập nhật yt-dlp</em></td></tr>
 <tr><td><em>Cần đăng nhập</em> / riêng tư / giới hạn tuổi / Instagram lỗi</td><td>Dùng <em>Trình duyệt trong app</em> hoặc cookies – <a href="#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư">mục 11</a></td></tr>
 <tr><td><em>Bị giới hạn tạm thời (429)</em> / captcha</td><td>App tự nghỉ rồi thử lại. Giảm số tải cùng lúc, tăng thời gian kiểm tra kênh (live ≥ 60 giây)</td></tr>
 <tr><td>YouTube báo <em>xác minh bạn không phải bot</em></td><td>Dùng cookies (đăng nhập), cập nhật yt-dlp, giảm tần suất</td></tr>

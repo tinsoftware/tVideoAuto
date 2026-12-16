@@ -791,7 +791,7 @@ begin
   Result := ProStatusText;
   if (Result <> '') and (Result[Length(Result)] <> '.') then
     Result := Result + '.';
-  Result := Result + ' ' + _('Kích hoạt: Giới thiệu › Kích hoạt Pro.');
+  Result := Result + ' ' + _('Kích hoạt: Cài đặt › Bản quyền & cập nhật › Kích hoạt Pro.');
 end;
 
 

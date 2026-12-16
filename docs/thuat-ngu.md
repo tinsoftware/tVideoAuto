@@ -8,8 +8,8 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
   ở nguyên âm đầu; *quý, quỳ* giữ nguyên).
 - Viết **file**, **link**, **cookie** (không dùng "tệp", "liên kết" trong giao diện).
 - Đường dẫn trong giao diện ghi đúng tên **trang** (cột trái thẻ Cài đặt): *Cài đặt › Chung · Tải xuống · Theo dõi kênh & live ·
-  Đăng nhập & cookies · Tải lên & đăng · Telegram · Công cụ & cập nhật* (EN: *Settings › General · Download · Channel watch & live ·
-  Sign-in & cookies · Upload & publish · Telegram · Tools & updates*); hộp *Tùy chọn tải › Tải xuống · Lưu trữ & cập nhật*. Đổi tên một mục → tìm và sửa mọi chuỗi "Cài đặt › …" / "Settings › …".
+  Đăng nhập & cookies · Tải lên & đăng · Telegram · Trợ lý AI (MCP) · Ứng dụng liên kết · Công cụ · Bản quyền & cập nhật* (EN: *Settings › General · Download · Channel watch & live ·
+  Sign-in & cookies · Upload & publish · Telegram · AI assistant (MCP) · Linked apps · Tools · License & updates*); hộp *Tùy chọn tải › Tải xuống · Lưu trữ & cập nhật*. Đổi tên một mục → tìm và sửa mọi chuỗi "Cài đặt › …" / "Settings › …".
 - English: "sign in" (không "log in / login"); "video ID"; số nhiều của live là **livestreams** (không viết "lives");
   "drive" cho ổ đĩa (không "disk").
 
@@ -34,7 +34,7 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Chuyển vào thư mục | Move to folder | Thư viện – không dùng "Di chuyển tới" |
 | File đi kèm (cùng tên) | Companion files | ảnh bìa / phụ đề / .info.json đổi tên, chuyển theo video |
 | Nhận diện loại thật | Real file type detection | tính năng tFolderAudit (Tìm file › Theo loại) – nhắc ở Tìm nâng cao |
-| Kích hoạt Pro · Mã máy · Mã ngắn · Mã dài | Activate Pro · Machine ID · Short key · Long key | Giới thiệu › Kích hoạt Pro |
+| Kích hoạt Pro · Mã máy · Mã ngắn · Mã dài | Activate Pro · Machine ID · Short key · Long key | Cài đặt › Bản quyền & cập nhật · Giới thiệu › Kích hoạt Pro |
 | Dùng thử Pro · Mua / gia hạn Pro · Gỡ mã khỏi máy này | Pro trial · Buy / renew Pro · Remove key from this computer | |
 | Chuyển vào Thùng rác | Move to Trash | không xóa hẳn; Windows: Recycle Bin – giao diện vẫn ghi "Trash" |
 | Tìm nâng cao | Advanced search | → giới thiệu tFolderAudit |

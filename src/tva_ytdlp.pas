@@ -137,7 +137,7 @@ begin
   else if Has(['http error 429', 'too many requests', 'rate-limit', 'rate limit']) then
     Result := _('Nền tảng báo gọi quá dày (429) – app tự nghỉ, thử lại sau ít phút.')
   else if Has(['http error 403', 'forbidden']) then
-    Result := _('Bị từ chối truy cập (403) – cập nhật yt-dlp (Cài đặt › Công cụ & cập nhật) hoặc dùng cookie rồi thử lại.')
+    Result := _('Bị từ chối truy cập (403) – cập nhật yt-dlp (Cài đặt › Công cụ) hoặc dùng cookie rồi thử lại.')
   else if Has(['http error 404']) then
     Result := _('Không tìm thấy (404) – link sai hoặc video đã bị xóa.')
   else if Has(['unsupported url']) then
@@ -147,7 +147,7 @@ begin
   else if Has(['no space left', 'disk full']) then
     Result := _('Ổ lưu đã đầy.')
   else if Has(['ffmpeg']) and Has(['not found', 'not installed']) then
-    Result := _('Thiếu ffmpeg – vào Cài đặt › Công cụ & cập nhật để cài.')
+    Result := _('Thiếu ffmpeg – vào Cài đặt › Công cụ để cài.')
   else if Has(['timed out', 'timeout', 'connection reset', 'connection refused', 'getaddrinfo', 'name or service not known',
     'network is unreachable', 'unable to download webpage', 'temporary failure in name resolution', 'ssl:']) then
     Result := _('Lỗi mạng – kiểm tra kết nối / proxy rồi thử lại.')
@@ -441,7 +441,7 @@ begin
   if FindTool('yt-dlp') = '' then
   begin
     Result.State := lsError;
-    Result.Message := _('Chưa có yt-dlp – vào Cài đặt › Công cụ & cập nhật để cài.');
+    Result.Message := _('Chưa có yt-dlp – vào Cài đặt › Công cụ để cài.');
     Exit;
   end;
   A := TStringList.Create;

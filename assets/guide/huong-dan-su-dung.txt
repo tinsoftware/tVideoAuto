@@ -179,7 +179,7 @@ H3	tự-xử-lý-sau-khi-tải	Tự xử lý sau khi tải
 P	Trong quy tắc (*Xử lý thêm sau khi tải*) chọn mẫu / chuỗi → mọi video, live của kênh gán quy tắc đó được xử lý tự động rồi mới tải lên YouTube. Tích *Giữ cả file gốc* nếu muốn giữ bản chưa xử lý.
 H3	phụ-đề-tự-động	Phụ đề tự động
 P	Bước **Phụ đề tự động** (`subs`) nghe tiếng trong video và viết thành phụ đề – chạy **ngay trên máy** bằng whisper.cpp (không gửi video đi đâu, không cần mạng sau khi tải mô hình), sau các bước khác của chuỗi.
-OL	1.	*Cài đặt › Công cụ & cập nhật › Mô hình nhận dạng giọng nói*: chọn **Mô hình** (*Nhanh – base* · *Cân bằng – small*, khuyên dùng · *Chính xác nhất – turbo*, chậm hơn), **Ngôn ngữ nói** (*Tự nhận ra* hoặc chọn sẵn) → **Tải mô hình / cài whisper.cpp** (Windows tự tải cả whisper.cpp; macOS: `brew install whisper-cpp`; Linux: cài gói `whisper-cpp` hoặc tự build rồi đặt `whisper-cli` vào PATH).
+OL	1.	*Cài đặt › Công cụ › Mô hình nhận dạng giọng nói*: chọn **Mô hình** (*Nhanh – base* · *Cân bằng – small*, khuyên dùng · *Chính xác nhất – turbo*, chậm hơn), **Ngôn ngữ nói** (*Tự nhận ra* hoặc chọn sẵn) → **Tải mô hình / cài whisper.cpp** (Windows tự tải cả whisper.cpp; macOS: `brew install whisper-cpp`; Linux: cài gói `whisper-cpp` hoặc tự build rồi đặt `whisper-cli` vào PATH).
 OL	2.	Thêm bước *Phụ đề tự động*: **.srt** → file `<tên>.<ngôn ngữ>.srt` cạnh video (trình phát và YouTube đều đọc được); **in vào hình** → chữ in thẳng vào video (hợp Reels / TikTok), vẫn giữ file .srt.
 P	Video dài 10 phút mất khoảng 1–3 phút với *small* (tuỳ máy).
 H3	cắt-clip-nổi-bật	Cắt clip nổi bật
@@ -254,7 +254,7 @@ C	  00:00 Chào mọi người hôm nay mình review
 C	  02:31 Thiết kế và cầm nắm
 C	  05:12 Thời lượng pin thực tế
 /C
-P	Nên đặt `{chapters}` **cuối mô tả** (sau phần giới thiệu, link). YouTube chỉ hiện chương khi: chương đầu **00:00**, **≥ 3 chương**, mỗi chương **≥ 10 giây** – không đạt thì biến để trống (không làm hỏng mô tả). Shorts không có chương. Video chưa có phụ đề thì app tự nhận dạng giọng nói trước (cần mô hình ở *Cài đặt › Công cụ & cập nhật*). Nên sửa tên chương ở YouTube Studio nếu cần gọn hơn.
+P	Nên đặt `{chapters}` **cuối mô tả** (sau phần giới thiệu, link). YouTube chỉ hiện chương khi: chương đầu **00:00**, **≥ 3 chương**, mỗi chương **≥ 10 giây** – không đạt thì biến để trống (không làm hỏng mô tả). Shorts không có chương. Video chưa có phụ đề thì app tự nhận dạng giọng nói trước (cần mô hình ở *Cài đặt › Công cụ*). Nên sửa tên chương ở YouTube Studio nếu cần gọn hơn.
 H3	ảnh-bìa-tự-động	Ảnh bìa tự động
 P	*Quy tắc › Sửa › Tải lên YouTube* › **Ảnh bìa tự động**: sau khi đăng, app chọn **khung hình đẹp nhất** của video – rải 16 mốc đều (bỏ đoạn đầu / cuối), video từ 1 phút thêm 4 **khoảnh khắc sôi động** nhất (tiếng to, chuyển cảnh – như *Cắt clip nổi bật*); khung tối đen, trắng xóa, một màu hoặc nhòe bị loại, còn lại chấm theo độ nét, độ tương phản, độ sáng – rồi xuất ảnh **1280×720** đặt làm ảnh bìa. Video dọc / vuông được đặt giữa trên nền chính nó làm mờ (không méo, không viền đen).
 LI	**Chữ trên ảnh bìa** (tùy chọn): VD `{title}` (tiêu đề đăng) hoặc chữ cố định – phông Exo 2 đậm, viền đen, góc dưới trái, tự xuống dòng, tối đa 3 dòng. Để trống = ảnh không chữ.
@@ -323,7 +323,8 @@ TR	**Tải lên & đăng**	Theo dõi lượt xem sau khi đăng · YouTube, Vime
 TR	**Telegram**	Gửi link từ điện thoại – xem [mục 12](#12-gửi-link-từ-điện-thoại-qua-telegram)
 TR	**Trợ lý AI (MCP)**	PRO – cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto: cho phép kết nối · cho thao tác · cho tải lên / đăng · đoạn cấu hình (nút Sao chép) · MCP từ xa – xem [mục 18](#18-bản-dòng-lệnh-máy-chủ), phần *Trợ lý AI*
 TR	**Ứng dụng liên kết**	Các app máy tính tinsoftware (tFolderAudit, tNetKit) tự tìm thấy nhau trên máy (mỗi app tự ghi danh khi mở – không cần quyền quản trị): trạng thái (phiên bản, đường dẫn) · **Mở** · **Cài / cài lại…** (tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256 – Linux: cài gói ở trang tải) · **Chọn đường dẫn…** (app đặt ở chỗ khác) · **Giới thiệu**
-TR	**Công cụ & cập nhật**	yt-dlp, ffmpeg: **Cài / cài lại** · **Mô hình nhận dạng giọng nói** (phụ đề tự động – mô hình, ngôn ngữ nói, **Tải mô hình / cài whisper.cpp**) · **Cập nhật yt-dlp** · Tự kiểm tra bản mới khi mở app · **Kiểm tra cập nhật** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm)
+TR	**Công cụ**	yt-dlp, ffmpeg: **Cài / cài lại** · **Mô hình nhận dạng giọng nói** (phụ đề tự động – mô hình, ngôn ngữ nói, **Tải mô hình / cài whisper.cpp**) · **Cập nhật yt-dlp**
+TR	**Bản quyền & cập nhật**	**Bản quyền Pro**: trạng thái (dùng thử / Pro) · **Kích hoạt Pro…** · **Mua bản quyền** – [Kích hoạt Pro](#kích-hoạt-pro) · **Cập nhật tVideoAuto**: Tự kiểm tra bản mới khi mở app · **Kiểm tra cập nhật** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm)
 /T
 H3	tự-dọn-ổ-đĩa	Tự dọn ổ đĩa
 P	*Cài đặt › Tải xuống › Tự dọn ổ đĩa* (hoặc bấm thanh **Ổ lưu** ở thanh trạng thái) – dọn **video đã đăng xong** cho ổ không đầy:
@@ -334,14 +335,14 @@ LI	**Xem trước & dọn ngay**: liệt kê video sẽ dọn (tên, dung lượ
 LI	Dòng lệnh: `tVideoAuto-cli --cleanup --dry-run` (chỉ liệt kê) · `tVideoAuto-cli --cleanup` (dọn theo cài đặt).
 P	**Lịch sự với nền tảng:** app giới hạn số tải song song trên mỗi nền tảng, giãn cách các lần hỏi, bắt đầu so le vài giây; khi nền tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 → 4… phút (tối đa 30) rồi thử lại. Giữ mặc định để ít bị chặn.
 H2	16-cập-nhật-app	16. Cập nhật app
-LI	App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút **Có bản mới …**; bấm vào là app tải, kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm nút **Giới thiệu** (ⓘ) › **Kiểm tra bản mới**, hay *Cài đặt › Công cụ & cập nhật › Kiểm tra cập nhật*.
+LI	App tự kiểm tra bản mới khi mở (tối đa 1 lần / ngày). Có bản mới → thanh đầu hiện nút **Có bản mới …**; bấm vào là app tải, kiểm tra toàn vẹn (SHA-256), thay file và **tự mở lại**. Hoặc bấm nút **Giới thiệu** (ⓘ) › **Kiểm tra bản mới**, hay *Cài đặt › Bản quyền & cập nhật › Kiểm tra cập nhật*.
 LI	Khung **Có bản mới** hiện mục **Có gì mới** – danh sách thay đổi của bản đó (cũng có trên trang phát hành), rồi chọn **Cập nhật ngay** (máy không tự cập nhật được thì **Mở trang tải về**) hoặc **Để sau**; tích **Bỏ qua bản này** để không nhắc lại bản đó.
 LI	Các video đang tải sẽ dừng khi cập nhật – nên cập nhật lúc rảnh.
 LI	**Dọn dẹp bản cũ** xóa bản cũ và file tạm của các lần cập nhật trước (app cũng tự dọn khi mở).
-LI	**yt-dlp** (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo *Tùy chọn tải*; khi một nền tảng đột nhiên tải lỗi: *Cài đặt › Công cụ & cập nhật › Cập nhật yt-dlp*.
+LI	**yt-dlp** (bộ tải) nên cập nhật thường xuyên – các nền tảng hay đổi cách hoạt động. App tự cập nhật theo *Tùy chọn tải*; khi một nền tảng đột nhiên tải lỗi: *Cài đặt › Công cụ › Cập nhật yt-dlp*.
 H3	kích-hoạt-pro	Kích hoạt Pro
 LI	Lần chạy đầu app tự **dùng thử Pro 30 ngày**; hết hạn thì các tính năng **PRO** khóa lại, phần miễn phí (tải video, ghi live, theo dõi kênh, quy tắc, xử lý video, Thư viện, tải lên…) vẫn dùng bình thường. Tính năng PRO hiện có: từ 2 biến ngẫu nhiên trở lên · Trợ lý AI (MCP).
-LI	Mở **Giới thiệu** (ⓘ) › **Kích hoạt Pro** – màn hình hiện trạng thái (*Dùng thử Pro: còn N ngày* / *Pro – tên người dùng*), **mã máy** (nút *Chép mã máy*) và ô nhập mã:
+LI	Mở *Cài đặt › Bản quyền & cập nhật* › **Kích hoạt Pro…** (hoặc **Giới thiệu** (ⓘ) › **Kích hoạt Pro**) – màn hình hiện trạng thái (*Dùng thử Pro: còn N ngày* / *Pro – tên người dùng*), **mã máy** (nút *Chép mã máy*) và ô nhập mã:
 LI2	**Mã ngắn** `TVA-XXXX-XXXX-XXXX-XXXX` → **Kích hoạt** (online, máy chủ đếm số máy đã dùng mã).
 LI2	**Mã dài** `TVA1-…` hoặc **file `.lic`** (*Mở file .lic…* / *Dán*) → kích hoạt **không cần mạng**.
 LI2	Máy không có Internet: **Chép link trang kích hoạt** (kèm mã máy) → mở trên điện thoại / máy khác, nhập mã ngắn → nhận mã dài gắn máy này rồi dán vào ô.
@@ -397,7 +398,7 @@ LI	Mỗi lần gọi ghi vào `mcp-log.csv` (thư mục dữ liệu, nút **Mở
 LI	Tính năng PRO: chưa kích hoạt / hết dùng thử thì công cụ trả lời hướng dẫn kích hoạt. Thử bằng `npx @modelcontextprotocol/inspector tVideoAuto-cli --mcp`.
 H2	19-xử-lý-sự-cố	19. Xử lý sự cố
 TR	Hiện tượng	Cách xử lý
-TR	Một nền tảng đột nhiên tải lỗi hàng loạt	*Cài đặt › Công cụ & cập nhật › Cập nhật yt-dlp*
+TR	Một nền tảng đột nhiên tải lỗi hàng loạt	*Cài đặt › Công cụ › Cập nhật yt-dlp*
 TR	*Cần đăng nhập* / riêng tư / giới hạn tuổi / Instagram lỗi	Dùng *Trình duyệt trong app* hoặc cookies – [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư)
 TR	*Bị giới hạn tạm thời (429)* / captcha	App tự nghỉ rồi thử lại. Giảm số tải cùng lúc, tăng thời gian kiểm tra kênh (live ≥ 60 giây)
 TR	YouTube báo *xác minh bạn không phải bot*	Dùng cookies (đăng nhập), cập nhật yt-dlp, giảm tần suất

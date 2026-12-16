@@ -2,7 +2,7 @@
   - Nhận dạng giọng nói NGOẠI TUYẾN bằng whisper.cpp (whisper-cli): ffmpeg tách tiếng 16 kHz mono → whisper → .srt.
     Không gửi âm thanh đi đâu. Windows: app tự tải bản chạy sẵn của whisper.cpp (GitHub Releases) vào tools/whisper/;
     macOS: brew install whisper-cpp; Linux: gói whisper-cpp / tự build – app tìm whisper-cli trên PATH.
-  - Mô hình nhận dạng giọng nói (ggml) tải về DataDir/models/ ở Cài đặt › Công cụ & cập nhật.
+  - Mô hình nhận dạng giọng nói (ggml) tải về DataDir/models/ ở Cài đặt › Công cụ.
   - Chương tự động ({chapters}) theo luật YouTube: mốc đầu 00:00, ít nhất 3 chương, mỗi chương ≥ 10 giây, tăng dần;
     không đạt → chuỗi trống. Ranh giới chương đặt ở chỗ ngắt lời dài nhất gần các mốc chia đều; tên chương = câu đầu của chương.
   - Thử: TVA_WHISPER (whisper giả – tests/fake_whisper.py), TVA_WHISPER_MODEL_URL (máy chủ mô hình giả). }
@@ -30,7 +30,7 @@ const
   SUB_MODEL_FILES: array[0..2] of string = ('ggml-base.bin', 'ggml-small.bin', 'ggml-large-v3-turbo-q5_0.bin');
   SUB_MODEL_MB: array[0..2] of Integer = (142, 466, 547);
   SUB_MODEL_URL = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/';
-  // ngôn ngữ nói (Cài đặt › Công cụ & cập nhật) – mã whisper / ISO 639-1
+  // ngôn ngữ nói (Cài đặt › Công cụ) – mã whisper / ISO 639-1
   SUB_LANG_KEYS: array[0..10] of string = ('auto', 'vi', 'en', 'ja', 'ko', 'zh', 'th', 'id', 'es', 'fr', 'de');
 
 // tên dễ hiểu của mô hình i: "Nhanh – base (142 MB)"
@@ -197,9 +197,9 @@ function SubsReady(out Err: string): Boolean;
 begin
   Err := '';
   if WhisperExe = '' then
-    Err := _('Chưa có whisper.cpp – vào Cài đặt › Công cụ & cập nhật › Mô hình nhận dạng giọng nói.')
+    Err := _('Chưa có whisper.cpp – vào Cài đặt › Công cụ › Mô hình nhận dạng giọng nói.')
   else if (GetEnvironmentVariable('TVA_WHISPER') = '') and not SubModelReady(Store.Settings.SubModel) then
-    Err := _('Chưa tải mô hình nhận dạng giọng nói – vào Cài đặt › Công cụ & cập nhật.');
+    Err := _('Chưa tải mô hình nhận dạng giọng nói – vào Cài đặt › Công cụ.');
   Result := Err = '';
 end;
 
