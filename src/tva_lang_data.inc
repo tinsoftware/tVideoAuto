@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3519] of string = (
+  EMB_EN: array[0..3529] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -902,6 +902,14 @@ const
     'Vertical 9:16 · 1080p (Shorts, Reels, TikTok)',
     'Dọn dẹp bản cũ',
     'Clean up old versions',
+    'Dọn rác hệ thống, trình duyệt, Zalo, cache AI & lập trình an toàn – xem trước, cách ly, hoàn tác.',
+    'Safely cleans system, browser, Zalo, AI & developer caches – preview, quarantine, undo.',
+    'Dọn rác hệ thống, trình duyệt, Zalo, cache AI & lập trình để lấy thêm chỗ cho video.',
+    'Clean system, browser, Zalo, AI & developer junk to free up space for videos.',
+    'Dọn rác khác…',
+    'Clean other junk…',
+    'Dọn rác máy tính, rác AI & ứng dụng an toàn',
+    'Safe cleanup of PC, AI & app junk',
     'Dọn video đã đăng lâu nhất trước cho tới khi đủ chỗ (chỉ video đã đăng từ 1 ngày trước). 0 = không.',
     'Cleans up the oldest posted videos first until there''s enough space (only videos posted at least 1 day ago). 0 = off.',
     'Dừng',
@@ -1728,6 +1736,8 @@ const
     'Restart now',
     'Mở nhật ký MCP',
     'Open MCP log',
+    'Mở tCleanKit: dọn file tạm, cache trình duyệt, Windows Update, Zalo, cache AI & lập trình – xem trước, cách ly, hoàn tác',
+    'Open tCleanKit: clean temp files, browser caches, Windows Update, Zalo, AI & developer caches – preview, quarantine, undo',
     'Mở tVideoAuto',
     'Open tVideoAuto',
     'Mở thư mục',

@@ -726,7 +726,7 @@ The left column picks a settings group; each group has its own page (long pages 
 | **Upload & publish** | Track post-upload views · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 14](#14-uploading-to-youtube--other-platforms) |
 | **Telegram** | Sending links from your phone – see [section 12](#12-sending-links-from-your-phone-via-telegram) |
 | **AI assistant (MCP)** | PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see [section 18](#18-command-line-servers), *AI assistants* |
-| **Linked apps** | tinsoftware desktop apps (tFolderAudit, tNetKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **About** |
+| **Linked apps** | tinsoftware desktop apps (tFolderAudit, tNetKit, tCleanKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **About** |
 | **Tools** | yt-dlp, ffmpeg: **Install / reinstall** · **Speech recognition model** (auto subtitles – model, spoken language, **Get model / install whisper.cpp**) · **Update yt-dlp** |
 | **License & updates** | **Pro license**: status (trial / Pro) · **Activate Pro…** · **Buy a license** – [Activate Pro](#activate-pro) · **tVideoAuto updates**: Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) |
 
@@ -745,6 +745,8 @@ disk doesn't fill up:
   `--upload`). Companion files with the same name (thumbnail, subtitles…) go with the video.
 - **Preview & clean up now**: lists the videos that would be cleaned up (name, size, date) → confirm. The app also runs it **2 minutes
   after it opens** and then **every 6 hours** (also `--watch`); results show as notifications, log: `cleanup-log.csv` in the data folder.
+- **Clean other junk…**: opens **tCleanKit** (Clean up tab) to clean temp files, browser caches, Windows Update, Zalo, AI & developer
+  caches – preview, quarantine, undo. No tCleanKit yet → the app offers to download & install it from the official release page.
 - Command line: `tVideoAuto-cli --cleanup --dry-run` (list only) · `tVideoAuto-cli --cleanup` (clean up per Settings).
 
 **Being polite to platforms:** the app limits parallel downloads per platform, spaces out requests and starts jobs a few seconds

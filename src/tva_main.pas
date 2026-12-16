@@ -402,6 +402,7 @@ type
     procedure SetNavChange(Sender: TObject);
     procedure SProClick(Sender: TObject);
     procedure SBuyClick(Sender: TObject);
+    procedure SCleanKitClick(Sender: TObject);
     procedure ShowKitLinks;
     procedure SMcpToken(Sender: TObject);
     procedure SMcpCopyUrl(Sender: TObject);
@@ -1059,6 +1060,7 @@ begin
   Promo.Parent := StatusBar;
   Promo.AddApp('TFA_LOGO_64', 'tFolderAudit', _('Dung lượng & phân quyền thư mục'), TfaUrl);
   Promo.AddApp('TNK_LOGO_64', 'tNetKit', _('Quét mạng & kiểm kê thiết bị cho IT'), TnkUrl);
+  Promo.AddApp('TCK_LOGO_64', 'tCleanKit', _('Dọn rác máy tính, rác AI & ứng dụng an toàn'), TckUrl);
   Promo.OnClick := @PromoClick;
   Promo.OnHideRequest := @PromoHide;
   Promo.OnChange := @StatusResize;   // đổi app → bề rộng câu giới thiệu đổi, xếp lại thanh trạng thái
@@ -1765,7 +1767,10 @@ begin
     _('Dọn video đã đăng lâu nhất trước cho tới khi đủ chỗ (chỉ video đã đăng từ 1 ngày trước). 0 = không.'));
   CCleanArc := Co(_('Nơi lưu trữ'), [], _('Chỉ dùng khi chọn "Chuyển lên nơi lưu trữ": chép xong mới xóa trên máy.') + ' ' +
     _('Thêm tài khoản Google Drive / OneDrive / Dropbox / FTP / SFTP ở Cài đặt › Tải lên & đăng.'));
-  Bt(_('Xem trước & dọn ngay'), 'trash-2', bkLight, @SCleanNow, fx);
+  b := Bt(_('Xem trước & dọn ngay'), 'trash-2', bkLight, @SCleanNow, fx);
+  b := Bt(_('Dọn rác khác…'), 'eraser', bkLight, @SCleanKitClick, b.Left + b.Width + S(10));
+  b.Hint := _('Mở tCleanKit: dọn file tạm, cache trình duyệt, Windows Update, Zalo, cache AI & lập trình – xem trước, cách ly, hoàn tác');
+  b.ShowHint := True;
   Inc(y, S(44));
   Note(_('Chỉ dọn video đã đăng xong (YouTube hoặc nền tảng khác) nằm trong thư mục lưu video.') + ' ' +
     _('Video chưa đăng, còn chờ đăng / có khung giờ Lịch đăng, hoặc ở thư mục khác không bao giờ bị dọn.') + ' ' +
@@ -8032,6 +8037,20 @@ begin
   ShowProActivate(Self);
   if LblPro <> nil then
     LblPro.Caption := ProStatusText;
+end;
+
+procedure TMainForm.SCleanKitClick(Sender: TObject);
+var
+  f: TKitFound;
+  why: string;
+begin
+  // ổ lưu đầy mà video đã dọn hết → rác hệ thống / trình duyệt / cache AI: để tCleanKit dọn (tKit Link – không tự xoá thay)
+  why := _('Dọn rác hệ thống, trình duyệt, Zalo, cache AI & lập trình để lấy thêm chỗ cho video.');
+  f := KitFind('tck');
+  if f.Ok and KitHasCap(f, 'page') then
+    KitOpenApp('tck', ['--page', 'clean'], why)
+  else
+    KitOpenApp('tck', [], why);
 end;
 
 procedure TMainForm.SBuyClick(Sender: TObject);

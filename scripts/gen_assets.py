@@ -19,7 +19,7 @@ COLORS = {'W': '#FFFFFF', 'D': '#334155', 'G': '#D99A00', 'R': '#DC2626', 'M': '
 SIZES = [16, 20, 24, 32, 40]
 ICONS = {
     'W': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap globe arrow-left arrow-right rotate-cw scissors book-open settings-2 square-play layers shuffle arrow-up-down key-round plug send calendar-clock clapperboard skip-back skip-forward chevron-left chevron-right split arrow-left-to-line arrow-right-to-line',
-    'D': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap pause rotate-ccw toggle-right app-window globe arrow-left arrow-right rotate-cw scissors book-open settings-2 square-play layers key-round cloud-upload send wrench shuffle arrow-up-down layout-grid table-2 folder-tree calendar-days group text-cursor-input folder-output bot plug calendar-x calendar-clock clapperboard skip-back skip-forward chevron-left chevron-right split arrow-left-to-line arrow-right-to-line shopping-cart',
+    'D': 'file-code info clipboard-paste download list-video radio folder-open square refresh-cw play file-text list-x plus pencil trash-2 power scan-search file-up file-down external-link copy check link x arrow-up arrow-down wand-sparkles file-plus folder-input save sliders-horizontal layout-list languages a-large-small cloud-download zap pause rotate-ccw toggle-right app-window globe arrow-left arrow-right rotate-cw scissors book-open settings-2 square-play layers key-round cloud-upload send wrench shuffle arrow-up-down layout-grid table-2 folder-tree calendar-days group text-cursor-input folder-output bot plug calendar-x calendar-clock clapperboard skip-back skip-forward chevron-left chevron-right split arrow-left-to-line arrow-right-to-line shopping-cart eraser badge-check',
     'M': 'chevron-down chevron-up minus plus list-video history calendar-clock library radio workflow wand-sparkles settings badge-check',
     'B': 'check list-video history calendar-clock library radio workflow wand-sparkles settings settings-2 download key-round cloud-upload send wrench bot link badge-check',
     'R': 'trash-2 triangle-alert',
@@ -57,6 +57,10 @@ entries.append((fn, 'TFA_LOGO_64'))
 fn = os.path.join(OUT, 'tnk_logo_64.png')
 cairosvg.svg2png(url=os.path.join(ASSETS, 'brand', 'tnk-logo.svg'), write_to=fn, output_width=64, output_height=64)
 entries.append((fn, 'TNK_LOGO_64'))
+# tCleanKit – bản gốc: repo tinsoftware/tFolderAudit (assets/brand/apps/tcleankit.svg)
+fn = os.path.join(OUT, 'tck_logo_64.png')
+cairosvg.svg2png(url=os.path.join(ASSETS, 'brand', 'tck-logo.svg'), write_to=fn, output_width=64, output_height=64)
+entries.append((fn, 'TCK_LOGO_64'))
 # icon exe: cỡ nhỏ dạng BMP 32-bit (tương thích mọi loader, kể cả LCL), 256 dạng PNG
 def write_ico(path, src_svg, sizes):
     import io, struct
