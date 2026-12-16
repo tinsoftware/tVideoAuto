@@ -107,6 +107,7 @@ type
     Dests: string;          // đăng thêm lên nền tảng khác: ID tài khoản (tva_uploaders) cách nhau dấu phẩy
     ProcSpec: string;       // chuỗi xử lý video sau khi tải (tva_proc): VD crop=9:16;scale=1080 – trống = không
     ProcKeep: Boolean;      // giữ cả file gốc bên cạnh file đã xử lý
+    DupTrash: Boolean;      // bản ghi live trùng nội dung đã đăng (mọi nơi) → chuyển file vào Thùng rác
     NoDupPost: Boolean;     // không đăng video trùng nội dung đã đăng lên cùng kênh (tva_dupcheck) – mặc định bật
     UploadSubs: Boolean;    // tải file phụ đề (.srt cùng tên – bước subs=srt / Phụ đề tự động) lên YouTube
     AutoThumb: Boolean;     // Ảnh bìa tự động cho YouTube (tva_thumb: khung hình đẹp nhất + chữ ThumbText)
@@ -1266,6 +1267,7 @@ begin
   ProcSpec := Src.ProcSpec;
   ProcKeep := Src.ProcKeep;
   NoDupPost := Src.NoDupPost;
+  DupTrash := Src.DupTrash;
   UploadSubs := Src.UploadSubs;
   AutoThumb := Src.AutoThumb;
   ThumbText := Src.ThumbText;
@@ -1303,6 +1305,7 @@ begin
   Result.Add('process', ProcSpec);
   Result.Add('processKeep', ProcKeep);
   Result.Add('noDupPost', NoDupPost);
+  Result.Add('dupTrash', DupTrash);
   if UploadSubs then
     Result.Add('uploadSubs', True);
   if AutoThumb then
@@ -1347,6 +1350,7 @@ begin
   ProcSpec := JStr(O, 'process', '');
   ProcKeep := JBool(O, 'processKeep', False);
   NoDupPost := JBool(O, 'noDupPost', True);
+  DupTrash := JBool(O, 'dupTrash', False);
   UploadSubs := JBool(O, 'uploadSubs', False);
   AutoThumb := JBool(O, 'autoThumb', False);
   ThumbText := JStr(O, 'thumbText', '');

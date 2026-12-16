@@ -567,7 +567,8 @@ Video dọc / vuông được đặt giữa trên nền chính nó làm mờ (kh
 Trước khi đăng, app so **dấu vân tay video** (16 khung hình rải đều) với các video **đã đăng lên cùng kênh / tài khoản** – nhận ra cả bản
 cắt bớt, đổi độ phân giải, nén lại. Trùng → **không đăng nơi đó**, giữ file, báo ⚠ *Trùng nội dung với “…” đã đăng lúc …*.
 Bật / tắt ở *Quy tắc › Sửa* (**Không đăng video trùng nội dung đã đăng lên cùng kênh**, mặc định bật); đăng lần này dù trùng: *Lịch sử › Tải lên / đăng* ›
-tích **Vẫn đăng dù trùng nội dung**. Nơi chỉ chép file (Drive, FTP…) không kiểm tra. Đây là kiểm tra **của riêng bạn** để tránh đăng nhầm
+tích **Vẫn đăng dù trùng nội dung**. Kênh phát lại video quay sẵn (mỗi lần ghi live đều trùng): tích thêm
+**Bản ghi live trùng nội dung: chuyển vào Thùng rác** – bản ghi live trùng ở mọi nơi đăng được bỏ vào Thùng rác (khôi phục được) cho đỡ đầy ổ. Nơi chỉ chép file (Drive, FTP…) không kiểm tra. Đây là kiểm tra **của riêng bạn** để tránh đăng nhầm
 hai lần – không phải công cụ né hệ thống bản quyền của nền tảng.
 
 ### Lượt xem sau khi đăng
@@ -820,6 +821,7 @@ Link là chìa khoá – lộ thì bấm **Tạo mã mới**. Máy chủ không 
 | YouTube báo *xác minh bạn không phải bot* | Dùng cookies (đăng nhập), cập nhật yt-dlp, giảm tần suất |
 | Kênh live nhưng app không ghi | Kiểm tra: nút **Theo dõi: BẬT**, kênh không bị tắt, trong *khung giờ* / *lịch theo dõi*, kênh không đang *tạm hoãn* (đã bấm Dừng phiên này) |
 | Live TikTok báo *chưa lấy được luồng phát* | TikTok báo kênh đang live nhưng không đưa link luồng (hay gặp ở một số vùng). App giữ **một thẻ** cho kênh và tự thử lại trên chính thẻ đó, giãn dần 5 → 10 → 20 → 30 phút; phiên live mới thì thử ngay |
+| Một kênh live bị ghi nhiều lần, bản sau báo *Trùng nội dung với…* | Kênh phát lại video quay sẵn, mỗi lần live ngắt / phát lại là một bản ghi. App không đăng lại bản trùng; muốn đỡ đầy ổ: quy tắc › tích *Bản ghi live trùng nội dung: chuyển vào Thùng rác* |
 | Không bắt đầu việc mới, báo ổ đầy | Giải phóng ổ hoặc giảm *Giữ trống tối thiểu* |
 | File live bị chia nhiều phần | Live ngắt lâu hơn thời gian *Nối lại nếu live ngắt dưới* của quy tắc – tăng số phút |
 | Video mở trên TV / điện thoại không có hình | Dùng hồ sơ *Full HD 1080p – mở được trên TV (MP4 H.264)* |

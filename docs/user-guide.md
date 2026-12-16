@@ -604,7 +604,8 @@ themselves (no stretching, no black bars).
 Before posting, the app compares the **video fingerprint** (16 evenly spread frames) with the videos **already posted to the same channel /
 account** – it also recognises trimmed, resized or re-encoded copies. A duplicate → **not posted there**, the file is kept, and ⚠
 *Duplicate of “…” posted at …* is shown. Turn it on / off in *Rules › Edit* (**Don't post videos that duplicate content already posted to
-the same channel**, on by default); to post once anyway: *History › Upload / publish* › tick **Post even if duplicate content**.
+the same channel**, on by default); to post once anyway: *History › Upload / publish* › tick **Post even if duplicate content**. For a channel that replays a pre-recorded video (every live recording is a duplicate), also tick
+**Duplicate live recordings: move to Trash** – a live recording that is a duplicate everywhere it would be posted goes to the Trash (restorable) to save disk space.
 Destinations that only copy files (Drive, FTP…) are not checked. This is **your own** check against posting the same video twice by
 mistake – not a way around a platform's copyright system.
 
@@ -870,6 +871,7 @@ The link is a key – if it leaks, click **New token**. Headless: turn on `mcpRe
 | YouTube asks to *confirm you're not a bot* | Use cookies (sign in), update yt-dlp, check less often |
 | A channel is live but the app does not record | Check: **Watching: ON**, the channel is not turned off, you are inside its *watch hours* / the *watch schedule*, the channel is not *on hold* (you stopped this session) |
 | TikTok live shows *no stream could be fetched yet* | TikTok says the channel is live but gives no stream link (common in some regions). The app keeps **one card** per channel and retries on that card, waiting 5 → 10 → 20 → 30 minutes; a new live session is tried at once |
+| A live channel is recorded several times and later copies say *Duplicate of …* | The channel replays a pre-recorded video; each break / restart is a new recording. The app does not post duplicates again; to save disk space tick *Duplicate live recordings: move to Trash* in the rule |
 | No new jobs start, drive full warning | Free up disk space or lower *Keep at least free* |
 | A live recording is split into several files | The live dropped for longer than the rule's *Merge if the live drops for less than* – increase the minutes |
 | Video has no picture on a TV / phone | Use the *Full HD 1080p – plays on TVs (MP4 H.264)* profile |

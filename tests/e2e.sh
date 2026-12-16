@@ -397,6 +397,15 @@ up "$DP/b.mp4" || { cat "$DP/run.log"; fail "video khác bị nhận nhầm là 
 [ "$(vc)" -eq $((n0 + 2)) ] || fail "video khác phải đăng"
 up "$DP/a-reup.mp4" --allow-dup || { cat "$DP/run.log"; fail "--allow-dup vẫn bị chặn"; }
 [ "$(vc)" -eq $((n0 + 3)) ] || fail "--allow-dup phải đăng"
+# Bản ghi live trùng → Thùng rác (TVA_TEST_DUPTRASH: áp cho cả --upload khi thử; cần gio)
+if command -v gio >/dev/null; then
+  sed -i 's/"dests"/"dupTrash":true,"dests"/' "$DP/rules.json"
+  cp "$DP/a-reup.mp4" "$DP/a-dup2.mp4"
+  TVA_TEST_DUPTRASH=1 up "$DP/a-dup2.mp4" && fail "bản trùng phải báo lỗi"
+  grep -q "Thùng rác" "$DP/run.log" || { cat "$DP/run.log"; fail "không báo chuyển vào Thùng rác"; }
+  [ ! -f "$DP/a-dup2.mp4" ] || fail "bản ghi trùng phải vào Thùng rác"
+  [ "$(vc)" -eq $((n0 + 3)) ] || fail "bản trùng vẫn bị đăng"
+fi
 echo "✅ Kiểm tra trùng nội dung OK"
 
 echo "== 5d. Lịch đăng – nhịp đăng theo quy tắc: nơi khác chờ tới giờ rồi mới đăng =="

@@ -1191,7 +1191,7 @@ var
   k: Integer;
   eName, eFolder, eFile, eTitle, eTags, ePl: TEdit;
   mDesc: TMemo;
-  xMp4, xUp, xDel, xNoDup, xSubs, xHlV, xThumb, xBest: TCheckBox;
+  xMp4, xUp, xDel, xNoDup, xDupTrash, xSubs, xHlV, xThumb, xBest: TCheckBox;
   eThumb: TEdit;
   sMin, sGap, sSplit, sEvery, spHlCnt, spHlSec: TTvaSpin;
   cAcc, cPriv, cSch: TTvaCombo;
@@ -1345,6 +1345,9 @@ begin
     xNoDup := f.AddCheck(_('Không đăng video trùng nội dung đã đăng lên cùng kênh'), R.NoDupPost,
       _('So dấu vân tay hình ảnh với video đã đăng qua tVideoAuto lên cùng tài khoản – nhận ra cả khi đã cắt bớt, đổi độ phân giải.') + ' ' +
       _('Trùng thì giữ file và báo, không đăng. Không áp dụng cho nơi chỉ chép file (Drive, FTP…).'));
+    xDupTrash := f.AddCheck(_('Bản ghi live trùng nội dung: chuyển vào Thùng rác'), R.DupTrash,
+      _('Kênh phát lại video quay sẵn thì mỗi lần ghi đều trùng – bản trùng (không đăng được ở nơi nào) được bỏ vào Thùng rác cho đỡ đầy ổ.') + ' ' +
+      _('Chỉ áp dụng khi bật ô trên và với video ghi live.'));
     f.AddNote(_(RightsNote), ClrWarn);
     f.Finish;
     Result := f.ShowModal = mrOk;
@@ -1375,6 +1378,7 @@ begin
         MessageDlg(AppName, _('Số giờ / giờ công khai chưa đúng (VD 3 hoặc 20:00) – quy tắc đã lưu không lên lịch.'), mtWarning, [mbOK], 0);
       R.DeleteAfterUpload := xDel.Checked;
       R.NoDupPost := xNoDup.Checked;
+      R.DupTrash := xDupTrash.Checked;
       R.UploadSubs := xSubs.Checked;
       R.AutoThumb := xThumb.Checked;
       R.ThumbText := Trim(eThumb.Text);

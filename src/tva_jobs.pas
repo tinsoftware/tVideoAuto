@@ -208,7 +208,7 @@ function StateColorKey(S: TJobState): Char;
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_i18n, tva_polite, tva_thumb;
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_i18n, tva_polite, tva_thumb, tva_library;
 
 type
   { tải ảnh bìa & thu nhỏ (curl + ffmpeg, đọc được cả .webp) – chạy riêng để không chặn luồng tải }
@@ -1444,9 +1444,10 @@ function TJobThread.UploadAll(const F, Title, Desc, Tags: string; DelAfter: Bool
 var
   vid, err, url, id, ln, w, failed, pt, fp, thumb: string;
   acc: TUpAccount;
-  n, ok: Integer;
+  n, ok, nDup: Integer;
   pubAt: TDateTime;
   quota, fpDone, chk: Boolean;
+  side: string;
 
   { trùng nội dung đã đăng lên Dest → bỏ qua nơi này, ghi lỗi rõ (giữ file, đăng lại được bằng "Vẫn đăng dù trùng nội dung") }
   function Dup(const Dest, DName: string): Boolean;
@@ -1466,6 +1467,7 @@ var
     if not m.Found then
       Exit;
     Result := True;
+    Inc(nDup);
     w := Format(_('Trùng nội dung với “%s” đã đăng lúc %s'), [m.Title, m.Time]) + IfThen(m.Url <> '', ' (' + m.Url + ')', '') + ' – ' +
       _('không đăng lại. Muốn đăng vẫn được: Lịch sử › Tải lên / đăng › tích "Vẫn đăng dù trùng nội dung".');
     Errs := Errs + IfThen(Errs <> '', LineEnding, '') + DName + ': ' + w;
@@ -1494,6 +1496,7 @@ begin
   Deleted := False;
   n := 0;
   ok := 0;
+  nDup := 0;
   if FRule.Upload and (FRule.UploadAccount <> '') and not UpAbort and (Pos(',yt,', FJob.DoneDests) = 0) then
   begin
     Inc(n);
@@ -1620,7 +1623,22 @@ begin
   end;
   // KHÔNG xoá file khi còn nơi chưa đăng được (VD hết hạn mức YouTube) – chỉ xoá khi mọi nơi đều xong
   if Result and DelAfter and (FDeferred = '') then   // còn nơi chờ lịch đăng → giữ file
-    Deleted := DeleteFile(F);
+    Deleted := DeleteFile(F)
+  else if FRule.DupTrash and ((FJob.Kind = jkLive) or (GetEnvironmentVariable('TVA_TEST_DUPTRASH') = '1')) and (nDup > 0) and (ok + nDup = n) and (failed = '') and (FDeferred = '') then
+  begin
+    // bản ghi live chỉ lặp lại nội dung đã đăng (VD kênh phát lại video quay sẵn) → bỏ vào Thùng rác cho đỡ đầy ổ
+    if TrashFile(F, err) then
+    begin
+      Deleted := True;
+      for side in LibSidecars(F) do
+        TrashFile(side, err);
+      w := Format(_('Đã chuyển bản ghi live trùng nội dung vào Thùng rác: %s'), [ExtractFileName(F)]);
+      Errs := Errs + LineEnding + w;
+      JobMgr.Event('🗑 ' + w);
+    end
+    else
+      JobMgr.Event('⚠ ' + _('Không chuyển được vào Thùng rác: ') + err);
+  end;
   if quota and not Result then
     RetryDests := StringReplace(failed, ',,', ',', [rfReplaceAll]);
 end;
@@ -1864,6 +1882,7 @@ begin
       FRule.PostTo := r.PostTo;
       FRule.PostBest := r.PostBest;
       FRule.NoDupPost := r.NoDupPost;
+      FRule.DupTrash := r.DupTrash;
     end;
   finally
     Store.Unlock;
