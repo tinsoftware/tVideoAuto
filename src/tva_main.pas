@@ -2120,9 +2120,10 @@ begin
   LblPro.Parent := SetBox;
   LblPro.ShowAccelChar := False;
   LblPro.Font.Color := ClrText;
-  LblPro.SetBounds(fx, y, fw, S(22));
-  LblPro.Caption := ProStatusText;
-  Inc(y, S(32));
+  LblPro.WordWrap := True;
+  LblPro.SetBounds(fx, y, fw, S(40));
+  LblPro.Caption := ProSettingsText;
+  Inc(y, S(48));
   b := Bt(_('Kích hoạt Pro…'), 'key-round', bkPrimary, @SProClick, fx);
   Bt(_('Mua bản quyền'), 'shopping-cart', bkLight, @SBuyClick, b.Left + b.Width + S(10));
   Inc(y, S(48));
@@ -8065,14 +8066,14 @@ begin
   if (Length(SetPages) > 7) and (SetNav.ActivePage = TPanel(SetPages[7].Parent)) then
     ShowKitLinks;
   if (Length(SetPages) > 9) and (SetNav.ActivePage = TPanel(SetPages[9].Parent)) and (LblPro <> nil) then
-    LblPro.Caption := ProStatusText;
+    LblPro.Caption := ProSettingsText;
 end;
 
 procedure TMainForm.SProClick(Sender: TObject);
 begin
   ShowProActivate(Self);
   if LblPro <> nil then
-    LblPro.Caption := ProStatusText;
+    LblPro.Caption := ProSettingsText;
 end;
 
 procedure TMainForm.SCleanKitClick(Sender: TObject);

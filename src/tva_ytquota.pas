@@ -71,7 +71,7 @@ implementation
 
 uses
   DateUtils, StrUtils, Math, fpjson, jsonparser, {$IFDEF UNIX}Unix,{$ENDIF}
-  tva_sys, tva_model, tva_i18n, tva_sha256, tva_youtube;
+  tva_sys, tva_model, tva_i18n, tkit_sha256, tva_youtube;
 
 var
   GLock: TRTLCriticalSection;
