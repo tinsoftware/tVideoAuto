@@ -19,6 +19,7 @@ const
   TfaUrl       = 'https://tinsoftware.net/app/tfolderaudit';
   TnkUrl       = 'https://tinsoftware.net/app/tnetkit';
   TckUrl       = 'https://tinsoftware.net/app/tcleankit';
+  TmkUrl       = 'https://tinsoftware.net/app/tmediakit';
   ReleasesUrl  = 'https://github.com/' + UpdateRepo + '/releases/latest';
   { hướng dẫn sử dụng – CI chép docs/huong-dan-su-dung.md, docs/user-guide.md sang kho phát hành (công khai) khi phát hành }
   GuideUrlVi   = 'https://github.com/' + UpdateRepo + '/blob/main/docs/huong-dan-su-dung.md';
