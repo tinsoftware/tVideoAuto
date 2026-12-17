@@ -779,6 +779,11 @@ and retries. Keep the defaults to avoid being blocked.
   - **Long key** `TVA1-…` or a **`.lic` file** (*Open .lic file…* / *Paste*) → **offline** activation.
   - No Internet on this computer: **Copy activation page link** (with the machine ID) → open it on a phone / another computer, enter
     the short key → get a long key bound to this computer and paste it into the box.
+- **tKit Suite key** (*tKit Suite*, `TKS-…` / `TKS1-…`): **one key unlocks Pro in every tKit app** (tFolderAudit, tNetKit, tVideoAuto,
+  tCleanKit and future apps), sold **yearly**, seats counted **per computer** (several apps on one computer still use 1 seat). Enter it in
+  the Activate Pro box of any tKit app – it is stored in a shared place on the computer (`%APPDATA%\tinsoftware\tkit.lic` · Linux / macOS
+  `~/.config/tinsoftware/tkit.lic`) and the other tKit apps pick it up. The status reads *Pro – tKit Suite · …*; *Settings › License & updates*
+  shows *Applies to: …*. Upgrading from a single-app `TVA-…` key: the shop deducts its remaining value. Removing a Suite key removes it from every tKit app on the computer.
 - **Remove key from this computer** before moving the key to another computer. **Buy / renew Pro** opens the tVideoAuto page on
   tinsoftware.net.
 

@@ -34,6 +34,7 @@ thuật ngữ kỹ thuật (remux, archive) chỉ dùng trong tài liệu, giao 
 | Chuyển vào thư mục | Move to folder | Thư viện – không dùng "Di chuyển tới" |
 | File đi kèm (cùng tên) | Companion files | ảnh bìa / phụ đề / .info.json đổi tên, chuyển theo video |
 | Nhận diện loại thật | Real file type detection | tính năng tFolderAudit (Tìm file › Theo loại) – nhắc ở Tìm nâng cao |
+| tKit Trọn bộ (mã trọn bộ tKit, TKS) | tKit Suite (tKit Suite key, TKS) | một mã mở Pro mọi app tKit – kho chung `tkit.lic` |
 | Kích hoạt Pro · Mã máy · Mã ngắn · Mã dài | Activate Pro · Machine ID · Short key · Long key | Cài đặt › Bản quyền & cập nhật · Giới thiệu › Kích hoạt Pro |
 | Dùng thử Pro · Mua / gia hạn Pro · Gỡ mã khỏi máy này | Pro trial · Buy / renew Pro · Remove key from this computer | |
 | Chuyển vào Thùng rác | Move to Trash | không xóa hẳn; Windows: Recycle Bin – giao diện vẫn ghi "Trash" |

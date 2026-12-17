@@ -26,7 +26,7 @@ implementation
 
 uses
   {$IFNDEF TVA_CONSOLE}Forms, Controls, Dialogs, LCLIntf,{$ENDIF}
-  StrUtils, tva_i18n, tva_brand, tva_sys, tva_sha256;
+  StrUtils, tva_i18n, tva_brand, tva_sys, tkit_sha256;
 
 function Tr(const S: string): string;
 begin

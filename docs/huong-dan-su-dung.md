@@ -733,6 +733,11 @@ tảng báo gọi quá dày (HTTP 429 / captcha) app **tự nghỉ** 1 → 2 →
   - **Mã dài** `TVA1-…` hoặc **file `.lic`** (*Mở file .lic…* / *Dán*) → kích hoạt **không cần mạng**.
   - Máy không có Internet: **Chép link trang kích hoạt** (kèm mã máy) → mở trên điện thoại / máy khác, nhập mã ngắn → nhận mã dài
     gắn máy này rồi dán vào ô.
+- **Mã trọn bộ tKit** (*tKit Trọn bộ*, mã `TKS-…` / `TKS1-…`): **một mã mở Pro mọi app tKit** (tFolderAudit, tNetKit, tVideoAuto,
+  tCleanKit và các app ra sau), bán **theo năm**, đếm chỗ **theo máy** (một máy dùng nhiều app vẫn tính 1 chỗ). Nhập ở ô Kích hoạt Pro
+  của app tKit nào cũng được – mã lưu ở kho chung trên máy (`%APPDATA%\tinsoftware\tkit.lic` · Linux / macOS `~/.config/tinsoftware/tkit.lic`),
+  các app tKit khác tự nhận. Trạng thái ghi *Pro – tKit Trọn bộ · …*; *Cài đặt › Bản quyền & cập nhật* có dòng *Áp dụng cho: …*.
+  Đã có mã lẻ `TVA-…` muốn lên trọn bộ: trang mua trừ phần giá trị còn lại của mã lẻ. Gỡ mã trọn bộ = gỡ khỏi mọi app tKit trên máy.
 - **Gỡ mã khỏi máy này** khi chuyển mã sang máy khác. **Mua / gia hạn Pro** mở trang tVideoAuto trên tinsoftware.net.
 
 ## 17. Dữ liệu, sao lưu, mang sang máy khác

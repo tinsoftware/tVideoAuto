@@ -1,6 +1,6 @@
 { tVideoAuto – hộp thoại "Kích hoạt Pro" (theo tFolderAudit tfa_proform, bố cục tGKIT: thanh đầu · nội dung cuộn · chân cố định):
   tình trạng (dùng thử / đã kích hoạt / hết hạn), mã máy, kích hoạt online bằng mã ngắn TVA-XXXX-… hoặc offline bằng
-  mã dài TVA1-… / file .lic, kích hoạt máy không có Internet (trang tBox trên máy khác), gỡ mã khỏi máy, Mua / gia hạn Pro.
+  mã dài TVA1-… / file .lic (cả mã trọn bộ tKit TKS-… / TKS1-…), kích hoạt máy không có Internet (trang tBox trên máy khác), gỡ mã khỏi máy, Mua / gia hạn Pro.
   Mở từ Giới thiệu › Kích hoạt Pro và từ thông báo "… là tính năng PRO". }
 unit tva_proform;
 
@@ -172,6 +172,9 @@ begin
     y, S(42));
   l.Font.Color := ClrInk;
   Inc(y, S(46));
+  // mã trọn bộ tKit (TKS) – một mã mở Pro mọi app tKit trên máy (skill TS-SKILL / tkit_license)
+  l := Lbl(_('Có mã trọn bộ tKit (TKS-… / TKS1-…)? Nhập ở đây – mở Pro mọi app tKit trên máy này, app tKit khác tự nhận.'), y, S(42));
+  Inc(y, S(46));
   Memo := TMemo.Create(Self);
   Memo.Parent := FBox;
   Memo.SetBounds(x0, y, w, S(70));
@@ -191,8 +194,8 @@ begin
   Inc(y, S(46));
   Btn(_('Chép link trang kích hoạt'), 'link', x0, y, @OfflineClick);
   Inc(y, S(46));
-  l := Lbl(_('Tính năng PRO:') + ' ' + ProFeatureList + '.', y, S(42), True);
-  Inc(y, S(46));
+  l := Lbl(_('Tính năng PRO:') + ' ' + ProFeatureList + '.', y, S(62), True);   // 3 dòng
+  Inc(y, S(66));
   l := Lbl(_('Phần miễn phí (tải video, ghi live, theo dõi kênh, quy tắc, xử lý video, Thư viện, tải lên…) vẫn dùng bình thường khi hết dùng thử.'),
     y, S(42), True);
   Inc(y, S(52));
@@ -264,7 +267,7 @@ begin
     else
     begin
       ok := False;
-      err := _('Mã không đúng dạng: mã ngắn TVA-XXXX-XXXX-XXXX-XXXX hoặc mã dài bắt đầu bằng TVA1-.');
+      err := _('Mã không đúng dạng: mã ngắn TVA-XXXX-XXXX-XXXX-XXXX hoặc mã dài bắt đầu bằng TVA1-. Mã trọn bộ tKit: TKS-… / TKS1-….');
     end;
   finally
     Screen.Cursor := crDefault;
