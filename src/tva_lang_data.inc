@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3533] of string = (
+  EMB_EN: array[0..3535] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -936,6 +936,8 @@ const
     'Project quota used up – waiting for reset',
     'Dựa trên %d video YouTube (lượt xem 24 giờ đầu so với mức thường của kênh) · tốt nhất: %s',
     'Based on %d YouTube videos (first-24-hour views vs. the channel''s usual) · best: %s',
+    'Dựng video, karaoke, audio & ảnh',
+    'Video editing, karaoke, audio & photo',
     'Enter / F3: kết quả kế',
     'Enter / F3: next match',
     'F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt · Ctrl+Shift+F Thư viện (tìm video trên máy)',
@@ -2934,8 +2936,8 @@ const
     'headless server: start the 127.0.0.1 MCP server even if it is off in Settings',
     'mặc định',
     'default',
-    'mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto…), cả app ra sau',
-    'every tKit app (tFolderAudit, tNetKit, tCleanKit, tVideoAuto…), including future apps',
+    'mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto, tMediaKit…), cả app ra sau',
+    'every tKit app (tFolderAudit, tNetKit, tCleanKit, tVideoAuto, tMediaKit…), including future apps',
     'nhận diện loại thật theo nội dung: tìm cả video đã đổi đuôi file, file không đuôi, file giả dạng',
     'real file type detection by content: also finds videos with a changed extension, files without an extension, disguised files',
     'nhập / xuất danh sách kênh theo dõi (CSV)',

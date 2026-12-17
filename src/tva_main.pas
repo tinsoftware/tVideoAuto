@@ -1064,6 +1064,7 @@ begin
   Promo.AddApp('TFA_LOGO_64', 'tFolderAudit', _('Dung lượng & phân quyền thư mục'), TfaUrl);
   Promo.AddApp('TNK_LOGO_64', 'tNetKit', _('Quét mạng & kiểm kê thiết bị cho IT'), TnkUrl);
   Promo.AddApp('TCK_LOGO_64', 'tCleanKit', _('Dọn rác máy tính, rác AI & ứng dụng an toàn'), TckUrl);
+  Promo.AddApp('TMK_LOGO_64', 'tMediaKit', _('Dựng video, karaoke, audio & ảnh'), TmkUrl);
   Promo.OnClick := @PromoClick;
   Promo.OnHideRequest := @PromoHide;
   Promo.OnChange := @StatusResize;   // đổi app → bề rộng câu giới thiệu đổi, xếp lại thanh trạng thái
