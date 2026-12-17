@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3527] of string = (
+  EMB_EN: array[0..3533] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -1216,6 +1216,8 @@ const
     'Could not merge the live parts, keeping them separate: ',
     'Không phải mã kích hoạt %s (phải bắt đầu bằng %s hoặc mã trọn bộ tKit %s).',
     'This is not a %s activation key (it must start with %s or, for a tKit Suite key, %s).',
+    'Không phải mã kích hoạt %s (phải bắt đầu bằng %s1- hoặc TKS1-).',
+    'Not a %s activation key (must start with %s1- or TKS1-).',
     'Không rõ ngày',
     'Unknown date',
     'Không thấy Page nào – mã cần quyền pages_show_list, pages_manage_posts, pages_read_engagement và bạn phải là quản trị Page.',
@@ -1632,6 +1634,8 @@ const
     'Dailymotion channel ID (e.g. x2abcd) – shown in Studio or the channel link.',
     'Mã kích hoạt',
     'Activation key',
+    'Mã kích hoạt không dành cho %s (hoặc cần bản %s mới hơn).',
+    'This key is not for %s (or needs a newer %s).',
     'Mã kích hoạt không dành cho phiên bản %s này.',
     'This activation key is not for this version of %s.',
     'Mã kích hoạt không hợp lệ (chữ ký không khớp) – mã bị sửa hoặc không phải do tinsoftware cấp.',
@@ -2930,6 +2934,8 @@ const
     'headless server: start the 127.0.0.1 MCP server even if it is off in Settings',
     'mặc định',
     'default',
+    'mọi app tKit (tFolderAudit, tNetKit, tCleanKit, tVideoAuto…), cả app ra sau',
+    'every tKit app (tFolderAudit, tNetKit, tCleanKit, tVideoAuto…), including future apps',
     'nhận diện loại thật theo nội dung: tìm cả video đã đổi đuôi file, file không đuôi, file giả dạng',
     'real file type detection by content: also finds videos with a changed extension, files without an extension, disguised files',
     'nhập / xuất danh sách kênh theo dõi (CSV)',
