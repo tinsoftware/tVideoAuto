@@ -565,7 +565,16 @@ begin
             if j.Error <> '' then
               txt := txt + LineEnding + '⚠ ' + j.Error;
           end;
-        jsSkipped: txt := Format(_('⏭ #%d đã tải trước đó: %s'), [j.Id, j.Title]);
+        jsSkipped:
+          if j.Kind = jkLive then
+          begin
+            // live tự phát hiện mà bị bỏ qua (phiên đang ghi / đang xử lý ở việc khác, kênh hết live) – không báo, tránh tin lặp mỗi lần kiểm tra
+            if chat = '' then
+              Continue;
+            txt := Format(_('⏭ #%d bỏ qua: %s'), [j.Id, IfThen(j.Msg <> '', j.Msg, IfThen(j.Error <> '', FriendlyErr(j.Error), j.Title))]);
+          end
+          else
+            txt := Format(_('⏭ #%d đã tải trước đó: %s'), [j.Id, j.Title]);
         jsStopped: txt := Format(_('⏹ #%d đã dừng: %s'), [j.Id, j.Title]);
       else
         txt := Format(_('❌ #%d lỗi: %s'), [j.Id, IfThen(j.Error <> '', FriendlyErr(j.Error), j.Title)]);

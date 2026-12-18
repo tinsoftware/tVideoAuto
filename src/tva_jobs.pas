@@ -163,7 +163,9 @@ type
     { video chờ tự tải lên lại (hết hạn mức YouTube – Lịch sử có "retry") đã tới giờ → thêm việc tải lên.
       Gọi định kỳ (giao diện / --watch); trả số việc đã thêm }
     function QueueDueUploads: Integer;
-    function HasActiveLive(const ChannelId: string; const Url: string = ''): Boolean;
+    { Started > 0: việc của cùng phiên live (TJob.LiveStart) đang xử lý / tải lên cũng tính là "đang có" –
+      ClaimLive sẽ chặn ghi trùng phiên đó, nên theo dõi kênh không thêm việc để rồi bị bỏ qua mỗi lần kiểm tra }
+    function HasActiveLive(const ChannelId: string; const Url: string = ''; Started: Int64 = 0): Boolean;
     { kênh báo đang live nhưng lần ghi trước của kênh kết thúc mà không có dữ liệu (bỏ qua / lỗi):
       dùng lại thẻ đó (thử lại, giãn 5 → 10 → 20 → 30 phút; phiên mới – Started khác – thử ngay) thay vì thêm thẻ mới,
       bỏ các thẻ trùng cũ hơn. True = đã xử lý (đã thử lại / đang chờ giãn) – không thêm việc mới }
@@ -635,7 +637,7 @@ begin
   Changed;
 end;
 
-function TJobMgr.HasActiveLive(const ChannelId: string; const Url: string): Boolean;
+function TJobMgr.HasActiveLive(const ChannelId: string; const Url: string; Started: Int64): Boolean;
 var
   i: Integer;
 begin
@@ -644,7 +646,8 @@ begin
   try
     for i := 0 to Jobs.Count - 1 do
       if (Job(i).Kind = jkLive) and ((Job(i).ChannelId = ChannelId) or ((Url <> '') and SameText(Job(i).Url, Url))) and
-        (Job(i).State in [jsQueued, jsRunning, jsWaiting]) then
+        ((Job(i).State in [jsQueued, jsRunning, jsWaiting]) or
+         ((Started > 0) and (Job(i).LiveStart = Started) and (Job(i).State in [jsProcessing, jsUploading]))) then
         Exit(True);
   finally
     Unlock;

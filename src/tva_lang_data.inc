@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3535] of string = (
+  EMB_EN: array[0..3539] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -3070,6 +3070,8 @@ const
     'LIVE',
     'ĐANG LIVE · tạm hoãn ghi (bạn đã dừng) – bấm Tiếp tục theo dõi để ghi',
     'LIVE · recording on hold (you stopped it) – click Resume watching to record',
+    'ĐANG LIVE · ổ lưu sắp đầy – chưa ghi (giải phóng ổ hoặc bật Tự dọn ổ đĩa)',
+    'LIVE · storage almost full – not recording (free up space or turn on Auto disk cleanup)',
     'ĐANG LIVE: ',
     'LIVE: ',
     'Đang bật – 127.0.0.1:%d',
@@ -3520,6 +3522,8 @@ const
     '• mp3 <link> – audio only',
     '… và %d video khác',
     '… and %d more videos',
+    '⏭ #%d bỏ qua: %s',
+    '⏭ #%d skipped: %s',
     '⏭ #%d đã tải trước đó: %s',
     '⏭ #%d already downloaded: %s',
     '⏹ #%d đã dừng: %s',

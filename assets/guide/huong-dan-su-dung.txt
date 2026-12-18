@@ -406,6 +406,7 @@ TR	Một nền tảng đột nhiên tải lỗi hàng loạt	*Cài đặt › C�
 TR	*Cần đăng nhập* / riêng tư / giới hạn tuổi / Instagram lỗi	Dùng *Trình duyệt trong app* hoặc cookies – [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư)
 TR	*Bị giới hạn tạm thời (429)* / captcha	App tự nghỉ rồi thử lại. Giảm số tải cùng lúc, tăng thời gian kiểm tra kênh (live ≥ 60 giây)
 TR	YouTube báo *xác minh bạn không phải bot*	Dùng cookies (đăng nhập), cập nhật yt-dlp, giảm tần suất
+TR	Kênh báo *ĐANG LIVE · ổ lưu sắp đầy – chưa ghi*	Ổ lưu còn trống dưới mức *Giữ trống tối thiểu* (Cài đặt › Tải xuống): app không ghi live để khỏi hỏng giữa chừng. Giải phóng ổ, bật *Tự dọn ổ đĩa* hoặc **Dọn rác khác…** (tCleanKit)
 TR	Kênh live nhưng app không ghi	Kiểm tra: nút **Theo dõi: BẬT**, kênh không bị tắt, trong *khung giờ* / *lịch theo dõi*, kênh không đang *tạm hoãn* (đã bấm Dừng phiên này)
 TR	Live TikTok báo *chưa lấy được luồng phát*	TikTok báo kênh đang live nhưng không đưa link luồng (hay gặp ở một số vùng). App giữ **một thẻ** cho kênh và tự thử lại trên chính thẻ đó, giãn dần 5 → 10 → 20 → 30 phút; phiên live mới thì thử ngay
 TR	Một kênh live bị ghi nhiều lần, bản sau báo *Trùng nội dung với…*	Kênh phát lại video quay sẵn, mỗi lần live ngắt / phát lại là một bản ghi. App không đăng lại bản trùng; muốn đỡ đầy ổ: quy tắc › tích *Bản ghi live trùng nội dung: chuyển vào Thùng rác*

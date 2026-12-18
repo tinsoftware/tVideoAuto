@@ -129,8 +129,12 @@ begin
               else
               begin
                 c.StatusText := _('ĐANG LIVE');
+                if JobMgr.DiskLow then
+                  // ổ lưu dưới mức giữ trống tối thiểu: không thêm việc ghi (sẽ chỉ chờ / hỏng giữa chừng) – báo trên kênh
+                  c.StatusText := _('ĐANG LIVE · ổ lưu sắp đầy – chưa ghi (giải phóng ổ hoặc bật Tự dọn ổ đĩa)')
+                else
                 // lần ghi trước của kênh không lấy được gì → thử lại chính thẻ đó (giãn dần), không thêm thẻ trùng
-                if not JobMgr.HasActiveLive(c.Id, url) and not JobMgr.ReuseFailedLive(c.Id, url, li.Started) then
+                if not JobMgr.HasActiveLive(c.Id, url, li.Started) and not JobMgr.ReuseFailedLive(c.Id, url, li.Started) then
                   JobMgr.AddUrl(url, jkLive, q, c.Rule, c);
               end;
             end;
