@@ -1,0 +1,84 @@
+// tVideoAuto web – trang Bài viết (/bai-viet, /en/guides) và từng bài (/bai-viet/<slug>, /en/guides/<slug>) – cùng khuôn tFolderAudit.
+// Nội dung ở articles.js; khung (head, thanh đầu, chân trang) dùng chung shell() của page.js; mã chèn quản trị + khu vực chèn
+// (<!--z:top--> · <!--z:mid--> · <!--z:foot-->) do worker áp bằng htmlWith / zonesWith như trang chính.
+import { ic } from './icons.js';
+import { T, SITE, INTRO_URL, INTRO_URL_EN, esc, shell } from './page.js';
+import { TOPICS, ARTICLES, ART_UI, ART_DATE, articleById, artPath } from './articles.js';
+
+const ORG = { '@type': 'Organization', '@id': 'https://www.tinsoftware.net/#org', name: 'tinsoftware', url: 'https://tinsoftware.net', logo: { '@type': 'ImageObject', url: SITE + '/icon-192.png' } };
+const ld = (g) => JSON.stringify({ '@context': 'https://schema.org', '@graph': g }).replace(/</g, '\\u003c');
+const fmtDate = (d, L) => { const [y, m, dd] = d.split('-'); return L === 'en' ? `${y}-${m}-${dd}` : `${dd}/${m}/${y}`; };
+
+/** một khối nội dung: chuỗi = đoạn · mảng = danh sách · { ol } · { code } · { tip } */
+function block(b) {
+  if (typeof b === 'string') return `<p>${esc(b)}</p>`;
+  if (Array.isArray(b)) return `<ul>${b.map((x) => (typeof x === 'string' ? `<li>${esc(x)}</li>` : x.code ? `<li><pre><code>${esc(x.code)}</code></pre></li>` : '')).join('')}</ul>`;
+  if (b.ol) return `<ol class="steps">${b.ol.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
+  if (b.code) return `<pre><code>${esc(b.code)}</code></pre>`;
+  if (b.tip) return `<p class="tip">${ic('info')}<span>${esc(b.tip)}</span></p>`;
+  return '';
+}
+const sectionHtml = ([h, ...blocks], i) => `<section class="asec" id="m${i + 1}"><h2>${esc(h)}</h2>${blocks.map(block).join('')}</section>`;
+const card = (a, L) => `<a class="acard" href="${artPath(L, a)}"><h3>${ic(a.icon)}<span>${esc(a[L].name)}</span></h3><p>${esc(a[L].desc)}</p></a>`;
+const topicName = (id, L) => (TOPICS.find((x) => x.id === id) || TOPICS[0])[L][0];
+const homeOf = (L) => (L === 'en' ? '/en' : '/');
+
+/** trang Bài viết: các chủ đề, mỗi chủ đề lưới thẻ bài */
+export function renderHub(lang) {
+  const L = lang === 'en' ? 'en' : 'vi', t = T[L], u = ART_UI[L];
+  const canon = SITE + artPath(L);
+  const intro = L === 'en' ? INTRO_URL_EN : INTRO_URL;
+  const g = [
+    ORG,
+    { '@type': 'CollectionPage', '@id': canon + '#page', url: canon, name: u.hubTitle, description: u.hubDesc, inLanguage: L, publisher: { '@id': ORG['@id'] },
+      mainEntity: { '@type': 'ItemList', itemListElement: ARTICLES.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + artPath(L, a), name: a[L].title })) } },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'tVideoAuto ' + t.sub, item: SITE + homeOf(L) },
+      { '@type': 'ListItem', position: 2, name: u.hub, item: canon }] },
+  ];
+  const topics = TOPICS.map((tp) => `<section class="atopic" id="${tp.id}"><h2>${ic(tp.icon)}${esc(tp[L][0])}</h2><p class="lead">${esc(tp[L][1])}</p>
+<div class="agrid">${ARTICLES.filter((a) => a.topic === tp.id).map((a) => card(a, L)).join('')}</div></section>`).join('');
+  const main = `<nav class="bc"><a href="${homeOf(L)}">tVideoAuto ${esc(t.sub)}</a> › <span>${esc(u.hub)}</span></nav>
+<h1>${esc(u.hubH1)}</h1><p class="lead">${esc(u.hubLead)}</p>
+<nav class="tchips">${TOPICS.map((tp) => `<a href="#${tp.id}">${ic(tp.icon)}<span>${esc(tp[L][0])}</span></a>`).join('')}</nav><!--z:top-->
+${topics}<!--z:mid-->
+<section class="box sec desk"><h2>${ic('laptop')}${esc(t.deskH)}</h2><ul>${t.desk.map((x) => '<li>' + esc(x) + '</li>').join('')}</ul>
+<div class="row"><a class="btn pri" href="${homeOf(L)}">${ic('download')}<span>${esc(u.tryWeb)}</span></a><a class="btn" href="${intro}">${ic('laptop')}<span>${esc(t.deskBtn)}</span></a></div></section>`;
+  return shell({ t, title: u.hubTitle, desc: u.hubDesc, canon, alt: { vi: SITE + artPath('vi'), en: SITE + artPath('en') }, ld: ld(g), other: artPath(L === 'en' ? 'vi' : 'en'), main });
+}
+
+/** trang một bài */
+export function renderArticle(lang, a) {
+  const L = lang === 'en' ? 'en' : 'vi', t = T[L], u = ART_UI[L], c = a[L];
+  const canon = SITE + artPath(L, a);
+  const intro = L === 'en' ? INTRO_URL_EN : INTRO_URL;
+  const date = a.date || ART_DATE, upd = a.upd || date;
+  const g = [
+    ORG,
+    { '@type': 'TechArticle', '@id': canon + '#article', headline: c.title, name: c.name, description: c.desc, inLanguage: L, url: canon, image: SITE + '/og.png',
+      datePublished: date, dateModified: upd, author: { '@id': ORG['@id'] }, publisher: { '@id': ORG['@id'] }, mainEntityOfPage: canon,
+      articleSection: topicName(a.topic, L),
+      about: { '@type': 'SoftwareApplication', name: 'tVideoAuto', url: intro, applicationCategory: 'MultimediaApplication', operatingSystem: 'Windows, macOS, Linux, Web' } },
+    { '@type': 'FAQPage', '@id': canon + '#faq', mainEntity: c.faq.map(([q, x]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: x } })) },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'tVideoAuto ' + t.sub, item: SITE + homeOf(L) },
+      { '@type': 'ListItem', position: 2, name: u.hub, item: SITE + artPath(L) },
+      { '@type': 'ListItem', position: 3, name: c.name, item: canon }] },
+  ];
+  const rel = (a.rel || []).map(articleById).filter(Boolean);
+  const more = ARTICLES.filter((x) => x.topic === a.topic && x !== a && !rel.includes(x));
+  const btns = `${a.web ? `<a class="btn pri" href="${homeOf(L)}">${ic('download')}<span>${esc(u.tryWeb)}</span></a>` : ''}<a class="btn${a.web ? '' : ' pri'}" href="${intro}">${ic('laptop')}<span>${esc(u.desk)}</span></a>`;
+  const main = `<nav class="bc"><a href="${homeOf(L)}">tVideoAuto ${esc(t.sub)}</a> › <a href="${artPath(L)}">${esc(u.hub)}</a> › <a href="${artPath(L)}#${a.topic}">${esc(topicName(a.topic, L))}</a></nav>
+<article><h1>${esc(c.title)}</h1><p class="lead">${esc(c.lead)}</p>
+<p class="ameta">${ic('calendar')}<span>${esc(u.upd)} <time datetime="${upd}">${fmtDate(upd, L)}</time></span><span class="tag ${a.web ? 'web' : 'pc'}">${esc(a.web ? u.web : u.pc)}</span></p><!--z:top-->
+<nav class="toc box"><b>${esc(u.toc)}</b><ol>${c.s.map(([h], i) => `<li><a href="#m${i + 1}">${esc(h)}</a></li>`).join('')}<li><a href="#hoi-dap">${esc(u.faq)}</a></li></ol></nav>
+${c.s.map(sectionHtml).join('')}
+<aside class="box cta"><h2>${ic('laptop')}${esc(u.doH)}</h2><p>${esc(c.cta)}</p><p class="note">${esc(a.web ? u.webOk : u.deskOnly)}</p><div class="row">${btns}</div></aside><!--z:mid-->
+<p class="rights">${ic('shield-check')}<span>${esc(t.rights)}</span></p>
+<section class="faq" id="hoi-dap"><h2>${esc(u.faq)}</h2>${c.faq.map(([q, x]) => `<details class="box" open><summary><span>${esc(q)}</span></summary><p>${esc(x)}</p></details>`).join('')}</section></article>
+${rel.length ? `<section class="arel"><h2>${esc(u.related)}</h2><div class="agrid">${rel.map((x) => card(x, L)).join('')}</div></section>` : ''}
+${more.length ? `<section class="arel"><h2>${esc(u.more)}</h2><ul>${more.map((x) => `<li><a href="${artPath(L, x)}">${esc(x[L].name)}</a></li>`).join('')}</ul></section>` : ''}
+<p><a class="btn sm" href="${artPath(L)}">${ic('book-open')}<span>${esc(u.all)}</span></a></p>`;
+  return shell({ t, title: c.title.length <= 58 ? `${c.title} | tVideoAuto` : c.title, desc: c.desc, canon, alt: { vi: SITE + artPath('vi', a), en: SITE + artPath('en', a) }, ogType: 'article',
+    ld: ld(g), other: artPath(L === 'en' ? 'vi' : 'en', a), main });
+}

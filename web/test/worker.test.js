@@ -12,6 +12,8 @@ import { readFileSync } from 'node:fs';
 import { parseIgUrl, parseThreadsUrl, allowedMetaFile, findIg, findThreads } from '../src/meta.js';
 import { parsePinUrl, parseTgUrl, parseStreamableUrl, parseImgurUrl, allowedTgFile, allowedPinFile } from '../src/more.js';
 import { renderPage, sitemap, SLUGS } from '../src/page.js';
+import { ARTICLES, TOPICS, artPath, articleById } from '../src/articles.js';
+import { ICONS } from '../src/icons.js';
 
 let srv, base;
 const MP4 = Buffer.alloc(4096, 7);
@@ -538,7 +540,8 @@ test('SEO: trang riêng từng nền tảng, sitemap, FAQ', async () => {
   const sm = await call('/sitemap.xml');
   assert.match(sm.headers.get('content-type'), /xml/);
   const x = await sm.text();
-  assert.equal((x.match(/<url>/g) || []).length, (SLUGS.length + 1) * 2);
+  assert.equal((x.match(/<url>/g) || []).length, (SLUGS.length + 1 + ARTICLES.length + 1) * 2);
+  for (const a of ARTICLES) assert.ok(x.includes('https://tvideoauto.tinsoftware.net' + artPath('en', a)), a.id);
   assert.equal(sitemap(), x);
   const home = renderPage('vi');
   for (const n of ['TikTok', 'Facebook', 'Instagram', 'Threads', 'Pinterest', 'Telegram']) assert.match(home, new RegExp('href="/' + n.toLowerCase() + '"'));
@@ -583,4 +586,63 @@ test('Facebook: tìm video trong mã nguồn trang dán vào (chạy trên trìn
   assert.match(h, /function scanFb/);
   assert.doesNotMatch(await (await call('/tiktok')).text(), /id="private"/);
   for (const sc of [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)]) new Function(sc[1]);
+});
+
+test('bài viết: đủ trường, slug không trùng, rel hợp lệ, độ dài tiêu đề / mô tả', () => {
+  const ids = new Set(), slugs = { vi: new Set(), en: new Set() };
+  for (const a of ARTICLES) {
+    assert.ok(!ids.has(a.id), a.id); ids.add(a.id);
+    assert.ok(TOPICS.some((t) => t.id === a.topic), a.id + ' topic');
+    for (const r of a.rel || []) assert.ok(articleById(r) && r !== a.id, a.id + ' rel ' + r);
+    for (const L of ['vi', 'en']) {
+      const c = a[L];
+      for (const k of ['slug', 'name', 'title', 'desc', 'lead', 'cta']) assert.ok(c[k], `${a.id}.${L}.${k}`);
+      assert.match(c.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/, c.slug);
+      assert.ok(!slugs[L].has(c.slug), c.slug); slugs[L].add(c.slug);
+      assert.ok(!SLUGS.includes(c.slug), c.slug + ' trùng trang nền tảng');
+      assert.ok(c.desc.length <= 170, `${a.id}.${L}.desc ${c.desc.length}`);
+      assert.ok(c.title.length <= 95, `${a.id}.${L}.title ${c.title.length}`);
+      assert.ok(c.s.length >= 3 && c.faq.length >= 2, a.id + ' nội dung');
+    }
+    assert.equal(a.vi.s.length, a.en.s.length, a.id + ' số phần vi / en');
+  }
+  for (const t of TOPICS) assert.ok(ARTICLES.some((a) => a.topic === t.id), t.id);
+  for (const n of [...TOPICS.map((t) => t.icon), ...ARTICLES.map((a) => a.icon)]) assert.ok(ICONS[n], 'thiếu biểu tượng ' + n);
+});
+
+test('trang Bài viết & từng bài: canonical, hreflang cặp, JSON-LD, 404, 301 slug ngôn ngữ kia, trang chính liên kết', async () => {
+  for (const L of ['vi', 'en']) {
+    const r = await call(artPath(L));
+    assert.equal(r.status, 200);
+    const h = await r.text();
+    assert.match(h, new RegExp(`<html lang="${L}"`));
+    assert.ok(h.includes(`<link rel="canonical" href="https://tvideoauto.tinsoftware.net${artPath(L)}">`));
+    for (const a of ARTICLES) assert.ok(h.includes(`href="${artPath(L, a)}"`), a.id);
+    const ld = JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.deepEqual(ld['@graph'].map((x) => x['@type']), ['Organization', 'CollectionPage', 'BreadcrumbList']);
+    assert.doesNotMatch(h, /<!--z:/);
+  }
+  for (const a of ARTICLES) {
+    for (const L of ['vi', 'en']) {
+      const r = await call(artPath(L, a));
+      assert.equal(r.status, 200, artPath(L, a));
+      const h = await r.text();
+      assert.ok(h.includes(`hreflang="vi" href="https://tvideoauto.tinsoftware.net${artPath('vi', a)}"`));
+      assert.ok(h.includes(`hreflang="en" href="https://tvideoauto.tinsoftware.net${artPath('en', a)}"`));
+      assert.ok(h.includes('<meta property="og:type" content="article">'));
+      const ld = JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+      assert.deepEqual(ld['@graph'].map((x) => x['@type']), ['Organization', 'TechArticle', 'FAQPage', 'BreadcrumbList']);
+      assert.equal(ld['@graph'][2].mainEntity.length, a[L].faq.length);
+      assert.equal((h.match(/<section class="asec"/g) || []).length, a[L].s.length);
+      assert.match(h, /class="rights"/);
+    }
+  }
+  const a = ARTICLES[0];
+  const x = await call('/bai-viet/' + a.en.slug);
+  assert.equal(x.status, 301); assert.equal(x.headers.get('location'), 'https://tvideoauto.tinsoftware.net' + artPath('vi', a));
+  assert.equal((await call('/bai-viet/khong-co-bai-nay')).status, 404);
+  assert.equal((await call('/en/guides/nope')).status, 404);
+  assert.equal((await call('/bai-viet', { method: 'POST' })).status, 405);
+  const home = renderPage('vi');
+  for (const a2 of ARTICLES) assert.ok(home.includes(`href="${artPath('vi', a2)}"`), 'trang chính liên kết ' + a2.id);
 });

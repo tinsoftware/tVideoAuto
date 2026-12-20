@@ -15,6 +15,8 @@ import {
   parseStreamableUrl, fetchStreamable, allowedStreamableFile, parseImgurUrl, fetchImgur, allowedImgurFile,
 } from './more.js';
 import { renderPage, INTRO_URL, SLUGS, sitemap, SITE } from './page.js';
+import { renderHub, renderArticle } from './artpage.js';
+import { articleBySlug, artPath } from './articles.js';
 import { mcpRoute, McpRelay } from './mcp.js';
 import { ytqRoute, YtQuota } from './ytq.js';
 import { getBasic, getZones, cspWith, robotsTxt, sitemapWith, htmlWith, zonesWith } from './basic.js';
@@ -308,6 +310,26 @@ export default {
     if (p === '/ads.txt') {
       const ads = String((await getBasic(env)).adsTxt || '').trim();
       return ads ? new Response(ads + '\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } }) : new Response('Not found', { status: 404 });
+    }
+    // bài viết (SEO): /bai-viet · /bai-viet/<slug> · /en/guides · /en/guides/<slug>; slug của ngôn ngữ kia → 301, slug lạ → 404
+    const am = /^(?:\/bai-viet|\/en\/(guides))(?:\/([a-z0-9-]+))?\/?$/.exec(p);
+    if (am) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+      const L = am[1] ? 'en' : 'vi';
+      let h;
+      if (am[2]) {
+        const a = articleBySlug(L, am[2]);
+        if (!a) {
+          const o = articleBySlug(L === 'en' ? 'vi' : 'en', am[2]);
+          if (o) return Response.redirect(url.origin + artPath(L, o), 301);
+          return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SEC } });
+        }
+        h = renderArticle(L, a);
+      } else h = renderHub(L);
+      const b = await getBasic(env), z = await getZones(env);
+      return new Response(zonesWith(htmlWith(h, b, false), z), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Content-Security-Policy': cspWith(CSP, b, z), ...SEC },
+      });
     }
     // trang chính + trang riêng từng nền tảng (SEO): / · /en · /<nền tảng> · /en/<nền tảng>
     const m = /^(?:\/(en))?(?:\/([a-z-]+))?$/.exec(p === '/' ? '' : p);

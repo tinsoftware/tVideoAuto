@@ -3,6 +3,7 @@
 import { ic } from './icons.js';
 import { scanFb } from './scan.js';
 import { SHORT_RE } from './short.js';
+import { ARTICLES, artPath, homeGuidesHtml } from './articles.js';
 
 export const SITE = 'https://tvideoauto.tinsoftware.net';
 export const INTRO_URL = 'https://tinsoftware.net/app/tvideoauto';
@@ -95,6 +96,7 @@ export const T = {
     hd: 'TẢI MP4 HD',
     notes: { ythd: 'Đây là chất lượng YouTube có sẵn liền tiếng. Full HD / 4K cần ghép hình + tiếng → dùng bản máy tính.', ytnovid: 'YouTube chưa cho máy chủ tải video này – tải ảnh bìa ở đây, video dùng bản máy tính.', ytlive: 'Đang phát trực tiếp – ghi live bằng bản máy tính.' },
     langBtn: 'English',
+    guides: 'Bài viết',
     theme: 'Sáng / tối',
     about: 'Giới thiệu tVideoAuto',
     platH: 'Nền tảng hỗ trợ',
@@ -201,6 +203,7 @@ export const T = {
     hd: 'DOWNLOAD MP4 HD',
     notes: { ythd: 'This is the quality YouTube serves with sound built in. Full HD / 4K needs video + audio merged → use the desktop app.', ytnovid: 'YouTube didn’t let our server download this video – grab the thumbnail here, use the desktop app for the video.', ytlive: 'This is a live stream – record it with the desktop app.' },
     langBtn: 'Tiếng Việt',
+    guides: 'Guides',
     theme: 'Light / dark',
     about: 'About tVideoAuto',
     platH: 'Supported platforms',
@@ -285,12 +288,12 @@ export const T = {
   },
 };
 
-const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const pathOf = (lang, slug) => (lang === 'en' ? '/en' : '') + (slug ? '/' + slug : '') || '/';
 const abs = (lang, slug) => SITE + pathOf(lang, slug);
 const ldj = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 
-const CSS = `h1 .app{color:var(--brand)}h1 .app b{color:var(--t)}#private .in{margin:10px 0 6px}#private textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;margin:12px 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:12px/1.4 ui-monospace,monospace;padding:10px 12px;resize:vertical}#private textarea:focus{outline:0;border-color:var(--c)}.steps{margin:8px 0 6px;padding-left:22px}.steps li{margin:5px 0}.note.bad{color:var(--err)}.note.ok{color:var(--ok)}.found{list-style:none;padding:0;margin:8px 0 0}.found li{border-top:1px solid var(--line);padding:10px 0 2px;word-break:break-word}.found .fh span{color:var(--muted)}.found .row{display:block;margin-top:8px;line-height:0}.found .btn{vertical-align:middle;margin:0 8px 8px 0;line-height:1.3}.found .note{line-height:1.4;display:inline-block;vertical-align:middle;margin-bottom:8px}
+export const CSS = `h1 .app{color:var(--brand)}h1 .app b{color:var(--t)}#private .in{margin:10px 0 6px}#private textarea{display:block;width:100%;box-sizing:border-box;min-height:96px;margin:12px 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:12px/1.4 ui-monospace,monospace;padding:10px 12px;resize:vertical}#private textarea:focus{outline:0;border-color:var(--c)}.steps{margin:8px 0 6px;padding-left:22px}.steps li{margin:5px 0}.note.bad{color:var(--err)}.note.ok{color:var(--ok)}.found{list-style:none;padding:0;margin:8px 0 0}.found li{border-top:1px solid var(--line);padding:10px 0 2px;word-break:break-word}.found .fh span{color:var(--muted)}.found .row{display:block;margin-top:8px;line-height:0}.found .btn{vertical-align:middle;margin:0 8px 8px 0;line-height:1.3}.found .note{line-height:1.4;display:inline-block;vertical-align:middle;margin-bottom:8px}
 :root{--c:#2563eb;--btn:#2563eb;--bg:#f6f8fb;--card:#fff;--ink:#0f172a;--muted:#5b6474;--line:#dfe5ee;--ok:#3E8C66;--warn:#b45309;--err:#c81e1e;--t:#F87171;--brand:#3d9bff;color-scheme:light}
 :root[data-theme=dark]{--c:#60a5fa;--btn:#2563eb;--bg:#0b1220;--card:#121a2b;--ink:#e6ecf5;--muted:#9aa6b8;--line:#243049;--ok:#5fbf8f;--warn:#f59e0b;--err:#f87171;--t:#FDE047;color-scheme:dark}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Exo 2",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -330,6 +333,13 @@ footer{max-width:1080px;margin:0 auto;padding:16px;border-top:1px solid var(--li
 .faq summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.faq summary::-webkit-details-marker{display:none}
 .faq summary .ic{margin-top:3px;transition:transform .2s;color:var(--muted)}.faq details[open] summary .ic{transform:rotate(180deg)}.faq p{margin:8px 0 2px;color:var(--muted)}
 .crumb{font-size:13px;color:var(--muted);margin-top:10px}.crumb a{color:var(--muted)}
+.guides .gcols{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 22px}.gtopic h3{font-size:15px;margin:10px 0 4px;display:flex;gap:8px;align-items:center}.gtopic h3 a{color:var(--ink);text-decoration:none}.gtopic ul{margin:0;padding-left:20px}.gtopic li{margin:3px 0;font-size:14px}
+.btn.sm{padding:7px 12px;font-size:14px}.tchips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.tchips a{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;text-decoration:none;color:var(--ink);font-size:14px}
+.atopic{margin-top:26px}.atopic h2{display:flex;gap:8px;align-items:center;font-size:20px;margin:0 0 4px}.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:10px}
+.acard{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-decoration:none;color:var(--ink)}.acard:hover{border-color:var(--c)}.acard h3{display:flex;gap:8px;align-items:flex-start;font-size:16px;margin:0 0 6px}.acard p{margin:0;color:var(--muted);font-size:14px}
+article h1{font-size:28px;line-height:1.25}.ameta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--muted);font-size:14px}.ameta .tag{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}.tag.web{background:rgba(62,140,102,.14);color:var(--ok)}.tag.pc{background:rgba(37,99,235,.12);color:var(--c)}
+.toc{margin:14px 0}.toc ol{margin:6px 0 0;padding-left:22px}.asec h2{font-size:21px;margin:26px 0 8px}.asec pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow:auto;font-size:13px}.tip{display:flex;gap:8px;background:var(--card);border-left:3px solid var(--c);padding:8px 12px;border-radius:8px}
+.cta{margin:24px 0}.cta h2{display:flex;gap:8px;align-items:center;font-size:19px;margin:0 0 6px}.arel{margin-top:24px}.arel h2{font-size:19px}.faq details.box{margin:8px 0}.bc{font-size:13px;color:var(--muted);margin-top:10px}.bc a{color:var(--muted)}
 @media (max-width:560px){h1{font-size:24px}.desk h2{font-size:17px}.brand{font-size:19px}.res img{width:96px}.res{flex-wrap:wrap}.res>div{flex:1 1 150px;min-width:0}.res img.wide{width:100%}.btn.pri[type=submit]{flex:1 1 100%}}`;
 
 
@@ -339,6 +349,12 @@ export function sitemap() {
     const alt = `<xhtml:link rel="alternate" hreflang="vi" href="${abs('vi', s)}"/><xhtml:link rel="alternate" hreflang="en" href="${abs('en', s)}"/><xhtml:link rel="alternate" hreflang="x-default" href="${abs('vi', s)}"/>`;
     return ['vi', 'en'].map((l) => `<url><loc>${abs(l, s)}</loc>${alt}<changefreq>weekly</changefreq><priority>${s ? '0.8' : '1.0'}</priority></url>`).join('');
   });
+  // bài viết (SEO): trang Bài viết + từng bài, cặp vi / en
+  for (const a of [null, ...ARTICLES]) {
+    const vi = SITE + artPath('vi', a), en = SITE + artPath('en', a);
+    const alt = `<xhtml:link rel="alternate" hreflang="vi" href="${vi}"/><xhtml:link rel="alternate" hreflang="en" href="${en}"/><xhtml:link rel="alternate" hreflang="x-default" href="${vi}"/>`;
+    xs.push([vi, en].map((u) => `<url><loc>${u}</loc>${alt}<changefreq>monthly</changefreq><priority>${a ? '0.7' : '0.8'}</priority>${a ? `<lastmod>${a.upd || a.date || '2026-12-20'}</lastmod>` : ''}</url>`).join(''));
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${xs.join('')}</urlset>\n`;
 }
 
@@ -377,6 +393,31 @@ sx.addEventListener('paste',()=>setTimeout(run,0));$('sg').onclick=run;`;
 function fbScript(s) {
   const js = 'const S=' + JSON.stringify(s) + ',EXT=' + JSON.stringify(ic('external-link')) + ',COPY=' + JSON.stringify(ic('copy')) + ',CHECK=' + JSON.stringify(ic('check')) + ',DL=' + JSON.stringify(ic('download')) + ';\n' + scanFb.toString() + '\n' + FB_JS;
   return '<script>(()=>{' + js.replace(/<\//g, '<\\/') + '})();</script>';
+}
+
+/** khung trang dùng chung (trang Bài viết, từng bài): head, thanh đầu, chân trang – cùng giao diện trang chính.
+ *  o: { t, title, desc, canon, alt: { vi, en }, ld (chuỗi JSON-LD), other (link ngôn ngữ kia), main, ogType, css } */
+export function shell(o) {
+  const { t } = o, vi = t.lang === 'vi';
+  const intro = vi ? INTRO_URL : INTRO_URL_EN, home = vi ? '/' : '/en';
+  return `<!doctype html>
+<html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(o.title)}</title><meta name="description" content="${esc(o.desc)}"><meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="${o.canon}"><link rel="alternate" hreflang="vi" href="${o.alt.vi}"><link rel="alternate" hreflang="en" href="${o.alt.en}"><link rel="alternate" hreflang="x-default" href="${o.alt.vi}">
+<meta property="og:type" content="${o.ogType || 'website'}"><meta property="og:site_name" content="tVideoAuto"><meta property="og:locale" content="${vi ? 'vi_VN' : 'en_US'}">
+<meta property="og:title" content="${esc(o.title)}"><meta property="og:description" content="${esc(o.desc)}"><meta property="og:url" content="${o.canon}"><meta property="og:image" content="${SITE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#2563eb">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png"><link rel="preload" href="/fonts/exo2-lat.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/exo2-vi.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/eco.css">
+<script type="application/ld+json">${o.ld}</script>
+<script>try{var m=localStorage.getItem('tva-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=m}catch(e){}</script>
+<style>${CSS}${o.css || ''}</style></head><body>
+<header><a class="brand" href="${home}"><img src="/favicon.svg" alt="" width="38" height="38"><span><b>t</b><i>VideoAuto</i><small>${esc(t.sub)}</small></span></a>
+<nav class="eco-ics"><a class="eco-ic" href="${o.other}" hreflang="${vi ? 'en' : 'vi'}" title="${esc(t.langBtn)}" aria-label="${esc(t.langBtn)}">${ic('languages')}</a><a class="eco-ic" href="${artPath(t.lang)}" title="${esc(t.guides)}" aria-label="${esc(t.guides)}">${ic('book-open')}</a><button class="eco-ic" id="th" type="button" title="${esc(t.theme)}" aria-label="${esc(t.theme)}">${ic('sun')}</button><a class="eco-ic" href="${intro}" title="${esc(t.about)}" aria-label="${esc(t.about)}">${ic('info')}</a></nav></header>
+<main>${o.main}<!--z:foot--></main>
+<footer><a href="https://tinsoftware.net">tinsoftware</a> · <a href="${home}">${esc(t.allPlat)}</a> · <a href="${artPath(t.lang)}">${esc(t.guides)}</a> · <a href="/privacy">${esc(t.privacy)}</a> · <a href="/terms">${esc(t.terms)}</a></footer>
+<script>(()=>{const th=document.getElementById('th'),S=${JSON.stringify(ic('sun'))},M=${JSON.stringify(ic('moon'))},set=()=>{th.innerHTML=document.documentElement.dataset.theme==='dark'?M:S};set();
+th.onclick=()=>{const d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.setItem('tva-theme',n)}catch(e){}set()}})()</script>
+</body></html>`;
 }
 
 export function renderPage(lang, slug = '') {
@@ -438,7 +479,7 @@ export function renderPage(lang, slug = '') {
 <script>try{var m=localStorage.getItem('tva-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=m}catch(e){}</script>
 <style>${CSS}</style></head><body>
 <header><a class="brand" href="${home}"><img src="/favicon.svg" alt="" width="38" height="38"><span><b>t</b><i>VideoAuto</i><small>${esc(t.sub)}</small></span></a>
-<nav class="eco-ics"><a class="eco-ic" href="${other}" hreflang="${t.lang === 'en' ? 'vi' : 'en'}" title="${esc(t.langBtn)}" aria-label="${esc(t.langBtn)}">${ic('languages')}</a><button class="eco-ic" id="th" type="button" title="${esc(t.theme)}" aria-label="${esc(t.theme)}">${ic('sun')}</button><a class="eco-ic" href="${intro}" title="${esc(t.about)}" aria-label="${esc(t.about)}">${ic('info')}</a></nav></header>
+<nav class="eco-ics"><a class="eco-ic" href="${other}" hreflang="${t.lang === 'en' ? 'vi' : 'en'}" title="${esc(t.langBtn)}" aria-label="${esc(t.langBtn)}">${ic('languages')}</a><a class="eco-ic" href="${artPath(t.lang)}" title="${esc(t.guides)}" aria-label="${esc(t.guides)}">${ic('book-open')}</a><button class="eco-ic" id="th" type="button" title="${esc(t.theme)}" aria-label="${esc(t.theme)}">${ic('sun')}</button><a class="eco-ic" href="${intro}" title="${esc(t.about)}" aria-label="${esc(t.about)}">${ic('info')}</a></nav></header>
 <main>${pl ? `<nav class="crumb"><a href="${home}">tVideoAuto</a> › <span>${esc(pl.name)}</span></nav>` : ''}<h1><span class="app"><b>t</b>VideoAuto</span> • ${esc(h1)}</h1><p class="lead">${esc(lead)}</p><!--z:top-->
 <section class="box"><form id="f" autocomplete="off"><div class="in"><input id="u" name="url" type="url" inputmode="url" placeholder="${esc(pl ? t.phOne(pl.name) : t.ph)}" aria-label="${esc(pl ? t.phOne(pl.name) : t.ph)}"><button class="btn ghost" id="pa" type="button">${ic('clipboard-paste')}<span>${esc(t.paste)}</span></button></div>
 <button class="btn pri" id="go" type="submit">${ic('download')}<span>${esc(t.go)}</span></button></form>
@@ -449,9 +490,10 @@ export function renderPage(lang, slug = '') {
 <section class="box sec" id="platforms"><h2>${ic('layout-grid')}${esc(t.platH)}</h2><ul class="plats">${chips}</ul>
 <p class="note">${esc(t.deskOnly + DESK_NAMES.join(', ') + t.deskMore)}</p></section>
 <section class="box sec faq" id="faq"><h2>${ic('circle-help')}${esc(t.faqH)}</h2>${faq.map(([q, a], i) => `<details${i === 0 && pl ? ' open' : ''}><summary><span>${esc(q)}</span>${ic('chevron-down')}</summary><p>${esc(a)}</p></details>`).join('')}</section>
+${homeGuidesHtml(t.lang)}
 <section class="box sec desk"><h2>${ic('laptop')}${esc(t.deskH)}</h2><ul>${t.desk.map((x) => '<li>' + esc(x) + '</li>').join('')}</ul>
 <div class="row"><a class="btn pri" href="${intro}">${ic('download')}<span>${esc(t.deskBtn)}</span></a><span class="note">${esc(t.deskNote)}</span></div></section><!--z:foot--></main>
-<footer><a href="https://tinsoftware.net">tinsoftware</a> · <a href="${home}">${esc(t.allPlat)}</a> · <a href="/privacy">${esc(t.privacy)}</a> · <a href="/terms">${esc(t.terms)}</a></footer>
+<footer><a href="https://tinsoftware.net">tinsoftware</a> · <a href="${home}">${esc(t.allPlat)}</a> · <a href="${artPath(t.lang)}">${esc(t.guides)}</a> · <a href="/privacy">${esc(t.privacy)}</a> · <a href="/terms">${esc(t.terms)}</a></footer>
 <script>(()=>{const C=${cfg},$=s=>document.getElementById(s),f=$('f'),u=$('u'),m=$('m'),r=$('r'),go=$('go');
 const SUN=${JSON.stringify(ic('sun'))},MOON=${JSON.stringify(ic('moon'))},WARN=${JSON.stringify(ic('triangle-alert'))},LOAD=${JSON.stringify(ic('loader-circle', 'ic spin'))},DL=${JSON.stringify(ic('download'))},IMG=${JSON.stringify(ic('image'))},AUD=${JSON.stringify(ic('music'))};
 const th=$('th'),setTh=()=>{th.innerHTML=document.documentElement.dataset.theme==='dark'?MOON:SUN};setTh();
