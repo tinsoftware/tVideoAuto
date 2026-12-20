@@ -319,7 +319,7 @@ P	Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài th�
 TR	Trang	Nội dung chính
 TR	**Chung**	Ngôn ngữ, cỡ chữ · **Khởi động cùng máy tính** (chạy ẩn ở khay) · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube
 TR	**Tải xuống**	Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · **Tự dọn ổ đĩa** (xem dưới) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm ([mục 13](#13-gợi-ý-tải-từ-bảng-tạm))
-TR	**Theo dõi kênh & live**	Bật theo dõi kênh khi mở app · Lịch theo dõi kênh · Lập lịch tải video mới · Số livestream ghi cùng lúc · Chờ ngẫu nhiên trước khi ghi live
+TR	**Theo dõi kênh & live**	Bật theo dõi kênh khi mở app · Lịch theo dõi kênh · Lập lịch tải video mới · Số livestream ghi cùng lúc · Chờ ngẫu nhiên trước khi ghi live · **Luồng live TikTok**: *Nét nhất* (mặc định) / *Ưu tiên H.264*
 TR	**Đăng nhập & cookies**	Xem [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư)
 TR	**Tải lên & đăng**	Theo dõi lượt xem sau khi đăng · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem [mục 14](#14-tải-lên-youtube--nền-tảng-khác)
 TR	**Telegram**	Gửi link từ điện thoại – xem [mục 12](#12-gửi-link-từ-điện-thoại-qua-telegram)
@@ -408,7 +408,7 @@ TR	*Bị giới hạn tạm thời (429)* / captcha	App tự nghỉ rồi thử 
 TR	YouTube báo *xác minh bạn không phải bot*	Dùng cookies (đăng nhập), cập nhật yt-dlp, giảm tần suất
 TR	Kênh báo *ĐANG LIVE · ổ lưu sắp đầy – chưa ghi*	Ổ lưu còn trống dưới mức *Giữ trống tối thiểu* (Cài đặt › Tải xuống): app không ghi live để khỏi hỏng giữa chừng. Giải phóng ổ, bật *Tự dọn ổ đĩa* hoặc **Dọn rác khác…** (tCleanKit)
 TR	Kênh live nhưng app không ghi	Kiểm tra: nút **Theo dõi: BẬT**, kênh không bị tắt, trong *khung giờ* / *lịch theo dõi*, kênh không đang *tạm hoãn* (đã bấm Dừng phiên này)
-TR	Live TikTok báo *chưa lấy được luồng phát*	TikTok báo kênh đang live nhưng không đưa link luồng (hay gặp ở một số vùng). Kênh chỉ phát H.265 app tự lấy luồng H.265 – cần ffmpeg mới (*Cài đặt › Công cụ › Cài / cài lại*; Linux: ffmpeg ≥ 7). App giữ **một thẻ** cho kênh và tự thử lại trên chính thẻ đó, giãn dần 5 → 10 → 20 → 30 phút; phiên live mới thì thử ngay
+TR	Live TikTok báo *chưa lấy được luồng phát*	TikTok báo kênh đang live nhưng không đưa link luồng (hay gặp ở một số vùng). Kênh chỉ phát H.265 app tự lấy luồng H.265 – cần ffmpeg mới (*Cài đặt › Công cụ › Cài / cài lại*; Linux: ffmpeg mới nhất). App giữ **một thẻ** cho kênh và tự thử lại trên chính thẻ đó, giãn dần 5 → 10 → 20 → 30 phút; phiên live mới thì thử ngay
 TR	Một kênh live bị ghi nhiều lần, bản sau báo *Trùng nội dung với…*	Kênh phát lại video quay sẵn, mỗi lần live ngắt / phát lại là một bản ghi. App không đăng lại bản trùng; muốn đỡ đầy ổ: quy tắc › tích *Bản ghi live trùng nội dung: chuyển vào Thùng rác*
 TR	Không bắt đầu việc mới, báo ổ đầy	Giải phóng ổ hoặc giảm *Giữ trống tối thiểu*
 TR	File live bị chia nhiều phần	Live ngắt lâu hơn thời gian *Nối lại nếu live ngắt dưới* của quy tắc – tăng số phút

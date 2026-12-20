@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3539] of string = (
+  EMB_EN: array[0..3545] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -1472,6 +1472,8 @@ const
     'Type, quality, format, thumbnail and subtitles come from the profile. Add / edit profiles: Profile box › Manage profiles… (below the link box).',
     'Luôn 2 bước có mã xác nhận – trợ lý AI đưa kế hoạch, bạn đồng ý thì mới đăng.',
     'Always 2 steps with a confirmation code – the assistant shows the plan and posts only after you agree.',
+    'Luồng live TikTok',
+    'TikTok live stream',
     'Làm mới',
     'Refresh',
     'Lên',
@@ -1838,6 +1840,8 @@ const
     'Fast encoding',
     'Nén đẹp',
     'High-quality encoding',
+    'Nét nhất',
+    'Sharpest',
     'Nên bấm Publish app (In production) – đăng nhập không hết hạn. Nếu giữ Testing: thêm vào Test users email mọi tài khoản Google có kênh,',
     'Best: click Publish app (In production) – sign-ins never expire. If you keep Testing: add every Google account that owns a channel to Test users,',
     'Năm',
@@ -3476,6 +3480,8 @@ const
     'added',
     'định dạng tự động',
     'auto format',
+    'Ưu tiên H.264',
+    'Prefer H.264',
     'Ưu tiên H.264 + AAC khi cùng độ phân giải',
     'Prefer H.264 + AAC at the same resolution',
     'Ảnh bìa',

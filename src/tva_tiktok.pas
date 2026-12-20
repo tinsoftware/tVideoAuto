@@ -51,7 +51,7 @@ function TikTokMetaJson(const L: TTikTokLive): string;
 implementation
 
 uses
-  StrUtils, fpjson, jsonparser, tva_sys, tva_i18n, tva_polite;
+  StrUtils, fpjson, jsonparser, tva_sys, tva_i18n, tva_polite, tva_ytdlp;
 
 const
   UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -293,13 +293,14 @@ end;
 
 { <liveRoom>.<StreamData>.pull_data.stream_data (chuỗi JSON – hevcStreamData có khi là đối tượng): data.<q>.main.flv / hls.
   Không có chất lượng nào trong thứ tự ưu tiên → lấy bất kỳ bản có hình (bỏ "ao" – chỉ tiếng, trừ khi chọn âm thanh) }
-function PickFromStreamData(Room: TJSONData; const Path: string; Q: TQuality): string;
+function PickFromStreamData(Room: TJSONData; const Path: string; Q: TQuality; out Rank: Integer): string;
 var
   node, d, data: TJSONData;
   k: string;
   i: Integer;
 begin
   Result := '';
+  Rank := MaxInt;   // vị trí trong thứ tự chất lượng (0 = tốt nhất theo lựa chọn) – để so 2 khối luồng
   if Room = nil then
     Exit;
   node := Room.FindPath(Path);
@@ -321,6 +322,7 @@ begin
       d := node.Clone
     else
       Exit;
+    Rank := 0;
     for k in QualityOrder(Q) do
     begin
       Result := JStr(d, 'data.' + k + '.main.flv');
@@ -328,6 +330,7 @@ begin
         Result := JStr(d, 'data.' + k + '.main.hls');
       if Result <> '' then
         Exit;
+      Inc(Rank);
     end;
     data := d.FindPath('data');
     if (data <> nil) and (data.JSONType = jtObject) then
@@ -340,6 +343,7 @@ begin
           if Result <> '' then
             Exit;
         end;
+    Rank := MaxInt;
   finally
     d.Free;
   end;
@@ -391,9 +395,35 @@ begin
   end;
 end;
 
+var
+  GHevcChecked: Boolean = False;
+  GHevcOk: Boolean = False;
+
+{ ffmpeg trên máy đọc được FLV H.265 của TikTok (mã codec 12)? Đã thử: bản master (yt-dlp/FFmpeg-Builds – app tự tải
+  trên Windows) được, 6.1 của Ubuntu không. Nhận bản "N-…" (master) hoặc từ 8 trở lên; không chắc → dùng H.264 khi có.
+  Kiểm thử: TVA_HEVC_FLV=1 / 0 }
+function FfmpegReadsHevcFlv: Boolean;
+var
+  v, e: string;
+  major: Integer;
+begin
+  e := GetEnvironmentVariable('TVA_HEVC_FLV');
+  if e <> '' then
+    Exit(e = '1');
+  if not GHevcChecked then
+  begin
+    GHevcChecked := True;
+    v := ToolInfo(True).FFmpegVer;
+    major := StrToIntDef(Copy(v, 1, Pos('.', v + '.') - 1), 0);
+    GHevcOk := StartsStr('N-', v) or (major >= 8);
+  end;
+  Result := GHevcOk;
+end;
+
 function TikTokLiveInfo(const User: string; Q: TQuality): TTikTokLive;
 var
-  body, err, msg: string;
+  body, err, msg, u264, u265: string;
+  r264, r265: Integer;
   d: TJSONData;
   st: Int64;
 begin
@@ -444,13 +474,18 @@ begin
     if Result.Cover = '' then
       Result.Cover := JStr(d, 'data.user.avatarMedium');
     Result.StartTime := JInt(d, 'data.liveRoom.startTime');
-    Result.StreamUrl := PickFromStreamData(d, 'data.liveRoom.streamData.pull_data.stream_data', Q);
-    if Result.StreamUrl = '' then
+    // 2 khối luồng: streamData (H.264) · hevcStreamData (H.265 – thường có thêm bản gốc / độ phân giải cao hơn;
+    // ffmpeg mới đọc được FLV H.265 của TikTok). Cài đặt TikCodec: 0 = lấy khối có chất lượng gần lựa chọn nhất
+    // (bằng nhau thì H.264 – dễ phát hơn) · 1 = H.264 trước, không có mới lấy H.265.
+    u264 := PickFromStreamData(d, 'data.liveRoom.streamData.pull_data.stream_data', Q, r264);
+    u265 := PickFromStreamData(d, 'data.liveRoom.hevcStreamData.pull_data.stream_data', Q, r265);
+    if (u265 <> '') and ((u264 = '') or ((Store.Settings.TikCodec = 0) and (r265 < r264) and FfmpegReadsHevcFlv)) then
     begin
-      // kênh phát H.265: streamData (H.264) trống, luồng chỉ có ở hevcStreamData (ffmpeg mới đọc được FLV H.265 của TikTok)
-      Result.StreamUrl := PickFromStreamData(d, 'data.liveRoom.hevcStreamData.pull_data.stream_data', Q);
-      Result.Hevc := Result.StreamUrl <> '';
-    end;
+      Result.StreamUrl := u265;
+      Result.Hevc := True;
+    end
+    else
+      Result.StreamUrl := u264;
   finally
     d.Free;
   end;

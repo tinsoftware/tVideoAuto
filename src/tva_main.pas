@@ -216,6 +216,7 @@ type
     SPar, SLive, SPerSite, SReqGap: TTvaSpin;
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
     EMonWin, ELiveDelay: TEdit;
+    CTikCodec: TTvaCombo;
     SMinFree: TTvaSpin;
     CClean, CCleanArc: TTvaCombo;
     SCleanDays, SCleanGB: TTvaSpin;
@@ -1818,6 +1819,10 @@ begin
   SLive := Sp(_('Số livestream ghi cùng lúc'), 1, 50, _('Live luôn được ưu tiên, không phải chờ video thường.'));
   ELiveDelay := Ed(_('Chờ ngẫu nhiên trước khi ghi live (giây)'),
     _('Khi tự phát hiện live: chờ ngẫu nhiên trong khoảng này rồi mới ghi (giống người thật, ít bị chặn). VD 3-9 · 0 = ghi ngay.'));
+  // H.264 / H.265: TikTok phát 2 luồng, H.265 thường có thêm bản gốc (nét hơn, file nhỏ hơn); bằng nhau → H.264;
+  // ffmpeg cũ không đọc được FLV H.265 → tự lấy H.264 (tva_tiktok.FfmpegReadsHevcFlv) – không hiện cho người dùng
+  CTikCodec := Co(_('Luồng live TikTok'), [_('Nét nhất'), _('Ưu tiên H.264')]);
+  CTikCodec.Width := S(200);
 
 
   Page(_('Đăng nhập & cookies'), 'key-round');
@@ -2648,6 +2653,7 @@ begin
   XAutoStart.Checked := StartupEnabled;
   EMonWin.Text := s.MonitorWindow;
   ELiveDelay.Text := s.LiveDelay;
+  CTikCodec.ItemIndex := EnsureRange(s.TikCodec, 0, 1);
   SMinFree.Value := s.MinFreeMB;
   CClean.ItemIndex := EnsureRange(s.CleanMode, 0, 3);
   SCleanDays.Value := s.CleanDays;
@@ -7399,6 +7405,7 @@ begin
     s.AutoStart := XAutoStart.Checked;
     s.MonitorWindow := Trim(EMonWin.Text);
     s.LiveDelay := Trim(ELiveDelay.Text);
+    s.TikCodec := Max(0, CTikCodec.ItemIndex);
     s.MinFreeMB := SMinFree.Value;
     s.CleanMode := Max(0, CClean.ItemIndex);
     s.CleanDays := SCleanDays.Value;

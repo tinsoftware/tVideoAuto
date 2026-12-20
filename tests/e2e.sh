@@ -618,15 +618,18 @@ for f in out/old-unposted out/old-waiting out/new-posted other/outside; do [ -f 
 grep -q ';delete;' "$CL/data/cleanup-log.csv" || fail "chưa ghi nhật ký dọn"
 echo "✅ Tự dọn ổ đĩa OK"
 
-echo "== 6f. Live TikTok – lấy link luồng: H.264 trước, kênh chỉ phát H.265 (hevcStreamData), dự phòng room/info =="
+echo "== 6f. Live TikTok – lấy link luồng: nét nhất (H.264 / H.265), cài đặt Ưu tiên H.264, kênh chỉ phát H.265, dự phòng room/info =="
 TKP=$((PORT + 11))
 TK=$W/tk
 mkdir -p "$TK/lib"
 python3 "$ROOT/tests/fake_tiktok.py" "$TKP" &
 fpc -O1 -dTVA_CONSOLE -Fu"$ROOT/src" -FU"$TK/lib" -o"$TK/tiktest" "$ROOT/tests/tiktest.lpr" >/dev/null || fail "không biên dịch được tiktest"
 sleep 1
-tk() { TVA_DATA=$TK/data TVA_TIKTOK_WEB=http://127.0.0.1:$TKP TVA_TIKTOK_WEBCAST=http://127.0.0.1:$TKP "$TK/tiktest" "$1"; }
-tk h264 | grep -q 'live=1 hevc=0 url=http://fake/h264_hd.flv' || { tk h264; fail "phải ưu tiên luồng H.264"; }
+tk() { TVA_HEVC_FLV=${HEVC:-1} TVA_DATA=$TK/data TVA_TIKTOK_WEB=http://127.0.0.1:$TKP TVA_TIKTOK_WEBCAST=http://127.0.0.1:$TKP "$TK/tiktest" "$@"; }
+tk h264 | grep -q 'live=1 hevc=1 url=http://fake/hevc_origin.flv' || { tk h264; fail "mặc định phải lấy luồng nét nhất (H.265 bản gốc)"; }
+tk h264 h264 | grep -q 'live=1 hevc=0 url=http://fake/h264_hd.flv' || { tk h264 h264; fail "Ưu tiên H.264 phải lấy H.264"; }
+HEVC=0 tk h264 | grep -q 'hevc=0 url=http://fake/h264_hd.flv' || { HEVC=0 tk h264; fail "ffmpeg cũ (không đọc FLV H.265) phải lấy H.264"; }
+tk same | grep -q 'hevc=0 url=http://fake/h264_hd.flv' || { tk same; fail "chất lượng bằng nhau phải lấy H.264"; }
 tk hevc | grep -q 'live=1 hevc=1 url=http://fake/hevc_sd.flv' || { tk hevc; fail "kênh chỉ phát H.265 phải lấy hevcStreamData"; }
 tk none | grep -q 'url=http://fake/roominfo_sd1.flv' || { tk none; fail "không có link → phải hỏi room/info"; }
 echo "✅ Link luồng live TikTok OK"

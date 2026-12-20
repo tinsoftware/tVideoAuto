@@ -165,6 +165,7 @@ type
     TrackViews: Boolean;       // đo lượt xem YouTube sau 24 giờ / 7 ngày (tva_ytstats) – hiện ở Lịch sử + hiệu quả biến ngẫu nhiên
     YtQuotaSync: Boolean;      // đếm chung giữa các máy dùng cùng khoá Google (bộ đếm trên tvideoauto.tinsoftware.net)
     ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
+    TikCodec: Integer;         // live TikTok: 0 = chất lượng cao nhất (H.264 hoặc H.265) · 1 = ưu tiên H.264 (dễ phát, ffmpeg cũ)
     LiveDelay: string;         // chờ ngẫu nhiên trước khi tự ghi live, giây "3-9" (tránh bị coi là bot) – trống / "0" = không chờ
     TgOn: Boolean;             // nhận link qua bot Telegram
     McpOn: Boolean;            // Trợ lý AI (MCP) trên máy này: máy chủ 127.0.0.1 cho tVideoAuto-cli --mcp (PRO)
@@ -1392,6 +1393,7 @@ begin
   Lang := 'auto';
   Zoom := 110;
   LiveDelay := '3-9';
+  TikCodec := 0;
   MinFreeMB := 2048;
   CleanDays := 30;
   UpdateCheck := True;
@@ -1501,6 +1503,7 @@ begin
   Result.Add('subLang', SubLang);
   Result.Add('procOutDir', ProcOutDir);
   Result.Add('liveDelay', LiveDelay);
+  Result.Add('tikCodec', TikCodec);
   Result.Add('minFreeMB', MinFreeMB);
   Result.Add('cleanMode', CleanMode);
   Result.Add('cleanDays', CleanDays);
@@ -1608,6 +1611,7 @@ begin
   SubLang := JStr(O, 'subLang', 'auto');
   ProcOutDir := JStr(O, 'procOutDir', '');
   LiveDelay := JStr(O, 'liveDelay', '3-9');
+  TikCodec := JInt(O, 'tikCodec', 0);
   // bản cũ lưu theo GB (minFreeGB) → đổi sang MB
   MinFreeMB := JInt(O, 'minFreeMB', JInt(O, 'minFreeGB', 2) * 1024);
   CleanMode := EnsureRange(JInt(O, 'cleanMode', 0), 0, 3);

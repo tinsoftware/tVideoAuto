@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Máy chủ TikTok giả cho tests/tiktest.lpr (dữ liệu tổng hợp, không phải kênh thật).
-  /api-live/user/room/?uniqueId=h264  → streamData (H.264) có link
+  /api-live/user/room/?uniqueId=h264  → streamData (H.264) hd + hevcStreamData origin (nét hơn)
+  /api-live/user/room/?uniqueId=same  → H.264 hd + H.265 hd (bằng nhau → lấy H.264)
   /api-live/user/room/?uniqueId=hevc  → streamData trống, chỉ hevcStreamData (đối tượng) có link – kênh phát H.265
   /api-live/user/room/?uniqueId=none  → đang live nhưng không có link nào → hỏi webcast room/info
   /webcast/room/info/?room_id=…       → status 2, flv_pull_url.SD1"""
@@ -22,6 +23,9 @@ class H(BaseHTTPRequestHandler):
             if who == 'h264':
                 room["streamData"] = {"pull_data": {"stream_data": json.dumps(sd("hd", "http://fake/h264_hd.flv"))}}
                 room["hevcStreamData"] = {"pull_data": {"stream_data": sd("origin", "http://fake/hevc_origin.flv")}}
+            elif who == 'same':
+                room["streamData"] = {"pull_data": {"stream_data": json.dumps(sd("hd", "http://fake/h264_hd.flv"))}}
+                room["hevcStreamData"] = {"pull_data": {"stream_data": json.dumps(sd("hd", "http://fake/hevc_hd.flv"))}}
             elif who == 'hevc':
                 room["streamData"] = {"pull_data": {"stream_data": ""}}
                 room["hevcStreamData"] = {"pull_data": {"stream_data": sd("sd", "http://fake/hevc_sd.flv")}}
