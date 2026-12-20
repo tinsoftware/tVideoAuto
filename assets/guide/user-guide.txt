@@ -124,7 +124,7 @@ LI	Same channel + same session start time → never recorded twice.
 LI	Lives **always take priority** and never wait behind videos. Lives recorded at once: *Settings › Download*.
 LI	The channel's processing rule decides: discarding very short recordings, how long to wait before merging, **splitting into N-minute parts**.
 H2	9-processing-rules--folders-file-names-youtube-upload	9. Processing rules – folders, file names, YouTube upload
-P	**Rules** tab – each rule is a way of saving / processing; assign it to watched channels or pick it in the *Rule* box next to DOWNLOAD.
+P	**Rules** tab – each rule is a way of saving / processing; assign it to watched channels or pick it in the *Rule* box next to DOWNLOAD. Editing a rule (or changing a channel's rule) while a livestream is recording / a download is running: joining, processing, naming and publishing use the **latest settings** – no need to stop recording.
 TR	Section	Contents
 TR	**Storage & naming**	Rule name · **Subfolder** · **File name** · Convert to MP4 (no re-encoding)
 TR	**Livestream**	Discard recordings shorter than (seconds) · Merge if the live drops for less than (minutes) · Split into parts of (minutes)

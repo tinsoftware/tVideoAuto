@@ -174,6 +174,7 @@
 - Hồ sơ kênh: Nhóm / Khung giờ / Thư mục / Tên file gợi ý giá trị đã từng nhập (`Settings.Remember` / `RecentOf`, khóa `recent`
   trong settings.json + giá trị của các kênh khác). `TChannel.LastOk` / `LastOkTitle` (JSON `lastOk`) ghi khi tải / ghi xong.
 - Kênh báo live mà lần ghi trước kết thúc không có dữ liệu (bỏ qua / lỗi): monitor gọi `JobMgr.ReuseFailedLive` – thử lại **chính thẻ đó** (giãn 5 → 10 → 20 → 30 phút theo `TJob.LiveTries`; `LiveStart` khác = phiên mới → thử ngay), gỡ thẻ trùng – không thêm thẻ mới mỗi lần kiểm tra. TikTok API báo live nhưng không có link luồng → `LiveNoStream`, thông báo riêng.
+- Quy tắc của việc: `TJobThread.LoadRule` nạp lại bản mới nhất (quy tắc hiện tại của kênh nếu có, + thư mục / tên file riêng của kênh) lúc bắt đầu, khi live ngắt (thời gian chờ nối), khi ghi xong, đầu `ProcessFile` và trước khi đăng – sửa quy tắc trong lúc ghi live áp dụng ngay (e2e mục 2c, `TVA_TEST_LIVE="rule@N"` → `Store.ReloadRules`).
 - Ghi live: `JobMgr.Stop` việc live của kênh → `TChannel.LiveHold` (monitor không tự ghi lại; hết live tự bỏ; `ResumeLiveWatch`);
   `JobMgr.Cut` → `CutReq` + `StartAfterCut` (việc mới `Continued`, nhả `LiveKey`). e2e giả lập bấm bằng `TVA_TEST_LIVE="cut@14,stop@28"` (`--watch`).
 - Thẻ hàng đợi: nút "Theo dõi kênh này" chỉ hiện khi kênh chưa có trong Kênh theo dõi (`CanWatchJob` + `WatchKeys`, chụp trước khi khóa JobMgr).

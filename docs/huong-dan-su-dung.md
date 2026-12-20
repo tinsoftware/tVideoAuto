@@ -266,6 +266,7 @@ Ngoài lịch app tạm nghỉ, không kiểm tra kênh nào. *Lập lịch tả
 ## 9. Quy tắc xử lý – thư mục, tên file, tải lên YouTube
 
 Thẻ **Quy tắc** – mỗi quy tắc là một cách lưu / xử lý; gán cho kênh theo dõi hoặc chọn ở ô *Quy tắc* cạnh nút TẢI XUỐNG.
+Sửa quy tắc (hoặc đổi quy tắc của kênh) trong lúc đang ghi live / đang tải: phần nối, xử lý, đặt tên và đăng dùng **thiết lập mới nhất** – không cần dừng ghi.
 
 | Mục | Nội dung |
 |---|---|

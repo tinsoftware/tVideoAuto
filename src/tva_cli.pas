@@ -323,7 +323,7 @@ begin
   end;
 end;
 
-{ kiểm thử (tests/e2e.sh): TVA_TEST_LIVE="cut@14,stop@28" – giả lập người dùng bấm Cắt / Dừng việc live đang ghi
+{ kiểm thử (tests/e2e.sh): TVA_TEST_LIVE="cut@14,stop@28,rule@8" – giả lập người dùng bấm Cắt / Dừng việc live đang ghi, sửa quy tắc (đọc lại rules.json)
   sau N giây kể từ lúc bắt đầu --watch. Mục đã làm được xóa khỏi danh sách. }
 procedure TestLiveActs(var Acts: TStringArray; T0: TDateTime);
 var
@@ -339,6 +339,14 @@ begin
     sec := StrToIntDef(Copy(act, Pos('@', act) + 1, 9), 0);
     if SecondsBetween(Now, T0) < sec then
       Continue;
+    if StartsText('rule', act) then
+    begin
+      // giả lập người dùng sửa quy tắc trong lúc đang ghi live: đọc lại rules.json
+      Store.ReloadRules;
+      WriteLn(FormatDateTime('hh:nn:ss', Now) + ' » [test] rule');   {noi18n}
+      Acts[k] := '';
+      Continue;
+    end;
     id := -1;
     JobMgr.Lock;
     try

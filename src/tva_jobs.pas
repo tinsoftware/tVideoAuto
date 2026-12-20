@@ -45,6 +45,7 @@ type
     procedure ProcessFile(const Src: string; Meta: TJSONObject; IsLive: Boolean);
     procedure MakeLiveHighlights(Outs: TStrings; NUp: Integer; Rule: TRule; const ATitle: string);
     procedure UploadPct(Pct: Double);
+    procedure LoadRule;
     procedure RefreshUploadRule;
     procedure PrepSubs(const F: string; Vars: TStringList);
     procedure SchedEvent(const ATitle: string);
@@ -1856,67 +1857,66 @@ begin
     IfThen(FDeferred <> '', ' ' + _('(nền tảng khác: app tự đăng khi tới giờ – cần app / --watch đang chạy)'), ''));
 end;
 
-procedure TJobThread.RefreshUploadRule;
+{ nạp (lại) quy tắc mới nhất: quy tắc của kênh lúc này (người dùng có thể đổi quy tắc của kênh) hoặc quy tắc của việc,
+  rồi ghi đè thư mục / tên file riêng của kênh. Gọi lúc bắt đầu, lúc bắt đầu xử lý (live ghi xong) và trước khi tải lên –
+  sửa quy tắc trong lúc đang ghi live / đang tải thì phần xử lý & đăng dùng thiết lập mới nhất. }
+procedure TJobThread.LoadRule;
 var
   r: TRule;
+  ch: TChannel;
+  nm: string;
 begin
-  if (FRule = nil) or (FJob.RuleName = '') then
-    Exit;
+  if FRule = nil then
+    FRule := TRule.Create;
   Store.Lock;
   try
-    r := Store.RuleByName(FJob.RuleName);
-    if r <> nil then
+    nm := FJob.RuleName;
+    ch := nil;
+    if FJob.ChannelId <> '' then
+      ch := Store.ChannelById(FJob.ChannelId);
+    if (ch <> nil) and (ch.Rule <> '') and (Store.RuleByName(ch.Rule) <> nil) then
+      nm := ch.Rule;
+    r := Store.RuleByName(nm);
+    if r = nil then
+      Exit;   // quy tắc đã bị xóa → giữ bản đang dùng
+    FRule.Assign(r);
+    if nm <> FJob.RuleName then
     begin
-      FRule.Upload := r.Upload;
-      FRule.UploadAccount := r.UploadAccount;
-      FRule.UploadTitle := r.UploadTitle;
-      FRule.UploadDesc := r.UploadDesc;
-      FRule.UploadTags := r.UploadTags;
-      FRule.UploadPrivacy := r.UploadPrivacy;
-      FRule.UploadPlaylist := r.UploadPlaylist;
-      FRule.UploadSchedule := r.UploadSchedule;
-      FRule.DeleteAfterUpload := r.DeleteAfterUpload;
-      FRule.Dests := r.Dests;
-      FRule.UploadSubs := r.UploadSubs;
-      FRule.AutoThumb := r.AutoThumb;
-      FRule.ThumbText := r.ThumbText;
-      FRule.PostEvery := r.PostEvery;
-      FRule.PostFrom := r.PostFrom;
-      FRule.PostTo := r.PostTo;
-      FRule.PostBest := r.PostBest;
-      FRule.NoDupPost := r.NoDupPost;
-      FRule.DupTrash := r.DupTrash;
+      JobMgr.Lock;
+      FJob.RuleName := nm;
+      JobMgr.Unlock;
+    end;
+    // kênh có thư mục / tên file riêng → ghi đè quy tắc ("." = thẳng vào thư mục chính)
+    if ch <> nil then
+    begin
+      if ch.FolderTpl = '.' then
+        FRule.FolderTpl := ''
+      else if ch.FolderTpl <> '' then
+        FRule.FolderTpl := ch.FolderTpl;
+      if ch.FileTpl <> '' then
+        FRule.FileTpl := ch.FileTpl;
     end;
   finally
     Store.Unlock;
   end;
 end;
 
+procedure TJobThread.RefreshUploadRule;
+begin
+  LoadRule;
+end;
+
 procedure TJobThread.Execute;
-var
-  ch: TChannel;
 begin
   try
     FRule := TRule.Create;
     Store.Lock;
     try
-      FRule.Assign(Store.RuleByName(FJob.RuleName));
-      // kênh có thư mục / tên file riêng → ghi đè quy tắc ("." = thẳng vào thư mục chính)
-      ch := nil;
-      if FJob.ChannelId <> '' then
-        ch := Store.ChannelById(FJob.ChannelId);
-      if ch <> nil then
-      begin
-        if ch.FolderTpl = '.' then
-          FRule.FolderTpl := ''
-        else if ch.FolderTpl <> '' then
-          FRule.FolderTpl := ch.FolderTpl;
-        if ch.FileTpl <> '' then
-          FRule.FileTpl := ch.FileTpl;
-      end;
+      FRule.Assign(Store.RuleByName(FJob.RuleName));   // bản đầu (quy tắc không còn → mặc định của TRule)
     finally
       Store.Unlock;
     end;
+    LoadRule;
     if FJob.Kind = jkProcess then
     begin
       RunProcess;
@@ -2240,6 +2240,7 @@ begin
             d.Free;
         end;
       end;
+      LoadRule;   // thời gian chờ nối live theo quy tắc mới nhất
       if FJob.StopReq or JobMgr.Shutdown or (rule.MergeGapMin <= 0) then
         Break;
       // live rớt mạng / bị ngắt: chờ một lúc, lên lại thì ghi tiếp phần sau rồi nối thành một file
@@ -2263,6 +2264,7 @@ begin
     if FJob.CutReq and not JobMgr.Shutdown then
       StartAfterCut;
 
+    LoadRule;   // quy tắc sửa trong lúc ghi → bỏ bản ngắn / xử lý / đăng theo thiết lập mới nhất
     if parts.Count = 0 then
     begin
       if FJob.StopReq then
@@ -2534,6 +2536,7 @@ begin
   if (Src = '') or not FileExists(Src) then
     Exit;
   lastThumb := '';
+  LoadRule;   // quy tắc sửa trong lúc đang ghi live / tải → xử lý theo thiết lập mới nhất
   rule := FRule;
   SetState(FJob, jsProcessing);
   vars := TStringList.Create;

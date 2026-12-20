@@ -239,6 +239,42 @@ grep -q '\[test\] cut' "$W/watch2.log" || fail "không chạy được lệnh C�
 echo "✅ Cắt: ghi tiếp sang file mới OK"
 grep -q '"liveHold"' "$TVA_DATA/channels.json" && fail "hết live mà chưa bỏ tạm hoãn ghi live"
 echo "✅ Dừng ghi live → tạm hoãn tới khi hết live OK"
+echo "== 2c. Sửa quy tắc trong lúc đang ghi live → xử lý theo quy tắc mới nhất =="
+LOUT3=$W/live-out3
+mkdir -p "$LOUT3"
+rm -f "$W/srv/live/"*.ts "$W/srv/live/index.m3u8"
+cp "$TVA_DATA/rules.json" "$W/rules.bak"
+(
+  cd "$W/srv/live"
+  ffmpeg -loglevel error -re -f lavfi -i testsrc=size=640x360:rate=25 -f lavfi -i sine=frequency=440 -t 16 \
+    -c:v libx264 -g 25 -c:a aac -f hls -hls_time 1 -hls_list_size 6 -start_number 600 index.m3u8
+  mv index.m3u8 off4.m3u8
+) &
+sleep 2
+TVA_TEST_LIVE="rule@9" "$CLI" --watch --out "$LOUT3" > "$W/watch3.log" 2>&1 &
+WP=$!
+sleep 5
+# người dùng sửa quy tắc "Mặc định" khi đang ghi: thêm xử lý thu nhỏ 320p (giữ bản gốc)
+python3 - "$TVA_DATA/rules.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding='utf-8'))
+for r in d:
+    if r['name'] == 'Mặc định':
+        r.update(process='scale=320', processKeep=True)
+json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+PY
+W320=
+for i in $(seq 1 40); do
+  sleep 3
+  W320=$(find "$LOUT3" -name '*.mp4' -not -path '*/.tva-work/*' -exec sh -c \
+    '[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 "$1")" = 320 ] && echo "$1"' _ {} \; | head -1)
+  [ -n "$W320" ] && break
+done
+kill $WP 2>/dev/null || true
+cp "$W/rules.bak" "$TVA_DATA/rules.json"
+grep -q '\[test\] rule' "$W/watch3.log" || { cat "$W/watch3.log"; fail "không giả lập được sửa quy tắc"; }
+[ -n "$W320" ] || { cat "$W/watch3.log"; find "$LOUT3"; fail "sửa quy tắc trong lúc ghi live mà vẫn xử lý theo quy tắc cũ"; }
+echo "✅ Sửa quy tắc trong lúc ghi live → áp dụng quy tắc mới OK"
 OUT=$(TVA_LANG=vi "$CLI" --scan-html "$ROOT/tests/fb-sample.html" --best)
 grep -q "Tìm thấy 4 video" <<<"$OUT" || fail "quét mã nguồn trang: không thấy đủ 4 video – $OUT"
 grep -q "\[story\]" <<<"$OUT" || fail "quét mã nguồn trang: không nhận ra story"

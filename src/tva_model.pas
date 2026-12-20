@@ -231,6 +231,8 @@ type
     procedure Lock;
     procedure Unlock;
     procedure Load;
+    { đọc lại riêng rules.json (giữ kênh / cài đặt) – --watch kiểm thử "sửa quy tắc trong lúc ghi live" }
+    procedure ReloadRules;
     procedure Save;
     function Channel(I: Integer): TChannel;
     { kênh trùng với link / @tên kênh này (bỏ qua kênh có Id = ExceptId); nil nếu chưa có }
@@ -1899,6 +1901,35 @@ begin
   r.UploadDesc := _('Bản ghi livestream {channel} ngày {date}.');
   r.UploadPrivacy := 'private';
   Rules.Add(r);
+end;
+
+procedure TStore.ReloadRules;
+var
+  d: TJSONData;
+  i: Integer;
+  r: TRule;
+begin
+  Lock;
+  try
+    d := ReadJsonFile(DataDir + 'rules.json');
+    try
+      if not (d is TJSONArray) then
+        Exit;
+      Rules.Clear;
+      for i := 0 to TJSONArray(d).Count - 1 do
+        if TJSONArray(d).Items[i] is TJSONObject then
+        begin
+          r := TRule.Create;
+          r.FromJson(TJSONObject(TJSONArray(d).Items[i]));
+          Rules.Add(r);
+        end;
+      EnsureDefaultRules;
+    finally
+      d.Free;
+    end;
+  finally
+    Unlock;
+  end;
 end;
 
 procedure TStore.Load;

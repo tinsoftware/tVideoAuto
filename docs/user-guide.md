@@ -282,7 +282,8 @@ the app rests and checks no channel. *Schedule new-video downloads* (e.g. `01:00
 ## 9. Processing rules – folders, file names, YouTube upload
 
 **Rules** tab – each rule is a way of saving / processing; assign it to watched channels or pick it in the *Rule* box next to
-DOWNLOAD.
+DOWNLOAD. Editing a rule (or changing a channel's rule) while a livestream is recording / a download is running: joining,
+processing, naming and publishing use the **latest settings** – no need to stop recording.
 
 | Section | Contents |
 |---|---|
