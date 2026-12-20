@@ -6625,11 +6625,11 @@ msgstr "Couldn't read frames from the video."
 msgid "ffmpeg không tạo được ảnh bìa."
 msgstr "ffmpeg couldn't create the thumbnail."
 
-#: src/tva_tiktok.pas:230
+#: src/tva_tiktok.pas:246
 msgid "đang giới hạn tần suất (gọi quá dày) – tạm nghỉ rồi thử lại"
 msgstr "rate limited (too many requests) – pausing before retrying"
 
-#: src/tva_tiktok.pas:385
+#: src/tva_tiktok.pas:427
 msgid "TikTok: không tìm thấy tài khoản @%s"
 msgstr "TikTok: account @%s not found"
 

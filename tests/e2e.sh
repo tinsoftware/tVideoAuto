@@ -7,6 +7,7 @@
 #  6b. Lượt xem sau khi đăng (--yt-views, YouTube API giả) + đánh giá giá trị biến ngẫu nhiên kém.
 #  6c. Phụ đề tự động (whisper giả) → .srt / in vào hình, {chapters} theo luật YouTube, tải phụ đề lên YouTube.
 #  7. Tự thêm vào cấu hình trợ lý AI (--mcp-install / --mcp-clients / --mcp-uninstall, HOME giả).
+#  6f. Live TikTok: link luồng H.264 / H.265 (tests/fake_tiktok.py + tests/tiktest.lpr).
 #  5c. Kiểm tra trùng nội dung: bản mã hoá lại bị chặn, video khác vẫn đăng, --allow-dup đăng được.
 #  5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, chép lên Drive / FTP (tests/fake_upload.py, tests/fake_rclone.py + tests/uptest.lpr).
 # Cần: bin/tvacli, fpc, ffmpeg, ffprobe, yt-dlp, python3.
@@ -616,6 +617,19 @@ TVA_DATA=$CL/data "$CLI" --cleanup > "$CL/run.log" 2>&1 || { cat "$CL/run.log"; 
 for f in out/old-unposted out/old-waiting out/new-posted other/outside; do [ -f "$CL/$f.mp4" ] || fail "không được xóa $f.mp4"; done
 grep -q ';delete;' "$CL/data/cleanup-log.csv" || fail "chưa ghi nhật ký dọn"
 echo "✅ Tự dọn ổ đĩa OK"
+
+echo "== 6f. Live TikTok – lấy link luồng: H.264 trước, kênh chỉ phát H.265 (hevcStreamData), dự phòng room/info =="
+TKP=$((PORT + 11))
+TK=$W/tk
+mkdir -p "$TK/lib"
+python3 "$ROOT/tests/fake_tiktok.py" "$TKP" &
+fpc -O1 -dTVA_CONSOLE -Fu"$ROOT/src" -FU"$TK/lib" -o"$TK/tiktest" "$ROOT/tests/tiktest.lpr" >/dev/null || fail "không biên dịch được tiktest"
+sleep 1
+tk() { TVA_DATA=$TK/data TVA_TIKTOK_WEB=http://127.0.0.1:$TKP TVA_TIKTOK_WEBCAST=http://127.0.0.1:$TKP "$TK/tiktest" "$1"; }
+tk h264 | grep -q 'live=1 hevc=0 url=http://fake/h264_hd.flv' || { tk h264; fail "phải ưu tiên luồng H.264"; }
+tk hevc | grep -q 'live=1 hevc=1 url=http://fake/hevc_sd.flv' || { tk hevc; fail "kênh chỉ phát H.265 phải lấy hevcStreamData"; }
+tk none | grep -q 'url=http://fake/roominfo_sd1.flv' || { tk none; fail "không có link → phải hỏi room/info"; }
+echo "✅ Link luồng live TikTok OK"
 
 echo "== 7. Tự thêm tvideoauto vào cấu hình trợ lý AI (HOME giả – skill tkit-link mục 7a) =="
 H=$W/mcphome; mkdir -p $H/.config/Claude $H/.cursor $H/.codex

@@ -52,7 +52,7 @@
 | `tva_ytdlp` | dựng tham số yt-dlp, kiểm tra live, lấy video mới, `archive.txt`, cài / cập nhật công cụ | không |
 | `tva_ffmpeg` | đo thời lượng, đổi MP4, nối, cắt (đều `-c copy`) | không |
 | `tva_proc` | bộ xử lý video: chuỗi `crop=9:16;scale=1080;…` (parse / tóm tắt), chạy một lần ffmpeg, chia phần, nối | không |
-| `tva_tiktok` | live TikTok qua API web (`api-live/user/room`, dự phòng `webcast/room/info`) bằng curl: trạng thái, giờ bắt đầu, link FLV | không |
+| `tva_tiktok` | live TikTok qua API web (`api-live/user/room`, dự phòng `webcast/room/info`) bằng curl: trạng thái, giờ bắt đầu, link FLV – `streamData` (H.264) trước, trống thì `hevcStreamData` (kênh chỉ phát H.265, `TTikTokLive.Hevc`; FLV H.265 cần ffmpeg mới – bản app tự tải đọc được, ffmpeg 6.x của Ubuntu không); thử `TVA_TIKTOK_WEB` / `TVA_TIKTOK_WEBCAST` + `tests/fake_tiktok.py`, `tests/tiktest.lpr` (e2e mục 6f) | không |
 | `tva_polite` | giãn cách yêu cầu / giới hạn mỗi nền tảng, nghỉ lùi dần khi bị 429 / captcha (không né phát hiện) | không |
 | `tva_update` | tự cập nhật từ GitHub Releases (`UpdateRepo`), SHA-256, thay file + `--relaunch`; `Notes` = nội dung Release / `notes` (≤ 6000 ký tự) → khung **Có bản mới** (`tva_dialogs.UpdateDialog`: Có gì mới cuộn được, Cập nhật ngay / Để sau, Bỏ qua bản này; `PlainNotes` bỏ ký hiệu markdown; `TVA_DLG=update`) | không |
 | `tva_telegram` | bot Telegram (long polling bằng curl): ghép `/start <mã>`, nhận link / lệnh, báo xong / live, gửi file ≤ 50 MB | không |

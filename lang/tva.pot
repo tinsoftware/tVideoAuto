@@ -6626,11 +6626,11 @@ msgstr ""
 msgid "ffmpeg không tạo được ảnh bìa."
 msgstr ""
 
-#: src/tva_tiktok.pas:230
+#: src/tva_tiktok.pas:246
 msgid "đang giới hạn tần suất (gọi quá dày) – tạm nghỉ rồi thử lại"
 msgstr ""
 
-#: src/tva_tiktok.pas:385
+#: src/tva_tiktok.pas:427
 msgid "TikTok: không tìm thấy tài khoản @%s"
 msgstr ""
 

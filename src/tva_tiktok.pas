@@ -26,6 +26,7 @@ type
     Title: string;
     StartTime: Int64;      // giờ bắt đầu phiên live (Unix, giây) – 0 nếu không biết
     StreamUrl: string;     // link FLV / HLS trực tiếp (chỉ khi Live)
+    Hevc: Boolean;         // link lấy từ hevcStreamData (H.265 – kênh chỉ phát H.265, cần ffmpeg mới để đổi MP4)
     Cover: string;         // ảnh bìa phiên live (hoặc ảnh đại diện)
     NotFound: Boolean;     // tài khoản không tồn tại
     Limited: Boolean;      // TikTok đang giới hạn tần suất (HTTP 429 / captcha / xác minh) → nghỉ rồi thử lại
@@ -166,6 +167,21 @@ const
   HTTP_TAG = #10'__tva_http=';
 
 { GET → nội dung (JSON); '' nếu lỗi (Err). Limited = máy chủ báo gọi quá dày (429 / captcha). }
+{ máy chủ TikTok – kiểm thử thay bằng máy chủ giả: TVA_TIKTOK_WEB / TVA_TIKTOK_WEBCAST }
+function TikWeb: string;
+begin
+  Result := GetEnvironmentVariable('TVA_TIKTOK_WEB');
+  if Result = '' then
+    Result := 'https://www.tiktok.com';   {noi18n}
+end;
+
+function TikWebcast: string;
+begin
+  Result := GetEnvironmentVariable('TVA_TIKTOK_WEBCAST');
+  if Result = '' then
+    Result := 'https://webcast.tiktok.com';   {noi18n}
+end;
+
 function HttpGet(const Url: string; out Err: string; out Limited: Boolean): string;
 var
   a: array of string;
@@ -275,21 +291,36 @@ begin
   end;
 end;
 
-{ liveRoom.streamData.pull_data.stream_data (chuỗi JSON): data.<q>.main.flv / hls }
-function PickFromStreamData(const SD: string; Q: TQuality): string;
+{ <liveRoom>.<StreamData>.pull_data.stream_data (chuỗi JSON – hevcStreamData có khi là đối tượng): data.<q>.main.flv / hls.
+  Không có chất lượng nào trong thứ tự ưu tiên → lấy bất kỳ bản có hình (bỏ "ao" – chỉ tiếng, trừ khi chọn âm thanh) }
+function PickFromStreamData(Room: TJSONData; const Path: string; Q: TQuality): string;
 var
-  d: TJSONData;
+  node, d, data: TJSONData;
   k: string;
+  i: Integer;
 begin
   Result := '';
-  if SD = '' then
+  if Room = nil then
     Exit;
-  try
-    d := GetJSON(SD);
-  except
+  node := Room.FindPath(Path);
+  if node = nil then
     Exit;
-  end;
+  d := nil;
   try
+    if node.JSONType = jtString then
+    begin
+      if node.AsString = '' then
+        Exit;
+      try
+        d := GetJSON(node.AsString);
+      except
+        Exit;
+      end;
+    end
+    else if node.JSONType = jtObject then
+      d := node.Clone
+    else
+      Exit;
     for k in QualityOrder(Q) do
     begin
       Result := JStr(d, 'data.' + k + '.main.flv');
@@ -298,6 +329,17 @@ begin
       if Result <> '' then
         Exit;
     end;
+    data := d.FindPath('data');
+    if (data <> nil) and (data.JSONType = jtObject) then
+      for i := 0 to data.Count - 1 do
+        if TJSONObject(data).Names[i] <> 'ao' then
+        begin
+          Result := JStr(data.Items[i], 'main.flv');
+          if Result = '' then
+            Result := JStr(data.Items[i], 'main.hls');
+          if Result <> '' then
+            Exit;
+        end;
   finally
     d.Free;
   end;
@@ -311,7 +353,7 @@ var
   keys: TStringArray;
   lim: Boolean;
 begin
-  body := HttpGet('https://webcast.tiktok.com/webcast/room/info/?aid=1988&room_id=' + UrlEnc(L.RoomId), err, lim);
+  body := HttpGet(TikWebcast + '/webcast/room/info/?aid=1988&room_id=' + UrlEnc(L.RoomId), err, lim);
   if body = '' then
     Exit;
   try
@@ -362,7 +404,7 @@ begin
     Result.Err := 'TikTok: @?';
     Exit;
   end;
-  body := HttpGet('https://www.tiktok.com/api-live/user/room/?aid=1988&app_name=tiktok_web&device_platform=web_pc' +
+  body := HttpGet(TikWeb + '/api-live/user/room/?aid=1988&app_name=tiktok_web&device_platform=web_pc' +
     '&uniqueId=' + UrlEnc(User) + '&sourceType=54', err, Result.Limited);
   if body = '' then
   begin
@@ -402,7 +444,13 @@ begin
     if Result.Cover = '' then
       Result.Cover := JStr(d, 'data.user.avatarMedium');
     Result.StartTime := JInt(d, 'data.liveRoom.startTime');
-    Result.StreamUrl := PickFromStreamData(JStr(d, 'data.liveRoom.streamData.pull_data.stream_data'), Q);
+    Result.StreamUrl := PickFromStreamData(d, 'data.liveRoom.streamData.pull_data.stream_data', Q);
+    if Result.StreamUrl = '' then
+    begin
+      // kênh phát H.265: streamData (H.264) trống, luồng chỉ có ở hevcStreamData (ffmpeg mới đọc được FLV H.265 của TikTok)
+      Result.StreamUrl := PickFromStreamData(d, 'data.liveRoom.hevcStreamData.pull_data.stream_data', Q);
+      Result.Hevc := Result.StreamUrl <> '';
+    end;
   finally
     d.Free;
   end;
