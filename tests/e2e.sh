@@ -672,6 +672,11 @@ tk none | grep -q 'url=http://fake/roominfo_sd1.flv' || { tk none; fail "không 
 tk age | grep -q 'live=1 hevc=0 age=1 url= ' || { tk age; fail "live 18+ chưa đăng nhập phải báo giới hạn độ tuổi"; }
 printf '# Netscape HTTP Cookie File\n127.0.0.1\tFALSE\t/\tFALSE\t0\tsessionid\tabc\n' > "$TK/ck.txt"
 tk age x "$TK/ck.txt" | grep -q 'url=http://fake/roominfo_sd1.flv' || { tk age x "$TK/ck.txt"; fail "live 18+ có cookie đăng nhập phải lấy được luồng"; }
+# file cookie JSON (Cookie-Editor) / thiếu dòng đầu Netscape → app tự chuyển (yt-dlp báo "does not look like a Netscape format cookies file")
+printf '[{"domain":"127.0.0.1","hostOnly":true,"name":"sessionid","path":"/","secure":false,"value":"abc"}]' > "$TK/ck.json"
+tk age x "$TK/ck.json" | grep -q 'url=http://fake/roominfo_sd1.flv' || { tk age x "$TK/ck.json"; fail "cookie JSON phải được chuyển sang Netscape"; }
+printf '127.0.0.1\tFALSE\t/\tFALSE\t0\tsessionid\tabc\n' > "$TK/ck-nohdr.txt"
+tk age x "$TK/ck-nohdr.txt" | grep -q 'url=http://fake/roominfo_sd1.flv' || { tk age x "$TK/ck-nohdr.txt"; fail "cookies.txt thiếu dòng đầu phải dùng được"; }
 echo "✅ Link luồng live TikTok OK"
 
 echo "== 7. Tự thêm tvideoauto vào cấu hình trợ lý AI (HOME giả – skill tkit-link mục 7a) =="

@@ -419,7 +419,7 @@ Video riêng tư, giới hạn tuổi, Instagram, bài trong nhóm Facebook… c
    trong app. Cookie chỉ lưu trên máy này. Lần đầu app tự cài *Microsoft Edge WebView2* nếu máy chưa có rồi mở lại.
    Đang xem trang nào, bấm **Tìm video trên trang** để liệt kê mọi video trên trang đó (kể cả video trong bình luận, story) rồi tải.
 2. **Lấy cookies từ trình duyệt** (Chrome, Edge, Firefox…) – nên đóng trình duyệt trước (Chrome đang mở có thể khóa file).
-3. **File cookies.txt** (định dạng Netscape, xuất bằng tiện ích trình duyệt) – ưu tiên hơn 2 cách trên.
+3. **File cookies.txt** (định dạng Netscape, xuất bằng tiện ích trình duyệt) – ưu tiên hơn 2 cách trên. File **JSON** (VD tiện ích Cookie-Editor › Export › JSON) hoặc cookies.txt thiếu dòng đầu *# Netscape HTTP Cookie File* app tự chuyển đổi; file không đọc được thì app báo khi lưu cài đặt và tải không kèm cookie (không làm hỏng mọi lần tải).
 
 **Tìm video trong mã nguồn trang** (nút cạnh ô dán link): trang đã lưu (.html) hoặc mã nguồn trang dán vào → liệt kê video
 trong đó (video bình luận Facebook, story…). Kéo thả file `.html` vào cửa sổ cũng được.

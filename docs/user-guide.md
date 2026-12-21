@@ -444,7 +444,7 @@ Private or age-restricted videos, Instagram, Facebook group posts… need you to
    it is missing and restarts.
    On any page, click **Find videos on page** to list every video on it (including videos in comments and stories), then download.
 2. **Use cookies from browser** (Chrome, Edge, Firefox…) – close the browser first (an open Chrome may lock the file).
-3. **A cookies.txt file** (Netscape format, exported with a browser extension) – takes priority over the two options above.
+3. **A cookies.txt file** (Netscape format, exported with a browser extension) – takes priority over the two options above. **JSON** files (e.g. Cookie-Editor › Export › JSON) and cookies.txt files missing the *# Netscape HTTP Cookie File* first line are converted automatically; an unreadable file is reported when you save settings and downloads run without cookies (instead of every download failing).
 
 **Find videos in page source** (button next to the link box): a saved page (.html) or pasted page source → lists the videos in
 it (Facebook comment videos, stories…). You can also drag an `.html` file onto the window.

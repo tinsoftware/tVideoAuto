@@ -197,8 +197,8 @@ var
 begin
   Result := '';
   st := Store.Settings;
-  if (st.CookiesFile <> '') and FileExists(st.CookiesFile) then
-    Exit(st.CookiesFile);
+  if st.CookiesFile <> '' then
+    Exit(UsableCookiesFile(st.CookiesFile, o));   // JSON / thiếu dòng đầu → bản Netscape đã chuyển
   if st.CookiesBrowser = '' then
     Exit;
   if st.CookiesBrowser = 'app' then

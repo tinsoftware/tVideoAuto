@@ -58,6 +58,10 @@ function ListRecent(const Url: string; P: TPlatform; Count: Integer; out Err: st
 { lỗi tiếng Anh của yt-dlp / mạng → câu tiếng Việt dễ hiểu (giao diện tiếng Anh: giữ nguyên văn bản gốc).
   Lỗi đã là tiếng Việt / không nhận ra → trả lại như cũ }
 function FriendlyErr(const E: string): string;
+{ file cookie dùng được cho yt-dlp / curl: file Netscape đúng chuẩn → chính nó; file JSON (Cookie-Editor, EditThisCookie…) hoặc
+  cookies.txt thiếu dòng đầu "# Netscape HTTP Cookie File" → chuyển sang DataDir/cookies-converted-<băm đường dẫn>.txt (làm lại khi file gốc đổi);
+  không đọc được → '' (bỏ qua cookie thay vì làm hỏng mọi lần tải). Err = lý do khi '' }
+function UsableCookiesFile(const Src: string; out Err: string): string;
 { lỗi "kênh không live" (yt-dlp / API) – việc ghi live nên là Bỏ qua, không phải Lỗi }
 function IsNotLiveErr(const E: string): Boolean;
 
@@ -77,7 +81,128 @@ function UpdateYtDlp(Log: TProgressText): string;
 implementation
 
 uses
-  StrUtils, zipper, tva_sys, tva_i18n, tva_tiktok, tva_polite;
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} StrUtils, zipper, tva_sys, tva_i18n, tva_tiktok, tva_polite;
+
+function UsableCookiesFile(const Src: string; out Err: string): string;
+var
+  sl, outl: TStringList;
+  txt, ln, dom, path, nm, val, flag: string;
+  i, n: Integer;
+  d: TJSONData;
+  arr: TJSONArray;
+  o: TJSONObject;
+  exp: Int64;
+  host, sec, httpOnly: Boolean;
+  hsh: LongWord;
+begin
+  Result := '';
+  Err := '';
+  if (Src = '') or not FileExists(Src) then
+  begin
+    Err := _('Không thấy file cookies.');
+    Exit;
+  end;
+  // tên theo đường dẫn file gốc (FNV-1a) – đổi sang file khác không dùng nhầm bản đã chuyển của file cũ
+  hsh := 2166136261;
+  {$PUSH}{$Q-}{$R-}
+  for i := 1 to Length(Src) do
+    hsh := (hsh xor Ord(Src[i])) * 16777619;
+  {$POP}
+  Result := DataDir + 'cookies-converted-' + IntToHex(hsh, 8) + '.txt';
+  // đã chuyển và file gốc chưa đổi → dùng lại
+  if FileExists(Result) and (FileAge(Result) >= FileAge(Src)) then
+    Exit;
+  sl := TStringList.Create;
+  outl := TStringList.Create;
+  try
+    try
+      sl.LoadFromFile(Src);
+    except
+      Err := _('Không đọc được file cookies.');
+      Exit('');
+    end;
+    txt := Trim(sl.Text);
+    if StartsStr(#$EF#$BB#$BF, txt) then
+      Delete(txt, 1, 3);
+    // đã đúng chuẩn Netscape → dùng thẳng file gốc
+    if StartsStr('# Netscape HTTP Cookie File', txt) or StartsStr('# HTTP Cookie File', txt) then
+      Exit(Src);
+    outl.Add('# Netscape HTTP Cookie File');
+    n := 0;
+    if (txt <> '') and (txt[1] in ['[', '{']) then
+    begin
+      // JSON: mảng cookie (Cookie-Editor, EditThisCookie, J2Team…) hoặc { "cookies": [...] }
+      d := nil;
+      try
+        try
+          d := GetJSON(txt);
+        except
+          d := nil;
+        end;
+        arr := nil;
+        if d is TJSONArray then
+          arr := TJSONArray(d)
+        else if (d is TJSONObject) and (TJSONObject(d).Find('cookies') is TJSONArray) then
+          arr := TJSONArray(TJSONObject(d).Find('cookies'));
+        if arr <> nil then
+          for i := 0 to arr.Count - 1 do
+            if arr.Items[i] is TJSONObject then
+            begin
+              o := TJSONObject(arr.Items[i]);
+              dom := o.Get('domain', '');
+              nm := o.Get('name', '');
+              if (dom = '') or (nm = '') then
+                Continue;
+              val := o.Get('value', '');
+              path := o.Get('path', '/');
+              sec := o.Get('secure', False);
+              host := o.Get('hostOnly', False);
+              httpOnly := o.Get('httpOnly', False);
+              exp := 0;
+              if o.Find('expirationDate') <> nil then
+                exp := Trunc(o.Get('expirationDate', 0.0))
+              else if o.Find('expires') <> nil then
+                exp := Trunc(o.Get('expires', 0.0));
+              if exp < 0 then
+                exp := 0;
+              if (not host) and (dom[1] <> '.') then
+                dom := '.' + dom;
+              flag := IfThen(dom[1] = '.', 'TRUE', 'FALSE');
+              outl.Add(IfThen(httpOnly, '#HttpOnly_', '') + dom + #9 + flag + #9 + path + #9 + IfThen(sec, 'TRUE', 'FALSE') + #9 +
+                IntToStr(exp) + #9 + nm + #9 + val);
+              Inc(n);
+            end;
+      finally
+        d.Free;
+      end;
+    end
+    else
+      // cookies.txt thiếu dòng đầu: giữ các dòng 7 cột tách bằng Tab
+      for ln in sl do
+        if (Length(ln) > 0) and (WordCount(ln, [#9]) >= 6) and ((ln[1] <> '#') or StartsStr('#HttpOnly_', ln)) then
+        begin
+          outl.Add(TrimRight(ln));
+          Inc(n);
+        end;
+    if n = 0 then
+    begin
+      Err := _('File cookies không đúng định dạng (cần cookies.txt kiểu Netscape hoặc JSON xuất từ tiện ích Cookie-Editor).');
+      Exit('');
+    end;
+    try
+      outl.SaveToFile(Result);
+      {$IFDEF UNIX}
+      FpChmod(Result, &600);
+      {$ENDIF}
+    except
+      Err := _('Không ghi được file cookies đã chuyển đổi.');
+      Result := '';
+    end;
+  finally
+    sl.Free;
+    outl.Free;
+  end;
+end;
 
 { "ERROR: [tiktok:live] abc: Unable…" → "[tiktok:live] abc: Unable…" (giao diện đã ghi "Lỗi: ") }
 function CleanErr(const L: string): string;
@@ -127,6 +252,8 @@ begin
     Result := _('Video riêng tư – chỉ tải được bằng tài khoản có quyền xem (cookie).')
   else if Has(['members-only', 'members only', 'join this channel', 'requires a subscription', 'premium']) then
     Result := _('Nội dung dành cho hội viên / trả phí – tVideoAuto không tải nội dung này.')
+  else if Has(['does not look like a netscape format cookies file', 'invalid cookies file']) then
+    Result := _('File cookies không đúng định dạng Netscape (cookies.txt) – chọn lại ở Cài đặt › Đăng nhập & cookies.')
   else if Has(['login required', 'log in', 'sign in', 'requires authentication', 'use --cookies']) then
     Result := _('Nền tảng yêu cầu đăng nhập – chọn cookie trình duyệt ở Cài đặt › Đăng nhập & cookies.')
   else if Has(['not available in your country', 'geo restrict', 'geo-restrict', 'not available in your region']) then
@@ -185,6 +312,7 @@ procedure AddCommonArgs(A: TStrings; P: TPlatform);
 var
   t: TToolInfo;
   s: TSettings;
+  ck, ckErr: string;
 begin
   t := ToolInfo(False);
   s := Store.Settings;
@@ -204,12 +332,15 @@ begin
     A.Add('--js-runtimes');
     A.Add('deno:' + t.Deno);
   end;
+  ck := '';
   if s.CookiesFile <> '' then
+    ck := UsableCookiesFile(s.CookiesFile, ckErr);   // JSON / thiếu dòng đầu → bản Netscape đã chuyển; hỏng → bỏ qua cookie
+  if ck <> '' then
   begin
     A.Add('--cookies');
-    A.Add(s.CookiesFile);
+    A.Add(ck);
   end
-  else if s.CookiesBrowser = 'app' then
+  else if (s.CookiesFile = '') and (s.CookiesBrowser = 'app') then
   begin
     // Trình duyệt trong app: cookie ghi ra file mỗi khi tải xong trang
     if FileExists(AppCookiesFile) then
@@ -218,7 +349,7 @@ begin
       A.Add(AppCookiesFile);
     end;
   end
-  else if s.CookiesBrowser <> '' then
+  else if (s.CookiesFile = '') and (s.CookiesBrowser <> '') then
   begin
     A.Add('--cookies-from-browser');
     A.Add(s.CookiesBrowser);

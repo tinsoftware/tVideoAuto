@@ -7371,6 +7371,9 @@ begin
     MessageDlg(AppName, _('Thời gian chờ trước khi ghi live chưa đúng. Ví dụ: 3-9 (giây) hoặc 0.'), mtWarning, [mbOK], 0);
     Exit;
   end;
+  // file cookies: JSON / thiếu dòng đầu thì app tự chuyển; không đọc được thì báo (app bỏ qua cookie thay vì làm hỏng mọi lần tải)
+  if (Trim(ECookieFile.Text) <> '') and (UsableCookiesFile(Trim(ECookieFile.Text), err) = '') then
+    MessageDlg(AppName, err + LineEnding + _('Mọi lần tải sẽ chạy không có cookie cho tới khi chọn lại file.'), mtWarning, [mbOK], 0);
   if (XAutoStart.Checked <> StartupEnabled) or XAutoStart.Checked then
     if not SetStartup(XAutoStart.Checked, err) then
     begin

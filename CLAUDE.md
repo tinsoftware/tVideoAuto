@@ -153,6 +153,7 @@
   `tva_dialogs.pas`, cờ CLI nếu cần.
 - `TJob.Error` giữ lỗi **gốc** (tiếng Anh của yt-dlp – `tva_polite` dò 429 / captcha trên đó); chỉ dịch khi hiển thị bằng
   `FriendlyErr` (`tva_ytdlp`; giao diện `en` trả nguyên văn). Mẫu lỗi mới: thêm nhánh trong `FriendlyErr`.
+- File cookies người dùng chọn: luôn qua `tva_ytdlp.UsableCookiesFile` (Netscape đúng chuẩn → chính nó; JSON Cookie-Editor / thiếu dòng đầu → `DataDir/cookies-converted-<FNV đường dẫn>.txt`; hỏng → '' = bỏ qua cookie, Cài đặt báo khi lưu) – dùng cho cả yt-dlp (`AddCommonArgs`) và API TikTok (`TikCookieFile`); e2e mục 6f.
 - Tham số yt-dlp mới: chỉ thêm trong `tva_ytdlp.pas` (một chỗ), giữ `--print after_move:[tvajson]…` và `--progress-template`.
 
 ## Kiểm tra

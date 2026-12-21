@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3549] of string = (
+  EMB_EN: array[0..3561] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -948,6 +948,10 @@ const
     'JSON file',
     'File chỉ có tiếng',
     'Audio-only file',
+    'File cookies không đúng định dạng (cần cookies.txt kiểu Netscape hoặc JSON xuất từ tiện ích Cookie-Editor).',
+    'The cookies file is not in a supported format (needs a Netscape cookies.txt or JSON exported by the Cookie-Editor extension).',
+    'File cookies không đúng định dạng Netscape (cookies.txt) – chọn lại ở Cài đặt › Đăng nhập & cookies.',
+    'The cookies file is not in Netscape (cookies.txt) format – choose it again in Settings › Sign-in & cookies.',
     'File không có hình và tiếng.',
     'The file has no video and no audio.',
     'File này không có Client ID / Client secret. Hãy tải đúng file JSON của khóa loại Desktop app (bước 5).',
@@ -1176,6 +1180,8 @@ const
     'No data could be recorded from the livestream.',
     'Không ghi được file cookie: ',
     'Could not write the cookie file: ',
+    'Không ghi được file cookies đã chuyển đổi.',
+    'Could not write the converted cookies file.',
     'Không ghi được file mã kích hoạt: %s',
     'Cannot write the activation key file: %s',
     'Không ghi được file phụ đề: ',
@@ -1224,6 +1230,8 @@ const
     'Unknown date',
     'Không thấy Page nào – mã cần quyền pages_show_list, pages_manage_posts, pages_read_engagement và bạn phải là quản trị Page.',
     'No Page found – the token needs pages_show_list, pages_manage_posts, pages_read_engagement and you must be a Page admin.',
+    'Không thấy file cookies.',
+    'Cookies file not found.',
     'Không thấy file nào trên máy.',
     'None of the files exist on this computer.',
     'Không thấy file trên máy.',
@@ -1280,6 +1288,8 @@ const
     'No extra processing.',
     'Không đăng video trùng nội dung đã đăng lên cùng kênh',
     'Don''t post videos that duplicate content already posted to the same channel',
+    'Không đọc được file cookies.',
+    'Could not read the cookies file.',
     'Không đọc được máy chủ PeerTube – kiểm tra địa chỉ: ',
     'Couldn''t reach the PeerTube server – check the address: ',
     'Không đọc được thông tin file (không phải video / âm thanh?).',
@@ -1702,6 +1712,8 @@ const
     'Any size',
     'Mọi kênh YouTube',
     'All YouTube channels',
+    'Mọi lần tải sẽ chạy không có cookie cho tới khi chọn lại file.',
+    'Downloads will run without cookies until you choose a valid file.',
     'Mọi thời gian',
     'Any time',
     'Mỗi biến là một danh sách giá trị, mỗi dòng một giá trị. Khi đặt tên file / thư mục và tiêu đề, mô tả, thẻ lúc tải lên,',

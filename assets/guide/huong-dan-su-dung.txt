@@ -200,7 +200,7 @@ H2	11-video-cần-đăng-nhập-facebook-instagram-riêng-tư	11. Video cần đ
 P	Video riêng tư, giới hạn tuổi, Instagram, bài trong nhóm Facebook… cần đăng nhập. Chọn một cách ở *Cài đặt › Đăng nhập & cookies*:
 OL	1.	**Trình duyệt trong app** (Windows – khuyên dùng): bấm nút trình duyệt cạnh ô dán link → đăng nhập Facebook / Instagram… ngay trong app. Cookie chỉ lưu trên máy này. Lần đầu app tự cài *Microsoft Edge WebView2* nếu máy chưa có rồi mở lại. Đang xem trang nào, bấm **Tìm video trên trang** để liệt kê mọi video trên trang đó (kể cả video trong bình luận, story) rồi tải.
 OL	2.	**Lấy cookies từ trình duyệt** (Chrome, Edge, Firefox…) – nên đóng trình duyệt trước (Chrome đang mở có thể khóa file).
-OL	3.	**File cookies.txt** (định dạng Netscape, xuất bằng tiện ích trình duyệt) – ưu tiên hơn 2 cách trên.
+OL	3.	**File cookies.txt** (định dạng Netscape, xuất bằng tiện ích trình duyệt) – ưu tiên hơn 2 cách trên. File **JSON** (VD tiện ích Cookie-Editor › Export › JSON) hoặc cookies.txt thiếu dòng đầu *# Netscape HTTP Cookie File* app tự chuyển đổi; file không đọc được thì app báo khi lưu cài đặt và tải không kèm cookie (không làm hỏng mọi lần tải).
 P	**Tìm video trong mã nguồn trang** (nút cạnh ô dán link): trang đã lưu (.html) hoặc mã nguồn trang dán vào → liệt kê video trong đó (video bình luận Facebook, story…). Kéo thả file `.html` vào cửa sổ cũng được.
 H2	12-gửi-link-từ-điện-thoại-qua-telegram	12. Gửi link từ điện thoại qua Telegram
 P	Gửi link cho bot Telegram riêng của bạn → máy tính đang chạy tVideoAuto tự tải và báo lại.
