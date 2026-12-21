@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { parseIgUrl, parseThreadsUrl, allowedMetaFile, findIg, findThreads } from '../src/meta.js';
 import { parsePinUrl, parseTgUrl, parseStreamableUrl, parseImgurUrl, allowedTgFile, allowedPinFile } from '../src/more.js';
 import { renderPage, sitemap, SLUGS } from '../src/page.js';
-import { ARTICLES, TOPICS, artPath, articleById } from '../src/articles.js';
+import { ARTICLES, TOPICS, artPath, articleById, topicPath } from '../src/articles.js';
 import { ICONS } from '../src/icons.js';
 
 let srv, base;
@@ -540,7 +540,7 @@ test('SEO: trang riêng từng nền tảng, sitemap, FAQ', async () => {
   const sm = await call('/sitemap.xml');
   assert.match(sm.headers.get('content-type'), /xml/);
   const x = await sm.text();
-  assert.equal((x.match(/<url>/g) || []).length, (SLUGS.length + 1 + ARTICLES.length + 1) * 2);
+  assert.equal((x.match(/<url>/g) || []).length, (SLUGS.length + 1 + ARTICLES.length + 1 + TOPICS.length) * 2);
   for (const a of ARTICLES) assert.ok(x.includes('https://tvideoauto.tinsoftware.net' + artPath('en', a)), a.id);
   assert.equal(sitemap(), x);
   const home = renderPage('vi');
@@ -610,7 +610,7 @@ test('bài viết: đủ trường, slug không trùng, rel hợp lệ, độ d�
   for (const n of [...TOPICS.map((t) => t.icon), ...ARTICLES.map((a) => a.icon)]) assert.ok(ICONS[n], 'thiếu biểu tượng ' + n);
 });
 
-test('trang Bài viết & từng bài: canonical, hreflang cặp, JSON-LD, 404, 301 slug ngôn ngữ kia, trang chính liên kết', async () => {
+test('blog: trang Blog, chuyên mục /blog/cat/, từng bài – canonical, hreflang cặp, JSON-LD, 404, 301 (ngôn ngữ kia, đường dẫn cũ)', async () => {
   for (const L of ['vi', 'en']) {
     const r = await call(artPath(L));
     assert.equal(r.status, 200);
@@ -637,12 +637,32 @@ test('trang Bài viết & từng bài: canonical, hreflang cặp, JSON-LD, 404, 
       assert.match(h, /class="rights"/);
     }
   }
+  for (const tp of TOPICS) {
+    for (const L of ['vi', 'en']) {
+      const r = await call(topicPath(L, tp));
+      assert.equal(r.status, 200, topicPath(L, tp));
+      const h = await r.text();
+      assert.ok(h.includes(`<link rel="canonical" href="https://tvideoauto.tinsoftware.net${topicPath(L, tp)}">`));
+      for (const a of ARTICLES.filter((x) => x.topic === tp.id)) assert.ok(h.includes(`href="${artPath(L, a)}"`), a.id);
+      const ld = JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+      assert.deepEqual(ld['@graph'].map((x) => x['@type']), ['Organization', 'CollectionPage', 'BreadcrumbList']);
+    }
+    const c = await call('/blog/chuyen-muc/' + tp.slug.vi);
+    assert.equal(c.status, 301); assert.equal(c.headers.get('location'), 'https://tvideoauto.tinsoftware.net' + topicPath('vi', tp));
+    const ce = await call('/en/blog/cat/' + tp.slug.vi);
+    assert.equal(ce.status, 301); assert.equal(ce.headers.get('location'), 'https://tvideoauto.tinsoftware.net' + topicPath('en', tp));
+  }
+  assert.equal((await call('/blog/cat/khong-co')).status, 404);
   const a = ARTICLES[0];
-  const x = await call('/bai-viet/' + a.en.slug);
+  for (const [o, n] of [['/bai-viet', '/blog'], ['/bai-viet/' + a.vi.slug, artPath('vi', a)], ['/en/guides', '/en/blog'], ['/en/guides/' + a.en.slug, artPath('en', a)]]) {
+    const r = await call(o);
+    assert.equal(r.status, 301, o); assert.equal(r.headers.get('location'), 'https://tvideoauto.tinsoftware.net' + n);
+  }
+  const x = await call('/blog/' + a.en.slug);
   assert.equal(x.status, 301); assert.equal(x.headers.get('location'), 'https://tvideoauto.tinsoftware.net' + artPath('vi', a));
-  assert.equal((await call('/bai-viet/khong-co-bai-nay')).status, 404);
-  assert.equal((await call('/en/guides/nope')).status, 404);
-  assert.equal((await call('/bai-viet', { method: 'POST' })).status, 405);
+  assert.equal((await call('/blog/khong-co-bai-nay')).status, 404);
+  assert.equal((await call('/en/blog/nope')).status, 404);
+  assert.equal((await call('/blog', { method: 'POST' })).status, 405);
   const home = renderPage('vi');
   for (const a2 of ARTICLES) assert.ok(home.includes(`href="${artPath('vi', a2)}"`), 'trang chính liên kết ' + a2.id);
 });

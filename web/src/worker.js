@@ -15,8 +15,8 @@ import {
   parseStreamableUrl, fetchStreamable, allowedStreamableFile, parseImgurUrl, fetchImgur, allowedImgurFile,
 } from './more.js';
 import { renderPage, INTRO_URL, SLUGS, sitemap, SITE } from './page.js';
-import { renderHub, renderArticle } from './artpage.js';
-import { articleBySlug, artPath } from './articles.js';
+import { renderHub, renderArticle, renderTopic } from './artpage.js';
+import { articleBySlug, artPath, topicBySlug, topicPath } from './articles.js';
 import { mcpRoute, McpRelay } from './mcp.js';
 import { ytqRoute, YtQuota } from './ytq.js';
 import { getBasic, getZones, cspWith, robotsTxt, sitemapWith, htmlWith, zonesWith } from './basic.js';
@@ -311,19 +311,26 @@ export default {
       const ads = String((await getBasic(env)).adsTxt || '').trim();
       return ads ? new Response(ads + '\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=300' } }) : new Response('Not found', { status: 404 });
     }
-    // bài viết (SEO): /bai-viet · /bai-viet/<slug> · /en/guides · /en/guides/<slug>; slug của ngôn ngữ kia → 301, slug lạ → 404
-    const am = /^(?:\/bai-viet|\/en\/(guides))(?:\/([a-z0-9-]+))?\/?$/.exec(p);
-    if (am) {
+    // đường dẫn cũ của bài viết (20/12/2026) → blog
+    const old = /^(\/bai-viet|\/en\/guides)(\/[a-z0-9-]+)?\/?$/.exec(p);
+    if (old) return Response.redirect(url.origin + (old[1] === '/bai-viet' ? '/blog' : '/en/blog') + (old[2] || '') + url.search, 301);
+    // blog (TS-SKILL mục 5): /blog · /blog/<slug> · /blog/cat/<chuyên mục> (vi) – /en/blog · /en/blog/<slug> · /en/blog/cat/<category> (en);
+    // /chuyen-muc/ · /category/ → 301 sang /cat/; slug của ngôn ngữ kia → 301 về đúng trang; slug lạ → 404
+    const bm = /^(\/en)?\/blog(?:\/(cat|chuyen-muc|category))?(?:\/([a-z0-9-]+))?\/?$/.exec(p);
+    if (bm) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
-      const L = am[1] ? 'en' : 'vi';
+      const L = bm[1] ? 'en' : 'vi', oth = L === 'en' ? 'vi' : 'en';
+      const nf = () => new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SEC } });
       let h;
-      if (am[2]) {
-        const a = articleBySlug(L, am[2]);
-        if (!a) {
-          const o = articleBySlug(L === 'en' ? 'vi' : 'en', am[2]);
-          if (o) return Response.redirect(url.origin + artPath(L, o), 301);
-          return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SEC } });
-        }
+      if (bm[2]) {
+        if (!bm[3]) return Response.redirect(url.origin + artPath(L), 301);
+        if (bm[2] !== 'cat') { const c = topicBySlug(L, bm[3]) || topicBySlug(oth, bm[3]); return c ? Response.redirect(url.origin + topicPath(L, c), 301) : nf(); }
+        const tp = topicBySlug(L, bm[3]);
+        if (!tp) { const o = topicBySlug(oth, bm[3]); return o ? Response.redirect(url.origin + topicPath(L, o), 301) : nf(); }
+        h = renderTopic(L, tp);
+      } else if (bm[3]) {
+        const a = articleBySlug(L, bm[3]);
+        if (!a) { const o = articleBySlug(oth, bm[3]); return o ? Response.redirect(url.origin + artPath(L, o), 301) : nf(); }
         h = renderArticle(L, a);
       } else h = renderHub(L);
       const b = await getBasic(env), z = await getZones(env);

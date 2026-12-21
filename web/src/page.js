@@ -3,7 +3,7 @@
 import { ic } from './icons.js';
 import { scanFb } from './scan.js';
 import { SHORT_RE } from './short.js';
-import { ARTICLES, artPath, homeGuidesHtml } from './articles.js';
+import { ARTICLES, TOPICS, artPath, topicPath, homeGuidesHtml } from './articles.js';
 
 export const SITE = 'https://tvideoauto.tinsoftware.net';
 export const INTRO_URL = 'https://tinsoftware.net/app/tvideoauto';
@@ -96,7 +96,7 @@ export const T = {
     hd: 'TẢI MP4 HD',
     notes: { ythd: 'Đây là chất lượng YouTube có sẵn liền tiếng. Full HD / 4K cần ghép hình + tiếng → dùng bản máy tính.', ytnovid: 'YouTube chưa cho máy chủ tải video này – tải ảnh bìa ở đây, video dùng bản máy tính.', ytlive: 'Đang phát trực tiếp – ghi live bằng bản máy tính.' },
     langBtn: 'English',
-    guides: 'Bài viết',
+    guides: 'Blog',
     theme: 'Sáng / tối',
     about: 'Giới thiệu tVideoAuto',
     platH: 'Nền tảng hỗ trợ',
@@ -203,7 +203,7 @@ export const T = {
     hd: 'DOWNLOAD MP4 HD',
     notes: { ythd: 'This is the quality YouTube serves with sound built in. Full HD / 4K needs video + audio merged → use the desktop app.', ytnovid: 'YouTube didn’t let our server download this video – grab the thumbnail here, use the desktop app for the video.', ytlive: 'This is a live stream – record it with the desktop app.' },
     langBtn: 'Tiếng Việt',
-    guides: 'Guides',
+    guides: 'Blog',
     theme: 'Light / dark',
     about: 'About tVideoAuto',
     platH: 'Supported platforms',
@@ -354,6 +354,11 @@ export function sitemap() {
     const vi = SITE + artPath('vi', a), en = SITE + artPath('en', a);
     const alt = `<xhtml:link rel="alternate" hreflang="vi" href="${vi}"/><xhtml:link rel="alternate" hreflang="en" href="${en}"/><xhtml:link rel="alternate" hreflang="x-default" href="${vi}"/>`;
     xs.push([vi, en].map((u) => `<url><loc>${u}</loc>${alt}<changefreq>monthly</changefreq><priority>${a ? '0.7' : '0.8'}</priority>${a ? `<lastmod>${a.upd || a.date || '2026-12-20'}</lastmod>` : ''}</url>`).join(''));
+  }
+  for (const tp of TOPICS) {
+    const vi = SITE + topicPath('vi', tp), en = SITE + topicPath('en', tp);
+    const alt = `<xhtml:link rel="alternate" hreflang="vi" href="${vi}"/><xhtml:link rel="alternate" hreflang="en" href="${en}"/><xhtml:link rel="alternate" hreflang="x-default" href="${vi}"/>`;
+    xs.push([vi, en].map((u) => `<url><loc>${u}</loc>${alt}<changefreq>monthly</changefreq><priority>0.6</priority></url>`).join(''));
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${xs.join('')}</urlset>\n`;
 }

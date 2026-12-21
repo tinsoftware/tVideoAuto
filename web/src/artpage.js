@@ -1,9 +1,9 @@
-// tVideoAuto web – trang Bài viết (/bai-viet, /en/guides) và từng bài (/bai-viet/<slug>, /en/guides/<slug>) – cùng khuôn tFolderAudit.
+// tVideoAuto web – blog: trang Blog (/blog, /en/blog), chuyên mục (/blog/cat/<slug>, /en/blog/cat/<slug>) và từng bài (/blog/<slug>, /en/blog/<slug>) – cùng khuôn tFolderAudit.
 // Nội dung ở articles.js; khung (head, thanh đầu, chân trang) dùng chung shell() của page.js; mã chèn quản trị + khu vực chèn
 // (<!--z:top--> · <!--z:mid--> · <!--z:foot-->) do worker áp bằng htmlWith / zonesWith như trang chính.
 import { ic } from './icons.js';
 import { T, SITE, INTRO_URL, INTRO_URL_EN, esc, shell } from './page.js';
-import { TOPICS, ARTICLES, ART_UI, ART_DATE, articleById, artPath } from './articles.js';
+import { TOPICS, ARTICLES, ART_UI, ART_DATE, articleById, artPath, topicPath, topicById } from './articles.js';
 
 const ORG = { '@type': 'Organization', '@id': 'https://www.tinsoftware.net/#org', name: 'tinsoftware', url: 'https://tinsoftware.net', logo: { '@type': 'ImageObject', url: SITE + '/icon-192.png' } };
 const ld = (g) => JSON.stringify({ '@context': 'https://schema.org', '@graph': g }).replace(/</g, '\\u003c');
@@ -22,6 +22,9 @@ const sectionHtml = ([h, ...blocks], i) => `<section class="asec" id="m${i + 1}"
 const card = (a, L) => `<a class="acard" href="${artPath(L, a)}"><h3>${ic(a.icon)}<span>${esc(a[L].name)}</span></h3><p>${esc(a[L].desc)}</p></a>`;
 const topicName = (id, L) => (TOPICS.find((x) => x.id === id) || TOPICS[0])[L][0];
 const homeOf = (L) => (L === 'en' ? '/en' : '/');
+const chips = (L, cur = null) => `<nav class="tchips">${TOPICS.map((tp) => `<a href="${topicPath(L, tp)}"${tp === cur ? ' aria-current="page"' : ''}>${ic(tp.icon)}<span>${esc(tp[L][0])}</span></a>`).join('')}</nav>`;
+const deskBox = (t, u, L, intro) => `<section class="box sec desk"><h2>${ic('laptop')}${esc(t.deskH)}</h2><ul>${t.desk.map((x) => '<li>' + esc(x) + '</li>').join('')}</ul>
+<div class="row"><a class="btn pri" href="${homeOf(L)}">${ic('download')}<span>${esc(u.tryWeb)}</span></a><a class="btn" href="${intro}">${ic('laptop')}<span>${esc(t.deskBtn)}</span></a></div></section>`;
 
 /** trang Bài viết: các chủ đề, mỗi chủ đề lưới thẻ bài */
 export function renderHub(lang) {
@@ -36,15 +39,40 @@ export function renderHub(lang) {
       { '@type': 'ListItem', position: 1, name: 'tVideoAuto ' + t.sub, item: SITE + homeOf(L) },
       { '@type': 'ListItem', position: 2, name: u.hub, item: canon }] },
   ];
-  const topics = TOPICS.map((tp) => `<section class="atopic" id="${tp.id}"><h2>${ic(tp.icon)}${esc(tp[L][0])}</h2><p class="lead">${esc(tp[L][1])}</p>
+  const topics = TOPICS.map((tp) => `<section class="atopic" id="${tp.id}"><h2>${ic(tp.icon)}<a href="${topicPath(L, tp)}">${esc(tp[L][0])}</a></h2><p class="lead">${esc(tp[L][1])}</p>
 <div class="agrid">${ARTICLES.filter((a) => a.topic === tp.id).map((a) => card(a, L)).join('')}</div></section>`).join('');
   const main = `<nav class="bc"><a href="${homeOf(L)}">tVideoAuto ${esc(t.sub)}</a> › <span>${esc(u.hub)}</span></nav>
 <h1>${esc(u.hubH1)}</h1><p class="lead">${esc(u.hubLead)}</p>
-<nav class="tchips">${TOPICS.map((tp) => `<a href="#${tp.id}">${ic(tp.icon)}<span>${esc(tp[L][0])}</span></a>`).join('')}</nav><!--z:top-->
+${chips(L)}<!--z:top-->
 ${topics}<!--z:mid-->
-<section class="box sec desk"><h2>${ic('laptop')}${esc(t.deskH)}</h2><ul>${t.desk.map((x) => '<li>' + esc(x) + '</li>').join('')}</ul>
-<div class="row"><a class="btn pri" href="${homeOf(L)}">${ic('download')}<span>${esc(u.tryWeb)}</span></a><a class="btn" href="${intro}">${ic('laptop')}<span>${esc(t.deskBtn)}</span></a></div></section>`;
+${deskBox(t, u, L, intro)}`;
   return shell({ t, title: u.hubTitle, desc: u.hubDesc, canon, alt: { vi: SITE + artPath('vi'), en: SITE + artPath('en') }, ld: ld(g), other: artPath(L === 'en' ? 'vi' : 'en'), main });
+}
+
+/** trang chuyên mục: các bài của một chủ đề */
+export function renderTopic(lang, tp) {
+  const L = lang === 'en' ? 'en' : 'vi', t = T[L], u = ART_UI[L];
+  const canon = SITE + topicPath(L, tp);
+  const intro = L === 'en' ? INTRO_URL_EN : INTRO_URL;
+  const list = ARTICLES.filter((a) => a.topic === tp.id);
+  const title = u.topicTitle.replace('{t}', tp[L][0]);
+  let desc = `${tp[L][1]} ${list.map((a) => a[L].name).join(' · ')}`;
+  if (desc.length > 160) desc = desc.slice(0, 157).replace(/\s+\S*$/, '') + '…';
+  const g = [
+    ORG,
+    { '@type': 'CollectionPage', '@id': canon + '#page', url: canon, name: title, description: desc, inLanguage: L, publisher: { '@id': ORG['@id'] },
+      mainEntity: { '@type': 'ItemList', itemListElement: list.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + artPath(L, a), name: a[L].title })) } },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'tVideoAuto ' + t.sub, item: SITE + homeOf(L) },
+      { '@type': 'ListItem', position: 2, name: u.hub, item: SITE + artPath(L) },
+      { '@type': 'ListItem', position: 3, name: tp[L][0], item: canon }] },
+  ];
+  const main = `<nav class="bc"><a href="${homeOf(L)}">tVideoAuto ${esc(t.sub)}</a> › <a href="${artPath(L)}">${esc(u.hub)}</a> › <span>${esc(tp[L][0])}</span></nav>
+<h1>${ic(tp.icon)} ${esc(tp[L][0])}</h1><p class="lead">${esc(tp[L][1])}</p><!--z:top-->
+<div class="agrid">${list.map((a) => card(a, L)).join('')}</div><!--z:mid-->
+<section class="arel"><h2>${esc(u.others)}</h2>${chips(L, tp)}</section>
+${deskBox(t, u, L, intro)}`;
+  return shell({ t, title, desc, canon, alt: { vi: SITE + topicPath('vi', tp), en: SITE + topicPath('en', tp) }, ld: ld(g), other: topicPath(L === 'en' ? 'vi' : 'en', tp), main });
 }
 
 /** trang một bài */
@@ -68,7 +96,7 @@ export function renderArticle(lang, a) {
   const rel = (a.rel || []).map(articleById).filter(Boolean);
   const more = ARTICLES.filter((x) => x.topic === a.topic && x !== a && !rel.includes(x));
   const btns = `${a.web ? `<a class="btn pri" href="${homeOf(L)}">${ic('download')}<span>${esc(u.tryWeb)}</span></a>` : ''}<a class="btn${a.web ? '' : ' pri'}" href="${intro}">${ic('laptop')}<span>${esc(u.desk)}</span></a>`;
-  const main = `<nav class="bc"><a href="${homeOf(L)}">tVideoAuto ${esc(t.sub)}</a> › <a href="${artPath(L)}">${esc(u.hub)}</a> › <a href="${artPath(L)}#${a.topic}">${esc(topicName(a.topic, L))}</a></nav>
+  const main = `<nav class="bc"><a href="${homeOf(L)}">tVideoAuto ${esc(t.sub)}</a> › <a href="${artPath(L)}">${esc(u.hub)}</a> › <a href="${topicPath(L, topicById(a.topic))}">${esc(topicName(a.topic, L))}</a></nav>
 <article><h1>${esc(c.title)}</h1><p class="lead">${esc(c.lead)}</p>
 <p class="ameta">${ic('calendar')}<span>${esc(u.upd)} <time datetime="${upd}">${fmtDate(upd, L)}</time></span><span class="tag ${a.web ? 'web' : 'pc'}">${esc(a.web ? u.web : u.pc)}</span></p><!--z:top-->
 <nav class="toc box"><b>${esc(u.toc)}</b><ol>${c.s.map(([h], i) => `<li><a href="#m${i + 1}">${esc(h)}</a></li>`).join('')}<li><a href="#hoi-dap">${esc(u.faq)}</a></li></ol></nav>

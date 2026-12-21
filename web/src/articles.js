@@ -1,4 +1,6 @@
-// tVideoAuto web – bài viết theo chủ đề (SEO): /bai-viet · /bai-viet/<slug> (vi) · /en/guides · /en/guides/<slug> (en) – cùng khuôn tFolderAudit.
+// tVideoAuto web – blog theo chuyên mục (SEO), đường dẫn blog chung tinsoftware (TS-SKILL mục 5) – cùng khuôn tFolderAudit:
+// /blog · /blog/<slug> · /blog/cat/<chuyên mục> (vi) · /en/blog · /en/blog/<slug> · /en/blog/cat/<category> (en)
+// (cat = category – chữ viết tắt chung mọi site tinsoftware; /chuyen-muc/, /category/ và đường dẫn cũ /bai-viet, /en/guides → 301 – worker.js).
 // NỘI DUNG CÔNG KHAI: chỉ mô tả tính năng thật của tVideoAuto (đối chiếu docs/huong-dan-su-dung.md), không hứa vượt DRM, xoá watermark,
 // né Content ID; luôn nhắc chỉ tải / ghi / đăng lại nội dung mình sở hữu hoặc được phép. Ví dụ dùng tên giả (@kenhmau, Kênh Mẫu).
 // Mỗi bài: id cố định (khoá nội bộ, liên kết `rel`), topic, icon, date (đăng) / upd (sửa), web = làm được ngay ở bản web,
@@ -11,31 +13,31 @@ import { ic } from './icons.js';
 
 export const ART_DATE = '2026-12-20';
 
-/** chủ đề – thứ tự hiện ở trang Bài viết và trang chủ */
+/** chủ đề (chuyên mục) – thứ tự hiện ở trang Blog và trang chính; id = khoá nội bộ (bài trỏ tới), slug = /blog/cat/<vi> · /en/blog/cat/<en> */
 export const TOPICS = [
-  { id: 'tai-video', icon: 'download', vi: ['Tải video', 'Lưu video TikTok, Facebook, Instagram, YouTube về máy đúng chất lượng, đúng cách.'], en: ['Downloading videos', 'Save TikTok, Facebook, Instagram and YouTube videos at the right quality, the right way.'] },
-  { id: 'ghi-live', icon: 'radio', vi: ['Ghi livestream', 'Tự ghi live khi kênh lên sóng, nối đoạn bị ngắt, cắt clip hay từ buổi live dài.'], en: ['Recording livestreams', 'Record lives automatically when a channel goes live, join dropped parts, cut highlight clips.'] },
-  { id: 'dang-video', icon: 'cloud-upload', vi: ['Đăng video & lịch đăng', 'Tự đăng lên YouTube và nhiều nền tảng, đặt lịch, chọn giờ đăng, kiếm tiền.'], en: ['Publishing & scheduling', 'Auto-publish to YouTube and other platforms, schedule posts, pick the best time, monetization.'] },
-  { id: 'xu-ly', icon: 'wand-sparkles', vi: ['Xử lý video', 'Chuyển dọc 9:16, phụ đề tự động, ảnh bìa, cắt ghép không nén lại.'], en: ['Video processing', 'Convert to vertical 9:16, auto subtitles, thumbnails, lossless cut and join.'] },
-  { id: 'quan-ly', icon: 'hard-drive', vi: ['Theo dõi kênh & lưu trữ', 'Tự tải video mới của kênh, quản lý thư viện video, dọn ổ đĩa an toàn.'], en: ['Channel watching & storage', 'Auto-download new channel videos, manage your video library, clean up disk space safely.'] },
+  { id: 'tai-video', slug: { vi: 'tai-video', en: 'downloading' }, icon: 'download', vi: ['Tải video', 'Lưu video TikTok, Facebook, Instagram, YouTube về máy đúng chất lượng, đúng cách.'], en: ['Downloading videos', 'Save TikTok, Facebook, Instagram and YouTube videos at the right quality, the right way.'] },
+  { id: 'ghi-live', slug: { vi: 'ghi-livestream', en: 'livestream-recording' }, icon: 'radio', vi: ['Ghi livestream', 'Tự ghi live khi kênh lên sóng, nối đoạn bị ngắt, cắt clip hay từ buổi live dài.'], en: ['Recording livestreams', 'Record lives automatically when a channel goes live, join dropped parts, cut highlight clips.'] },
+  { id: 'dang-video', slug: { vi: 'dang-video', en: 'publishing' }, icon: 'cloud-upload', vi: ['Đăng video & lịch đăng', 'Tự đăng lên YouTube và nhiều nền tảng, đặt lịch, chọn giờ đăng, kiếm tiền.'], en: ['Publishing & scheduling', 'Auto-publish to YouTube and other platforms, schedule posts, pick the best time, monetization.'] },
+  { id: 'xu-ly', slug: { vi: 'xu-ly-video', en: 'video-processing' }, icon: 'wand-sparkles', vi: ['Xử lý video', 'Chuyển dọc 9:16, phụ đề tự động, ảnh bìa, cắt ghép không nén lại.'], en: ['Video processing', 'Convert to vertical 9:16, auto subtitles, thumbnails, lossless cut and join.'] },
+  { id: 'quan-ly', slug: { vi: 'theo-doi-kenh-luu-tru', en: 'channels-storage' }, icon: 'hard-drive', vi: ['Theo dõi kênh & lưu trữ', 'Tự tải video mới của kênh, quản lý thư viện video, dọn ổ đĩa an toàn.'], en: ['Channel watching & storage', 'Auto-download new channel videos, manage your video library, clean up disk space safely.'] },
 ];
 
 /** chữ giao diện của trang bài viết */
 export const ART_UI = {
   vi: {
-    hub: 'Bài viết', hubPath: '/bai-viet', hubTitle: 'Bài viết & hướng dẫn tải video, ghi livestream, đăng YouTube tự động | tVideoAuto',
+    hub: 'Blog', hubTitle: 'Blog: hướng dẫn tải video, ghi livestream, đăng YouTube tự động | tVideoAuto',
     hubDesc: 'Hướng dẫn thực tế: tải video TikTok, Facebook, YouTube, tự ghi livestream TikTok, đăng YouTube theo lịch, chuyển video dọc 9:16, phụ đề tự động.',
     hubH1: 'Bài viết & hướng dẫn', hubLead: 'Hướng dẫn thực tế về tải video, ghi livestream, đăng và lên lịch video, xử lý video và lưu trữ – kèm cách làm nhanh bằng tVideoAuto.',
-    toc: 'Trong bài', upd: 'Cập nhật', related: 'Bài liên quan', more: 'Bài khác cùng chủ đề', all: 'Tất cả bài viết', faq: 'Hỏi đáp',
+    toc: 'Trong bài', topic: 'Chuyên mục', topicTitle: '{t} – bài viết & hướng dẫn | tVideoAuto', others: 'Chuyên mục khác', upd: 'Cập nhật', related: 'Bài liên quan', more: 'Bài khác cùng chủ đề', all: 'Tất cả bài viết', faq: 'Hỏi đáp',
     doH: 'Làm nhanh với tVideoAuto', tryWeb: 'TẢI NGAY TRÊN TRÌNH DUYỆT', desk: 'TẢI BẢN MÁY TÍNH', webOk: 'Làm được ngay ở bản web – không cần cài, không cần đăng nhập.',
     deskOnly: 'Cần bản máy tính (Windows / macOS / Linux) – trình duyệt không làm được phần này.', homeH: 'Bài viết hướng dẫn', homeAll: 'Xem tất cả bài viết',
     web: 'Bản web', pc: 'Bản máy tính',
   },
   en: {
-    hub: 'Guides', hubPath: '/en/guides', hubTitle: 'Guides: download videos, record livestreams, auto-publish to YouTube | tVideoAuto',
+    hub: 'Blog', hubTitle: 'Blog: guides to download videos, record livestreams, auto-publish to YouTube | tVideoAuto',
     hubDesc: 'Practical guides: download TikTok, Facebook and YouTube videos, auto-record TikTok lives, schedule YouTube uploads, make 9:16 vertical videos, auto subtitles.',
-    hubH1: 'Guides', hubLead: 'Practical guides on downloading, recording livestreams, publishing and scheduling, video processing and storage – with the quick way to do each in tVideoAuto.',
-    toc: 'In this guide', upd: 'Updated', related: 'Related guides', more: 'More in this topic', all: 'All guides', faq: 'FAQ',
+    hubH1: 'Blog & guides', hubLead: 'Practical guides on downloading, recording livestreams, publishing and scheduling, video processing and storage – with the quick way to do each in tVideoAuto.',
+    toc: 'In this guide', topic: 'Category', topicTitle: '{t} – guides & how-tos | tVideoAuto', others: 'Other categories', upd: 'Updated', related: 'Related guides', more: 'More in this topic', all: 'All guides', faq: 'FAQ',
     doH: 'Do it with tVideoAuto', tryWeb: 'DOWNLOAD NOW IN YOUR BROWSER', desk: 'GET THE DESKTOP APP', webOk: 'Works right now in the web version – nothing to install, no sign-in.',
     deskOnly: 'Needs the desktop app (Windows / macOS / Linux) – a browser cannot do this.', homeH: 'Guides', homeAll: 'See all guides',
     web: 'Web', pc: 'Desktop',
@@ -522,15 +524,19 @@ const BY_ID = new Map(ARTICLES.map((a) => [a.id, a]));
 export const articleById = (id) => BY_ID.get(id) || null;
 export const articleBySlug = (lang, slug) => ARTICLES.find((a) => a[lang === 'en' ? 'en' : 'vi'].slug === slug) || null;
 /** đường dẫn trang bài viết / trang Bài viết theo ngôn ngữ */
-export const artPath = (lang, a) => (lang === 'en' ? '/en/guides' : '/bai-viet') + (a ? '/' + a[lang === 'en' ? 'en' : 'vi'].slug : '');
+export const artPath = (lang, a) => (lang === 'en' ? '/en/blog' : '/blog') + (a ? '/' + a[lang === 'en' ? 'en' : 'vi'].slug : '');
+/** trang chuyên mục: /blog/cat/<slug vi> · /en/blog/cat/<slug en> */
+export const topicPath = (lang, tp) => (lang === 'en' ? '/en/blog/cat/' : '/blog/cat/') + tp.slug[lang === 'en' ? 'en' : 'vi'];
+export const topicById = (id) => TOPICS.find((x) => x.id === id) || null;
+export const topicBySlug = (lang, slug) => TOPICS.find((x) => x.slug[lang === 'en' ? 'en' : 'vi'] === slug) || null;
 
 const escH = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** khối "Bài viết hướng dẫn" ở trang chính: mỗi chủ đề một cột, liệt kê tên bài */
 export function homeGuidesHtml(lang) {
   const L = lang === 'en' ? 'en' : 'vi', u = ART_UI[L];
-  const col = (tp) => `<div class="gtopic"><h3>${ic(tp.icon)}<a href="${artPath(L)}#${tp.id}">${escH(tp[L][0])}</a></h3><ul>${ARTICLES.filter((a) => a.topic === tp.id)
+  const col = (tp) => `<div class="gtopic"><h3>${ic(tp.icon)}<a href="${topicPath(L, tp)}">${escH(tp[L][0])}</a></h3><ul>${ARTICLES.filter((a) => a.topic === tp.id)
     .map((a) => `<li><a href="${artPath(L, a)}">${escH(a[L].name)}</a></li>`).join('')}</ul></div>`;
-  return `<section class="box sec guides" id="bai-viet"><h2>${ic('book-open')}${escH(u.homeH)}</h2><div class="gcols">${TOPICS.map(col).join('')}</div>
+  return `<section class="box sec guides" id="blog"><h2>${ic('book-open')}${escH(u.homeH)}</h2><div class="gcols">${TOPICS.map(col).join('')}</div>
 <p><a class="btn sm" href="${artPath(L)}">${ic('arrow-right')}<span>${escH(u.homeAll)}</span></a></p></section>`;
 }
