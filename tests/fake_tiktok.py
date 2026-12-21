@@ -4,7 +4,8 @@
   /api-live/user/room/?uniqueId=same  → H.264 hd + H.265 hd (bằng nhau → lấy H.264)
   /api-live/user/room/?uniqueId=hevc  → streamData trống, chỉ hevcStreamData (đối tượng) có link – kênh phát H.265
   /api-live/user/room/?uniqueId=none  → đang live nhưng không có link nào → hỏi webcast room/info
-  /webcast/room/info/?room_id=…       → status 2, flv_pull_url.SD1"""
+  /api-live/user/room/?uniqueId=age   → đang live, không có khối luồng nào (live giới hạn độ tuổi)
+  /webcast/room/info/?room_id=…       → status 2, flv_pull_url.SD1; room_id=18 không có cookie sessionid → status_code 4003110 (18+)"""
 import json, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse, parse_qs
@@ -29,7 +30,9 @@ class H(BaseHTTPRequestHandler):
             elif who == 'hevc':
                 room["streamData"] = {"pull_data": {"stream_data": ""}}
                 room["hevcStreamData"] = {"pull_data": {"stream_data": sd("sd", "http://fake/hevc_sd.flv")}}
-            body = {"message": "", "data": {"user": {"nickname": who, "roomId": "123", "status": 2}, "liveRoom": room}}
+            body = {"message": "", "data": {"user": {"nickname": who, "roomId": "18" if who == 'age' else "123", "status": 2}, "liveRoom": room}}
+        elif u.path.startswith('/webcast/room/info') and q.get('room_id', [''])[0] == '18' and 'sessionid=' not in (self.headers.get('Cookie') or ''):
+            body = {"data": {"prompts": ""}, "status_code": 4003110}
         elif u.path.startswith('/webcast/room/info'):
             body = {"data": {"status": 2, "title": "", "stream_url": {"flv_pull_url": {"SD1": "http://fake/roominfo_sd1.flv"}}}}
         else:

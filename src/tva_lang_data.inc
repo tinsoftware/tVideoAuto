@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3545] of string = (
+  EMB_EN: array[0..3549] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -1450,6 +1450,8 @@ const
     'If the live drops and comes back within this time → keep recording and merge into one file. 0 = don''t wait.',
     'Live dài nhiều giờ → các phần dễ xem, dễ tải lên. 0 = không chia.',
     'Livestreams lasting hours → parts that are easier to watch and upload. 0 = no split.',
+    'Live giới hạn độ tuổi (18+): TikTok chỉ đưa luồng phát cho tài khoản đã đăng nhập.',
+    'Age-restricted live (18+): TikTok only gives the stream to signed-in accounts.',
     'Live luôn được ưu tiên, không phải chờ video thường.',
     'Livestreams always take priority and never wait for regular videos.',
     'Live mẫu',
@@ -3382,6 +3384,8 @@ const
     'Sign-in & cookies',
     'Đăng nhập Google (tài khoản nào cũng được), đặt tên dự án, VD "tVideoAuto của tôi" › Create. Không cần thẻ thanh toán.',
     'Sign in to Google (any account), name the project, e.g. "My tVideoAuto" › Create. No billing card needed.',
+    'Đăng nhập TikTok rồi chọn nguồn cookies ở Cài đặt › Đăng nhập & cookies (Windows: Trình duyệt trong app hoặc Firefox).',
+    'Sign in to TikTok, then pick a cookie source in Settings › Sign-in & cookies (Windows: the in-app browser or Firefox).',
     'Đăng nhập bằng tài khoản Google quản lý dự án (chủ dự án hoặc vai trò Monitoring Viewer) – chỉ xin quyền ĐỌC số liệu giám sát.',
     'Sign in with the Google account that manages the project (owner or Monitoring Viewer role) – only READ access to monitoring data is requested.',
     'Đăng nhập bị hủy hoặc quá thời gian.',

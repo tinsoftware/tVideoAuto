@@ -26,6 +26,7 @@ type
     Title: string;
     StartTime: Int64;      // giờ bắt đầu phiên live (Unix, giây) – 0 nếu không biết
     StreamUrl: string;     // link FLV / HLS trực tiếp (chỉ khi Live)
+    AgeLimited: Boolean;   // live giới hạn độ tuổi (room/info status_code 4003110) – chỉ tài khoản đã đăng nhập lấy được luồng
     Hevc: Boolean;         // link lấy từ hevcStreamData (H.265 – kênh chỉ phát H.265, cần ffmpeg mới để đổi MP4)
     Cover: string;         // ảnh bìa phiên live (hoặc ảnh đại diện)
     NotFound: Boolean;     // tài khoản không tồn tại
@@ -51,7 +52,7 @@ function TikTokMetaJson(const L: TTikTokLive): string;
 implementation
 
 uses
-  StrUtils, fpjson, jsonparser, tva_sys, tva_i18n, tva_polite, tva_ytdlp;
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} StrUtils, fpjson, jsonparser, tva_sys, tva_i18n, tva_polite, tva_ytdlp;
 
 const
   UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -182,6 +183,54 @@ begin
     Result := 'https://webcast.tiktok.com';   {noi18n}
 end;
 
+var
+  GJarLock: TRTLCriticalSection;
+  GJarTried: TDateTime = 0;
+
+{ file cookie cho các lần gọi API TikTok – cùng nguồn với yt-dlp (Cài đặt › Đăng nhập & cookies):
+  cookies.txt → Trình duyệt trong app (AppCookiesFile) → trình duyệt đã chọn: yt-dlp đọc cookie của trình duyệt rồi ghi ra
+  DataDir/cookies-<trình duyệt>.txt (làm mới mỗi 6 giờ). Cần cho live giới hạn độ tuổi (18+) – TikTok chỉ đưa luồng cho tài khoản đã đăng nhập. }
+function TikCookieFile: string;
+var
+  st: TSettings;
+  jar, o, y: string;
+begin
+  Result := '';
+  st := Store.Settings;
+  if (st.CookiesFile <> '') and FileExists(st.CookiesFile) then
+    Exit(st.CookiesFile);
+  if st.CookiesBrowser = '' then
+    Exit;
+  if st.CookiesBrowser = 'app' then
+  begin
+    if FileExists(AppCookiesFile) then
+      Result := AppCookiesFile;
+    Exit;
+  end;
+  jar := DataDir + 'cookies-' + SafeFileName(st.CookiesBrowser, 20) + '.txt';
+  EnterCriticalSection(GJarLock);
+  try
+    if FileExists(jar) and (Now - FileDateToDateTime(FileAge(jar)) < 6 / 24) then
+      Exit(jar);
+    y := FindTool('yt-dlp');
+    if (y <> '') and (Now - GJarTried > 30 / 1440) then
+    begin
+      GJarTried := Now;
+      // yt-dlp nạp cookie trình duyệt rồi ghi cả bộ ra file --cookies khi thoát (trang chính TikTok, không tải gì)
+      RunCapture(y, ['--cookies-from-browser', st.CookiesBrowser, '--cookies', jar, '--skip-download', '--no-warnings', '--simulate',
+        '--flat-playlist', '-I', '1', 'https://www.tiktok.com/@tiktok'], o, 90000);   {noi18n}
+      {$IFDEF UNIX}
+      if FileExists(jar) then
+        FpChmod(jar, &600);
+      {$ENDIF}
+    end;
+    if FileExists(jar) then
+      Result := jar;
+  finally
+    LeaveCriticalSection(GJarLock);
+  end;
+end;
+
 function HttpGet(const Url: string; out Err: string; out Limited: Boolean): string;
 var
   a: array of string;
@@ -193,6 +242,7 @@ var
 var
   code, p, http: Integer;
   st: TSettings;
+  ck: string;
 begin
   Err := '';
   Limited := False;
@@ -209,11 +259,12 @@ begin
   Add('-H');
   Add('Accept-Language: en-US,en;q=0.9');
   st := Store.Settings;
-  // file cookie dạng Netscape (cookies.txt) – cùng file yt-dlp dùng
-  if (st.CookiesFile <> '') and FileExists(st.CookiesFile) then
+  // cookie đăng nhập (Netscape) – cùng nguồn yt-dlp dùng; curl chỉ đọc (-b), không ghi lại
+  ck := TikCookieFile;
+  if ck <> '' then
   begin
     Add('-b');
-    Add(st.CookiesFile);
+    Add(ck);
   end;
   if st.Proxy <> '' then
   begin
@@ -366,6 +417,11 @@ begin
     Exit;
   end;
   try
+    if JInt(d, 'status_code') = 4003110 then   // live giới hạn độ tuổi – chưa đăng nhập thì không có luồng
+    begin
+      L.AgeLimited := True;
+      Exit;
+    end;
     if JInt(d, 'data.status') = 4 then   // 4 = phiên đã kết thúc
     begin
       L.Live := False;
@@ -514,5 +570,11 @@ begin
     o.Free;
   end;
 end;
+
+initialization
+  InitCriticalSection(GJarLock);
+
+finalization
+  DoneCriticalSection(GJarLock);
 
 end.

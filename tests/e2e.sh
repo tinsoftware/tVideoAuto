@@ -662,12 +662,16 @@ python3 "$ROOT/tests/fake_tiktok.py" "$TKP" &
 fpc -O1 -dTVA_CONSOLE -Fu"$ROOT/src" -FU"$TK/lib" -o"$TK/tiktest" "$ROOT/tests/tiktest.lpr" >/dev/null || fail "không biên dịch được tiktest"
 sleep 1
 tk() { TVA_HEVC_FLV=${HEVC:-1} TVA_DATA=$TK/data TVA_TIKTOK_WEB=http://127.0.0.1:$TKP TVA_TIKTOK_WEBCAST=http://127.0.0.1:$TKP "$TK/tiktest" "$@"; }
-tk h264 | grep -q 'live=1 hevc=1 url=http://fake/hevc_origin.flv' || { tk h264; fail "mặc định phải lấy luồng nét nhất (H.265 bản gốc)"; }
-tk h264 h264 | grep -q 'live=1 hevc=0 url=http://fake/h264_hd.flv' || { tk h264 h264; fail "Ưu tiên H.264 phải lấy H.264"; }
-HEVC=0 tk h264 | grep -q 'hevc=0 url=http://fake/h264_hd.flv' || { HEVC=0 tk h264; fail "ffmpeg cũ (không đọc FLV H.265) phải lấy H.264"; }
-tk same | grep -q 'hevc=0 url=http://fake/h264_hd.flv' || { tk same; fail "chất lượng bằng nhau phải lấy H.264"; }
-tk hevc | grep -q 'live=1 hevc=1 url=http://fake/hevc_sd.flv' || { tk hevc; fail "kênh chỉ phát H.265 phải lấy hevcStreamData"; }
+tk h264 | grep -q 'live=1 hevc=1 age=0 url=http://fake/hevc_origin.flv' || { tk h264; fail "mặc định phải lấy luồng nét nhất (H.265 bản gốc)"; }
+tk h264 h264 | grep -q 'live=1 hevc=0 age=0 url=http://fake/h264_hd.flv' || { tk h264 h264; fail "Ưu tiên H.264 phải lấy H.264"; }
+HEVC=0 tk h264 | grep -q 'hevc=0 age=0 url=http://fake/h264_hd.flv' || { HEVC=0 tk h264; fail "ffmpeg cũ (không đọc FLV H.265) phải lấy H.264"; }
+tk same | grep -q 'hevc=0 age=0 url=http://fake/h264_hd.flv' || { tk same; fail "chất lượng bằng nhau phải lấy H.264"; }
+tk hevc | grep -q 'live=1 hevc=1 age=0 url=http://fake/hevc_sd.flv' || { tk hevc; fail "kênh chỉ phát H.265 phải lấy hevcStreamData"; }
 tk none | grep -q 'url=http://fake/roominfo_sd1.flv' || { tk none; fail "không có link → phải hỏi room/info"; }
+# live giới hạn độ tuổi (18+): chưa đăng nhập → AgeLimited, có cookie sessionid → lấy được luồng
+tk age | grep -q 'live=1 hevc=0 age=1 url= ' || { tk age; fail "live 18+ chưa đăng nhập phải báo giới hạn độ tuổi"; }
+printf '# Netscape HTTP Cookie File\n127.0.0.1\tFALSE\t/\tFALSE\t0\tsessionid\tabc\n' > "$TK/ck.txt"
+tk age x "$TK/ck.txt" | grep -q 'url=http://fake/roominfo_sd1.flv' || { tk age x "$TK/ck.txt"; fail "live 18+ có cookie đăng nhập phải lấy được luồng"; }
 echo "✅ Link luồng live TikTok OK"
 
 echo "== 7. Tự thêm tvideoauto vào cấu hình trợ lý AI (HOME giả – skill tkit-link mục 7a) =="

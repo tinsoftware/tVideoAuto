@@ -97,6 +97,7 @@ type
     LiveStart: Int64;         // live: giờ bắt đầu phiên (unix) theo API – phân biệt phiên mới khi thử lại
     LiveTries: Integer;       // live: số lần theo dõi kênh thử lại thẻ này vì chưa ghi được (giãn dần)
     LiveNoStream: Boolean;    // live TikTok: API báo đang live nhưng chưa đưa link luồng
+    LiveAgeLimited: Boolean;  // live TikTok giới hạn độ tuổi (18+) – cần cookie tài khoản đã đăng nhập
     Files: TStringList;       // file kết quả
     Upload: string;           // link đã đăng đầu tiên (YouTube nếu có, không thì link web đầu tiên của Links)
     UploadYt: string;         // link YouTube ('' = không đăng YouTube)
@@ -2162,6 +2163,7 @@ begin
     JobMgr.Lock;
     FJob.LiveStart := tt.StartTime;
     FJob.LiveNoStream := tt.Ok and tt.Live and (tt.StreamUrl = '');
+    FJob.LiveAgeLimited := FJob.LiveNoStream and tt.AgeLimited;
     JobMgr.Unlock;
     SetThumb(tt.Cover);
     if FTik then
@@ -2273,7 +2275,11 @@ begin
       begin
         // link live nhưng kênh không live → Bỏ qua (không tính là lỗi)
         JobMgr.Lock;
-        if FJob.LiveNoStream then
+        if FJob.LiveAgeLimited then
+          // room/info 4003110: live giới hạn độ tuổi – TikTok chỉ đưa luồng cho tài khoản đã đăng nhập
+          FJob.Msg := _('Live giới hạn độ tuổi (18+): TikTok chỉ đưa luồng phát cho tài khoản đã đăng nhập.') + ' ' +
+            _('Đăng nhập TikTok rồi chọn nguồn cookies ở Cài đặt › Đăng nhập & cookies (Windows: Trình duyệt trong app hoặc Firefox).')
+        else if FJob.LiveNoStream then
           // API TikTok báo đang live nhưng không đưa link luồng, trang live (yt-dlp) lại báo không live
           FJob.Msg := _('TikTok báo kênh đang live nhưng chưa lấy được luồng phát – tự thử lại sau ít phút trên chính thẻ này.')
         else
