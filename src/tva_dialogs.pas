@@ -90,7 +90,7 @@ function LibRenameDialog(AOwner: TComponent; Count: Integer; var Tpl: string; Pr
 implementation
 
 uses
-  tva_brand, tva_ui, tva_sys, tva_i18n, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, tva_proform, tva_history, tva_ytstats, tva_postsched, tva_highlight, LazUTF8;
+  tva_brand, tva_ui, tva_sys, tva_i18n, tva_update, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, tva_proform, tva_history, tva_ytstats, tva_postsched, tva_highlight, LazUTF8;
 
 { TFieldForm }
 
@@ -2218,6 +2218,9 @@ begin
 
   y := S(14);
   L(_('Phiên bản ') + AppVersion + ' · ' + OSName, True, ClrInk, S(20));
+  // tình trạng cập nhật (Chuẩn tKit 12/2026 – bấm nút phiên bản xanh mở hộp này)
+  if (Store.Settings.LastUpdateCheck > 0) and ((Store.Settings.UpdLatest = '') or (CompareVersion(Store.Settings.UpdLatest, AppVersion) <= 0)) then
+    L(Format(_('Đang dùng bản mới nhất · kiểm tra lúc %s'), [FormatDateTime('hh:nn dd/mm/yyyy', Store.Settings.LastUpdateCheck)]), False, ClrOk, S(20));
   LblPro := L(ProStatusText, False, ClrPrimary, S(20));
   L(_('Tải video HD đa nền tảng, tự phát hiện & ghi livestream, theo dõi kênh tự tải video mới, xử lý và tải lên YouTube theo quy tắc.'),
     False, ClrText, S(20));

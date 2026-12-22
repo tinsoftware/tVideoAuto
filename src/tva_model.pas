@@ -187,6 +187,8 @@ type
     ClipWatch: Boolean;        // theo dõi bảng tạm: sao chép link → gợi ý tải ở góc dưới phải (mặc định tắt)
     ClipMax: Integer;          // số gợi ý hiện cùng lúc (1–5, mới nhất ở trên)
     SkipVersion: string;       // bản người dùng chọn "bỏ qua"
+    UpdLatest: string;         // bản mới nhất đã thấy lần kiểm tra gần nhất (nút phiên bản – Chuẩn tKit 12/2026)
+    UpdPub: TDateTime;         // ngày phát hành bản đó (0 = không biết)
     PresetsRev: Integer;       // phiên bản bộ mẫu xử lý đã bổ sung (để người dùng cũ nhận mẫu mới đúng 1 lần)
     MinFreeMB: Integer;        // ổ lưu còn trống dưới N MB → không bắt đầu việc mới, dừng an toàn việc đang chạy (0 = tắt, tối thiểu 200)
     CleanMode: Integer;        // Tự dọn ổ đĩa (tva_cleanup): 0 tắt · 1 Thùng rác · 2 xóa hẳn · 3 chuyển lên nơi lưu trữ
@@ -1533,6 +1535,8 @@ begin
   Result.Add('telegramMenu', TgMenu);
   Result.Add('lastUpdateCheck', LastUpdateCheck);
   Result.Add('skipVersion', SkipVersion);
+  Result.Add('updLatest', UpdLatest);
+  Result.Add('updPub', UpdPub);
   Result.Add('queueMode', QueueView);
   Result.Add('queueCols', QueueCols);
   Result.Add('histView', HistView);
@@ -1646,6 +1650,8 @@ begin
   TgMenu := JBool(O, 'telegramMenu', True);
   LastUpdateCheck := O.Get('lastUpdateCheck', Double(0));
   SkipVersion := JStr(O, 'skipVersion', '');
+  UpdLatest := JStr(O, 'updLatest', '');
+  UpdPub := O.Get('updPub', Double(0));
   if O.IndexOfName('queueMode') >= 0 then
     QueueView := JInt(O, 'queueMode', 0)
   else if JInt(O, 'queueView', 0) = 1 then   // bản cũ: 0 chi tiết · 1 rút gọn · 2 ảnh bìa

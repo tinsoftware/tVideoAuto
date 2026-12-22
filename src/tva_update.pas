@@ -22,6 +22,7 @@ type
     Ok: Boolean;            // hỏi được máy chủ (False → Err)
     Newer: Boolean;         // có bản mới hơn bản đang chạy
     Version: string;        // '1.2.3'
+    PubDate: TDateTime;     // ngày phát hành bản mới nhất (published_at / pub) – 0 nếu không biết
     Notes: string;          // ghi chú phát hành (rút gọn)
     PageUrl: string;        // trang phát hành
     AssetName: string;      // file cho hệ điều hành này ('' → chỉ mở trang)
@@ -277,6 +278,21 @@ begin
     end;
 end;
 
+{ "2026-12-20T10:11:01Z" / "2026-12-20" → ngày (0 nếu không đọc được) }
+function IsoDay(const S: string): TDateTime;
+var
+  y, m, d: Integer;
+begin
+  Result := 0;
+  if Length(S) < 10 then
+    Exit;
+  y := StrToIntDef(Copy(S, 1, 4), 0);
+  m := StrToIntDef(Copy(S, 6, 2), 0);
+  d := StrToIntDef(Copy(S, 9, 2), 0);
+  if not TryEncodeDate(y, m, d, Result) then
+    Result := 0;
+end;
+
 { hỏi một nguồn: URL trả về JSON dạng GitHub Release (tag_name, html_url, body, assets)
   hoặc dạng tinsoftware.net (version, page, notes, assets[name,url,size,sha256]) }
 function AskSource(const Url: string): TUpdateInfo;
@@ -307,12 +323,14 @@ begin
     if o.Find('tag_name') <> nil then
     begin
       Result.Version := o.Get('tag_name', '');
+      Result.PubDate := IsoDay(o.Get('published_at', ''));
       Result.PageUrl := o.Get('html_url', '');
       Result.Notes := LeftStr(o.Get('body', ''), 6000);
     end
     else if o.Find('version') <> nil then
     begin
       Result.Version := o.Get('version', '');
+      Result.PubDate := IsoDay(o.Get('pub', o.Get('published_at', '')));
       Result.PageUrl := o.Get('page', '');
       Result.Notes := LeftStr(o.Get('notes', ''), 6000);
     end

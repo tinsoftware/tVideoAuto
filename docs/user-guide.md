@@ -61,7 +61,7 @@ restarts itself to apply the change.
 
 | Area | Contents |
 |---|---|
-| Top bar | Logo, icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **About** (version, **Check for updates**, shortcuts, contact), **Settings** (far right – opens the Settings tab, **Ctrl+,**) |
+| Top bar | Logo (click the logo / app name = **About**), **version button** (always shown, colour = update status – [Updating the app](#16-updating-the-app)), icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **About** (version, **Check for updates**, shortcuts, contact), **Settings** (far right – opens the Settings tab, **Ctrl+,**) |
 | Link row | **PASTE LINK** · link box · **DOWNLOAD** · *Find videos in page source* · *In-app browser* (Windows) · **Rule** box |
 | Quick options bar | **Profile** · **Type** · **Quality** · **Format** · **Thumbnail** · **Subtitles** · save-folder button · open save folder · **Download options** |
 | Tabs | **Queue** · **History** · **Library** · **Watched channels** · **Rules** · **Video tools** · **Posting schedule** · **Settings** – in workflow order: download → keep → watch → apply rules → process → post |
@@ -731,9 +731,9 @@ The left column picks a settings group; each group has its own page (long pages 
 | **Upload & publish** | Track post-upload views · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 14](#14-uploading-to-youtube--other-platforms) |
 | **Telegram** | Sending links from your phone – see [section 12](#12-sending-links-from-your-phone-via-telegram) |
 | **AI assistant (MCP)** | PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see [section 18](#18-command-line-servers), *AI assistants* |
-| **Linked apps** | tinsoftware desktop apps (tFolderAudit, tNetKit, tCleanKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **About** |
+| **Linked apps** | tinsoftware desktop apps (tFolderAudit, tNetKit, tCleanKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **Move…** (only when the app is installed – copies it to a new folder, checks every file, deletes the old one, fixes shortcuts) · **About**. Download & install: choose a folder – the app installs **straight into it** (a folder with other files asks to use a subfolder) |
 | **Tools** | yt-dlp, ffmpeg: **Install / reinstall** · **Speech recognition model** (auto subtitles – model, spoken language, **Get model / install whisper.cpp**) · **Update yt-dlp** |
-| **License & updates** | **Pro license**: status (trial / Pro) · **Activate Pro…** · **Buy a license** – [Activate Pro](#activate-pro) · **tVideoAuto updates**: Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) |
+| **License & updates** | **Pro license**: status (trial / Pro) · **Activate Pro…** · **Buy a license** – [Activate Pro](#activate-pro) · **tVideoAuto updates**: Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) · **Install folder**: path · **Open folder** · **Move…** (copies the whole install folder to a new place, reopens the app there and deletes the old folder; fixes shortcuts, start with the computer, AI assistants – running jobs stop) |
 
 ### Auto disk cleanup
 
@@ -760,8 +760,11 @@ and retries. Keep the defaults to avoid being blocked.
 
 ## 16. Updating the app
 
-- The app checks for a new version on startup (at most once a day). When one is available the top bar shows an
-  **Update … available** button; click it and the app downloads it, verifies it (SHA-256), replaces its files and **restarts**.
+- **Version button** (first of the right-hand top bar buttons, always shown): **green** = up to date (click → About, with the check time) ·
+  **orange** = *X available* / *Restart to update* (click → update box) · **red** = *… · outdated* (the new version came out ≥ 30 days ago or you are ≥ 2 versions behind) ·
+  **dark** = not checked yet (click to check). In a narrow window it shrinks to icon + version.
+- The app checks for a new version on startup (at most once a day). When one is available the version button turns orange
+  **… available**; click it and the app downloads it, verifies it (SHA-256), replaces its files and **restarts**.
   Or click **About** (ⓘ) › **Check for updates**, or *Settings › License & updates › Check for updates*.
 - The **new version** box shows **What's new** – the list of changes in that version (also on the release page) – then choose **Update now**
   (or **Open download page** when this computer can't update itself) or **Later**; tick **Skip this version** to stop reminders for it.

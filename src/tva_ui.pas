@@ -10,7 +10,7 @@ uses
   Classes, SysUtils, Controls, Graphics, ExtCtrls, ImgList, Forms, Menus, LCLType, LCLIntf, Types, LazUTF8;
 
 type
-  TBtnKind = (bkPrimary, bkLight, bkDark, bkGhost, bkWarn, bkOk);
+  TBtnKind = (bkPrimary, bkLight, bkDark, bkGhost, bkWarn, bkOk, bkErr);
 
   { TTvaButton }
 
@@ -496,7 +496,7 @@ begin
   begin
     Cv.Font.Name := UIFontBody;
     Cv.Font.Style := [];
-    if B.Kind in [bkWarn, bkOk, bkGhost] then
+    if B.Kind in [bkWarn, bkOk, bkErr, bkGhost] then
       Cv.Font.Style := [fsBold];
   end;
   Cv.Font.Size := FS(9);
@@ -535,6 +535,7 @@ begin
     bkGhost: begin bg := ClrNavy2; fg := HexToColor('#E2E8F0'); br := HexToColor('#475569'); ic := 'W'; end;
     bkWarn: begin bg := HexToColor('#B45309'); fg := clWhite; br := bg; ic := 'W'; end;
     bkOk: begin bg := HexToColor('#166534'); fg := clWhite; br := bg; ic := 'W'; end;
+    bkErr: begin bg := HexToColor('#B91C1C'); fg := clWhite; br := bg; ic := 'W'; end;
   else
     begin bg := clWhite; fg := ClrText; br := HexToColor('#CBD5E1'); ic := 'D'; end;
   end;
@@ -564,6 +565,7 @@ begin
       bkDark, bkGhost: bg := HexToColor('#334155');
       bkWarn: bg := HexToColor('#92400E');
       bkOk: bg := HexToColor('#14532D');
+      bkErr: bg := HexToColor('#991B1B');
     end;
   end;
   // nền cha (bo góc)
