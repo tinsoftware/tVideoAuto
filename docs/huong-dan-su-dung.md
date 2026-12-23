@@ -84,6 +84,12 @@ Dán vào ô link (**mỗi dòng một link**) → bấm **TẢI XUỐNG**. App 
 | Trang kênh TikTok (`tiktok.com/@kenh`) | Kênh đang live → ghi live; không live → báo và gợi ý theo dõi |
 | Kênh / playlist | Dùng nút **Tải toàn bộ kênh / playlist** (bên cạnh) – bỏ qua video đã tải |
 
+**Tải nhiều link** – dán từ 2 link trở lên (hoặc bấm nút danh sách cạnh **TẢI XUỐNG**, kéo thả file `.txt` / `.csv` vào cửa sổ)
+mở hộp xem trước: dán được cả đoạn văn lẫn lộn (tin nhắn, ghi chú – app tự lọc link), **Mở file .txt / .csv…**; bảng từng link
+với nền tảng và tình trạng *Mới* · *Đang trong Hàng đợi* · *Đã tải (có trong Lịch sử)* (mặc định bỏ, tích để tải lại);
+link trùng (cùng video dù khác dạng link) tự gộp; dòng đếm *Sẵn sàng · trùng · đang trong Hàng đợi · đã tải*; chọn **Hồ sơ tải**
+và **Quy tắc** cho cả đợt → **TẢI N VIDEO**. Các video tải lần lượt theo *Cài đặt › Tải xuống* (số tải cùng lúc, mức thận trọng).
+
 Hình và tiếng tốt nhất được ghép tự động thành **MP4**. Mặc định ưu tiên **H.264 + AAC** khi cùng độ phân giải để mở được
 trên mọi máy, TV, điện thoại (tắt ở *Cài đặt › Tải xuống* nếu muốn AV1 / VP9).
 
@@ -682,7 +688,7 @@ Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài thì 
 | Trang | Nội dung chính |
 |---|---|
 | **Chung** | Ngôn ngữ, cỡ chữ · **Khởi động cùng máy tính** (chạy ẩn ở khay) · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube |
-| **Tải xuống** | Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · **Tự dọn ổ đĩa** (xem dưới) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm ([mục 13](#13-gợi-ý-tải-từ-bảng-tạm)) |
+| **Tải xuống** | Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · **Tự dọn ổ đĩa** (xem dưới) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · **Mức thận trọng với nền tảng**: *Tắt* (không giãn cách) · *Cân bằng* (mặc định: giãn 2 giây, tối đa 2 tải / nền tảng, 10 lượt kiểm tra live / phút, chờ 3–9 giây trước khi ghi live) · *Cẩn thận* (5 giây, 1 tải / nền tảng, 6 lượt / phút, chờ 5–15 giây – khi hay bị giới hạn) · *Tuỳ chỉnh* (tự đặt các ô) · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · **Tự thử lại khi lỗi tạm thời** (mặc định 3 lần, chờ 1 → 2 → 4… phút; không thử lại khi nền tảng chặn, video riêng tư / đã xoá, cần đăng nhập – thẻ lỗi ghi *tự thử lại lúc …*) · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm ([mục 13](#13-gợi-ý-tải-từ-bảng-tạm)) |
 | **Theo dõi kênh & live** | Bật theo dõi kênh khi mở app · Lịch theo dõi kênh · Lập lịch tải video mới · **Kiểm tra live tối đa (lượt / phút mỗi nền tảng)** (mặc định 10 – kênh có khung giờ riêng được ưu tiên trong khung đó; kênh cả ngày chia phần còn lại, chu kỳ tự giãn và rải ngẫu nhiên; nền tảng báo giới hạn thì giãn thêm, 30 phút yên ổn mới rút lại; 0 = không giới hạn) · Số livestream ghi cùng lúc · Chờ ngẫu nhiên trước khi ghi live · **Luồng live TikTok**: *Nét nhất* (mặc định) / *Ưu tiên H.264* |
 | **Đăng nhập & cookies** | Xem [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
 | **Tải lên & đăng** | Theo dõi lượt xem sau khi đăng · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem [mục 14](#14-tải-lên-youtube--nền-tảng-khác) |

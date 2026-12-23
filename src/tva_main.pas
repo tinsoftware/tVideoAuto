@@ -94,7 +94,7 @@ type
     CProf: TTvaCombo;                // hồ sơ tải (chọn → điền các ô bên cạnh)
     FProfMap: array of Integer;      // dòng của CProf → vị trí trong Store.Profiles (-1 tùy chỉnh · -2 quản lý hồ sơ)
     FSyncing: Boolean;
-    BtnGo, BtnAll, BtnPaste, BtnOpts, BtnSrc, BtnWeb: TTvaButton;
+    BtnGo, BtnAll, BtnPaste, BtnOpts, BtnSrc, BtnWeb, BtnBulk: TTvaButton;
     LblDlOpts: TLabel;
     Pages: TPageControl;
     TabBar: TTabBar;
@@ -218,7 +218,10 @@ type
     SetNav: TTvaSubNav;
     SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Ứng dụng liên kết · 8 Công cụ · 9 Bản quyền & cập nhật
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
-    SPar, SLive, SPerSite, SReqGap, SLiveBudget: TTvaSpin;
+    SPar, SLive, SPerSite, SReqGap, SLiveBudget, SRetry: TTvaSpin;
+    BtnCaution: array[0..3] of TTvaButton;   // Mức thận trọng: Tắt · Cân bằng · Cẩn thận · Tuỳ chỉnh
+    LblCaution: TLabel;
+    FCaution: Integer;
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
     EMonWin, ELiveDelay: TEdit;
     CTikCodec: TTvaCombo;
@@ -414,6 +417,11 @@ type
     procedure SProClick(Sender: TObject);
     procedure SBuyClick(Sender: TObject);
     procedure SCleanKitClick(Sender: TObject);
+    procedure BulkClick(Sender: TObject);
+    procedure OpenBulk(const Txt: string);
+    function BulkState(const Url: string): Integer;
+    procedure SCautionClick(Sender: TObject);
+    procedure ShowCaution;
     procedure RefreshVerBtn;
     procedure HeaderResize(Sender: TObject);
     procedure SInstOpenClick(Sender: TObject);
@@ -574,7 +582,7 @@ var
 implementation
 
 uses
-  {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
   tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients;
 
 {$IFDEF WINDOWS}
@@ -1006,6 +1014,10 @@ begin
   BtnAll.Hint := _('Tải toàn bộ kênh / playlist (bỏ qua video đã tải)');
   BtnAll.ShowHint := True;
   BtnAll.SetBounds(S(1076), S(14), S(36), S(36));
+  BtnBulk := MkBtn(QuickBar, '', 'list-plus', bkLight, @BulkClick);
+  BtnBulk.IconOnly := True;
+  BtnBulk.Hint := _('Tải nhiều link – dán danh sách / mở file .txt, xem trước rồi tải');
+  BtnBulk.ShowHint := True;
   BtnSrc := MkBtn(QuickBar, '', 'file-code', bkLight, @SrcClick);
   BtnSrc.IconOnly := True;
   BtnSrc.Hint := _('Tìm video trong mã nguồn trang (video trong bình luận Facebook, story…)');
@@ -1469,6 +1481,8 @@ begin
   // TVA_DLG=opts: mở hộp Tùy chọn tải ngay khi hiện cửa sổ (chụp ảnh)
   if GetEnvironmentVariable('TVA_DLG') = 'opts' then
     Application.QueueAsyncCall(@ShotDialog, 0)
+  else if GetEnvironmentVariable('TVA_DLG') = 'bulk' then
+    Application.QueueAsyncCall(@ShotDialog, 41)
   else if GetEnvironmentVariable('TVA_DLG') = 'update' then
     Application.QueueAsyncCall(@ShotDialog, 34)
   else if GetEnvironmentVariable('TVA_DLG') = 'watch' then
@@ -1823,10 +1837,37 @@ begin
   XArchive := Cb(_('Video tải xong tự chuyển sang thẻ Lịch sử'),
     _('Sau 30 giây (kịp thấy dấu xong) việc đã xong rời Hàng đợi, chỉ còn ở Lịch sử. Việc lỗi / dừng vẫn ở lại để thử lại.'));
   SPar := Sp(_('Số video tải cùng lúc'), 1, 10);
+  // Mức thận trọng: một lựa chọn đặt sẵn các giá trị giãn cách bên dưới + Kiểm tra live tối đa, Chờ trước khi ghi live (trang Theo dõi kênh & live)
+  Sec(_('Mức thận trọng với nền tảng'));
+  b := nil;
+  for i := 0 to 3 do
+  begin
+    case i of
+      0: BtnCaution[i] := Bt(_('Tắt'), '', bkLight, @SCautionClick, fx);
+      1: BtnCaution[i] := Bt(_('Cân bằng'), '', bkLight, @SCautionClick, b.Left + b.Width + S(8));
+      2: BtnCaution[i] := Bt(_('Cẩn thận'), '', bkLight, @SCautionClick, b.Left + b.Width + S(8));
+    else
+      BtnCaution[i] := Bt(_('Tuỳ chỉnh'), '', bkLight, @SCautionClick, b.Left + b.Width + S(8));
+    end;
+    BtnCaution[i].Tag := i;
+    b := BtnCaution[i];
+  end;
+  Inc(y, S(44));
+  LblCaution := TLabel.Create(Self);
+  LblCaution.Parent := SetBox;
+  LblCaution.AutoSize := False;
+  LblCaution.WordWrap := True;
+  LblCaution.ShowAccelChar := False;
+  LblCaution.Font.Size := FS(8);
+  LblCaution.Font.Color := ClrMuted;
+  LblCaution.SetBounds(fx, y - S(4), fw, S(40));
+  Inc(y, S(44));
   SPerSite := Sp(_('Tối đa tải cùng lúc trên một nền tảng'), 0, 10,
     _('Tránh dồn nhiều yêu cầu vào cùng một nền tảng (VD TikTok) dễ bị giới hạn tạm thời. 0 = không giới hạn riêng.'));
   SReqGap := Sp(_('Giãn cách giữa các lần hỏi cùng nền tảng (giây)'), 0, 30,
     _('Áp dụng khi kiểm tra kênh và tải cả kênh. Nền tảng báo gọi quá dày (HTTP 429 / captcha) → app tự nghỉ 1 → 2 → 4… phút.'));
+  SRetry := Sp(_('Tự thử lại khi lỗi tạm thời (lần)'), 0, 10,
+    _('Lỗi mạng / máy chủ chập chờn: chờ 1 → 2 → 4… phút rồi tự tải lại. Lỗi do nền tảng chặn, video riêng tư / đã xoá, cần đăng nhập thì không tự thử lại. 0 = tắt.'));
   XH264 := Cb(_('Ưu tiên H.264 + AAC khi cùng độ phân giải'), _('Mở được trên mọi máy / TV, đăng lại không lỗi. Bỏ chọn để lấy bản AV1/VP9 nhẹ hơn.'));
   ERate := Ed(_('Giới hạn tốc độ'), _('VD 5M = 5 MB/giây · để trống = không giới hạn.'));
   EProxy := Ed(_('Proxy'), _('VD http://127.0.0.1:8080 hoặc socks5://… · để trống = không dùng.'));
@@ -2710,6 +2751,9 @@ begin
   XAutoStart.Checked := StartupEnabled;
   EMonWin.Text := s.MonitorWindow;
   ELiveDelay.Text := s.LiveDelay;
+  SRetry.Value := s.RetryMax;
+  FCaution := s.Caution;
+  ShowCaution;
   CTikCodec.ItemIndex := EnsureRange(s.TikCodec, 0, 1);
   SMinFree.Value := s.MinFreeMB;
   CClean.ItemIndex := EnsureRange(s.CleanMode, 0, 3);
@@ -2960,7 +3004,7 @@ begin
       if IsHeldJob(j, held) then
         SetSub(7, _('Đã tạm hoãn ghi live kênh này – tự theo dõi lại khi phiên live kết thúc'))
       else if j.Error <> '' then
-        SetSub(7, FriendlyErr(j.Error))
+        SetSub(7, FriendlyErr(j.Error) + RetryNote(j))
       else if j.Msg <> '' then
         SetSub(7, j.Msg)
       else if j.Upload <> '' then
@@ -4291,6 +4335,8 @@ begin
   x := BtnAll.Left - S(6);
   BtnSrc.SetBounds(x - S(36), S(14), S(36), S(36));
   x := BtnSrc.Left - S(6);
+  BtnBulk.SetBounds(x - S(36), S(14), S(36), S(36));
+  x := BtnBulk.Left - S(6);
   if BtnWeb.Visible then
   begin
     BtnWeb.SetBounds(x - S(36), S(14), S(36), S(36));
@@ -4634,10 +4680,16 @@ begin
   n := 0;
   for ln in string(EUrl.Text).Split([#10, #13, ' ']) do
     if Pos('://', ln) > 0 then
-    begin
-      JobMgr.AddUrl(Trim(ln), jkVideo, CurQuality, CurRuleName);
       Inc(n);
-    end;
+  // từ 2 link trở lên → hộp Tải nhiều link (xem trước, bỏ trùng / đã tải)
+  if n >= 2 then
+  begin
+    OpenBulk(EUrl.Text);
+    Exit;
+  end;
+  for ln in string(EUrl.Text).Split([#10, #13, ' ']) do
+    if Pos('://', ln) > 0 then
+      JobMgr.AddUrl(Trim(ln), jkVideo, CurQuality, CurRuleName);
   if n = 0 then
   begin
     MessageDlg(AppName, _('Dán link video (bắt đầu bằng https://).'), mtInformation, [mbOK], 0);
@@ -5161,7 +5213,7 @@ begin
       r.Info := info;
       if (j.Error <> '') and not j.Active then
       begin
-        r.Err := FriendlyErr(j.Error);
+        r.Err := FriendlyErr(j.Error) + RetryNote(j);
         r.ErrHint := j.Error;
       end;
       rows := Concat(rows, [r]);
@@ -5625,6 +5677,15 @@ begin
   if Data = 9 then
   begin
     STgCustom(nil);
+    Exit;
+  end;
+  if Data = 41 then
+  begin
+    // TVA_DLG=bulk: hộp Tải nhiều link với danh sách mẫu (kênh mẫu @kenhmau)
+    OpenBulk('Danh sách tối nay:' + LineEnding + 'https://www.tiktok.com/@kenhmau/video/7300000000000000001' + LineEnding + {noi18n}
+      'https://www.youtube.com/watch?v=aaaaaaaaaaa https://youtu.be/aaaaaaaaaaa' + LineEnding + {noi18n}
+      'https://www.facebook.com/watch/?v=1000000000000001' + LineEnding + 'https://www.tiktok.com/@kenhmau/video/7000' + LineEnding + 'https://vimeo.com/100000001' + LineEnding + {noi18n}
+      'https://www.instagram.com/reel/AbCdEf12345/'); {noi18n}
     Exit;
   end;
   if Data = 40 then
@@ -7074,6 +7135,12 @@ begin
       OpenPageSource(ReadTextFile(FileNames[0]));
       Exit;
     end;
+    // danh sách link (.txt / .csv) → Tải nhiều link
+    if (ext = '.txt') or (ext = '.csv') then
+    begin
+      OpenBulk(ReadTextFile(FileNames[0]));
+      Exit;
+    end;
   end;
   ProcAddFiles(FileNames);
   Pages.ActivePage := TsProc;
@@ -7521,6 +7588,8 @@ begin
     s.AutoStart := XAutoStart.Checked;
     s.MonitorWindow := Trim(EMonWin.Text);
     s.LiveDelay := Trim(ELiveDelay.Text);
+    s.RetryMax := SRetry.Value;
+    s.ApplyCaution(FCaution);   // mức đặt sẵn ghi đè 4 giá trị giãn cách; Tuỳ chỉnh giữ giá trị trong ô
     s.TikCodec := Max(0, CTikCodec.ItemIndex);
     s.MinFreeMB := SMinFree.Value;
     s.CleanMode := Max(0, CClean.ItemIndex);
@@ -8300,6 +8369,95 @@ begin
   if StartupEnabled then
     SetStartup(True, err);
   GAfterMoveMsg := Format(_('Đã sửa: lối tắt Desktop / Start menu, khởi động cùng máy, %d trợ lý AI.'), [nm]);
+end;
+
+procedure TMainForm.SCautionClick(Sender: TObject);
+begin
+  FCaution := TComponent(Sender).Tag;
+  ShowCaution;
+end;
+
+{ Mức thận trọng: tô nút đang chọn; mức đặt sẵn điền giá trị vào 4 ô (khoá lại), Tuỳ chỉnh mở khoá để tự đặt }
+procedure TMainForm.ShowCaution;
+var
+  i: Integer;
+  pre: Boolean;
+begin
+  if BtnCaution[0] = nil then
+    Exit;
+  FCaution := EnsureRange(FCaution, CAUTION_OFF, CAUTION_CUSTOM);
+  for i := 0 to 3 do
+  begin
+    if i = FCaution then
+      BtnCaution[i].Kind := bkPrimary
+    else
+      BtnCaution[i].Kind := bkLight;
+    BtnCaution[i].Invalidate;
+  end;
+  pre := FCaution < CAUTION_CUSTOM;
+  if pre then
+  begin
+    SReqGap.Value := CAUTION_GAP[FCaution];
+    SPerSite.Value := CAUTION_SITE[FCaution];
+    SLiveBudget.Value := CAUTION_BUDGET[FCaution];
+    ELiveDelay.Text := CAUTION_DELAY[FCaution];
+  end;
+  SReqGap.Enabled := not pre;
+  SPerSite.Enabled := not pre;
+  SLiveBudget.Enabled := not pre;
+  ELiveDelay.Enabled := not pre;
+  case FCaution of
+    CAUTION_OFF: LblCaution.Caption := _('Không giãn cách – nhanh nhất nhưng dễ bị nền tảng giới hạn tần suất (429 / captcha). Chỉ nên dùng khi tải ít.');
+    CAUTION_CAREFUL: LblCaution.Caption := _('Hợp khi bị giới hạn tần suất thường xuyên hoặc theo dõi rất nhiều kênh: chậm hơn nhưng ít bị chặn.');
+    CAUTION_CUSTOM: LblCaution.Caption := _('Tự đặt các ô bên dưới và ở trang Theo dõi kênh & live.');
+  else
+    LblCaution.Caption := _('Mặc định, hợp với đa số người dùng.');
+  end;
+  if pre and (FCaution <> CAUTION_OFF) then
+    LblCaution.Caption := LblCaution.Caption + ' ' +
+      Format(_('Giãn cách %d giây · tối đa %d tải / nền tảng · %d lượt kiểm tra live / phút · chờ %s giây trước khi ghi live.'),
+      [CAUTION_GAP[FCaution], CAUTION_SITE[FCaution], CAUTION_BUDGET[FCaution], CAUTION_DELAY[FCaution]]);
+end;
+
+procedure TMainForm.BulkClick(Sender: TObject);
+var
+  t: string;
+begin
+  t := EUrl.Text;
+  if Pos('://', t) = 0 then
+    t := '';
+  OpenBulk(t);
+end;
+
+{ 0 chưa có · 1 đang trong Hàng đợi · 2 đã tải (Lịch sử) – so theo VideoKey }
+function TMainForm.BulkState(const Url: string): Integer;
+begin
+  Result := 0;
+  if JobMgr.HasUrl(Url, True) then
+    Exit(1);
+  if ClipIsDone(Url) then
+    Result := 2;
+end;
+
+procedure TMainForm.OpenBulk(const Txt: string);
+var
+  urls: TStringList;
+  prof, rule, u: string;
+begin
+  urls := TStringList.Create;
+  try
+    if not BulkDownloadDialog(Self, Txt, @BulkState, CRule.ItemIndex, urls, prof, rule) then
+      Exit;
+    for u in urls do
+      JobMgr.AddUrl(u, jkVideo, CurQuality, rule, nil, prof);
+    EUrl.Text := '';
+    Pages.ActivePage := TsQueue;
+    JobMgr.Tick;
+    if urls.Count > 0 then
+      JobMgr.Event(Format(_('Đã thêm %d video vào Hàng đợi (Tải nhiều link).'), [urls.Count]));
+  finally
+    urls.Free;
+  end;
 end;
 
 procedure TMainForm.SInstOpenClick(Sender: TObject);

@@ -10,6 +10,17 @@ interface
 uses
   Classes, SysUtils, fpjson, jsonparser, Contnrs;
 
+const
+  CAUTION_OFF = 0;
+  CAUTION_BALANCED = 1;
+  CAUTION_CAREFUL = 2;
+  CAUTION_CUSTOM = 3;
+  { giá trị từng mức: giãn cách (giây) · tối đa tải / nền tảng · kiểm tra live / phút · chờ trước khi ghi live }
+  CAUTION_GAP: array[0..2] of Integer = (0, 2, 5);
+  CAUTION_SITE: array[0..2] of Integer = (0, 2, 1);
+  CAUTION_BUDGET: array[0..2] of Integer = (0, 10, 6);
+  CAUTION_DELAY: array[0..2] of string = ('0', '3-9', '5-15');
+
 type
   TDaySet = set of 1..7;     // thứ trong tuần ISO: 1 = thứ Hai … 7 = Chủ nhật
 
@@ -135,6 +146,8 @@ type
     MaxParallel: Integer;      // số video thường tải cùng lúc
     MaxPerSite: Integer;       // tối đa tải cùng lúc trên MỘT nền tảng (0 = không giới hạn riêng)
     RequestGap: Integer;       // giãn cách tối thiểu (giây) giữa 2 lần hỏi cùng một nền tảng
+    RetryMax: Integer;         // tải lỗi tạm thời (mạng…) → tự thử lại tối đa N lần, chờ 1 → 2 → 4… phút; 0 = tắt
+    Caution: Integer;          // mức thận trọng: 0 Tắt · 1 Cân bằng · 2 Cẩn thận · 3 Tuỳ chỉnh (ApplyCaution đặt các giá trị)
     LiveBudget: Integer;       // tối đa lượt kiểm tra live / phút mỗi nền tảng (kênh có khung giờ ưu tiên, kênh cả ngày giãn ra) – 0 = không giới hạn
     MaxLive: Integer;          // số livestream ghi cùng lúc
     PreferH264: Boolean;       // ưu tiên H.264/AAC – mở được trên mọi máy
@@ -216,6 +229,9 @@ type
     { nhớ giá trị đã nhập (group / hours / folder / file) – tối đa 12 mỗi loại }
     procedure Remember(const Kind, V: string);
     function RecentOf(const Kind: string): TStringArray;
+    { mức thận trọng (Caution) → giãn cách lượt hỏi, tối đa tải mỗi nền tảng, kiểm tra live / phút, chờ trước khi ghi live }
+    procedure ApplyCaution(Level: Integer);
+    function DetectCaution: Integer;
     function ToJson: TJSONObject;
     procedure FromJson(O: TJSONObject);
   end;
@@ -1401,6 +1417,8 @@ begin
   MaxPerSite := 2;
   RequestGap := 2;
   LiveBudget := 10;
+  RetryMax := 3;
+  Caution := 1;
   McpOn := True;
   McpWrite := True;
   MaxLive := 10;
@@ -1483,6 +1501,28 @@ begin
   end;
 end;
 
+procedure TSettings.ApplyCaution(Level: Integer);
+begin
+  Caution := Level;
+  if (Level < 0) or (Level > CAUTION_CAREFUL) then
+    Exit;   // Tuỳ chỉnh: giữ các giá trị người dùng đặt
+  RequestGap := CAUTION_GAP[Level];
+  MaxPerSite := CAUTION_SITE[Level];
+  LiveBudget := CAUTION_BUDGET[Level];
+  LiveDelay := CAUTION_DELAY[Level];
+end;
+
+function TSettings.DetectCaution: Integer;
+var
+  i: Integer;
+begin
+  for i := CAUTION_OFF to CAUTION_CAREFUL do
+    if (RequestGap = CAUTION_GAP[i]) and (MaxPerSite = CAUTION_SITE[i]) and (LiveBudget = CAUTION_BUDGET[i]) and
+      (Trim(LiveDelay) = CAUTION_DELAY[i]) then
+      Exit(i);
+  Result := CAUTION_CUSTOM;
+end;
+
 function TSettings.ToJson: TJSONObject;
 var
   ra, rv: TJSONArray;
@@ -1495,6 +1535,8 @@ begin
   Result.Add('maxPerSite', MaxPerSite);
   Result.Add('requestGap', RequestGap);
   Result.Add('liveBudget', LiveBudget);
+  Result.Add('retryMax', RetryMax);
+  Result.Add('caution', Caution);
   Result.Add('maxLive', MaxLive);
   Result.Add('preferH264', PreferH264);
   Result.Add('cookiesBrowser', CookiesBrowser);
@@ -1639,6 +1681,11 @@ begin
   SubLang := JStr(O, 'subLang', 'auto');
   ProcOutDir := JStr(O, 'procOutDir', '');
   LiveDelay := JStr(O, 'liveDelay', '3-9');
+  RetryMax := JInt(O, 'retryMax', 3);
+  // bản cũ chưa có mức thận trọng → nhận ra từ các giá trị đang đặt (khớp mức nào thì là mức đó, không thì Tuỳ chỉnh)
+  Caution := JInt(O, 'caution', -1);
+  if (Caution < 0) or (Caution > CAUTION_CUSTOM) then
+    Caution := DetectCaution;
   TikCodec := JInt(O, 'tikCodec', 0);
   // bản cũ lưu theo GB (minFreeGB) → đổi sang MB
   MinFreeMB := JInt(O, 'minFreeMB', JInt(O, 'minFreeGB', 2) * 1024);

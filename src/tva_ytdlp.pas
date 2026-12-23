@@ -62,6 +62,9 @@ function FriendlyErr(const E: string): string;
   cookies.txt thiếu dòng đầu "# Netscape HTTP Cookie File" → chuyển sang DataDir/cookies-converted-<băm đường dẫn>.txt (làm lại khi file gốc đổi);
   không đọc được → '' (bỏ qua cookie thay vì làm hỏng mọi lần tải). Err = lý do khi '' }
 function UsableCookiesFile(const Src: string; out Err: string): string;
+{ lỗi tạm thời (mạng chập chờn, máy chủ 5xx, tải dở) – tự thử lại được; lỗi do video / quyền / nền tảng chặn (429, 403, bot,
+  đăng nhập, riêng tư, đã xoá, không hỗ trợ, thiếu công cụ, ổ đầy) → False, không tự thử lại }
+function IsRetryableErr(const E: string): Boolean;
 { lỗi "kênh không live" (yt-dlp / API) – việc ghi live nên là Bỏ qua, không phải Lỗi }
 function IsNotLiveErr(const E: string): Boolean;
 
@@ -219,6 +222,32 @@ begin
   l := LowerCase(E);
   Result := (Pos('not currently live', l) > 0) or (Pos('is not live', l) > 0) or (Pos('not live now', l) > 0) or
     (Pos('stream is offline', l) > 0) or (Pos('user is offline', l) > 0) or (Pos('channel is offline', l) > 0);
+end;
+
+function IsRetryableErr(const E: string): Boolean;
+const
+  PERM: array[0..42] of string = ('not currently live', 'is not live', 'offline', 'will begin in', 'premieres in', 'scheduled to start',
+    'upcoming', 'not a bot', 'confirm your age', 'age-restrict', 'age restrict', 'inappropriate', 'private', 'members',
+    'join this channel', 'subscription', 'premium', 'cookies', 'login', 'log in', 'sign in', 'authentication',
+    'not available in your', 'geo', 'unavailable', 'removed', 'no longer available', 'deleted', 'does not exist',
+    '429', 'too many requests', 'rate-limit', 'rate limit', 'captcha', '403', 'forbidden', '404', 'unsupported url',
+    'requested format', 'no video formats', 'no space left', 'disk full', 'not installed');
+var
+  l, k: string;
+begin
+  l := LowerCase(E);
+  if Trim(l) = '' then
+    Exit(False);
+  // máy chủ lỗi tạm (5xx) – "503 Service Unavailable" không phải video không còn
+  if (Pos('http error 5', l) > 0) or (Pos('internal server error', l) > 0) or (Pos('bad gateway', l) > 0) then
+    Exit(True);
+  for k in PERM do
+    if Pos(k, l) > 0 then
+      Exit(False);
+  // thiếu công cụ / ổ lưu (thông báo tiếng Việt của app)
+  if (Pos('cài đặt › công cụ', l) > 0) or (Pos('ổ lưu', l) > 0) or (Pos('không tìm thấy file', l) > 0) then  {noi18n}
+    Exit(False);
+  Result := True;
 end;
 
 function FriendlyErr(const E: string): string;

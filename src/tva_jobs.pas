@@ -95,7 +95,9 @@ type
     Done, Count: Integer;     // playlist: số video xong / tổng (nếu biết)
     Parts: Integer;           // live: số phần đã ghi
     LiveStart: Int64;         // live: giờ bắt đầu phiên (unix) theo API – phân biệt phiên mới khi thử lại
-    LiveTries: Integer;       // live: số lần theo dõi kênh thử lại thẻ này vì chưa ghi được (giãn dần)
+    LiveTries: Integer;
+    AutoTries: Integer;       // tải: số lần đã tự thử lại sau lỗi tạm thời (Settings.RetryMax)
+    AutoRetryAt: TDateTime;   // tải lỗi: giờ sẽ tự thử lại (0 = không)       // live: số lần theo dõi kênh thử lại thẻ này vì chưa ghi được (giãn dần)
     LiveNoStream: Boolean;    // live TikTok: API báo đang live nhưng chưa đưa link luồng
     LiveAgeLimited: Boolean;  // live TikTok giới hạn độ tuổi (18+) – cần cookie tài khoản đã đăng nhập
     Files: TStringList;       // file kết quả
@@ -181,6 +183,7 @@ type
     procedure Stop(AId: Integer);
     { live đang ghi: kết thúc file hiện tại (xử lý như bình thường) rồi ghi tiếp sang việc / file mới. False nếu không phải live đang ghi }
     function Cut(AId: Integer): Boolean;
+    procedure AutoRetry;
     procedure Retry(AId: Integer);
     { "Tải ngay": việc đang chờ / đã dừng / lỗi → bắt đầu ngay, vượt giới hạn tải cùng lúc. False nếu việc đang chạy / đã xong }
     function Prioritize(AId: Integer): Boolean;
@@ -208,6 +211,9 @@ var
   JobMgr: TJobMgr;
 
 function StateColorKey(S: TJobState): Char;
+
+{ ghi chú hẹn tự thử lại sau dòng lỗi (gọi khi đang giữ JobMgr.Lock) }
+function RetryNote(J: TJob): string;
 
 implementation
 
@@ -821,6 +827,7 @@ begin
   // việc tải xong tự rời Hàng đợi sau ARCHIVE_DELAY giây (đã ghi ở thẻ Lịch sử) – để kịp thấy dấu ✓, kịp báo Telegram
   if Store.Settings.AutoArchive then
     ArchiveDone(ARCHIVE_DELAY);
+  AutoRetry;
   Lock;
   try
     vod := 0;
@@ -958,6 +965,69 @@ begin
   Changed;
 end;
 
+{ tự thử lại việc tải lỗi do sự cố tạm thời: chờ 1 → 2 → 4 → 8… phút (tối đa 30), tối đa Settings.RetryMax lần;
+  lỗi do video / quyền / nền tảng chặn không thử lại (IsRetryableErr) }
+procedure TJobMgr.AutoRetry;
+var
+  i, n, mx: Integer;
+  j: TJob;
+  ids, tries: array of Integer;
+  msg: string;
+begin
+  mx := Store.Settings.RetryMax;
+  if mx <= 0 then
+    Exit;
+  ids := nil;
+  tries := nil;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+    begin
+      j := Job(i);
+      if (j.State <> jsFailed) or not (j.Kind in [jkVideo, jkPlaylist]) or j.StopReq or (j.Finished <= 0) or
+        ((j.Thread <> nil) and not j.Thread.Finished) then
+        Continue;
+      if j.AutoRetryAt = 0 then
+      begin
+        if (j.AutoTries < mx) and IsRetryableErr(j.Error) then
+          j.AutoRetryAt := IncMinute(j.Finished, Min(30, 1 shl Min(j.AutoTries, 5)));
+      end
+      else if Now >= j.AutoRetryAt then
+      begin
+        ids := Concat(ids, [j.Id]);
+        tries := Concat(tries, [j.AutoTries + 1]);
+      end;
+    end;
+  finally
+    Unlock;
+  end;
+  for i := 0 to High(ids) do
+  begin
+    Retry(ids[i]);
+    Lock;
+    try
+      j := ById(ids[i]);
+      if j = nil then
+        Continue;
+      j.AutoTries := tries[i];
+      n := tries[i];
+      msg := Format(_('Tự thử lại lần %d/%d: %s'), [n, mx, IfThen(j.Title <> '', j.Title, j.Url)]);
+    finally
+      Unlock;
+    end;
+    Event(msg);
+  end;
+end;
+
+{ "· tự thử lại lúc 14:05 (lần 2/3)" sau dòng lỗi; '' nếu không hẹn }
+function RetryNote(J: TJob): string;
+begin
+  Result := '';
+  if (J.State = jsFailed) and (J.AutoRetryAt > 0) then
+    Result := ' · ' + Format(_('tự thử lại lúc %s (lần %d/%d)'), [FormatDateTime('hh:nn', J.AutoRetryAt), J.AutoTries + 1,
+      Store.Settings.RetryMax]);
+end;
+
 procedure TJobMgr.Retry(AId: Integer);
 var
   j: TJob;
@@ -983,6 +1053,8 @@ begin
     j.Pct := -1;
     j.Bytes := 0;
     j.Files.Clear;
+    j.AutoTries := 0;   // thử lại tay → đếm lại từ đầu (lần tự thử lại khôi phục số đếm sau khi gọi)
+    j.AutoRetryAt := 0;
   finally
     Unlock;
   end;

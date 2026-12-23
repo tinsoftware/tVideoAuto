@@ -40,6 +40,9 @@ type
     procedure Finish;
     property LastNote: TLabel read FLastNote;
     property OkButton: TControl read FBtnOk;
+    { cho hộp thoại ở unit khác dựng thêm điều khiển tự do (VD bảng xem trước – tva_bulkdlg) }
+    property Box: TScrollBox read FBox;
+    property CurY: Integer read FY write FY;
   end;
 
 function EditChannel(AOwner: TComponent; C: TChannel; IsNew: Boolean): Boolean;
