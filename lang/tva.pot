@@ -5970,15 +5970,15 @@ msgstr ""
 msgid "%s: %d video mới"
 msgstr ""
 
-#: src/tva_monitor.pas:276 src/tva_monitor.pas:367
+#: src/tva_monitor.pas:276 src/tva_monitor.pas:368
 msgid "Nền tảng đang giới hạn tần suất – tạm nghỉ tới %s"
 msgstr ""
 
-#: src/tva_monitor.pas:377
+#: src/tva_monitor.pas:378
 msgid "Chờ lượt kiểm tra (giãn cách) – lúc %s"
 msgstr ""
 
-#: src/tva_monitor.pas:444
+#: src/tva_monitor.pas:445
 msgid "Đang kiểm tra live…"
 msgstr ""
 
