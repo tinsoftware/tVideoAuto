@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3653] of string = (
+  EMB_EN: array[0..3667] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -108,6 +108,10 @@ const
     '%s is live – recording started.',
     '%s đang lỗi cú pháp JSON (%s) – sửa hoặc xoá tệp rồi thử lại',
     '%s has a JSON syntax error (%s) – fix or delete the file, then try again',
+    '%s đã có trên máy này (phiên bản %s).',
+    '%s is already on this computer (version %s).',
+    '%s đã có trên máy này.',
+    '%s is already on this computer.',
     '%s – %s',
     '%s – %s',
     '%s – chọn thư mục (cài thẳng vào thư mục này, không tạo thêm thư mục con)',
@@ -979,6 +983,8 @@ const
     'Based on %d YouTube videos (first-24-hour views vs. the channel''s usual) · best: %s',
     'Dựng video, karaoke, audio & ảnh',
     'Video editing, karaoke, audio & photo',
+    'Dựng video, làm karaoke, sửa audio và ảnh trong một app – xử lý hết trên máy.',
+    'Video editing, karaoke making, audio and image editing in one app – everything processed on your computer.',
     'Enter / F3: kết quả kế',
     'Enter / F3: next match',
     'F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt · Ctrl+Shift+F Thư viện (tìm video trên máy)',
@@ -2505,6 +2511,10 @@ const
     'Download',
     'Tải %d video',
     'Download %d video(s)',
+    'Tải & cài lại',
+    'Download & reinstall',
+    'Tải & cài lại: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256) và cài đè vào %s – giữ nguyên cấu hình, không cần quyền quản trị. Đóng %s trước khi cài lại.',
+    'Download & reinstall: downloads the latest version from the official release page (SHA-256 checked) and installs it over %s – settings are kept, no administrator rights needed. Close %s before reinsta''lling.',
     'Tải & cài tự động',
     'Download & install',
     'Tải & cài tự động: tải bản mới nhất từ trang phát hành chính thức (kiểm tra SHA-256), giải nén vào %s – không cần quyền quản trị.',
@@ -2789,6 +2799,8 @@ const
     'Preview & clean up now',
     'Xem trước kết quả',
     'Result preview',
+    'Xem, tìm, ghi hình camera mọi hãng trên một màn hình (ONVIF / RTSP), sức khoẻ camera & đầu ghi.',
+    'View, search and record cameras of any brand on one screen (ONVIF / RTSP), camera & NVR health.',
     'Xoay 180°',
     'Rotate 180°',
     'Xoay hình',
@@ -3271,6 +3283,8 @@ const
     'Enter the Client key and Client secret of your TikTok for Developers app.',
     'Điền máy chủ và tên đăng nhập.',
     'Enter the server and username.',
+    'Điều khiển máy tính từ xa trong mạng nội bộ / VPN (mã hóa đầu cuối, không tài khoản), truyền tệp, trình chiếu và quay màn hình.',
+    'Remote desktop over your local network / VPN (end-to-end encrypted, no account), file transfer, presenting and screen recording.',
     'Điểm bắt đầu cắt đoạn (%s) nằm sau cuối video (%s).',
     'The trim start (%s) is past the end of the video (%s).',
     'Điểm bắt đầu cắt đoạn nằm sau cuối video.',
