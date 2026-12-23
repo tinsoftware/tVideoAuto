@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3653] of string = (
+  EMB_EN: array[0..3661] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -673,6 +673,8 @@ const
     'Queued',
     'Chờ live nối lại',
     'Waiting for live to resume',
+    'Chờ lượt kiểm tra (giãn cách) – lúc %s',
+    'Waiting for its check turn (spaced out) – at %s',
     'Chờ ngẫu nhiên trước khi ghi live (giây)',
     'Random wait before recording a live (seconds)',
     'Chờ tải lên lại lúc %s',
@@ -1383,6 +1385,8 @@ const
     'Check for updates',
     'Kiểm tra live mỗi (giây)',
     'Check live every (seconds)',
+    'Kiểm tra live tối đa (lượt / phút mỗi nền tảng)',
+    'Max live checks (per minute per platform)',
     'Kiểm tra lúc',
     'Checked at',
     'Kiểm tra ngay',
@@ -1413,6 +1417,8 @@ const
     'YouTube channel',
     'Kênh chưa được đặt ảnh bìa tùy chỉnh – xác minh số điện thoại ở youtube.com/verify rồi thử lại.',
     'This channel can''t set custom thumbnails yet – verify your phone number at youtube.com/verify and try again.',
+    'Kênh có khung giờ riêng được ưu tiên (đúng chu kỳ của kênh) trong khung giờ đó. Kênh cả ngày chia phần còn lại, rải ngẫu nhiên.',
+    'Channels with their own hours get priority (their own interval) during those hours. All-day channels share the rest, at random times.',
     'Kênh hiện không livestream.',
     'The channel is not live right now.',
     'Kênh hết lượt tải lên hôm nay',
@@ -1863,6 +1869,8 @@ const
     'Disconnect Google Cloud? The app goes back to counting uploads itself (Video uploads / day box).',
     'Nhanh',
     'Fast',
+    'Nhiều kênh thì chu kỳ tự giãn ra; nền tảng báo giới hạn thì giãn thêm, 30 phút yên ổn mới rút lại. 0 = không giới hạn.',
+    'With many channels the interval stretches automatically; when the platform rate-limits it stretches more and only shrinks after 30 quiet minutes. 0 = no limit.',
     'Nhân bản',
     'Duplicate',
     'Nhân bản kênh',

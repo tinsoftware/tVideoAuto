@@ -21,6 +21,8 @@ type
   TMonitor = class(TThread)
   private
     FRunning: Integer;     // số luồng kiểm tra đang chạy
+    FSpread: Boolean;      // đã rải lần kiểm tra đầu của kênh cả ngày
+    procedure PlanLive;
   protected
     procedure Execute; override;
   public
@@ -115,7 +117,10 @@ begin
         if c = nil then
           Exit;
         c.LastLiveCheck := Now;
-        jitter := Max(15, c.LiveEverySec);
+        if c.LiveEffSec > 0 then
+          jitter := Max(15, c.LiveEffSec)   // chu kỳ đã giãn theo ngân sách nền tảng (TMonitor.PlanLive)
+        else
+          jitter := Max(15, c.LiveEverySec);
         jitter := jitter + Random(jitter div 5 + 1) - jitter div 10;
         c.NextLiveCheck := IncSecond(Now, jitter);
         c.IsLive := li.State = lsLive;
@@ -263,6 +268,72 @@ begin
   end;
 end;
 
+{ phần đầu cố định của dòng "Nền tảng đang giới hạn tần suất – tạm nghỉ tới %s" (theo ngôn ngữ đang dùng) }
+function LimitPrefix: string;
+var
+  p: Integer;
+begin
+  Result := _('Nền tảng đang giới hạn tần suất – tạm nghỉ tới %s');
+  p := Pos('%', Result);
+  if p > 0 then
+    SetLength(Result, p - 1);
+end;
+
+{ Lập nhịp kiểm tra live (gọi khi đang giữ Store.Lock):
+  - kênh có khung giờ riêng và đang trong khung → ưu tiên, giữ đúng chu kỳ của kênh;
+  - kênh cả ngày chia nhau phần ngân sách còn lại (Settings.LiveBudget lượt / phút mỗi nền tảng) → chu kỳ giãn ra,
+    nhân thêm hệ số giãn khi nền tảng vừa báo giới hạn (PoliteStretch);
+  - lần đầu (mở app) rải ngẫu nhiên giờ kiểm tra kênh cả ngày trong một chu kỳ – không hỏi dồn một lúc. }
+procedure TMonitor.PlanLive;
+const
+  MIN_SHARE = 3;   // kênh cả ngày luôn còn ít nhất 3 lượt / phút mỗi nền tảng
+var
+  p: TPlatform;
+  i, nAll: Integer;
+  prio, budget, share, eff: Double;
+  c: TChannel;
+begin
+  for p := Low(TPlatform) to High(TPlatform) do
+  begin
+    nAll := 0;
+    prio := 0;
+    for i := 0 to Store.Channels.Count - 1 do
+    begin
+      c := Store.Channel(i);
+      if c.Platform <> p then
+        Continue;
+      c.LivePrio := (Trim(c.Hours) <> '') and c.InHours(Now);
+      if not (c.Enabled and c.WatchLive and c.InHours(Now)) or JobMgr.HasActiveLive(c.Id) then
+        Continue;
+      if c.LivePrio then
+        prio := prio + 60 / Max(15, c.LiveEverySec)
+      else
+        Inc(nAll);
+    end;
+    budget := Store.Settings.LiveBudget;
+    for i := 0 to Store.Channels.Count - 1 do
+    begin
+      c := Store.Channel(i);
+      if c.Platform <> p then
+        Continue;
+      if c.LivePrio or (budget <= 0) or (nAll = 0) then
+        eff := c.LiveEverySec
+      else
+      begin
+        share := Max(MIN_SHARE, budget - prio);   // lượt / phút còn lại cho kênh cả ngày
+        eff := Max(c.LiveEverySec, nAll * 60 / share);
+      end;
+      if not c.LivePrio then
+        eff := eff * PoliteStretch(PlatformKeys[p]);
+      c.LiveEffSec := Round(eff);
+      // mở app: kênh cả ngày rải đều theo lượt còn lại mỗi phút (1 kênh / ít kênh → hỏi ngay)
+      if (not FSpread) and (not c.LivePrio) and (c.NextLiveCheck = 0) and (budget > 0) and (nAll > 1) then
+        c.NextLiveCheck := IncSecond(Now, Random(Max(1, Round((nAll - 1) * 60 / Max(MIN_SHARE, budget - prio)))));
+    end;
+  end;
+  FSpread := True;
+end;
+
 procedure TMonitor.Execute;
 var
   i: Integer;
@@ -284,31 +355,50 @@ begin
         newOk := InWindowSpec(Store.Settings.NewWindow);
         Store.Lock;
         try
+          PlanLive;
           for i := 0 to Store.Channels.Count - 1 do
           begin
             c := Store.Channel(i);
             if (not c.Enabled) or c.Checking then
               Continue;
-            // nền tảng vừa báo gọi quá dày → không hỏi kênh nào của nền tảng đó cho tới hết thời gian nghỉ
+            // nền tảng vừa báo gọi quá dày → không hỏi kênh nào của nền tảng đó cho tới hết thời gian nghỉ;
+            // hết nghỉ: kênh có khung giờ hỏi trước (rải trong 30 giây), kênh cả ngày rải ngẫu nhiên trong một chu kỳ – không hỏi dồn
             if PoliteBlocked(PlatformKeys[c.Platform], blkEnd) then
             begin
               c.StatusText := Format(_('Nền tảng đang giới hạn tần suất – tạm nghỉ tới %s'), [FormatDateTime('hh:nn', blkEnd)]);
+              if c.NextLiveCheck < blkEnd then
+                if c.LivePrio then
+                  c.NextLiveCheck := IncSecond(blkEnd, Random(30))
+                else
+                  c.NextLiveCheck := IncSecond(blkEnd, 30 + Random(Max(30, c.LiveEffSec)));
               Continue;
             end;
+            // vừa hết nghỉ: bỏ dòng "tạm nghỉ tới …" cũ, báo giờ hỏi lại
+            if (c.StatusText <> '') and (Pos(LimitPrefix, c.StatusText) = 1) then
+              c.StatusText := Format(_('Chờ lượt kiểm tra (giãn cách) – lúc %s'), [FormatDateTime('hh:nn:ss', Max(Now, c.NextLiveCheck))]);
             if c.WatchLive and c.InHours(Now) and (Now >= c.NextLiveCheck) and
               not JobMgr.HasActiveLive(c.Id) then
-              todo.Add('L' + c.Id)
+            begin
+              // L0 = kênh đang trong khung giờ riêng (ưu tiên), L1 = kênh cả ngày
+              if c.LivePrio then
+                todo.Add('L0' + c.Id)
+              else
+                todo.Add('L1' + c.Id);
+            end
             else if c.WatchNew and newOk and c.InHours(Now) and
               ((c.LastNewCheck = 0) or (MinutesBetween(Now, c.LastNewCheck) >= Max(5, c.NewEveryMin))) then
               todo.Add('N' + c.Id);
           end;
-          // ưu tiên live (không xem lại được)
+          // ưu tiên live (không xem lại được), trong đó kênh có khung giờ trước; 'N' (video mới) sau cùng
           todo.Sort;
           for k := 0 to todo.Count - 1 do
           begin
             if FRunning >= MAX_CHECKS then
               Break;
-            c := Store.ChannelById(Copy(todo[k], 2, MaxInt));
+            if todo[k][1] = 'L' then
+              c := Store.ChannelById(Copy(todo[k], 3, MaxInt))
+            else
+              c := Store.ChannelById(Copy(todo[k], 2, MaxInt));
             if c = nil then
               Continue;
             c.Checking := True;

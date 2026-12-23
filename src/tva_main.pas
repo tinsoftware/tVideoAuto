@@ -217,7 +217,7 @@ type
     SetNav: TTvaSubNav;
     SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Ứng dụng liên kết · 8 Công cụ · 9 Bản quyền & cập nhật
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
-    SPar, SLive, SPerSite, SReqGap: TTvaSpin;
+    SPar, SLive, SPerSite, SReqGap, SLiveBudget: TTvaSpin;
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
     EMonWin, ELiveDelay: TEdit;
     CTikCodec: TTvaCombo;
@@ -1840,6 +1840,9 @@ begin
   EMonWin := Ed(_('Lịch theo dõi kênh'),
     _('Chỉ kiểm tra live & video mới trong lịch này, VD T2-T6 18:00-23:59; T7+CN (cả ngày) · Mon-Fri 19:00-23:00. Trống = luôn theo dõi. Từng kênh còn có khung giờ riêng.'));
   EWindow := Ed(_('Lập lịch tải video mới'), _('Chỉ tải video mới trong khung giờ, VD 01:00-06:00 (đêm, mạng rảnh). Live luôn ghi ngay. Trống = mọi lúc.'));
+  SLiveBudget := Sp(_('Kiểm tra live tối đa (lượt / phút mỗi nền tảng)'), 0, 60,
+    _('Kênh có khung giờ riêng được ưu tiên (đúng chu kỳ của kênh) trong khung giờ đó. Kênh cả ngày chia phần còn lại, rải ngẫu nhiên.') + ' ' +
+    _('Nhiều kênh thì chu kỳ tự giãn ra; nền tảng báo giới hạn thì giãn thêm, 30 phút yên ổn mới rút lại. 0 = không giới hạn.'));
 
   Sec(_('Ghi livestream'));
   SLive := Sp(_('Số livestream ghi cùng lúc'), 1, 50, _('Live luôn được ưu tiên, không phải chờ video thường.'));
@@ -2679,6 +2682,7 @@ begin
   SLive.Value := s.MaxLive;
   SPerSite.Value := s.MaxPerSite;
   SReqGap.Value := s.RequestGap;
+  SLiveBudget.Value := s.LiveBudget;
   XH264.Checked := s.PreferH264;
   ERate.Text := s.RateLimit;
   EProxy.Text := s.Proxy;
@@ -7458,6 +7462,7 @@ begin
     s.MaxLive := SLive.Value;
     s.MaxPerSite := SPerSite.Value;
     s.RequestGap := SReqGap.Value;
+    s.LiveBudget := SLiveBudget.Value;
     s.PreferH264 := XH264.Checked;
     s.RateLimit := Trim(ERate.Text);
     s.Proxy := Trim(EProxy.Text);

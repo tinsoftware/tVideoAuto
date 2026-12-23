@@ -97,7 +97,7 @@ TR	**Tên hiển thị**	Dùng đặt tên thư mục / file; trống = @tên k�
 TR	**Nhóm**	VD *Bán hàng*, *Đối tác A* – thư mục cấp 1 khi quy tắc có `{group}`
 TR	**Tự phát hiện & ghi livestream** · *Kiểm tra live mỗi (giây)*	Kênh lên live là ghi ngay. 60 giây là hợp lý – kiểm tra quá dày dễ bị chặn tạm thời
 TR	**Tự tải video mới đăng** · *Kiểm tra mỗi (phút)*	Lần kiểm tra đầu **chỉ đánh dấu video đã có**, không tải lại cả kênh
-TR	**Khung giờ theo dõi**	VD `19:00-23:59;05:00-08:00` · qua nửa đêm `22:00-02:00` · theo thứ `T2-T6 19:00-23:00; T7+CN` · trống = cả ngày
+TR	**Khung giờ theo dõi**	VD `19:00-23:59;05:00-08:00` · qua nửa đêm `22:00-02:00` · theo thứ `T2-T6 19:00-23:00; T7+CN` · trống = cả ngày. Kênh có khung giờ được **ưu tiên** kiểm tra live trong khung đó; kênh cả ngày được giãn ra (Cài đặt › Theo dõi kênh & live › Kiểm tra live tối đa) – đặt khung giờ cho kênh hay live giờ cố định để không bị chậm
 TR	**Hồ sơ tải / Chất lượng**	Riêng cho kênh này
 TR	**Quy tắc xử lý**	Thư mục, tên file, nối / chia phần live, tải lên YouTube
 TR	**Thư mục lưu / Tên file**	Ghi đè quy tắc cho riêng kênh (VD thẳng vào thư mục chính)
@@ -319,7 +319,7 @@ P	Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài th�
 TR	Trang	Nội dung chính
 TR	**Chung**	Ngôn ngữ, cỡ chữ · **Khởi động cùng máy tính** (chạy ẩn ở khay) · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube
 TR	**Tải xuống**	Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · **Tự dọn ổ đĩa** (xem dưới) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm ([mục 13](#13-gợi-ý-tải-từ-bảng-tạm))
-TR	**Theo dõi kênh & live**	Bật theo dõi kênh khi mở app · Lịch theo dõi kênh · Lập lịch tải video mới · Số livestream ghi cùng lúc · Chờ ngẫu nhiên trước khi ghi live · **Luồng live TikTok**: *Nét nhất* (mặc định) / *Ưu tiên H.264*
+TR	**Theo dõi kênh & live**	Bật theo dõi kênh khi mở app · Lịch theo dõi kênh · Lập lịch tải video mới · **Kiểm tra live tối đa (lượt / phút mỗi nền tảng)** (mặc định 10 – kênh có khung giờ riêng được ưu tiên trong khung đó; kênh cả ngày chia phần còn lại, chu kỳ tự giãn và rải ngẫu nhiên; nền tảng báo giới hạn thì giãn thêm, 30 phút yên ổn mới rút lại; 0 = không giới hạn) · Số livestream ghi cùng lúc · Chờ ngẫu nhiên trước khi ghi live · **Luồng live TikTok**: *Nét nhất* (mặc định) / *Ưu tiên H.264*
 TR	**Đăng nhập & cookies**	Xem [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư)
 TR	**Tải lên & đăng**	Theo dõi lượt xem sau khi đăng · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem [mục 14](#14-tải-lên-youtube--nền-tảng-khác)
 TR	**Telegram**	Gửi link từ điện thoại – xem [mục 12](#12-gửi-link-từ-điện-thoại-qua-telegram)

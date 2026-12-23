@@ -74,6 +74,8 @@ type
     LiveTitle: string;
     StatusText: string;
     Checking: Boolean;
+    LiveEffSec: Integer;    // chu kỳ kiểm tra live thực tế (giãn theo ngân sách nền tảng – tva_monitor), 0 = LiveEverySec; không lưu
+    LivePrio: Boolean;      // đang trong khung giờ riêng → ưu tiên (tva_monitor); không lưu
     constructor Create;
     procedure Assign(Src: TChannel);
     function DisplayName: string;
@@ -133,6 +135,7 @@ type
     MaxParallel: Integer;      // số video thường tải cùng lúc
     MaxPerSite: Integer;       // tối đa tải cùng lúc trên MỘT nền tảng (0 = không giới hạn riêng)
     RequestGap: Integer;       // giãn cách tối thiểu (giây) giữa 2 lần hỏi cùng một nền tảng
+    LiveBudget: Integer;       // tối đa lượt kiểm tra live / phút mỗi nền tảng (kênh có khung giờ ưu tiên, kênh cả ngày giãn ra) – 0 = không giới hạn
     MaxLive: Integer;          // số livestream ghi cùng lúc
     PreferH264: Boolean;       // ưu tiên H.264/AAC – mở được trên mọi máy
     CookiesBrowser: string;    // '' | chrome | edge | firefox | brave | safari | app (Trình duyệt trong app – AppCookiesFile)
@@ -1381,6 +1384,7 @@ begin
   MaxParallel := 3;
   MaxPerSite := 2;
   RequestGap := 2;
+  LiveBudget := 10;
   McpOn := True;
   McpWrite := True;
   MaxLive := 10;
@@ -1474,6 +1478,7 @@ begin
   Result.Add('maxParallel', MaxParallel);
   Result.Add('maxPerSite', MaxPerSite);
   Result.Add('requestGap', RequestGap);
+  Result.Add('liveBudget', LiveBudget);
   Result.Add('maxLive', MaxLive);
   Result.Add('preferH264', PreferH264);
   Result.Add('cookiesBrowser', CookiesBrowser);
@@ -1576,6 +1581,7 @@ begin
   MaxParallel := JInt(O, 'maxParallel', 3);
   MaxPerSite := JInt(O, 'maxPerSite', 2);
   RequestGap := JInt(O, 'requestGap', 2);
+  LiveBudget := JInt(O, 'liveBudget', 10);
   MaxLive := JInt(O, 'maxLive', 10);
   PreferH264 := JBool(O, 'preferH264', True);
   CookiesBrowser := JStr(O, 'cookiesBrowser', '');

@@ -98,7 +98,7 @@ TR	**Display name**	Used for folder / file names; empty = @channel
 TR	**Group**	e.g. *Sales*, *Partner A* – top-level folder when the rule uses `{group}`
 TR	**Auto-detect & record livestreams** · *Check live every (seconds)*	Records from the first minute of a live. 60 seconds is reasonable – checking too often may get you temporarily blocked
 TR	**Auto-download newly posted videos** · *Check new videos every (minutes)*	The first check **only marks existing videos** – it does not download the whole channel
-TR	**Watch hours**	e.g. `19:00-23:59;05:00-08:00` · across midnight `22:00-02:00` · by weekday `Mon-Fri 19:00-23:00; Sat+Sun` · empty = all day
+TR	**Watch hours**	e.g. `19:00-23:59;05:00-08:00` · across midnight `22:00-02:00` · by weekday `Mon-Fri 19:00-23:00; Sat+Sun` · empty = all day. Channels with hours get **priority** live checks during them; all-day channels are spaced out (Settings › Channel watch & live › Max live checks) – set hours for channels that go live at fixed times so they are never delayed
 TR	**Download profile / Quality**	For this channel only
 TR	**Processing rule**	Folders, file names, merging / splitting lives, YouTube upload
 TR	**Save folder / File name**	Override the rule for this channel (e.g. straight into the main folder)
@@ -320,7 +320,7 @@ P	The left column picks a settings group; each group has its own page (long page
 TR	Page	Main options
 TR	**General**	Language, text size · **Start with the computer** (hidden in the tray) · Closing the window = minimize to the system tray · Start minimized · Notify when a channel goes live, has a new video, or a video is uploaded to YouTube
 TR	**Download**	Save folder · **Keep at least free (MB)** – below this, no new job starts and running jobs stop safely (default 2048, 0 = off) · **Auto disk cleanup** (see below) · Download options · Move finished videos to the History tab · Videos downloaded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Prefer H.264 + AAC · Speed limit · Proxy · Clipboard download suggestions ([section 13](#13-clipboard-download-suggestions))
-TR	**Channel watch & live**	Start channel watching when the app opens · Channel watch schedule · Schedule new-video downloads · Livestreams recorded at once · Random wait before recording a live · **TikTok live stream**: *Sharpest* (default) / *Prefer H.264*
+TR	**Channel watch & live**	Start channel watching when the app opens · Channel watch schedule · Schedule new-video downloads · **Max live checks (per minute per platform)** (default 10 – channels with their own hours get priority during those hours; all-day channels share the rest, their interval stretches automatically at random times; when the platform rate-limits it stretches more and only shrinks after 30 quiet minutes; 0 = no limit) · Livestreams recorded at once · Random wait before recording a live · **TikTok live stream**: *Sharpest* (default) / *Prefer H.264*
 TR	**Sign-in & cookies**	See [section 11](#11-videos-that-need-sign-in-facebook-instagram-private)
 TR	**Upload & publish**	Track post-upload views · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 14](#14-uploading-to-youtube--other-platforms)
 TR	**Telegram**	Sending links from your phone – see [section 12](#12-sending-links-from-your-phone-via-telegram)
