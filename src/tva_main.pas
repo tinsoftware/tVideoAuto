@@ -183,6 +183,7 @@ type
     BtnLang, BtnZoom, BtnUpd, BtnHelp, BtnSettings, BtnAbout: TTvaButton;
     LangMenu, ZoomMenu: TPopupMenu;
     FRelaunch: Boolean;
+    FSaveErrSeen: TDateTime;
     FUpd: TUpdTask;
     FUpdInfo: TUpdateInfo;
     FUpdZip, FApplyZip: string;
@@ -296,6 +297,8 @@ type
     function SelChannel: TChannel;
     function SelChannels: TList;
     procedure Notify(const Title, Msg: string);
+    procedure AppException(Sender: TObject; E: Exception);
+    procedure ShowWriteError(const What: string);
     // sự kiện
     procedure QuickResize(Sender: TObject);
     procedure StatusResize(Sender: TObject);
@@ -699,6 +702,7 @@ var
   err: string;
 begin
   inherited CreateNew(AOwner, 1);
+  Application.OnException := @AppException;   // lỗi ghi file (ổ đầy…) → báo dễ hiểu, không hiện hộp "Abort to kill the program"
   KitOnMoved := @TvaAfterMove;   // thư mục cài vừa đổi chỗ (Di chuyển…): sửa khởi động cùng máy, trợ lý AI
   BuildUI;
   RefreshVerBtn;
@@ -4231,6 +4235,37 @@ begin
       Result.Add(LvChannels.Items[i].Data);
 end;
 
+var
+  GWriteErrShown: TDateTime = 0;
+
+{ không ghi được file dữ liệu (thường là ổ chứa thư mục dữ liệu đã đầy): báo một lần mỗi 15 phút, kèm dung lượng trống }
+procedure TMainForm.ShowWriteError(const What: string);
+var
+  fr, tot: Int64;
+  msg: string;
+begin
+  if (GWriteErrShown > 0) and (MinutesBetween(Now, GWriteErrShown) < 15) then
+    Exit;
+  GWriteErrShown := Now;
+  fr := DiskFreeOf(DataDir, tot);
+  msg := Format(_('Không ghi được dữ liệu của tVideoAuto (%s).'), [What]) + LineEnding + LineEnding +
+    Format(_('Thư mục dữ liệu: %s'), [ExcludeTrailingPathDelimiter(DataDir)]);
+  if fr >= 0 then
+    msg := msg + LineEnding + Format(_('Ổ này còn trống %s / %s.'), [HumanBytes(fr), HumanBytes(tot)]);
+  msg := msg + LineEnding + LineEnding +
+    _('Thường do ổ đĩa đã đầy hoặc file đang bị chương trình khác khoá. Dữ liệu cũ vẫn giữ nguyên; giải phóng ổ rồi app sẽ tự lưu lại.');
+  Notify(AppName, Format(_('Không ghi được dữ liệu (%s) – ổ đĩa đầy?'), [What]));
+  MessageDlg(AppName, msg, mtWarning, [mbOK], 0);
+end;
+
+procedure TMainForm.AppException(Sender: TObject; E: Exception);
+begin
+  if (E is EStreamError) or (E is EInOutError) then
+    ShowWriteError(E.Message)
+  else
+    Application.ShowException(E);
+end;
+
 procedure TMainForm.Notify(const Title, Msg: string);
 begin
   if not Store.Settings.NotifyLive then
@@ -4319,6 +4354,12 @@ var
   bgDone: Boolean;
 begin
   Inc(FTick);
+  // lần lưu dữ liệu vừa rồi không ghi được (ổ đầy…) → báo (tối đa 15 phút / lần)
+  if (StoreSaveErrorAt > FSaveErrSeen) and (StoreSaveError <> '') then
+  begin
+    FSaveErrSeen := StoreSaveErrorAt;
+    ShowWriteError(StoreSaveError);
+  end;
   TabBar.Sync;
   SyncOptBar;   // đổi thẻ bằng mã (Pages.ActivePage := …) không gọi OnChange
   if YtqVersion <> FYtqVer then

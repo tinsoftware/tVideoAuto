@@ -315,6 +315,11 @@ procedure CsvSplit(const Line: string; Dst: TStrings);
 var
   Store: TStore;
 
+var
+  { lần lưu dữ liệu (settings / channels / rules…) gần nhất không ghi được – '' = ổn; giao diện đọc để báo (tva_main) }
+  StoreSaveError: string = '';
+  StoreSaveErrorAt: TDateTime = 0;
+
 implementation
 
 uses
@@ -896,7 +901,18 @@ begin
   try
     sl.Text := D.FormatJSON([], 2);
     tmp := FN + '.tmp';
-    sl.SaveToFile(tmp);
+    // ổ dữ liệu đầy / file bị khoá (Stream write error): bỏ file tạm, giữ nguyên file cũ, ghi lỗi cho giao diện báo – không văng lỗi
+    try
+      sl.SaveToFile(tmp);
+    except
+      on E: Exception do
+      begin
+        DeleteFile(tmp);
+        StoreSaveError := ExtractFileName(FN) + ': ' + E.Message;
+        StoreSaveErrorAt := Now;
+        Exit;
+      end;
+    end;
     // ghi file tạm rồi đổi tên – không hỏng dữ liệu khi mất điện giữa chừng
     if FileExists(FN) then
       DeleteFile(FN);

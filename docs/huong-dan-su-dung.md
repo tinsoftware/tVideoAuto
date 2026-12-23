@@ -833,6 +833,7 @@ Link là chìa khoá – lộ thì bấm **Tạo mã mới**. Máy chủ không 
 |---|---|
 | Một nền tảng đột nhiên tải lỗi hàng loạt | *Cài đặt › Công cụ › Cập nhật yt-dlp* |
 | *Cần đăng nhập* / riêng tư / giới hạn tuổi / Instagram lỗi | Dùng *Trình duyệt trong app* hoặc cookies – [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
+| *Không ghi được dữ liệu của tVideoAuto* (trước đây: *Stream write error*) | Ổ chứa thư mục dữ liệu (xem Giới thiệu › Dữ liệu lưu tại) đã đầy hoặc file bị chương trình khác khoá. Dữ liệu cũ giữ nguyên; giải phóng ổ, app tự lưu lại |
 | *Bị giới hạn tạm thời (429)* / captcha | App tự nghỉ rồi thử lại. Giảm số tải cùng lúc, tăng thời gian kiểm tra kênh (live ≥ 60 giây) |
 | YouTube báo *xác minh bạn không phải bot* | Dùng cookies (đăng nhập), cập nhật yt-dlp, giảm tần suất |
 | Kênh báo *ĐANG LIVE · ổ lưu sắp đầy – chưa ghi* | Ổ lưu còn trống dưới mức *Giữ trống tối thiểu* (Cài đặt › Tải xuống): app không ghi live để khỏi hỏng giữa chừng. Giải phóng ổ, bật *Tự dọn ổ đĩa* hoặc **Dọn rác khác…** (tCleanKit) |

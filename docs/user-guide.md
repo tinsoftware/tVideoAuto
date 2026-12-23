@@ -883,6 +883,7 @@ The link is a key – if it leaks, click **New token**. Headless: turn on `mcpRe
 |---|---|
 | One platform suddenly fails for every video | *Settings › Tools › Update yt-dlp* |
 | *Sign-in required* / private / age-restricted / Instagram fails | Use the *In-app browser* or cookies – [section 11](#11-videos-that-need-sign-in-facebook-instagram-private) |
+| *tVideoAuto could not save its data* (previously: *Stream write error*) | The drive holding the data folder (see About › Data stored in) is full or another program locks the file. Previous data is kept; free up space and the app saves again |
 | *Temporarily rate-limited (429)* / captcha | The app backs off and retries. Lower simultaneous downloads, check channels less often (live ≥ 60 seconds) |
 | YouTube asks to *confirm you're not a bot* | Use cookies (sign in), update yt-dlp, check less often |
 | A channel shows *LIVE · storage almost full – not recording* | Free space on the storage drive is below *Keep at least free* (Settings › Download): the app doesn't record live so recordings don't break halfway. Free up space, turn on *Auto disk cleanup* or use **Clean other junk…** (tCleanKit) |

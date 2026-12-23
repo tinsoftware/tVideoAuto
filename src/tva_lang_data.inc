@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3661] of string = (
+  EMB_EN: array[0..3671] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -1227,6 +1227,10 @@ const
     'Couldn''t cut highlight clips (%s): %s',
     'Không dùng',
     'None',
+    'Không ghi được dữ liệu (%s) – ổ đĩa đầy?',
+    'Could not save data (%s) – drive full?',
+    'Không ghi được dữ liệu của tVideoAuto (%s).',
+    'tVideoAuto could not save its data (%s).',
     'Không ghi được dữ liệu nào từ livestream.',
     'No data could be recorded from the livestream.',
     'Không ghi được file cookie: ',
@@ -2265,6 +2269,8 @@ const
     'Subfolder',
     'Thư mục cài',
     'Install folder',
+    'Thư mục dữ liệu: %s',
+    'Data folder: %s',
     'Thư mục khác',
     'Other folders',
     'Thư mục lưu',
@@ -2285,6 +2291,8 @@ const
     'Library',
     'Thư viện: liệt kê file video trên máy (mặc định thư mục lưu, Video, Tải về, Màn hình nền) – chỉ đọc tên, dung lượng, ngày',
     'Library: list video files on this computer (default: save folder, Videos, Downloads, Desktop) – reads only names, sizes, dates',
+    'Thường do ổ đĩa đã đầy hoặc file đang bị chương trình khác khoá. Dữ liệu cũ vẫn giữ nguyên; giải phóng ổ rồi app sẽ tự lưu lại.',
+    'Usually the drive is full or another program is locking the file. Your previous data is kept; free up space and the app saves again automatically.',
     'Thẻ (tags)',
     'Tags',
     'Thẻ (ảnh bìa + tiến độ)',
@@ -3627,6 +3635,8 @@ const
     'Storage: %s free',
     'Ổ lưu: trống %s / %s',
     'Storage: %s free of %s',
+    'Ổ này còn trống %s / %s.',
+    'This drive has %s free of %s.',
     'Ổ sắp đầy – tìm thư mục chiếm chỗ',
     'Drive almost full – find what takes up space',
     'ổ sắp đầy',
