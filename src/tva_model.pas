@@ -211,6 +211,7 @@ type
     CleanDays: Integer;        // video đã đăng xong quá N ngày (0 = không dọn theo ngày)
     CleanFreeGB: Integer;      // ổ lưu còn trống dưới N GB → dọn video đã đăng lâu nhất trước (0 = không)
     CleanArchive: string;      // ID tài khoản lưu trữ (Drive / OneDrive / Dropbox / FTP / SFTP) khi CleanMode = 3
+    QueueSort: Integer;        // sắp xếp Hàng đợi: 0 mới thêm trước · 1 cũ trước · 2 tiêu đề A–Z · 3 dung lượng lớn trước · 4 trạng thái · 5 tiến độ
     QueueView: Integer;        // kiểu xem hàng đợi: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết
     HistView, ChanView: Integer;  // kiểu xem Lịch sử / Kênh theo dõi: 0 thẻ (ảnh bìa) · 1 bảng
     HistGroup: Integer;        // Lịch sử nhóm theo: 0 không nhóm · 1 ngày · 2 kênh · 3 nhóm kênh · 4 nền tảng · 5 loại
@@ -1601,6 +1602,7 @@ begin
   Result.Add('updLatest', UpdLatest);
   Result.Add('updPub', UpdPub);
   Result.Add('queueMode', QueueView);
+  Result.Add('queueSort', QueueSort);
   Result.Add('queueCols', QueueCols);
   Result.Add('histView', HistView);
   Result.Add('chanView', ChanView);
@@ -1728,6 +1730,7 @@ begin
   else
     QueueView := 0;
   QueueCols := JStr(O, 'queueCols', QueueCols);
+  QueueSort := EnsureRange(JInt(O, 'queueSort', 0), 0, 5);
   HistView := EnsureRange(JInt(O, 'histView', 0), 0, 1);
   ChanView := EnsureRange(JInt(O, 'chanView', 0), 0, 1);
   HistGroup := EnsureRange(JInt(O, 'histGroup', 1), 0, 5);

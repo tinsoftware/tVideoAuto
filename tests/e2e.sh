@@ -690,3 +690,18 @@ ls $H/.config/Claude/ | grep -q 'claude_desktop_config.json.bak-tva-' || fail "c
 HOME=$H XDG_CONFIG_HOME= PATH=/usr/bin:/bin TVA_DATA=$W/mcpdata TVA_LANG=vi "$CLI" --mcp-clients | grep -q '^claude-desktop .*đã thêm' || fail "--mcp-clients sai"
 HOME=$H XDG_CONFIG_HOME= PATH=/usr/bin:/bin TVA_DATA=$W/mcpdata "$CLI" --mcp-uninstall cursor > /dev/null && ! grep -q tvideoauto $H/.cursor/mcp.json || fail "--mcp-uninstall sai"
 echo "✅ Thêm vào trợ lý AI OK"
+
+echo "== 8. File chẩn đoán (--diag): có thông tin, không lộ mã bí mật =="
+DG=$W/diagdata; mkdir -p $DG
+printf '{"lang":"vi","telegramToken":"123:SECRETTG","googleClientSecret":"GOCSPX-SECRET","mcpToken":"tva_SECRETMCP","proxy":"http://u:pw@h:1"}\n' > $DG/settings.json
+( cd $W && TVA_DATA=$DG "$CLI" --diag diag.zip > /dev/null ) || fail "--diag lỗi"
+python3 - "$W/diag.zip" <<'PY' || fail "file chẩn đoán sai (thiếu thông tin hoặc lộ mã bí mật)"
+import sys, zipfile
+z = zipfile.ZipFile(sys.argv[1]); names = z.namelist()
+assert 'chan-doan.txt' in names and 'settings.json' in names, names
+blob = b''.join(z.read(n) for n in names).decode('utf-8')
+for bad in ('SECRETTG', 'GOCSPX-SECRET', 'SECRETMCP', 'u:pw@'):
+    assert bad not in blob, bad
+assert 'tVideoAuto' in blob and 'yt-dlp' in blob
+PY
+echo "✅ File chẩn đoán OK"

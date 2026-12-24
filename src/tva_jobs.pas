@@ -96,6 +96,7 @@ type
     Parts: Integer;           // live: số phần đã ghi
     LiveStart: Int64;         // live: giờ bắt đầu phiên (unix) theo API – phân biệt phiên mới khi thử lại
     LiveTries: Integer;
+    SortRank: Integer;        // vị trí trong Hàng đợi theo cách sắp xếp đang chọn (giao diện tính, không lưu)
     AutoTries: Integer;       // tải: số lần đã tự thử lại sau lỗi tạm thời (Settings.RetryMax)
     AutoRetryAt: TDateTime;   // tải lỗi: giờ sẽ tự thử lại (0 = không)       // live: số lần theo dõi kênh thử lại thẻ này vì chưa ghi được (giãn dần)
     LiveNoStream: Boolean;    // live TikTok: API báo đang live nhưng chưa đưa link luồng
@@ -136,11 +137,14 @@ type
 
   { TJobMgr }
 
+  TJobArray = array of TJob;
+
   TJobMgr = class
   private
     FLock: TRTLCriticalSection;
     FNextId: Integer;
     FEvents: TStringList;
+    FEventLog: TStringList;   // 300 sự kiện gần nhất kèm giờ – cho file chẩn đoán (RecentEvents)
     FShutdown: Boolean;
     FDiskWarned: Boolean;
     FNextStart: array[TPlatform] of TDateTime;   // lần bắt đầu việc kế tiếp sớm nhất của từng nền tảng
@@ -155,6 +159,7 @@ type
     procedure Changed;
     procedure Event(const S: string);          // thông báo cho người dùng (live bắt đầu, lỗi…)
     function PopEvents: TStringArray;
+    function RecentEvents: string;
     function Job(I: Integer): TJob;
     function ById(AId: Integer): TJob;
     { Opts = tùy chọn tải hiện tại (Store.CurrentOpts) với chất lượng Q; kênh có hồ sơ / AProfile có tên → theo hồ sơ đó }
@@ -396,6 +401,7 @@ begin
   InitCriticalSection(FLock);
   Jobs := TObjectList.Create(True);
   FEvents := TStringList.Create;
+  FEventLog := TStringList.Create;
   FNextId := 1;
 end;
 
@@ -404,6 +410,7 @@ begin
   StopAll(15000);
   Jobs.Free;
   FEvents.Free;
+  FEventLog.Free;
   DoneCriticalSection(FLock);
   inherited Destroy;
 end;
@@ -428,10 +435,23 @@ begin
   Lock;
   try
     FEvents.Add(S);
+    FEventLog.Add(FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + '  ' + S);
+    while FEventLog.Count > 300 do
+      FEventLog.Delete(0);
   finally
     Unlock;
   end;
   Changed;
+end;
+
+function TJobMgr.RecentEvents: string;
+begin
+  Lock;
+  try
+    Result := FEventLog.Text;
+  finally
+    Unlock;
+  end;
 end;
 
 function TJobMgr.PopEvents: TStringArray;

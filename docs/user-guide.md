@@ -127,6 +127,10 @@ Shows every job that is downloading, recording a live, processing or uploading t
 
 - **View** (button on the tab): *Cards (thumbnail + progress)* – default · *Compact table* · *Detailed table*; tables can show
   the extra columns **Format · Saved to · Added · Finished**.
+- **Sort** (button next to View, or click a column header in table view): *Newest first* (default) · *Oldest first* · *Title A–Z* ·
+  *Largest first* · *Status (running → error → done)* · *Most progress first*; the sorted column shows ▲ / ▼ and the choice is remembered.
+- **Select several items** (Ctrl / Shift + click, Ctrl+A) → a *N selected* bar appears: **Download now · Stop · Download again · Open folder ·
+  Copy link** (one link per line) **· Remove from list · Clear selection** – one click for the whole group.
 - **Filter** with the counting chips: *All · Running · Queued · Error · Stopped · Done*.
 - **Select several** (Ctrl / Shift + click), then Stop / Download again / Remove them together.
 - **Start now:** starts the selected job without waiting for its turn (exceeds the simultaneous-download limit).
@@ -739,7 +743,7 @@ The left column picks a settings group; each group has its own page (long pages 
 | **AI assistant (MCP)** | PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see [section 18](#18-command-line-servers), *AI assistants* |
 | **Linked apps** | tinsoftware desktop apps (tFolderAudit, tNetKit, tCleanKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **Move…** (only when the app is installed – copies it to a new folder, checks every file, deletes the old one, fixes shortcuts) · **About**. Download & install: choose a folder – the app installs **straight into it** (a folder with other files asks to use a subfolder) |
 | **Tools** | yt-dlp, ffmpeg: **Install / reinstall** · **Speech recognition model** (auto subtitles – model, spoken language, **Get model / install whisper.cpp**) · **Update yt-dlp** |
-| **License & updates** | **Pro license**: status (trial / Pro) · **Activate Pro…** · **Buy a license** – [Activate Pro](#activate-pro) · **tVideoAuto updates**: Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) · **Install folder**: path · **Open folder** · **Move…** (copies the whole install folder to a new place, reopens the app there and deletes the old folder; fixes shortcuts, start with the computer, AI assistants – running jobs stop) |
+| **License & updates** | **Pro license**: status (trial / Pro) · **Activate Pro…** · **Buy a license** – [Activate Pro](#activate-pro) · **tVideoAuto updates**: Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) · **Support › Save diagnostics file…**: a .zip to send to support when something goes wrong (version, disk space, tools, settings, recent errors & logs – no tokens, passwords or cookies; your user name → `<user>`; asks whether to include links & titles of failed videos) · **Install folder**: path · **Open folder** · **Move…** (copies the whole install folder to a new place, reopens the app there and deletes the old folder; fixes shortcuts, start with the computer, AI assistants – running jobs stop) |
 
 ### Auto disk cleanup
 
@@ -826,6 +830,7 @@ tVideoAuto-cli --yt-views                             # measure due 24-hour / 7-
 tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # suggest highlights (to cut: --process "highlights=3x45;crop=9:16")
 tVideoAuto-cli --thumb <file> [--text "text"] [--out image.jpg]   # Auto thumbnail: best frame, 1280×720
 tVideoAuto-cli --cleanup [--dry-run]                  # Auto disk cleanup per Settings (--dry-run: list only)
+tVideoAuto-cli --diag [file.zip] [--no-links]         # Diagnostics file for support (no tokens, cookies or passwords)
 tVideoAuto-cli --import channels.csv | --export channels.csv
 tVideoAuto-cli --process "<chain | preset name>" <file> [file…] [--out <folder>] [--dry-run]
 tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]   # Library: list videos on this computer (default: scan folders)

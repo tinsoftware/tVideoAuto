@@ -94,7 +94,12 @@ type
     CProf: TTvaCombo;                // hồ sơ tải (chọn → điền các ô bên cạnh)
     FProfMap: array of Integer;      // dòng của CProf → vị trí trong Store.Profiles (-1 tùy chỉnh · -2 quản lý hồ sơ)
     FSyncing: Boolean;
-    BtnGo, BtnAll, BtnPaste, BtnOpts, BtnSrc, BtnWeb, BtnBulk: TTvaButton;
+    BtnGo, BtnAll, BtnPaste, BtnOpts, BtnSrc, BtnWeb, BtnBulk, BtnSort: TTvaButton;
+    SortMenu: TPopupMenu;
+    SelBar: TPanel;            // Hàng đợi: thanh thao tác khi chọn từ 2 mục
+    LblSel: TLabel;
+    FSelBtns: array[0..6] of TTvaButton;
+    FSelN: Integer;
     LblDlOpts: TLabel;
     Pages: TPageControl;
     TabBar: TTabBar;
@@ -417,6 +422,15 @@ type
     procedure SProClick(Sender: TObject);
     procedure SBuyClick(Sender: TObject);
     procedure SCleanKitClick(Sender: TObject);
+    procedure SDiagClick(Sender: TObject);
+    procedure SortClick(Sender: TObject);
+    procedure SortPick(Sender: TObject);
+    procedure QColClick(Sender: TObject; Column: TListColumn);
+    procedure ApplySort(Mode: Integer);
+    function QueueOrdered: TJobArray;
+    procedure SelResize(Sender: TObject);
+    procedure UpdateSelBar;
+    procedure QUnselect(Sender: TObject);
     procedure BulkClick(Sender: TObject);
     procedure OpenBulk(const Txt: string);
     function BulkState(const Url: string): Integer;
@@ -582,7 +596,7 @@ var
 implementation
 
 uses
-  {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_diag, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
   tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients;
 
 {$IFDEF WINDOWS}
@@ -1161,6 +1175,15 @@ begin
   MkBtn(bar, _('Xóa mục đã xong'), 'list-x', bkLight, @QClear);
   BtnView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @ViewClick);
   BtnView.Tag := 1;
+  BtnSort := MkBtn(bar, _('Sắp xếp'), 'arrow-down-up', bkLight, @SortClick);
+  SortMenu := MkMenu([_('Mới thêm trước'), _('Cũ trước'), _('Tiêu đề A–Z'), _('Dung lượng lớn trước'), _('Trạng thái (đang chạy → lỗi → xong)'),
+    _('Tiến độ cao trước')], [@SortPick, @SortPick, @SortPick, @SortPick, @SortPick, @SortPick]);
+  for i := 0 to 5 do
+  begin
+    SortMenu.Items[i].Tag := i;
+    SortMenu.Items[i].RadioItem := True;
+    SortMenu.Items[i].GroupIndex := 2;
+  end;
   ViewMenu := MkMenu([_('Thẻ (ảnh bìa + tiến độ)'), _('Bảng rút gọn'), _('Bảng chi tiết'), '-', _('Cột: Định dạng'), _('Cột: Lưu tại'),
     _('Cột: Thêm lúc'), _('Cột: Xong lúc')], [@ViewPick, @ViewPick, @ViewPick, nil, @ColToggle, @ColToggle, @ColToggle,
     @ColToggle]);
@@ -1187,6 +1210,29 @@ begin
     FChips[i].Height := S(28);
   end;
   FilterBar.OnResize := @FilterResize;
+  // thanh thao tác khi chọn từ 2 mục: làm một lần cho cả nhóm
+  SelBar := TPanel.Create(Self);
+  SelBar.Parent := TsQueue;
+  SelBar.Align := alTop;
+  SelBar.Top := FilterBar.Top + FilterBar.Height;
+  SelBar.Height := S(44);
+  SelBar.BevelOuter := bvNone;
+  SelBar.Color := HexToColor('#EFF6FF');
+  SelBar.Visible := False;
+  LblSel := TLabel.Create(Self);
+  LblSel.Parent := SelBar;
+  LblSel.ShowAccelChar := False;
+  LblSel.Font.Name := UIFontHead;
+  LblSel.Font.Style := [fsBold];
+  LblSel.Font.Color := HexToColor('#1D4ED8');
+  FSelBtns[0] := MkBtn(SelBar, _('Tải ngay'), 'zap', bkLight, @QPrio);
+  FSelBtns[1] := MkBtn(SelBar, _('Dừng'), 'square', bkLight, @QStop);
+  FSelBtns[2] := MkBtn(SelBar, _('Tải lại'), 'refresh-cw', bkLight, @QRetry);
+  FSelBtns[3] := MkBtn(SelBar, _('Mở thư mục'), 'folder-open', bkLight, @QOpenDir);
+  FSelBtns[4] := MkBtn(SelBar, _('Sao chép link'), 'copy', bkLight, @QCopyLink);
+  FSelBtns[5] := MkBtn(SelBar, _('Xóa khỏi danh sách'), 'trash-2', bkLight, @QDelete);
+  FSelBtns[6] := MkBtn(SelBar, _('Bỏ chọn'), 'x', bkLight, @QUnselect);
+  SelBar.OnResize := @SelResize;
   // dải báo lỗi: hiện khi chọn một mục lỗi – đọc đủ lý do, chạy lại ngay
   ErrBar := TPanel.Create(Self);
   ErrBar.Parent := TsQueue;
@@ -1209,6 +1255,7 @@ begin
     _('Tốc độ'), _('Thời gian'), _('Ghi chú'), _('Định dạng'), _('Lưu tại'), _('Thêm lúc'), _('Xong lúc')],
     [130, 100, 300, 140, 70, 90, 90, 80, 300, 110, 260, 100, 100]);
   LvQueue.MultiSelect := True;
+  LvQueue.OnColumnClick := @QColClick;   // bấm tiêu đề cột → sắp xếp (tva_field.TTableHead)
   FJobList := TJobList.Create(Self);
   FJobList.Parent := TsQueue;
   FJobList.Align := alClient;
@@ -1236,6 +1283,7 @@ begin
   FJobList.PopupMenu := QueueMenu;
   LvQueue.OnMouseDown := @ListMouseDown;
   ApplyQueueView;
+  ApplySort(Store.Settings.QueueSort);
 
   // ---- Kênh theo dõi
   TsChannels := Pages.AddTabSheet;
@@ -2239,6 +2287,11 @@ begin
   LblClean.SetBounds(fx + S(200), y, fw - S(200), S(40));
   ShowLeftovers;
   Inc(y, S(48));
+  Sec(_('Hỗ trợ'));
+  Bt(_('Lưu file chẩn đoán…'), 'file-archive', bkLight, @SDiagClick, fx);
+  Inc(y, S(48));
+  Note(_('Gom phiên bản app, dung lượng ổ, công cụ tải, cài đặt, lỗi & nhật ký gần đây vào một file .zip để gửi hỗ trợ (tinsoftware89@gmail.com).') + ' ' +
+    _('Không chứa token, mật khẩu, cookie; tên người dùng máy trong đường dẫn được thay bằng <user>.'));
   // Chuẩn tKit 12/2026 (skill tkit-link mục 6c): thư mục cài + Di chuyển… chính app
   Sec(_('Thư mục cài'));
   LblInstDir := TLabel.Create(Self);
@@ -2894,6 +2947,8 @@ begin
   Result := (J.Kind = jkLive) and (J.ChannelId <> '') and J.Finished_ and (Held.IndexOf(J.ChannelId) >= 0);
 end;
 
+function QRankCompare(Item1, Item2: TListItem; AOptionalParam: PtrInt): Integer stdcall; forward;
+
 procedure TMainForm.RefreshQueue;
 var
   i, k: Integer;
@@ -3023,6 +3078,14 @@ begin
       SetSub(10, ShortTime(j.Added));
       SetSub(11, IfThen(j.State in [jsDone, jsFailed, jsStopped, jsSkipped], ShortTime(j.Finished), ''));
     end;
+    // giữ đúng thứ tự sắp xếp đang chọn (chỉ sắp lại khi lệch – không nháy bảng)
+    QueueOrdered;
+    for k := 1 to LvQueue.Items.Count - 1 do
+      if TJob(LvQueue.Items[k - 1].Data).SortRank > TJob(LvQueue.Items[k].Data).SortRank then
+      begin
+        LvQueue.CustomSort(@QRankCompare, 0);
+        Break;
+      end;
   finally
     JobMgr.Unlock;
     held.Free;
@@ -4400,6 +4463,7 @@ var
   bgDone: Boolean;
 begin
   Inc(FTick);
+  UpdateSelBar;
   // lần lưu dữ liệu vừa rồi không ghi được (ổ đầy…) → báo (tối đa 15 phút / lần)
   if (StoreSaveErrorAt > FSaveErrSeen) and (StoreSaveError <> '') then
   begin
@@ -5110,6 +5174,7 @@ end;
 { chụp các việc (lọc theo chip) thành thẻ – mới nhất ở trên }
 procedure TMainForm.BuildCards(var Cnt: array of Integer);
 var
+  ord: TJobArray;
   rows: TJobRows;
   r: TJobRow;
   j: TJob;
@@ -5130,9 +5195,10 @@ begin
   held := HeldChannels;
   JobMgr.Lock;
   try
-    for i := JobMgr.Jobs.Count - 1 downto 0 do
+    ord := QueueOrdered;
+    for i := 0 to High(ord) do
     begin
-      j := JobMgr.Job(i);
+      j := ord[i];
       for k := 0 to High(Cnt) do
         if InFilter(j, k) then
           Inc(Cnt[k]);
@@ -5325,11 +5391,25 @@ end;
 
 procedure TMainForm.QCopyLink(Sender: TObject);
 var
+  id: Integer;
   j: TJob;
+  t: string;
 begin
-  j := SelJob;
-  if (j <> nil) and (Pos('://', j.Url) > 0) then
-    Clipboard.AsText := j.Url;
+  // chọn nhiều mục → mỗi link một dòng
+  t := '';
+  JobMgr.Lock;
+  try
+    for id in SelJobIds do
+    begin
+      j := JobMgr.ById(id);
+      if (j <> nil) and (Pos('://', j.Url) > 0) then
+        t := t + IfThen(t <> '', LineEnding, '') + j.Url;
+    end;
+  finally
+    JobMgr.Unlock;
+  end;
+  if t <> '' then
+    Clipboard.AsText := t;
 end;
 
 procedure TMainForm.QBrowser(Sender: TObject);
@@ -8457,6 +8537,224 @@ begin
       JobMgr.Event(Format(_('Đã thêm %d video vào Hàng đợi (Tải nhiều link).'), [urls.Count]));
   finally
     urls.Free;
+  end;
+end;
+
+{ ---------- Hàng đợi: sắp xếp, thanh thao tác nhiều mục ---------- }
+
+function QStateRank(j: TJob): Integer;
+begin
+  case j.State of
+    jsRunning, jsProcessing, jsUploading: Result := 0;
+    jsWaiting, jsQueued: Result := 1;
+    jsFailed: Result := 2;
+    jsStopped, jsSkipped: Result := 3;
+  else
+    Result := 4;
+  end;
+end;
+
+{ thứ tự hiện Hàng đợi theo Settings.QueueSort (gọi khi đang giữ JobMgr.Lock); ghi TJob.SortRank cho bảng }
+function TMainForm.QueueOrdered: TJobArray;
+var
+  i, k, n, mode: Integer;
+  t: TJob;
+
+  // a đứng trước b?
+  function Before(a, b: TJob): Boolean;
+  var
+    c: Integer;
+  begin
+    c := 0;
+    case mode of
+      1: c := CompareValue(a.Added, b.Added);
+      2: c := AnsiCompareText(a.Title, b.Title);
+      3: c := -CompareValue(a.Bytes, b.Bytes);
+      4: c := CompareValue(QStateRank(a), QStateRank(b));
+      5: c := -CompareValue(IfThen(a.State = jsDone, 100.0, a.Pct), IfThen(b.State = jsDone, 100.0, b.Pct));
+    end;
+    if c = 0 then
+      c := -CompareValue(a.Id, b.Id);   // cùng hạng → mới thêm trước
+    Result := c < 0;
+  end;
+
+begin
+  mode := Store.Settings.QueueSort;
+  n := JobMgr.Jobs.Count;
+  SetLength(Result, n);
+  for i := 0 to n - 1 do
+    Result[i] := JobMgr.Job(n - 1 - i);   // mặc định: mới thêm trước
+  if mode <> 0 then
+    for i := 1 to n - 1 do   // sắp xếp chèn – ổn định, Hàng đợi ít mục
+    begin
+      t := Result[i];
+      k := i - 1;
+      while (k >= 0) and Before(t, Result[k]) do
+      begin
+        Result[k + 1] := Result[k];
+        Dec(k);
+      end;
+      Result[k + 1] := t;
+    end;
+  for i := 0 to n - 1 do
+    Result[i].SortRank := i;
+end;
+
+function QRankCompare(Item1, Item2: TListItem; AOptionalParam: PtrInt): Integer stdcall;
+begin
+  Result := 0;
+  if (Item1.Data <> nil) and (Item2.Data <> nil) then
+    Result := CompareValue(TJob(Item1.Data).SortRank, TJob(Item2.Data).SortRank);
+end;
+
+procedure TMainForm.ApplySort(Mode: Integer);
+const
+  // cột bảng → kiểu sắp xếp (0 Trạng thái · 2 Tiêu đề · 4 Tiến độ · 5 Dung lượng · 11 Thêm lúc)
+  COLS: array[0..5] of Integer = (11, 11, 2, 5, 0, 4);
+var
+  i: Integer;
+begin
+  Mode := EnsureRange(Mode, 0, 5);
+  Store.Lock;
+  Store.Settings.QueueSort := Mode;
+  Store.Unlock;
+  for i := 0 to SortMenu.Items.Count - 1 do
+    SortMenu.Items[i].Checked := SortMenu.Items[i].Tag = Mode;
+  for i := 0 to LvQueue.Columns.Count - 1 do
+    LvQueue.Columns[i].Tag := 0;
+  if COLS[Mode] < LvQueue.Columns.Count then
+    if Mode = 1 then
+      LvQueue.Columns[COLS[Mode]].Tag := 1
+    else if Mode in [0, 3, 5] then
+      LvQueue.Columns[COLS[Mode]].Tag := 2
+    else
+      LvQueue.Columns[COLS[Mode]].Tag := 1;
+  BtnSort.Hint := _('Sắp xếp') + ': ' + StripHotkey(SortMenu.Items[Mode].Caption);
+  BtnSort.ShowHint := True;
+  RefreshQueue;
+end;
+
+procedure TMainForm.SortClick(Sender: TObject);
+var
+  p: TPoint;
+begin
+  p := BtnSort.ClientToScreen(Point(0, BtnSort.Height));
+  SortMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.SortPick(Sender: TObject);
+begin
+  ApplySort(TMenuItem(Sender).Tag);
+  Store.Save;
+end;
+
+{ bấm tiêu đề cột bảng: Thêm lúc đổi mới ↔ cũ; cột khác bấm lần 2 trở về mặc định }
+procedure TMainForm.QColClick(Sender: TObject; Column: TListColumn);
+var
+  m: Integer;
+begin
+  case Column.Index of
+    0: m := 4;
+    2: m := 2;
+    4: m := 5;
+    5: m := 3;
+    11: if Store.Settings.QueueSort = 0 then m := 1 else m := 0;
+  else
+    Exit;
+  end;
+  if (m = Store.Settings.QueueSort) and (Column.Index <> 11) then
+    m := 0;
+  ApplySort(m);
+  Store.Save;
+end;
+
+procedure TMainForm.SelResize(Sender: TObject);
+var
+  x, i: Integer;
+begin
+  x := S(12);
+  LblSel.SetBounds(x, (SelBar.ClientHeight - S(20)) div 2, S(150), S(20));
+  LblSel.AutoSize := True;
+  x := x + Max(S(120), LblSel.Width + S(14));
+  for i := 0 to High(FSelBtns) do
+  begin
+    FSelBtns[i].Height := S(32);
+    FSelBtns[i].FitWidth;
+    FSelBtns[i].SetBounds(x, (SelBar.ClientHeight - S(32)) div 2, FSelBtns[i].Width, S(32));
+    Inc(x, FSelBtns[i].Width + S(6));
+  end;
+end;
+
+{ hiện thanh thao tác khi chọn từ 2 mục (gọi từ Timer) }
+procedure TMainForm.UpdateSelBar;
+var
+  n: Integer;
+begin
+  if (SelBar = nil) or (Pages.ActivePage <> TsQueue) then
+    Exit;
+  n := Length(SelJobIds);
+  if n = FSelN then
+    Exit;
+  FSelN := n;
+  if n >= 2 then
+  begin
+    LblSel.Caption := Format(_('%d mục đã chọn'), [n]);
+    SelBar.Top := FilterBar.Top + FilterBar.Height;
+    SelBar.Visible := True;
+    SelResize(SelBar);
+  end
+  else
+    SelBar.Visible := False;
+end;
+
+procedure TMainForm.QUnselect(Sender: TObject);
+begin
+  if FJobList.Visible then
+    FJobList.SelectIds([])
+  else
+    LvQueue.ClearSelection;
+  UpdateSelBar;
+end;
+
+procedure TMainForm.SDiagClick(Sender: TObject);
+var
+  sd: TSaveDialog;
+  k: TModalResult;
+  err, dl: string;
+begin
+  k := QuestionDlg(_('Lưu file chẩn đoán'),
+    _('File chẩn đoán có kèm link & tiêu đề các video bị lỗi không? (Giúp tìm lỗi nhanh hơn; bỏ nếu không muốn chia sẻ.)'),
+    mtConfirmation, [mrYes, _('Kèm link & tiêu đề'), mrNo, _('Bỏ link & tiêu đề'), mrCancel, _('Hủy')], 0);
+  if not (k in [mrYes, mrNo]) then
+    Exit;
+  sd := TSaveDialog.Create(Self);
+  try
+    sd.Filter := 'Zip (*.zip)|*.zip';   {noi18n}
+    sd.DefaultExt := 'zip';   {noi18n}
+    sd.FileName := DiagFileName;
+    dl := IncludeTrailingPathDelimiter(GetUserDir) + 'Downloads';   {noi18n}
+    if DirectoryExists(dl) then
+      sd.InitialDir := dl;
+    sd.Options := sd.Options + [ofOverwritePrompt];
+    if not sd.Execute then
+      Exit;
+    Screen.Cursor := crHourGlass;
+    try
+      if not MakeDiagZip(sd.FileName, k = mrYes, err) then
+      begin
+        Screen.Cursor := crDefault;
+        MessageDlg(AppName, Format(_('Không lưu được file chẩn đoán: %s'), [err]), mtError, [mbOK], 0);
+        Exit;
+      end;
+    finally
+      Screen.Cursor := crDefault;
+    end;
+    if QuestionDlg(AppName, Format(_('Đã lưu file chẩn đoán: %s'), [sd.FileName]) + LineEnding + LineEnding +
+      _('Gửi file này kèm mô tả lỗi tới tinsoftware89@gmail.com (hoặc qua Zalo / Telegram hỗ trợ).'), mtInformation,
+      [mrYes, _('Mở thư mục'), mrOk, _('Đóng')], 0) = mrYes then
+      OpenDocument(ExtractFilePath(sd.FileName));
+  finally
+    sd.Free;
   end;
 end;
 

@@ -12,7 +12,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library,
-  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients, tva_history, tva_ytstats, tva_highlight, tva_thumb, tva_cleanup;
+  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients, tva_history, tva_ytstats, tva_highlight, tva_thumb, tva_cleanup, tva_diag;
 
 type
   TCliLog = class
@@ -108,7 +108,7 @@ function IsCliMode: Boolean;
 begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or HasOpt('--yt-quota') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
-    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--upload') or HasOpt('--highlights') or HasOpt('--thumb') or HasOpt('--cleanup') or HasOpt('--yt-views') or HasOpt('--presets') or HasOpt('--startup') or
+    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--upload') or HasOpt('--highlights') or HasOpt('--thumb') or HasOpt('--cleanup') or HasOpt('--diag') or HasOpt('--yt-views') or HasOpt('--presets') or HasOpt('--startup') or
     HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or HasOpt('--mcp-uninstall') or HasOpt('--mcp-remote-url') or
     HasOpt('--capabilities') or HasOpt('--find-app');
 end;
@@ -204,6 +204,7 @@ begin
   WriteLn(_('Cách dùng:'));
   WriteLn(_('  tVideoAuto --download <URL> [--quality best|4320|2160|1440|1080|720|480|360|audio] [--rule <tên>] [--out <thư mục>]'));
   WriteLn(_('  tVideoAuto --download <URL> --profile <tên hồ sơ | khóa>   ') + _('tải theo hồ sơ (xem --profiles)'));
+  WriteLn('  tVideoAuto --diag [file.zip] [--no-links]   ' + _('file chẩn đoán gửi hỗ trợ (không chứa token, cookie, mật khẩu)'));   {noi18n}
   WriteLn('  tVideoAuto --profiles                      ' + _('liệt kê hồ sơ tải'));
   WriteLn(_('  tVideoAuto --all <URL kênh / playlist>     ') + _('tải toàn bộ (bỏ qua video đã tải)'));
   WriteLn(_('  tVideoAuto --check-live <URL | @kênh>      ') + _('kiểm tra kênh có đang live không'));
@@ -599,6 +600,7 @@ end;
 function RunCli: Integer;
 var
   lg: TCliLog;
+  dfn, derr: string;
   li: TLiveInfo;
   c: TChannel;
   yq: TYtqState;
@@ -904,6 +906,23 @@ begin
         for u := 0 to High(vs) do
           WriteLn(Format('  %-30s %8s  (%d video)%s', [vs[u].Value, IfThen(vs[u].Count > 0, ViewsText(Round(vs[u].Avg)), '–'),   {noi18n}
             vs[u].Count, IfThen(IsPoorValue(vs[u], vs), '  ' + _('kém'), '')]));
+      end;
+    end
+    else if HasOpt('--diag') then
+    begin
+      // --diag [file.zip] [--no-links]: file chẩn đoán gửi hỗ trợ (không chứa token / cookie / mật khẩu)
+      dfn := OptVal('--diag', '');
+      if (dfn = '') or (Pos('--', dfn) = 1) then
+        dfn := DiagFileName;
+      if MakeDiagZip(ExpandFileName(dfn), not HasOpt('--no-links'), derr) then
+      begin
+        WriteLn(ExpandFileName(dfn));
+        Result := 0;
+      end
+      else
+      begin
+        WriteLn(StdErr, derr);
+        Result := 1;
       end;
     end
     else if HasOpt('--cleanup') then

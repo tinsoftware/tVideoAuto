@@ -121,6 +121,10 @@ Nơi hiện mọi việc đang tải, đang ghi live, đang xử lý, đang tả
 
 - **Kiểu xem** (nút trên thẻ): *Thẻ* (ảnh bìa + thanh tiến độ – mặc định) · *Bảng rút gọn* · *Bảng chi tiết*; bảng bật / tắt
   được cột **Định dạng · Lưu tại · Thêm lúc · Xong lúc**.
+- **Sắp xếp** (nút cạnh Kiểu xem, hoặc bấm tiêu đề cột ở dạng bảng): *Mới thêm trước* (mặc định) · *Cũ trước* · *Tiêu đề A–Z* ·
+  *Dung lượng lớn trước* · *Trạng thái (đang chạy → lỗi → xong)* · *Tiến độ cao trước*; cột đang sắp có ▲ / ▼, app nhớ lựa chọn.
+- **Chọn nhiều mục** (Ctrl / Shift + bấm, Ctrl+A) → hiện thanh *N mục đã chọn*: **Tải ngay · Dừng · Tải lại · Mở thư mục ·
+  Sao chép link** (mỗi link một dòng) **· Xóa khỏi danh sách · Bỏ chọn** – làm một lần cho cả nhóm.
 - **Lọc** bằng các chip có số đếm: *Tất cả · Đang chạy · Chờ · Lỗi · Đã dừng · Xong*.
 - **Chọn nhiều** (Ctrl / Shift + bấm) rồi Dừng / Tải lại / Xóa cùng lúc.
 - **Tải ngay:** bắt đầu mục đang chọn không chờ lượt (vượt giới hạn tải cùng lúc).
@@ -696,7 +700,7 @@ Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài thì 
 | **Trợ lý AI (MCP)** | PRO – cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto: cho phép kết nối · cho thao tác · cho tải lên / đăng · đoạn cấu hình (nút Sao chép) · MCP từ xa – xem [mục 18](#18-bản-dòng-lệnh-máy-chủ), phần *Trợ lý AI* |
 | **Ứng dụng liên kết** | Các app máy tính tinsoftware (tFolderAudit, tNetKit, tCleanKit) tự tìm thấy nhau trên máy (mỗi app tự ghi danh khi mở – không cần quyền quản trị): trạng thái (phiên bản, đường dẫn) · **Mở** · **Cài / cài lại…** (tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256 – Linux: cài gói ở trang tải) · **Chọn đường dẫn…** (app đặt ở chỗ khác) · **Di chuyển…** (chỉ hiện khi app đã có – chép sang thư mục mới, kiểm tra đủ tệp rồi xoá chỗ cũ, sửa lối tắt) · **Giới thiệu**. Tải & cài: chọn thư mục – cài **thẳng vào thư mục đó** (thư mục đã có tệp khác thì hỏi cài vào thư mục con) |
 | **Công cụ** | yt-dlp, ffmpeg: **Cài / cài lại** · **Mô hình nhận dạng giọng nói** (phụ đề tự động – mô hình, ngôn ngữ nói, **Tải mô hình / cài whisper.cpp**) · **Cập nhật yt-dlp** |
-| **Bản quyền & cập nhật** | **Bản quyền Pro**: trạng thái (dùng thử / Pro) · **Kích hoạt Pro…** · **Mua bản quyền** – [Kích hoạt Pro](#kích-hoạt-pro) · **Cập nhật tVideoAuto**: Tự kiểm tra bản mới khi mở app · **Kiểm tra bản mới** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) · **Thư mục cài**: đường dẫn · **Mở thư mục** · **Di chuyển…** (chép cả thư mục cài sang chỗ mới, mở lại app ở đó rồi xoá chỗ cũ; tự sửa lối tắt, khởi động cùng máy, trợ lý AI – việc đang chạy sẽ dừng) |
+| **Bản quyền & cập nhật** | **Bản quyền Pro**: trạng thái (dùng thử / Pro) · **Kích hoạt Pro…** · **Mua bản quyền** – [Kích hoạt Pro](#kích-hoạt-pro) · **Cập nhật tVideoAuto**: Tự kiểm tra bản mới khi mở app · **Kiểm tra bản mới** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) · **Hỗ trợ › Lưu file chẩn đoán…**: file .zip gửi hỗ trợ khi gặp lỗi (phiên bản, dung lượng ổ, công cụ, cài đặt, lỗi & nhật ký gần đây – không chứa token, mật khẩu, cookie; tên người dùng máy → `<user>`; hỏi có kèm link & tiêu đề video lỗi không) · **Thư mục cài**: đường dẫn · **Mở thư mục** · **Di chuyển…** (chép cả thư mục cài sang chỗ mới, mở lại app ở đó rồi xoá chỗ cũ; tự sửa lối tắt, khởi động cùng máy, trợ lý AI – việc đang chạy sẽ dừng) |
 
 ### Tự dọn ổ đĩa
 
@@ -777,6 +781,7 @@ tVideoAuto-cli --yt-views                             # đo lượt xem 24 giờ
 tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # gợi ý đoạn nổi bật (cắt: --process "highlights=3x45;crop=9:16")
 tVideoAuto-cli --thumb <file> [--text "chữ"] [--out ảnh.jpg]   # Ảnh bìa tự động: khung hình đẹp nhất, 1280×720
 tVideoAuto-cli --cleanup [--dry-run]                  # Tự dọn ổ đĩa theo Cài đặt (--dry-run: chỉ liệt kê)
+tVideoAuto-cli --diag [file.zip] [--no-links]         # File chẩn đoán gửi hỗ trợ (không chứa token, cookie, mật khẩu)
 tVideoAuto-cli --import kenh.csv | --export kenh.csv
 tVideoAuto-cli --process "<chuỗi | tên mẫu>" <file> [file…] [--out <thư mục>] [--dry-run]
 tVideoAuto-cli --find-videos [<thư mục>] [--csv <file.csv>]   # Thư viện: liệt kê video trên máy (mặc định thư mục quét)

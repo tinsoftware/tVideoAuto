@@ -173,7 +173,8 @@ type
     FLv: TListView;
     FSig: string;
     FTimer: TTimer;
-    FDrag, FStartX, FStartW, FHoverEdge: Integer;
+    FDrag, FStartX, FStartW, FHoverEdge, FClickCol: Integer;
+    function ColAt(X: Integer): Integer;
     function Sig: string;
     function EdgeAt(X: Integer): Integer;
     procedure Tick(Sender: TObject);
@@ -192,7 +193,7 @@ function WrapBox(C: TWinControl): TFieldBox;
 implementation
 
 uses
-  tva_ui;
+  StrUtils, tva_ui;
 
 function LineH(F: TFont): Integer;
 var
@@ -1115,7 +1116,7 @@ begin
   if FLv.HandleAllocated then
     Result := IntToStr(FLv.ViewOrigin.X);
   for i := 0 to FLv.Columns.Count - 1 do
-    Result := Result + '|' + IntToStr(FLv.Columns[i].Width) + FLv.Columns[i].Caption;
+    Result := Result + '|' + IntToStr(FLv.Columns[i].Width) + FLv.Columns[i].Caption + IntToStr(FLv.Columns[i].Tag);
 end;
 
 procedure TTableHead.Tick(Sender: TObject);
@@ -1176,7 +1177,16 @@ begin
     w := FLv.Columns[i].Width;
     if w > 0 then
     begin
-      cv.TextRect(Rect(x0 + S(6), 0, x0 + w - S(4), ClientHeight - 1), x0 + S(6), 0, FLv.Columns[i].Caption, ts);
+      // cột đang sắp xếp (Tag 1 tăng · 2 giảm): chữ màu chính + ▲ / ▼
+      if FLv.Columns[i].Tag in [1, 2] then
+      begin
+        cv.Font.Color := ClrPrimary;
+        cv.TextRect(Rect(x0 + S(6), 0, x0 + w - S(4), ClientHeight - 1), x0 + S(6), 0,
+          FLv.Columns[i].Caption + IfThen(FLv.Columns[i].Tag = 1, ' ▲', ' ▼'), ts);
+        cv.Font.Color := ClrMuted;
+      end
+      else
+        cv.TextRect(Rect(x0 + S(6), 0, x0 + w - S(4), ClientHeight - 1), x0 + S(6), 0, FLv.Columns[i].Caption, ts);
       if (i = FHoverEdge) or (i = FDrag) then
       begin
         cv.Pen.Color := ClrPrimary;
@@ -1195,13 +1205,32 @@ begin
   cv.Line(0, ClientHeight - 1, ClientWidth, ClientHeight - 1);
 end;
 
+function TTableHead.ColAt(X: Integer): Integer;
+var
+  i, x0: Integer;
+begin
+  Result := -1;
+  x0 := 0;
+  if FLv.HandleAllocated then
+    x0 := -FLv.ViewOrigin.X;
+  for i := 0 to FLv.Columns.Count - 1 do
+  begin
+    if (FLv.Columns[i].Width > 0) and (X >= x0) and (X < x0 + FLv.Columns[i].Width) then
+      Exit(i);
+    Inc(x0, FLv.Columns[i].Width);
+  end;
+end;
+
 procedure TTableHead.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseDown(Button, Shift, X, Y);
   FDrag := -1;
+  FClickCol := -1;
   if Button = mbLeft then
   begin
     FDrag := EdgeAt(X);
+    if FDrag < 0 then
+      FClickCol := ColAt(X);   // bấm tiêu đề cột (không phải kéo mép) → OnColumnClick của bảng (sắp xếp)
     if FDrag >= 0 then
     begin
       FStartX := X;
@@ -1237,6 +1266,9 @@ end;
 procedure TTableHead.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseUp(Button, Shift, X, Y);
+  if (FDrag < 0) and (FClickCol >= 0) and (FClickCol = ColAt(X)) and Assigned(FLv.OnColumnClick) then
+    FLv.OnColumnClick(FLv, FLv.Columns[FClickCol]);
+  FClickCol := -1;
   if FDrag >= 0 then
   begin
     FDrag := -1;
