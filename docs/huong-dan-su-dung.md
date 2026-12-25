@@ -328,7 +328,7 @@ Thẻ **Xử lý video** – xử lý file có sẵn trên máy (hoặc tự đ�
 2. Chọn **Mẫu có sẵn** hoặc tự **Thêm bước** (ô bước + giá trị + nút **+**). Các bước xếp thành **Chuỗi xử lý**, sắp lại
    bằng ↑ ↓, xóa bằng 🗑. Lưu chuỗi thành mẫu riêng bằng nút 💾.
 3. **Lưu tại:** để trống = lưu cạnh file gốc.
-4. Bấm **XỬ LÝ** – việc xử lý vào Hàng đợi như một việc tải.
+4. Bấm **XỬ LÝ** – việc xử lý vào Hàng đợi như một việc tải; file đã xếp **rời danh sách** (không bị xếp lại khi bấm lần sau – kết quả ở Lịch sử), file chưa có bước ở lại. Cùng file + cùng chuỗi đang chờ / đang chạy thì không thêm lần nữa.
 
 **Mỗi file một chuỗi riêng:** chuỗi xử lý gắn với **file đang chọn** trong danh sách – bấm sang file khác thì khung bên phải
 hiện chuỗi của file đó. File mới thêm bắt đầu **chưa có bước** (không lấy chuỗi của file trước), riêng khi danh sách đang trống

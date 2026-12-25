@@ -347,7 +347,7 @@ many videos.
 2. Pick a **Preset** or **Add step** yourself (step box + value + **+** button). Steps form the **Processing chain**; reorder
    with ↑ ↓, remove with 🗑. Save the chain as your own preset with 💾.
 3. **Save to:** empty = next to the original file.
-4. Click **PROCESS** – processing goes to the Queue like a download.
+4. Click **PROCESS** – processing goes to the Queue like a download; queued files **leave the list** (they are not queued again next time – results are in History), files with no steps stay. The same file + same chain already waiting / running is not added twice.
 
 **Each file has its own chain:** the processing chain belongs to the **selected file** in the list – click another file and the
 right-hand panel shows that file's chain. Newly added files start with **no steps** (they don't take the previous file's

@@ -605,10 +605,22 @@ end;
 
 function TJobMgr.AddProcess(AFiles: TStrings; const ASpec, AOutDir: string; const AOutName: string; const AUpRule: string; const ATitle: string): Integer;
 
-  procedure Add1(L: TStrings);
+  function Add1(L: TStrings): Boolean;
   var
     j: TJob;
+    i: Integer;
   begin
+    // cùng file + cùng chuỗi + cùng tên ra đang chờ / đang chạy → không thêm lần nữa (bấm Xử lý 2 lần, sửa file khác rồi bấm lại)
+    Lock;
+    try
+      for i := 0 to Jobs.Count - 1 do
+        if (Job(i).Kind = jkProcess) and not Job(i).Finished_ and (Job(i).Inputs.Text = L.Text) and (Job(i).Spec = ASpec) and
+          (Job(i).OutName = AOutName) then
+          Exit(False);
+    finally
+      Unlock;
+    end;
+    Result := True;
     j := TJob.Create;
     j.Kind := jkProcess;
     j.Inputs.Assign(L);
@@ -645,8 +657,8 @@ begin
     Exit;
   if SpecHasJoin(ASpec) and (AFiles.Count > 1) then
   begin
-    Add1(AFiles);
-    Result := 1;
+    if Add1(AFiles) then
+      Result := 1;
   end
   else
   begin
@@ -656,8 +668,8 @@ begin
       begin
         one.Clear;
         one.Add(f);
-        Add1(one);
-        Inc(Result);
+        if Add1(one) then
+          Inc(Result);
       end;
     finally
       one.Free;

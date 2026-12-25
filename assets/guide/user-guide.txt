@@ -156,7 +156,7 @@ P	**Video tools** tab – process files already on your computer (or automatical
 OL	1.	**Add files** (or drag files onto the window, or pick them from *History › Video tools*).
 OL	2.	Pick a **Preset** or **Add step** yourself (step box + value + **+** button). Steps form the **Processing chain**; reorder with ↑ ↓, remove with 🗑. Save the chain as your own preset with 💾.
 OL	3.	**Save to:** empty = next to the original file.
-OL	4.	Click **PROCESS** – processing goes to the Queue like a download.
+OL	4.	Click **PROCESS** – processing goes to the Queue like a download; queued files **leave the list** (they are not queued again next time – results are in History), files with no steps stay. The same file + same chain already waiting / running is not added twice.
 P	**Each file has its own chain:** the processing chain belongs to the **selected file** in the list – click another file and the right-hand panel shows that file's chain. Newly added files start with **no steps** (they don't take the previous file's chain); only when the list is empty does the new file get the chain you already built. To give several files the same chain, select them together (Ctrl / Shift + click, or files added in one go – the app selects them for you) and then pick a preset / add steps – the line under the chain says *Applies to the N selected files*. The file table has a **Duration** column (source → result, e.g. `1:35 → 0:30` after trimming 0:10–1:10 and speeding up ×2; splitting shows `2:30 → 3 parts × ~0:50`) and an **Own processing chain** column. When you click PROCESS, files with *(no steps yet)* are skipped (the app asks first).
 H3	steps	Steps
 TR	Step	Value	Chain example

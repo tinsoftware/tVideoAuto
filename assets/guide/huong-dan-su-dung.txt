@@ -155,7 +155,7 @@ P	Thẻ **Xử lý video** – xử lý file có sẵn trên máy (hoặc tự �
 OL	1.	**Thêm file** (hoặc kéo thả file vào cửa sổ, hoặc chọn từ *Lịch sử › Xử lý video*).
 OL	2.	Chọn **Mẫu có sẵn** hoặc tự **Thêm bước** (ô bước + giá trị + nút **+**). Các bước xếp thành **Chuỗi xử lý**, sắp lại bằng ↑ ↓, xóa bằng 🗑. Lưu chuỗi thành mẫu riêng bằng nút 💾.
 OL	3.	**Lưu tại:** để trống = lưu cạnh file gốc.
-OL	4.	Bấm **XỬ LÝ** – việc xử lý vào Hàng đợi như một việc tải.
+OL	4.	Bấm **XỬ LÝ** – việc xử lý vào Hàng đợi như một việc tải; file đã xếp **rời danh sách** (không bị xếp lại khi bấm lần sau – kết quả ở Lịch sử), file chưa có bước ở lại. Cùng file + cùng chuỗi đang chờ / đang chạy thì không thêm lần nữa.
 P	**Mỗi file một chuỗi riêng:** chuỗi xử lý gắn với **file đang chọn** trong danh sách – bấm sang file khác thì khung bên phải hiện chuỗi của file đó. File mới thêm bắt đầu **chưa có bước** (không lấy chuỗi của file trước), riêng khi danh sách đang trống thì file được nhận chuỗi đã soạn sẵn. Muốn nhiều file dùng chung một chuỗi: chọn cùng lúc (Ctrl / Shift + bấm, hoặc các file vừa thêm cùng lượt – app tự chọn sẵn) rồi chọn mẫu / thêm bước – dòng dưới chuỗi ghi *Áp dụng cho N file đang chọn*. Bảng file có cột **Thời lượng** (gốc → kết quả, VD `1:35 → 0:30` khi cắt đoạn 0:10–1:10 rồi tua nhanh ×2; chia phần ghi `2:30 → 3 phần × ~0:50`) và cột **Chuỗi xử lý riêng**. Khi bấm XỬ LÝ, file *(chưa có bước)* được bỏ qua (app hỏi trước).
 H3	các-bước	Các bước
 TR	Bước	Giá trị	Ví dụ chuỗi

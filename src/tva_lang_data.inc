@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3787] of string = (
+  EMB_EN: array[0..3789] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -3533,6 +3533,8 @@ const
     'Added %d channels.',
     'Đã thêm %d video vào Hàng đợi (Tải nhiều link).',
     'Added %d videos to the Queue (Download many links).',
+    'Đã thêm %d việc xử lý vào Hàng đợi – file đã rời danh sách Xử lý video; xong sẽ có trong Lịch sử.',
+    'Added %d processing jobs to the Queue – the files left the Video tools list; results will be in History.',
     'Đã thêm %d việc xử lý vào hàng đợi.',
     'Added %d processing jobs to the queue.',
     'Đã thêm vào ',

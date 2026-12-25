@@ -7315,7 +7315,9 @@ begin
   n := 0;
   files := TStringList.Create;
   try
-    for i := 0 to LvProc.Items.Count - 1 do   // mỗi file chạy theo chuỗi riêng của nó
+    // mỗi file chạy theo chuỗi riêng của nó; file đã xếp vào Hàng đợi rời danh sách (không bị xếp lại lần sau –
+    // tiến độ ở Hàng đợi, kết quả ở Lịch sử); file chưa có bước ở lại
+    for i := 0 to LvProc.Items.Count - 1 do
     begin
       pi := TProcItem(LvProc.Items[i].Data);
       if pi.Spec = '' then
@@ -7324,10 +7326,15 @@ begin
       files.Add(pi.Path);
       Inc(n, JobMgr.AddProcess(files, pi.Spec, outDir));
     end;
+    for i := LvProc.Items.Count - 1 downto 0 do
+      if TProcItem(LvProc.Items[i].Data).Spec <> '' then
+        LvProc.Items.Delete(i);
   finally
     files.Free;
   end;
+  UpdateProcPreview;
   LblStatus.Caption := Format(_('Đã thêm %d việc xử lý vào hàng đợi.'), [n]);
+  JobMgr.Event(Format(_('Đã thêm %d việc xử lý vào Hàng đợi – file đã rời danh sách Xử lý video; xong sẽ có trong Lịch sử.'), [n]));
   Pages.ActivePage := TsQueue;
 end;
 
