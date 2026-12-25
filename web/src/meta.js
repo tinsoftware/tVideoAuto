@@ -53,8 +53,40 @@ export function parseThreadsUrl(raw) {
     return null;
   }
   if (!/^https?:$/.test(u.protocol) || !TH_HOST.test(u.hostname)) return null;
+  // nút Chia sẻ của app Threads: threads.com/share/<mã> → chuyển hướng sang /@tên/post/<mã>
+  if (/^\/share\/[\w-]{5,40}\/?$/.test(u.pathname)) return { short: 'https://www.threads.com' + u.pathname };
   const m = /^\/@([\w.]{1,40})\/post\/([\w-]{5,40})/.exec(u.pathname);
   return m ? { id: m[1] + '~' + m[2] } : { other: true };
+}
+
+const TH_POST = /\/@([\w.]{1,40})\/post\/([\w-]{5,40})/;
+
+/** link chia sẻ Threads /share/… → "tên~mã": đọc chuyển hướng (chỉ trong threads.com / .net); trang trả về thẳng thì đọc og:url / canonical */
+export async function expandThreads(shortUrl, opt = {}) {
+  const f = opt.fetch || fetch;
+  let cur = opt.base ? opt.base + new URL(shortUrl).pathname : shortUrl;
+  for (let hop = 0; hop < 4; hop++) {
+    const r = await f(cur, { redirect: 'manual', headers: { 'User-Agent': UA } });
+    const loc = r.headers.get('location');
+    if (!loc) {
+      if (r.status !== 200) break;
+      const html = flat(await r.text());
+      const k = /<meta[^>]+(?:property="og:url"|rel="canonical")[^>]*?(?:content|href)="([^"]+)"/i.exec(html) || /<link[^>]+rel="canonical"[^>]*?href="([^"]+)"/i.exec(html);
+      const m = TH_POST.exec(k ? k[1] : '') || TH_POST.exec(html);
+      if (m) return m[1] + '~' + m[2];
+      break;
+    }
+    const n = new URL(loc, cur);
+    const m = TH_POST.exec(n.pathname);
+    if (m) return m[1] + '~' + m[2];
+    if (!opt.base && !TH_HOST.test(n.hostname)) break;
+    // bắt đăng nhập: bài nằm trong tham số next
+    const nx = n.searchParams.get('next') || '';
+    const k = TH_POST.exec(nx);
+    if (k) return k[1] + '~' + k[2];
+    cur = opt.base ? opt.base + n.pathname + n.search : n.href;
+  }
+  throw new TvaError('notfound', 'threads share: no post');
 }
 
 // gỡ các lớp thoát chuỗi JSON lồng nhau trong trang (\\\/ \/ \" &) để dò bằng biểu thức thường

@@ -90,6 +90,11 @@ before(async () => {
       if (req.url.includes('1100000000000004')) return res.end('<script>{"hd_src":"' + String(base + '/fbfile/hd.mp4?x=1&y=2') + '","sd_src":"' + String(base + '/fbfile/sd.mp4') + '"}</script>');
       return res.end('<html></html>');
     }
+    if (req.url === '/share/JtygkKSW0') {
+      res.writeHead(302, { location: '/@kenh.th/post/THvid0001?xmt=AQF' });
+      return res.end();
+    }
+    if (req.url === '/share/ThOgPage1') return res.end('<html><head><meta property="og:url" content="https://www.threads.com/@kenh.th/post/THvid0001"></head></html>');
     if (req.url === '/share/v/AppLink01/') return res.end('<meta property="al:android:url" content="fb://video/?id=1100000000000001">');
     if (req.url === '/watch/?v=1100000000000002') return res.end('<html><form id="login_form"></form></html>');
     if (req.url === '/watch/?v=1100000000000003') {
@@ -471,6 +476,9 @@ test('Threads: trang nhúng, nhiều video', async () => {
   assert.equal(parseThreadsUrl('https://www.threads.net/@kenh.th/post/THvid0001?xmt=1').id, 'kenh.th~THvid0001');
   assert.equal(parseThreadsUrl('https://www.threads.com/@kenh.th/post/THvid0001').id, 'kenh.th~THvid0001');
   assert.ok(parseThreadsUrl('https://www.threads.net/@kenh.th').other);
+  assert.ok(parseThreadsUrl('https://www.threads.com/share/JtygkKSW0').short);
+  assert.equal((await resolve('https://www.threads.com/share/JtygkKSW0')).id, 'kenh.th~THvid0001');
+  assert.equal((await resolve('https://www.threads.com/share/ThOgPage1')).id, 'kenh.th~THvid0001');
   const j = await resolve('https://www.threads.net/@kenh.th/post/THvid0001');
   assert.equal(j.ok, true, JSON.stringify(j));
   assert.equal(j.title, 'Bài Threads mẫu');

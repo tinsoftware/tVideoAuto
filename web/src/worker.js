@@ -9,7 +9,7 @@ import { parseXUrl, fetchX, allowedXFile } from './x.js';
 import { parseFbUrl, expandFb, fetchFb, allowedFbFile } from './fb.js';
 import { parseYtUrl, fetchYt, allowedYtImage, allowedYtFile } from './yt.js';
 import { hostOk } from './more.js';
-import { parseIgUrl, expandIg, fetchIg, parseThreadsUrl, fetchThreads, allowedMetaFile } from './meta.js';
+import { parseIgUrl, expandIg, fetchIg, parseThreadsUrl, expandThreads, fetchThreads, allowedMetaFile } from './meta.js';
 import {
   parsePinUrl, expandPin, fetchPin, allowedPinFile, parseTgUrl, fetchTg, allowedTgFile,
   parseStreamableUrl, fetchStreamable, allowedStreamableFile, parseImgurUrl, fetchImgur, allowedImgurFile,
@@ -52,6 +52,7 @@ const P = {
   ig: { parse: parseIgUrl, expand: (s, env) => expandIg(s, { base: env.TVA_IG_BASE }), info: (id, env, lang) => fetchIg(id, { base: env.TVA_IG_BASE, lang }), allowed: (u, env) => allowedMetaFile(u, env.TVA_IG_BASE), id: /^[\w-]{5,40}$/ },
   th: {
     parse: parseThreadsUrl,
+    expand: (s, env) => expandThreads(s, { base: env.TVA_TH_BASE }),
     info: (id, env, lang) => fetchThreads(id, { base: env.TVA_TH_BASE, lang }),
     allowed: (u, env) => allowedMetaFile(u, env.TVA_TH_BASE),
     id: /^[\w.]{1,40}~[\w-]{5,40}$/,
