@@ -58,6 +58,22 @@ type
     Path, Spec: string;
     Info: TMediaInfo;
     Probed: Boolean;
+    Own: Boolean;           // Cài đặt riêng (False = theo Cài đặt chung)
+    CutMode: Integer;       // 0 cả video · 1 đoạn hay nhất · 2 tự chọn đoạn
+    Cut: TCutState;         // số / độ dài đoạn hay nhất + các đoạn đã chọn (tva_hldlg)
+    PostRule: string;       // xong thì đăng theo quy tắc ('' = chỉ lưu)
+  end;
+
+  { Xử lý video › Xuất: khung hình thẻ thành phẩm / bản chạy thử vài giây (tva_main_proc.inc) }
+  TPvFrameJob = class(TThread)
+  public
+    Src, VF, Dst, Err, Spec: string;
+    T, Len: Double;
+    Ok, Trial: Boolean;
+    OutFile: string;
+    Tag: Integer;
+  protected
+    procedure Execute; override;
   end;
 
   { đọc thông tin file (thời lượng…) ở luồng nền để tính thời lượng kết quả trong danh sách }
@@ -257,7 +273,28 @@ type
     ESpec, EProcOut: TEdit;
     LblSpec: TLabel;
     FSteps: TProcSteps;
-    FProcLoading: Boolean;     // đang nạp chuỗi của file vừa chọn – không ghi ngược
+    FProcLoading: Boolean;
+    // Xử lý video kiểu mới (tva_main_proc.inc)
+    PvList: TListBox;
+    LblPvCount, LblPvScope, LblPvSum, LblPvSrc, LblPvCutNote, LblPvCutEmpty, LblPvPostNote: TLabel;
+    BtnPvOwn, BtnPvCommon, BtnPvBack, BtnPvNext, BtnPvAll, BtnPvAdv: TTvaButton;
+    BtnPvStep: array[1..4] of TTvaButton;
+    PnlPvBar, PnlPvCutOpt, PnlPvCutHost, PnlPvFmt, PnlPvAdv, PnlPvCutTop, PnlPvOutHead: TPanel;
+    PnlPvPage: array[1..4] of TPanel;
+    CardPvCut: array[0..2] of TChoiceCard;
+    CardPvFmt: array[0..3] of TChoiceCard;
+    SpPvCount, SpPvSec: TTvaSpin;
+    XPv1080, XPvSpeed, XPvSubs, XPvPost: TCheckBox;
+    CPvRule: TTvaCombo;
+    SbPvOuts: TScrollBox;
+    FPvTimer: TTimer;
+    FPvCommon: TProcItem;
+    FPvSel, FPvStep, FPvEdIdx, FPvThumbNext: Integer;
+    FPvEd: TForm;
+    FPvLoading: Boolean;
+    FPvOuts: TStringList;
+    FPvImgs: TList;
+    FPvThumb, FPvTrial: TPvFrameJob;     // đang nạp chuỗi của file vừa chọn – không ghi ngược
     FProbe: TProbeThread;
     procedure BuildUI;
     procedure BuildProc;
@@ -422,6 +459,47 @@ type
     procedure SProClick(Sender: TObject);
     procedure SBuyClick(Sender: TObject);
     procedure SCleanKitClick(Sender: TObject);
+    function PvItem(I: Integer): TProcItem;
+    function PvCur: TProcItem;
+    function PvEff(P: TProcItem): TProcItem;
+    function PvCutOf(P: TProcItem): TCutState;
+    procedure PvTouch;
+    procedure PvLoadCommon;
+    procedure PvSaveCommon;
+    function PvCutText(P: TProcItem): string;
+    function PvFmtText(P: TProcItem): string;
+    function PvPostText(P: TProcItem): string;
+    function PvOutCount(P: TProcItem): Integer;
+    procedure PvHeadResize(Sender: TObject);
+    procedure PvBarResize(Sender: TObject);
+    procedure PvNavResize(Sender: TObject);
+    procedure PvCutResize(Sender: TObject);
+    procedure PvFmtResize(Sender: TObject);
+    procedure PvFmtBoxResize(Sender: TObject);
+    procedure PvOutsResize(Sender: TObject);
+    procedure PvRefreshList;
+    procedure PvDrawItem(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
+    procedure PvSaveEditor;
+    procedure PvCloseEditor;
+    procedure PvListClick(Sender: TObject);
+    procedure PvStepClick(Sender: TObject);
+    procedure PvNavClick(Sender: TObject);
+    procedure PvScopeClick(Sender: TObject);
+    procedure PvApplyAll(Sender: TObject);
+    procedure PvCutClick(Sender: TObject);
+    procedure PvCountChange(Sender: TObject);
+    procedure PvSetSpec(const Spec: string);
+    function PvTargetSpec: string;
+    procedure PvFmtClick(Sender: TObject);
+    procedure PvOptChange(Sender: TObject);
+    procedure PvAdvClick(Sender: TObject);
+    procedure PvPostChange(Sender: TObject);
+    procedure PvShow;
+    procedure PvSummary;
+    procedure PvBuildOuts;
+    procedure PvTrialClick(Sender: TObject);
+    procedure PvTick(Sender: TObject);
+    procedure PvOpenCut(const AFile: string);
     procedure SDiagClick(Sender: TObject);
     procedure SortClick(Sender: TObject);
     procedure SortPick(Sender: TObject);
@@ -1340,7 +1418,7 @@ begin
     Hint := _('Tải các video đang chọn (file còn trên máy) lên YouTube và nền tảng khác theo một quy tắc');
     ShowHint := True;
   end;
-  with MkBtn(bar, _('Clip nổi bật'), 'clapperboard', bkLight, @HHighlights) do
+  with MkBtn(bar, _('Cắt và xử lý'), 'clapperboard', bkLight, @HHighlights) do
   begin
     Tag := 1;
     Hint := _('Tìm và cắt các đoạn hay nhất của video đang chọn thành clip ngắn (Shorts / Reels / TikTok)');
@@ -1371,7 +1449,7 @@ begin
   LvHistory.OnDblClick := @HOpenFile;
   LvHistory.OnCustomDrawSubItem := @HistCustomDraw;
   HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Sao chép tiêu đề đã đăng'), _('Mở trong trình duyệt'),
-    _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video'), _('Cắt clip nổi bật…')],
+    _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video'), _('Cắt và xử lý…')],
     [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HCopyPost, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch, @HProcess, @HHighlights]);
   MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'copy', 'external-link', 'square-play', 'file-up', 'refresh-cw', '', 'radio',
     'wand-sparkles', 'clapperboard']);
@@ -1507,6 +1585,21 @@ begin
 
   Pages.ActivePage := TsQueue;
   // chụp ảnh / kiểm thử thẻ Xử lý video: TVA_PROC="<chuỗi xử lý>|<file>[|giây đang xem]"
+  // TVA_PROC_FILES="a.mp4;b.mp4" (+ TVA_PROC_SEL=n, TVA_PROC_STEP=1..4, TVA_PROC_OWN=1): nạp sẵn thẻ Xử lý video khi chụp ảnh / thử
+  if GetEnvironmentVariable('TVA_PROC_FILES') <> '' then
+  begin
+    ProcAddFiles(string(GetEnvironmentVariable('TVA_PROC_FILES')).Split([';']));
+    FPvSel := StrToIntDef(GetEnvironmentVariable('TVA_PROC_SEL'), 0);
+    if (GetEnvironmentVariable('TVA_PROC_OWN') = '1') and (PvCur <> nil) then
+    begin
+      PvTouch;
+      PvCur.CutMode := 1;
+    end;
+    FPvStep := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_PROC_STEP'), 1), 1, 4);
+    PvRefreshList;
+    PvShow;
+    Pages.ActivePage := TsProc;
+  end;
   if GetEnvironmentVariable('TVA_PROC') <> '' then
   begin
     ProcTestSetup(GetEnvironmentVariable('TVA_PROC'));
@@ -2315,170 +2408,6 @@ end;
 
 { ---------- thẻ Xử lý video: file bên trái, chuỗi xử lý bên phải ---------- }
 
-procedure TMainForm.BuildProc;
-var
-  bar: TPanel;
-  side: TScrollBox;
-  lft: TPanel;
-  lbl: TLabel;
-  b: TTvaButton;
-  k: TStepKind;
-  y, w: Integer;
-
-  function Cap(const T: string; Bold: Boolean): TLabel;
-  begin
-    Result := TLabel.Create(Self);
-    Result.Parent := side;
-    Result.ShowAccelChar := False;
-    Result.Caption := T;
-    if Bold then
-    begin
-      Result.Font.Name := UIFontHead;
-      Result.Font.Style := [fsBold];
-      Result.Font.Color := ClrInk;
-    end
-    else
-      Result.Font.Color := ClrText;
-    Result.SetBounds(S(12), y, w, S(20));
-    Inc(y, S(22));
-  end;
-
-  function IconBtn(const AIcon, AHint: string; X, Y0: Integer; Ev: TNotifyEvent): TTvaButton;
-  begin
-    Result := MkBtn(side, '', AIcon, bkLight, Ev);
-    Result.IconOnly := True;
-    Result.Hint := AHint;
-    Result.ShowHint := True;
-    Result.SetBounds(X, Y0, S(34), S(32));
-  end;
-
-begin
-  bar := MkBar(TsProc);
-  MkBtn(bar, _('Thêm file'), 'file-plus', bkPrimary, @PAddFiles);
-  MkBtn(bar, _('Bỏ khỏi danh sách'), 'x', bkLight, @PRemove);
-  MkBtn(bar, _('Xóa danh sách'), 'list-x', bkLight, @PClearList);
-  lbl := TLabel.Create(Self);
-  lbl.Parent := bar;
-  lbl.ShowAccelChar := False;
-  lbl.Caption := _('hoặc kéo thả file video vào cửa sổ');
-  lbl.Font.Color := ClrMuted;
-  lbl.SetBounds(bar.Tag + S(6), S(17), S(320), S(20));
-
-  w := S(420);
-  side := TScrollBox.Create(Self);   // màn hình thấp → cuộn dọc
-  side.Parent := TsProc;
-  side.Align := alRight;
-  side.Width := w + S(24) + GetSystemMetrics(SM_CXVSCROLL);
-  side.BorderStyle := bsNone;
-  side.Color := ClrSoft;
-  side.HorzScrollBar.Visible := False;
-  side.VertScrollBar.Tracking := True;
-  y := S(10);
-
-  Cap(_('Mẫu có sẵn'), True);
-  CPreset := TTvaCombo.Create(Self);
-  CPreset.Parent := side;
-  CPreset.Style := csDropDownList;
-  CPreset.SetBounds(S(12), y, w - S(80), S(28));
-  CPreset.OnChange := @PPresetChange;
-  IconBtn('save', _('Lưu chuỗi hiện tại thành mẫu'), S(12) + w - S(74), y - S(2), @PSavePreset);
-  IconBtn('trash-2', _('Xóa mẫu đang chọn'), S(12) + w - S(36), y - S(2), @PDelPreset);
-  Inc(y, S(40));
-
-  Cap(_('Chuỗi xử lý (chạy lần lượt, gộp một lần nén)'), True);
-  LbSteps := TListBox.Create(Self);
-  LbSteps.Parent := side;
-  LbSteps.SetBounds(S(12), y, w - S(42), S(108));
-  WrapBox(LbSteps);
-  IconBtn('arrow-up', _('Lên'), S(12) + w - S(36), y, @PStepUp);
-  IconBtn('arrow-down', _('Xuống'), S(12) + w - S(36), y + S(36), @PStepDown);
-  IconBtn('trash-2', _('Xóa bước'), S(12) + w - S(36), y + S(72), @PStepDel);
-  Inc(y, S(116));
-
-  Cap(_('Thêm bước'), False);
-  CStepKind := TTvaCombo.Create(Self);
-  CStepKind.Parent := side;
-  CStepKind.Style := csDropDownList;
-  for k := Low(TStepKind) to High(TStepKind) do
-    CStepKind.Items.Add(StepKindTitle(k));
-  CStepKind.SetBounds(S(12), y, w - S(168), S(28));
-  CStepKind.DropDownCount := 13;
-  CStepKind.OnChange := @PKindChange;
-  CStepVal := TTvaCombo.Create(Self);
-  CStepVal.Parent := side;
-  CStepVal.Style := csDropDown;
-  CStepVal.SetBounds(S(12) + w - S(162), y, S(122), S(28));
-  CStepVal.Hint := _('Chọn hoặc gõ giá trị: 9:16 · 1080 · 2 · 0:30-1:45 · 10 (phút) / 3x (phần)…');
-  CStepVal.ShowHint := True;
-  b := IconBtn('plus', _('Thêm bước'), S(12) + w - S(36), y - S(2), @PAddStep);
-  b.Kind := bkPrimary;
-  CStepKind.ItemIndex := Ord(skCrop);
-  PKindChange(nil);
-  Inc(y, S(40));
-
-  Cap(_('Chuỗi dạng chữ (dùng cho quy tắc & dòng lệnh)'), False);
-  ESpec := TEdit.Create(Self);
-  ESpec.Parent := side;
-  ESpec.SetBounds(S(12), y, w, S(28));
-  ESpec.TextHint := 'crop=9:16;scale=1080;speed=2';
-  ESpec.OnExit := @PSpecDone;
-  ESpec.OnKeyDown := @PSpecKey;
-  Inc(y, S(32));
-  LblSpec := TLabel.Create(Self);
-  LblSpec.Parent := side;
-  LblSpec.AutoSize := False;
-  LblSpec.WordWrap := True;
-  LblSpec.ShowAccelChar := False;
-  LblSpec.Font.Size := FS(8);
-  LblSpec.Font.Color := ClrMuted;
-  LblSpec.SetBounds(S(12), y, w, S(34));
-  Inc(y, S(38));
-
-  Cap(_('Lưu tại'), False);
-  EProcOut := TEdit.Create(Self);
-  EProcOut.Parent := side;
-  EProcOut.SetBounds(S(12), y, w - S(42), S(28));
-  EProcOut.TextHint := _('Để trống = lưu cạnh file gốc');
-  EProcOut.Text := Store.Settings.ProcOutDir;
-  IconBtn('folder-open', _('Chọn thư mục'), S(12) + w - S(36), y - S(2), @PBrowseOut);
-  Inc(y, S(40));
-
-  b := MkBtn(side, _('Xử lý'), 'wand-sparkles', bkPrimary, @PRun);
-  b.Upper := True;
-  b.SetBounds(S(12), y, w, S(40));
-  lbl := TLabel.Create(Self);    // lề dưới khi cuộn
-  lbl.Parent := side;
-  lbl.Caption := ' ';
-  lbl.SetBounds(S(12), y + S(44), S(10), S(10));
-
-  // bên trái cột cài đặt: danh sách file + xem trước kết quả của file đang chọn (kéo vạch ngăn để đổi cỡ)
-  lft := TPanel.Create(Self);
-  lft.Parent := TsProc;
-  lft.Align := alClient;
-  lft.BevelOuter := bvNone;
-  lft.Color := TsProc.Color;
-  ProcPreview := TProcPreview.Create(Self);
-  ProcPreview.Parent := lft;
-  ProcPreview.Align := alBottom;
-  ProcPreview.Height := S(300);
-  with TSplitter.Create(Self) do
-  begin
-    Parent := lft;
-    Align := alBottom;
-    Height := S(6);
-    Color := ClrSoft;
-    Top := ProcPreview.Top - S(6);
-    MinSize := S(90);
-  end;
-  LvProc := MkList(lft, [_('Tên file'), _('Thư mục'), _('Dung lượng'), _('Thời lượng'), _('Chuỗi xử lý riêng')],
-    [190, 120, 76, 150, 260]);
-  LvProc.MultiSelect := True;
-  LvProc.OnSelectItem := @ProcSelect;
-  LvProc.OnDeletion := @ProcDeletion;
-  FillPresets;
-  ProcSetSteps(nil);
-end;
-
 procedure TMainForm.FillPresets;
 var
   i: Integer;
@@ -2516,21 +2445,24 @@ begin
     LblSpec.Caption := _('Chưa có bước nào – chọn mẫu có sẵn hoặc thêm bước.')
   else
     LblSpec.Caption := SpecSummary(ESpec.Text);
-  // mỗi file giữ chuỗi riêng: sửa chuỗi → chỉ ghi vào file đang chọn (chọn nhiều file = áp dụng cho cả nhóm)
-  if (LvProc <> nil) and (LvProc.SelCount > 1) then
-    LblSpec.Caption := Format(_('Áp dụng cho %d file đang chọn.'), [LvProc.SelCount]) + ' ' + LblSpec.Caption;
-  if (LvProc <> nil) and not FProcLoading and (LvProc.Items.Count > 0) and (LvProc.SelCount = 0) then
+  // sửa chuỗi (Nâng cao) → ghi vào đích đang chỉnh: Cài đặt chung hoặc video đang chọn (đang theo chung → chuyển Riêng)
+  if (FPvCommon <> nil) and not FProcLoading and not FPvLoading then
   begin
-    LblSpec.Font.Color := ClrDanger;
-    LblSpec.Caption := _('Chưa chọn file nào – chọn file trong danh sách để áp dụng chuỗi này.');
+    if FPvSel = 0 then
+    begin
+      FPvCommon.Spec := ESpec.Text;
+      PvSaveCommon;
+    end
+    else if PvCur <> nil then
+    begin
+      PvTouch;
+      PvCur.Spec := ESpec.Text;
+      for i := 0 to LvProc.Items.Count - 1 do
+        if LvProc.Items[i].Data = Pointer(PvCur) then
+          ProcRowUpdate(LvProc.Items[i]);
+    end;
+    PvShow;
   end;
-  if (LvProc <> nil) and not FProcLoading then
-    for i := 0 to LvProc.Items.Count - 1 do
-      if LvProc.Items[i].Selected and (LvProc.Items[i].Data <> nil) then
-      begin
-        TProcItem(LvProc.Items[i].Data).Spec := ESpec.Text;
-        ProcRowUpdate(LvProc.Items[i]);
-      end;
   // chuỗi đã khác mẫu đang hiện → bỏ chọn mẫu (tránh tưởng đang dùng mẫu, lưu đè nhầm)
   if (CPreset <> nil) and (CPreset.ItemIndex > 0) and (PresetSpec(CPreset.ItemIndex - 1) <> ESpec.Text) then
     CPreset.ItemIndex := 0;
@@ -2580,8 +2512,6 @@ var
   pi: TProcItem;
 begin
   spec := '';
-  if LvProc.Items.Count = 0 then
-    spec := StepsToSpec(FSteps);
   added := TList.Create;
   try
     for f in Files do
@@ -2597,6 +2527,7 @@ begin
       pi := TProcItem.Create;
       pi.Path := f;
       pi.Spec := spec;
+      pi.Cut := CutStateDefault;
       it := LvProc.Items.Add;
       it.Data := pi;
       it.Caption := ExtractFileName(f);
@@ -2607,24 +2538,17 @@ begin
       ProcRowUpdate(it);
       added.Add(it);
     end;
-    if added.Count > 0 then
-    begin
-      FProcLoading := True;
-      try
-        LvProc.ClearSelection;
-        for i := 0 to added.Count - 1 do
-          TListItem(added[i]).Selected := True;
-        LvProc.ItemFocused := TListItem(added[0]);
-        TListItem(added[0]).MakeVisible(False);
-      finally
-        FProcLoading := False;
-      end;
-      ProcLoadSelected;
-    end;
+    // thêm 1 video khi đang ở Cài đặt chung / danh sách trống → chọn luôn video đó
+    if (added.Count = 1) and (FPvSel = 0) and (LvProc.Items.Count = 1) then
+      FPvSel := 1;
   finally
     added.Free;
   end;
-  UpdateProcPreview;
+  if PvList <> nil then
+  begin
+    PvRefreshList;
+    PvShow;
+  end;
 end;
 
 procedure TExpandThread.Execute;
@@ -2751,6 +2675,8 @@ begin
         pi.Info := FProbe.Info;
         pi.Probed := True;
         ProcRowUpdate(LvProc.Items[i]);
+        if PvList <> nil then
+          PvList.Invalidate;
       end;
     end;
     FreeAndNil(FProbe);
@@ -4699,6 +4625,20 @@ procedure TMainForm.FormDestroy(Sender: TObject);
 var
   i: Integer;
 begin
+  if FPvThumb <> nil then
+  begin
+    FPvThumb.WaitFor;
+    FreeAndNil(FPvThumb);
+  end;
+  if FPvTrial <> nil then
+  begin
+    FPvTrial.WaitFor;
+    FreeAndNil(FPvTrial);
+  end;
+  FreeAndNil(FPvEd);
+  FreeAndNil(FPvOuts);
+  FreeAndNil(FPvImgs);
+  FreeAndNil(FPvCommon);
   if FClipExp <> nil then
   begin
     for i := 0 to FClipExp.Count - 1 do
@@ -5091,7 +5031,7 @@ begin
           JobMgr.Unlock;
         end;
         if f <> '' then
-          ShowHighlights(Self, f, t);
+          PvOpenCut(f);
       end;
     raResume: QResume(nil);
     raYouTube: QYouTube(nil);
@@ -6996,6 +6936,7 @@ begin
 end;
 
 {$I tva_main_lib.inc}
+{$I tva_main_proc.inc}
 
 procedure TMainForm.HRefresh(Sender: TObject);
 begin
@@ -7020,7 +6961,7 @@ begin
   for k in HistSelIdx do
     if (FHist[k].FilePath <> '') and FileExists(FHist[k].FilePath) then
     begin
-      ShowHighlights(Self, FHist[k].FilePath, FHist[k].Title);
+      PvOpenCut(FHist[k].FilePath);
       RefreshQueue;
       Exit;
     end;
@@ -7246,56 +7187,43 @@ begin
 end;
 
 procedure TMainForm.PRemove(Sender: TObject);
-var
-  i, last: Integer;
 begin
-  last := -1;
-  for i := LvProc.Items.Count - 1 downto 0 do
-    if LvProc.Items[i].Selected then
-    begin
-      LvProc.Items.Delete(i);
-      last := i;
-    end;
-  if (last >= 0) and (LvProc.Items.Count > 0) then
-  begin
-    LvProc.Items[Min(last, LvProc.Items.Count - 1)].Selected := True;   // chọn file kế tiếp → hiện chuỗi của file đó
-    LvProc.ItemFocused := LvProc.Selected;
-  end;
-  UpdateProcPreview;
+  if (FPvSel <= 0) or (FPvSel > LvProc.Items.Count) then
+    Exit;
+  FreeAndNil(FPvEd);   // không lưu đoạn của video sắp bỏ
+  FPvEdIdx := -1;
+  LvProc.Items.Delete(FPvSel - 1);
+  FPvSel := Min(FPvSel, LvProc.Items.Count);
+  PvRefreshList;
+  PvShow;
 end;
 
 procedure TMainForm.PClearList(Sender: TObject);
 begin
+  FreeAndNil(FPvEd);
+  FPvEdIdx := -1;
   LvProc.Items.Clear;
-  UpdateProcPreview;
+  FPvSel := 0;
+  PvRefreshList;
+  PvShow;
 end;
 
+{ BẮT ĐẦU TẠO: mỗi video theo cài đặt có hiệu lực (chung / riêng) → việc Xử lý video ở Hàng đợi; video đã xếp rời danh sách }
 procedure TMainForm.PRun(Sender: TObject);
 var
-  files: TStringList;
-  i, n, empty: Integer;
-  outDir: string;
-  pi: TProcItem;
+  one: TStringList;
+  i, k, n, skipped: Integer;
+  outDir, spec, base, ttl: string;
+  p, e: TProcItem;
+  segs: TCutSegs;
+  done: array of Boolean;
 begin
-  if (Trim(ESpec.Text) <> StepsToSpec(FSteps)) and not ProcTrySpec(ESpec.Text) then
-    Exit;
+  PvSaveEditor;
   if LvProc.Items.Count = 0 then
   begin
-    MessageDlg(AppName, _('Thêm file video cần xử lý trước (nút Thêm file hoặc kéo thả vào cửa sổ).'), mtInformation, [mbOK], 0);
+    MessageDlg(AppName, _('Thêm video cần xử lý trước (nút Thêm video hoặc kéo thả vào cửa sổ).'), mtInformation, [mbOK], 0);
     Exit;
   end;
-  empty := 0;
-  for i := 0 to LvProc.Items.Count - 1 do
-    if TProcItem(LvProc.Items[i].Data).Spec = '' then
-      Inc(empty);
-  if empty = LvProc.Items.Count then
-  begin
-    MessageDlg(AppName, _('Chưa có bước xử lý nào – chọn mẫu có sẵn hoặc thêm bước.'), mtInformation, [mbOK], 0);
-    Exit;
-  end;
-  if (empty > 0) and (MessageDlg(AppName, Format(_('%d file chưa có bước xử lý nào sẽ được bỏ qua. Tiếp tục?'), [empty]),
-    mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
-    Exit;
   outDir := Trim(EProcOut.Text);
   if (outDir <> '') and not ForceDirectories(outDir) then
   begin
@@ -7313,28 +7241,68 @@ begin
     Store.Save;
   end;
   n := 0;
-  files := TStringList.Create;
+  skipped := 0;
+  SetLength(done, LvProc.Items.Count);
+  one := TStringList.Create;
   try
-    // mỗi file chạy theo chuỗi riêng của nó; file đã xếp vào Hàng đợi rời danh sách (không bị xếp lại lần sau –
-    // tiến độ ở Hàng đợi, kết quả ở Lịch sử); file chưa có bước ở lại
     for i := 0 to LvProc.Items.Count - 1 do
     begin
-      pi := TProcItem(LvProc.Items[i].Data);
-      if pi.Spec = '' then
-        Continue;
-      files.Clear;
-      files.Add(pi.Path);
-      Inc(n, JobMgr.AddProcess(files, pi.Spec, outDir));
+      p := PvItem(i);
+      e := PvEff(p);
+      done[i] := False;
+      one.Clear;
+      one.Add(p.Path);
+      base := ChangeFileExt(ExtractFileName(p.Path), '');
+      segs := nil;
+      if (e.CutMode = 2) or ((e.CutMode = 1) and p.Own) then
+        segs := CutChosen(p.Cut);
+      if Length(segs) > 0 then
+      begin
+        // đoạn đã chọn / đã chỉnh → mỗi đoạn một việc "trim=a-b;<định dạng>"
+        for k := 0 to High(segs) do
+        begin
+          spec := 'trim=' + FloatToStr(segs[k].A, DotFmt) + '-' + FloatToStr(segs[k].B, DotFmt);
+          if e.Spec <> '' then
+            spec := spec + ';' + e.Spec;
+          ttl := Format(_('%s – đoạn %d'), [base, k + 1]);
+          Inc(n, JobMgr.AddProcess(one, spec, outDir, base + Format(' - clip %d', [k + 1]), e.PostRule, ttl));   {noi18n}
+        end;
+        done[i] := True;
+      end
+      else if e.CutMode = 1 then
+      begin
+        // theo chung: tìm đoạn hay lúc xử lý (bước highlights), mỗi đoạn chạy tiếp chuỗi định dạng
+        spec := Format('highlights=%dx%d', [e.Cut.Count, e.Cut.Sec]);   {noi18n}
+        if e.Spec <> '' then
+          spec := spec + ';' + e.Spec;
+        Inc(n, JobMgr.AddProcess(one, spec, outDir, '', e.PostRule, ''));
+        done[i] := True;
+      end
+      else if e.Spec <> '' then
+      begin
+        Inc(n, JobMgr.AddProcess(one, e.Spec, outDir, '', e.PostRule, ''));
+        done[i] := True;
+      end
+      else
+        Inc(skipped);
     end;
-    for i := LvProc.Items.Count - 1 downto 0 do
-      if TProcItem(LvProc.Items[i].Data).Spec <> '' then
-        LvProc.Items.Delete(i);
   finally
-    files.Free;
+    one.Free;
   end;
-  UpdateProcPreview;
-  LblStatus.Caption := Format(_('Đã thêm %d việc xử lý vào hàng đợi.'), [n]);
-  JobMgr.Event(Format(_('Đã thêm %d việc xử lý vào Hàng đợi – file đã rời danh sách Xử lý video; xong sẽ có trong Lịch sử.'), [n]));
+  FreeAndNil(FPvEd);
+  FPvEdIdx := -1;
+  for i := LvProc.Items.Count - 1 downto 0 do
+    if done[i] then
+      LvProc.Items.Delete(i);
+  FPvSel := 0;
+  FPvStep := 1;
+  PvRefreshList;
+  PvShow;
+  JobMgr.Tick;
+  JobMgr.Event(Format(_('Đã thêm %d việc xử lý vào Hàng đợi – video đã rời danh sách Xử lý video; xong sẽ có trong Lịch sử.'), [n]));
+  if skipped > 0 then
+    MessageDlg(AppName, Format(_('%d video chưa có gì để làm (cả video, giữ nguyên khung) – vẫn ở lại danh sách.'), [skipped]),
+      mtInformation, [mbOK], 0);
   Pages.ActivePage := TsQueue;
 end;
 

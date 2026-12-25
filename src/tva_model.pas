@@ -180,6 +180,7 @@ type
     SubLang: string;           // ngôn ngữ nói: auto / vi / en…
     TrackViews: Boolean;       // đo lượt xem YouTube sau 24 giờ / 7 ngày (tva_ytstats) – hiện ở Lịch sử + hiệu quả biến ngẫu nhiên
     YtQuotaSync: Boolean;      // đếm chung giữa các máy dùng cùng khoá Google (bộ đếm trên tvideoauto.tinsoftware.net)
+    ProcCommon: string;        // Xử lý video › Cài đặt chung: "cắt|số|giây|chuỗi|quy tắc đăng" (tva_main_proc.inc)
     ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
     TikCodec: Integer;         // live TikTok: 0 = chất lượng cao nhất (H.264 hoặc H.265) · 1 = ưu tiên H.264 (dễ phát, ffmpeg cũ)
     LiveDelay: string;         // chờ ngẫu nhiên trước khi tự ghi live, giây "3-9" (tránh bị coi là bot) – trống / "0" = không chờ
@@ -1570,6 +1571,7 @@ begin
   Result.Add('subModel', SubModel);
   Result.Add('subLang', SubLang);
   Result.Add('procOutDir', ProcOutDir);
+  Result.Add('procCommon', ProcCommon);
   Result.Add('liveDelay', LiveDelay);
   Result.Add('tikCodec', TikCodec);
   Result.Add('minFreeMB', MinFreeMB);
@@ -1682,6 +1684,7 @@ begin
   SubModel := JStr(O, 'subModel', 'small');
   SubLang := JStr(O, 'subLang', 'auto');
   ProcOutDir := JStr(O, 'procOutDir', '');
+  ProcCommon := JStr(O, 'procCommon', '');
   LiveDelay := JStr(O, 'liveDelay', '3-9');
   RetryMax := JInt(O, 'retryMax', 3);
   // bản cũ chưa có mức thận trọng → nhận ra từ các giá trị đang đặt (khớp mức nào thì là mức đó, không thì Tuỳ chỉnh)

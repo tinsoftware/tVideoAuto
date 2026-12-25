@@ -341,21 +341,29 @@ many videos.
 
 ## 10. Video tools
 
-**Video tools** tab – process files already on your computer (or automatically after download, through a rule).
+**Video tools** tab – cut and process videos already on your computer (or automatically after download, through a rule). It also covers **best-moment / hand-picked cutting**.
 
-1. **Add files** (or drag files onto the window, or pick them from *History › Video tools*).
-2. Pick a **Preset** or **Add step** yourself (step box + value + **+** button). Steps form the **Processing chain**; reorder
-   with ↑ ↓, remove with 🗑. Save the chain as your own preset with 💾.
-3. **Save to:** empty = next to the original file.
-4. Click **PROCESS** – processing goes to the Queue like a download; queued files **leave the list** (they are not queued again next time – results are in History), files with no steps stay. The same file + same chain already waiting / running is not added twice.
+**Left – video list:** **Common settings** at the top, then each video tagged **Follows common** or **Own** with a one-line summary.
+**Add video** (or drag onto the window, or *History / Library › Cut & process…*, the 🎬 button on a finished live card in the Queue).
+New videos **follow the common settings** – set them once for the whole list. For a video that needs something different, select it
+and switch to **Own settings** (top right) – or just change something and the app switches that video to Own. *Apply these settings to all videos*
+(Source step) makes the selected video's own settings the common ones and puts every other video back on Follows common.
 
-**Each file has its own chain:** the processing chain belongs to the **selected file** in the list – click another file and the
-right-hand panel shows that file's chain. Newly added files start with **no steps** (they don't take the previous file's
-chain); only when the list is empty does the new file get the chain you already built. To give several files the same chain,
-select them together (Ctrl / Shift + click, or files added in one go – the app selects them for you) and then pick a preset /
-add steps – the line under the chain says *Applies to the N selected files*. The file table has a **Duration** column
-(source → result, e.g. `1:35 → 0:30` after trimming 0:10–1:10 and speeding up ×2; splitting shows `2:30 → 3 parts × ~0:50`)
-and an **Own processing chain** column. When you click PROCESS, files with *(no steps yet)* are skipped (the app asks first).
+**Right – 4 steps** (click a step name or **Next / Back**; the bottom line sums up *Cut · Format · Save / publish*):
+
+1. **Source** – video info (duration, size, resolution); for Common settings: how many videos follow common / own.
+2. **Cut** – *Which part of the video?*
+   - **Whole video** – full length kept.
+   - **Best moments** – the app finds the liveliest parts (see *Highlight clips* below); Common settings only set **segments × seconds**
+     (found while processing), a selected video shows the editor to view / adjust each segment.
+   - **Pick segments** (per video only) – set cut points, split evenly, tick the segments to keep.
+3. **Format** – *Where will you post it?* **Vertical 9:16** (TikTok, Shorts, Reels) · **Landscape 16:9** · **Square 1:1** · **Keep original**; plus
+   **Sharp 1080p**, **Speed up ×1.5**, **Auto subtitles**. **Advanced** = the full step chain (table below): presets 💾 / 🗑, add step, ↑ ↓, chain as text.
+   The **Result preview** (Original → Result) sits below.
+4. **Export** – **Save to** (empty = next to the original), **Publish by rule** (from Common settings or the Own video);
+   **Your results will look like this**: one card per video to be created (frame, frame shape, length, save / publish), click the picture or
+   **Play test** = the app really processes the first 6 seconds and opens them. **START CREATING N VIDEOS** → jobs go to the Queue and the videos **leave the list**
+   (not queued again next time – results are in History); videos with nothing to do (whole video + original frame) stay. The same file + same chain already waiting / running is not added twice.
 
 ### Steps
 
@@ -420,8 +428,8 @@ Turns **a live several hours long into a few short clips worth watching** (Short
 moments (compared with this video's normal level, plus how sharply it rises over the previous seconds) and **busy scene changes**,
 no internet or AI needed.
 
-- **Highlight clips dialog** – *History ›* **Highlight clips** button (or right-click › *Highlight clips…*), *Library › right-click › Highlight clips…*, or the small 🎬 button on a finished live card in the Queue:
-  the dialog has **2 modes** sharing one editor:
+- **Cut editor** – *Video tools › Cut* (opened from *History ›* **Cut & process** button, right-click › *Cut & process…*, *Library › right-click › Cut & process…*, the small 🎬 button on a finished live card in the Queue – the video goes to Video tools with the Cut step open):
+  **Best moments** and **Pick segments** share one editor:
   - **Highlights (auto)** – the app analyses the video (a live of a few hours takes 1–3 minutes) and suggests clips with a **Score**
     (0–100, against the rest of the video) and **Why** (*loud / cheering*, *N scene changes*). Change **Clips**, **Length (s)** – the list
     updates at once without re-analysing; **Add** = add a clip of your own starting at the current position.
@@ -434,9 +442,7 @@ no internet or AI needed.
     Duration**; double-click = play the part.
   - **Play from here** (**Space**) / **Play part** – opens a player window at exactly that point with *ffplay* (Windows: downloaded with
     ffmpeg), *mpv* or *VLC*; with none of them the default app opens the file. ← → keys go back / forward 1 second (Shift: 5 s, Ctrl: 1 frame).
-  - **Extra processing per part:** *None* · *Vertical 9:16 · 1080p* · or a **saved processing preset** from the Video tools tab (rotate, speed, logo, subtitles…).
-  - **EXPORT** = each ticked part becomes a *Video tools* job in the Queue (`<name> - clip N.mp4` / `<name> - part N.mp4` next to the
-    original); **Export & post** = after cutting, each part is posted with the chosen rule.
+  - Each ticked segment then runs the video's **Format** step (vertical 9:16, 1080p, subtitles…) and becomes `<name> - clip N.mp4`; **Export** › *Publish by rule* = publish each segment when done.
 - **Automatically after recording a live** – *Rules › Edit › Extra processing after download*: **Highlights after a live** (number of
   clips, 0 = off), **Clip length**, **Vertical 9:16 clips**. Clips are saved next to the live file and added to History
   (*Processed*); the live file is still posted as usual.
