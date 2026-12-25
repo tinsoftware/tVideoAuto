@@ -198,7 +198,7 @@ begin
               Continue;
             // video người dùng đã dừng / đã lỗi (còn thẻ ở Hàng đợi): không tự thêm lại – lỗi tạm thời đã có Tự thử lại,
             // lỗi hẳn (riêng tư, đã xoá…) thêm lại chỉ lỗi tiếp; bấm Tải lại nếu muốn
-            if JobMgr.HasUrl(items[i].Url, True, True) then
+            if JobMgr.HasUrl(items[i].Url, True, True) or JobMgr.WasPruned(items[i].Url) then
               Continue;
             Store.Lock;
             try

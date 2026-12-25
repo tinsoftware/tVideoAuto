@@ -148,6 +148,8 @@ type
     FEventLog: TStringList;   // 300 sự kiện gần nhất kèm giờ – cho file chẩn đoán (RecentEvents)
     FShutdown: Boolean;
     FDiskWarned: Boolean;
+    FPruned: TStringList;      // VideoKey của việc lỗi đã tự rời Hàng đợi (PruneOld) – kênh theo dõi không thêm lại
+    FPruneAt: QWord;
     FNextStart: array[TPlatform] of TDateTime;   // lần bắt đầu việc kế tiếp sớm nhất của từng nền tảng
   public
     DiskLow: Boolean;          // ổ lưu còn trống dưới mức tối thiểu (Cài đặt) – không bắt đầu việc mới
@@ -186,6 +188,8 @@ type
     function ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
     { CountStopped: việc người dùng đã dừng cũng tính là "đã có" (theo dõi kênh không tự thêm lại) }
     procedure RequestClean;
+    function PruneOld(Days: Integer): Integer;
+    function WasPruned(const AUrl: string): Boolean;
     function HasUrl(const AUrl: string; CountStopped: Boolean = False; CountFailed: Boolean = False): Boolean;
     procedure Tick;                            // khởi động việc đang chờ theo giới hạn song song
     { dừng việc; ghi live của kênh đang theo dõi → tạm hoãn ghi live kênh đó (TChannel.LiveHold) để không tự ghi lại ngay }
@@ -228,6 +232,9 @@ implementation
 
 uses
   StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_threads, tva_i18n, tva_polite, tva_thumb, tva_library;
+
+const
+  QUEUE_KEEP_DAYS = 7;   // việc lỗi / dừng / bỏ qua tự rời Hàng đợi sau 7 ngày
 
 type
   { tải ảnh bìa & thu nhỏ (curl + ffmpeg, đọc được cả .webp) – chạy riêng để không chặn luồng tải }
@@ -407,12 +414,14 @@ begin
   FEvents := TStringList.Create;
   FEventLog := TStringList.Create;
   FNextId := 1;
+  FPruned := TStringList.Create;   // "khoá<TAB>yyyy-mm-dd", đọc ở lần PruneOld đầu tiên
 end;
 
 destructor TJobMgr.Destroy;
 begin
   StopAll(15000);
   Jobs.Free;
+  FPruned.Free;
   FEvents.Free;
   FEventLog.Free;
   DoneCriticalSection(FLock);
@@ -787,6 +796,86 @@ begin
   end;
 end;
 
+function PrunedFile: string;
+begin
+  Result := DataDir + 'queue-pruned.txt';
+end;
+
+{ bỏ khỏi Hàng đợi việc đã kết thúc không thành (lỗi / dừng / bỏ qua) quá Days ngày, không còn hẹn tự thử lại.
+  Video lỗi bị bỏ: ghi khoá vào queue-pruned.txt (giữ 60 ngày) để kênh theo dõi không tự thêm lại. }
+function TJobMgr.PruneOld(Days: Integer): Integer;
+var
+  i: Integer;
+  ids: array of Integer;
+  j: TJob;
+  keys: TStringList;
+  cutDay, e: string;
+begin
+  Result := 0;
+  if Days <= 0 then
+    Exit;
+  ids := nil;
+  keys := TStringList.Create;
+  try
+    Lock;
+    try
+      if (FPruned.Count = 0) and FileExists(PrunedFile) then
+      try
+        FPruned.LoadFromFile(PrunedFile);
+      except
+        FPruned.Clear;
+      end;
+      for i := 0 to Jobs.Count - 1 do
+      begin
+        j := Job(i);
+        if (j.State in [jsFailed, jsStopped, jsSkipped]) and (j.Finished > 0) and (j.Finished < Now - Days) and
+          (j.AutoRetryAt = 0) and ((j.Thread = nil) or j.Thread.Finished) then
+        begin
+          ids := Concat(ids, [j.Id]);
+          if (j.State = jsFailed) and (j.Kind in [jkVideo]) and (j.Url <> '') then
+            keys.Add(VideoKey(j.Url) + #9 + FormatDateTime('yyyy-mm-dd', Now));
+        end;
+      end;
+      if keys.Count > 0 then
+      begin
+        // giữ 60 ngày gần nhất
+        cutDay := FormatDateTime('yyyy-mm-dd', Now - 60);
+        for i := FPruned.Count - 1 downto 0 do
+          if Copy(FPruned[i], Pos(#9, FPruned[i]) + 1, 10) < cutDay then
+            FPruned.Delete(i);
+        FPruned.AddStrings(keys);
+        SaveLinesSafe(FPruned, PrunedFile, e);
+      end;
+    finally
+      Unlock;
+    end;
+  finally
+    keys.Free;
+  end;
+  for i := 0 to High(ids) do
+    if Remove(ids[i]) then
+      Inc(Result);
+  if Result > 0 then
+    Changed;
+end;
+
+function TJobMgr.WasPruned(const AUrl: string): Boolean;
+var
+  i: Integer;
+  k: string;
+begin
+  Result := False;
+  k := VideoKey(AUrl) + #9;
+  Lock;
+  try
+    for i := 0 to FPruned.Count - 1 do
+      if StartsStr(k, FPruned[i]) then
+        Exit(True);
+  finally
+    Unlock;
+  end;
+end;
+
 { xin một lượt Tự dọn ổ đĩa ngay – tối đa mỗi 30 phút (dọn không được gì thì không dọn dồn) }
 procedure TJobMgr.RequestClean;
 begin
@@ -874,6 +963,12 @@ begin
   if Store.Settings.AutoArchive then
     ArchiveDone(ARCHIVE_DELAY);
   AutoRetry;
+  // việc lỗi / đã dừng / bỏ qua để quá QUEUE_KEEP_DAYS ngày tự rời Hàng đợi (Lịch sử vẫn giữ) – mỗi giờ xét một lần
+  if (FPruneAt = 0) or (GetTickCount64 - FPruneAt > 3600000) then
+  begin
+    FPruneAt := GetTickCount64;
+    PruneOld(QUEUE_KEEP_DAYS);
+  end;
   Lock;
   try
     vod := 0;
@@ -2352,7 +2447,7 @@ begin
   if (Result <> '') and SameText(ExtractFileExt(Result), '.flv') then
   begin
     ts := ChangeFileExt(Result, '.ts');
-    if FFRemuxTs(Result, ts, err) then
+    if FFRemuxTs(Result, ts, err, @ProcStop) then
     begin
       DeleteFile(Result);
       Result := ts;
@@ -2545,7 +2640,7 @@ begin
       SetMsg(FJob, Format(_('Nối %d phần livestream…'), [parts.Count]));
       ext := ExtractFileExt(parts[0]);
       merged := ChangeFileExt(parts[0], '') + '_noi' + ext;
-      if FFConcat(parts, merged, err) then
+      if FFConcat(parts, merged, err, @ProcStop) then
       begin
         for part in parts do
           DeleteFile(part);
@@ -2847,7 +2942,7 @@ begin
     begin
       SetMsg(FJob, _('Đổi sang MP4…'));
       mp4 := ChangeFileExt(Src, '.mp4');
-      if FFRemuxMp4(Src, mp4, err) then
+      if FFRemuxMp4(Src, mp4, err, @ProcStop) then
       begin
         DeleteFile(Src);
         f := mp4;

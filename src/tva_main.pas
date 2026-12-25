@@ -4407,6 +4407,9 @@ begin
     YtqRefreshAsync;
   if FTick mod 3600 = 60 then
     YtViewsCheckAsync;
+  // Lịch sử lớn: chuyển bản ghi cũ (file đã không còn) sang file lưu trữ – 10 phút sau khi mở rồi mỗi ngày
+  if FTick mod 172800 = 1200 then
+    HistRotateAsync;
   // Tự dọn ổ đĩa: 2 phút sau khi mở rồi mỗi 6 giờ (luồng nền)
   // … hoặc ngay khi ổ đầy làm lỡ live / chặn việc (JobMgr.RequestClean)
   if ((FTick mod 43200 = 240) or JobMgr.CleanReq) and not CleanBusy and (Store.Settings.CleanMode <> CLEAN_OFF) then

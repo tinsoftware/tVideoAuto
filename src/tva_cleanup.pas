@@ -96,7 +96,7 @@ var
 begin
   Summary := '';
   Result := 0;
-  items := CleanPlan(Cfg, HistLoad(5000), Now);
+  items := CleanPlan(Cfg, HistLoad(MaxInt), Now);
   if Length(items) = 0 then
     Exit;
   Result := CleanRun(Cfg, items, freed, errs, OnLog);
@@ -124,7 +124,7 @@ var
 begin
   try
     if FItems = nil then
-      FItems := CleanPlan(FCfg, HistLoad(5000), Now);
+      FItems := CleanPlan(FCfg, HistLoad(MaxInt), Now);
     if Length(FItems) = 0 then
       Exit;
     n := CleanRun(FCfg, FItems, freed, errs, nil);

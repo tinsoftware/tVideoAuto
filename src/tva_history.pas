@@ -44,6 +44,10 @@ procedure HistAdd(const H: THistItem);
 function HistLoad(MaxItems: Integer = 2000): THistItems;   // mới nhất trước
 procedure HistClear;
 function HistFile: string;
+{ chuyển bản ghi cũ (file đã không còn) sang history-archive-<năm>.jsonl khi Lịch sử quá lớn }
+function HistRotate: Integer;
+{ chạy HistRotate ở luồng nền (tự giải phóng) }
+procedure HistRotateAsync;
 { ảnh bìa lâu dài cho Lịch sử / Kênh theo dõi: chép ảnh bìa của việc tải (Src) hoặc cắt một khung từ file video }
 function HistMakeThumb(const Src, VideoFile: string): string;
 { ghi link YouTube (+ đã xóa file) vào bản ghi có sẵn – khớp theo thời gian + đường dẫn file }
@@ -178,6 +182,7 @@ begin
       LeaveCriticalSection(HLock);
     end;
     n := 0;
+    SetLength(Result, Min(MaxItems, sl.Count));   // cấp một lần (đọc cả Lịch sử lớn không chậm dần)
     for i := sl.Count - 1 downto 0 do
     begin
       if n >= MaxItems then
@@ -190,7 +195,6 @@ begin
       if d is TJSONObject then
       begin
         o := TJSONObject(d);
-        SetLength(Result, n + 1);
         with Result[n] do
         begin
           Time := o.Get('time', '');
@@ -248,8 +252,136 @@ begin
       end;
       d.Free;
     end;
+    SetLength(Result, n);
   finally
     sl.Free;
+  end;
+end;
+
+{ Lịch sử lớn (> HIST_ROTATE_MB): chuyển bản ghi cũ hơn HIST_KEEP_DAYS ngày mà file không còn trên máy (không còn gì để dọn /
+  đăng lại) và không có hẹn đăng (retry / sched) sang history-archive-<năm>.jsonl – file chính gọn, mọi lần sửa ghi lại nhanh.
+  Lịch sử chỉ hiện file chính; bản lưu trữ vẫn đọc được bằng tay (JSON mỗi dòng). Trả số bản ghi đã chuyển. }
+function HistRotate: Integer;
+const
+  HIST_ROTATE_MB = 8;
+  HIST_KEEP_DAYS = 365;
+var
+  sl, keep: TStringList;
+  arch: array of TStringList;
+  years: TStringList;
+  i, k: Integer;
+  d: TJSONData;
+  o: TJSONObject;
+  cut, t, fp, yr, e: string;
+  move: Boolean;
+  f: TextFile;
+begin
+  Result := 0;
+  if FileSizeOf(HistFile) < Int64(HIST_ROTATE_MB) * 1024 * 1024 then
+    Exit;
+  cut := FormatDateTime('yyyy-mm-dd', Now - HIST_KEEP_DAYS);
+  sl := TStringList.Create;
+  keep := TStringList.Create;
+  years := TStringList.Create;
+  arch := nil;
+  EnterCriticalSection(HLock);
+  try
+    sl.LoadFromFile(HistFile);
+    for i := 0 to sl.Count - 1 do
+    begin
+      move := False;
+      yr := '';
+      try
+        d := GetJSON(sl[i]);
+      except
+        d := nil;
+      end;
+      if d is TJSONObject then
+      begin
+        o := TJSONObject(d);
+        t := o.Get('time', '');
+        fp := o.Get('file', '');
+        move := (t <> '') and (Copy(t, 1, 10) < cut) and ((fp = '') or not FileExists(fp)) and
+          (o.Find('retry') = nil) and (o.Find('sched') = nil);
+        yr := Copy(t, 1, 4);
+      end;
+      d.Free;
+      if not move then
+      begin
+        keep.Add(sl[i]);
+        Continue;
+      end;
+      k := years.IndexOf(yr);
+      if k < 0 then
+      begin
+        k := years.Add(yr);
+        SetLength(arch, k + 1);
+        arch[k] := TStringList.Create;
+      end;
+      arch[k].Add(sl[i]);
+      Inc(Result);
+    end;
+    if Result = 0 then
+      Exit;
+    // ghi bản lưu trữ trước (nối thêm), rồi mới thay file chính – lỗi giữa chừng không mất bản ghi
+    for k := 0 to years.Count - 1 do
+    begin
+      AssignFile(f, DataDir + 'history-archive-' + years[k] + '.jsonl');
+      {$I-}
+      if FileExists(DataDir + 'history-archive-' + years[k] + '.jsonl') then
+        Append(f)
+      else
+        Rewrite(f);
+      if IOResult <> 0 then
+      begin
+        HistWriteFailed('archive');   {noi18n}
+        Exit(0);
+      end;
+      for i := 0 to arch[k].Count - 1 do
+        WriteLn(f, arch[k][i]);
+      CloseFile(f);
+      if IOResult <> 0 then
+      begin
+        HistWriteFailed('archive');   {noi18n}
+        Exit(0);
+      end;
+      {$I+}
+    end;
+    if not SaveLinesSafe(keep, HistFile, e) then
+    begin
+      HistWriteFailed(e);
+      Exit(0);
+    end;
+  finally
+    LeaveCriticalSection(HLock);
+    for k := 0 to High(arch) do
+      arch[k].Free;
+    years.Free;
+    keep.Free;
+    sl.Free;
+  end;
+end;
+
+type
+  THistRotateThread = class(TThread)
+  protected
+    procedure Execute; override;
+  end;
+
+procedure THistRotateThread.Execute;
+begin
+  try
+    HistRotate;
+  except
+  end;
+end;
+
+procedure HistRotateAsync;
+begin
+  with THistRotateThread.Create(True) do
+  begin
+    FreeOnTerminate := True;
+    Start;
   end;
 end;
 

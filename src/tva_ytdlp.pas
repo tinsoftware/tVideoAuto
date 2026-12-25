@@ -751,18 +751,49 @@ begin
   Result := DataDir + 'archive.txt';
 end;
 
+{ archive.txt giữ trong bộ nhớ (danh sách sắp xếp – tra nhị phân); đọc lại chỉ khi file đổi (yt-dlp cũng ghi vào file này) }
+var
+  ArchCache: TStringList = nil;
+  ArchAge: LongInt = -2;
+  ArchSize: Int64 = -2;
+
+procedure ArchiveSync;
+var
+  age: LongInt;
+  sz: Int64;
+begin
+  age := FileAge(ArchiveFile);
+  sz := FileSizeOf(ArchiveFile);
+  if (ArchCache <> nil) and (age = ArchAge) and (sz = ArchSize) then
+    Exit;
+  if ArchCache = nil then
+  begin
+    ArchCache := TStringList.Create;
+    ArchCache.Sorted := True;
+    ArchCache.Duplicates := dupIgnore;
+    ArchCache.CaseSensitive := True;
+  end;
+  ArchCache.Clear;
+  if age <> -1 then
+  try
+    ArchCache.LoadFromFile(ArchiveFile);
+  except
+    ArchCache.Clear;   // đang bị ghi dở / khoá → lần sau đọc lại
+    age := -2;
+  end;
+  ArchAge := age;
+  ArchSize := sz;
+end;
+
 function ArchiveHas(const Extractor, Id: string): Boolean;
 var
-  sl: TStringList;
+  i: Integer;
 begin
   EnterCriticalSection(ArchLock);
-  sl := TStringList.Create;
   try
-    if FileExists(ArchiveFile) then
-      sl.LoadFromFile(ArchiveFile);
-    Result := sl.IndexOf(LowerCase(Extractor) + ' ' + Id) >= 0;
+    ArchiveSync;
+    Result := ArchCache.Find(LowerCase(Extractor) + ' ' + Id, i);
   finally
-    sl.Free;
     LeaveCriticalSection(ArchLock);
   end;
 end;
@@ -770,6 +801,7 @@ end;
 procedure ArchiveAdd(const Extractor, Id: string);
 var
   f: TextFile;
+  ok: Boolean;
 begin
   if ArchiveHas(Extractor, Id) then
     Exit;
@@ -782,12 +814,19 @@ begin
       Append(f)
     else
       Rewrite(f);
-    if IOResult = 0 then
+    ok := IOResult = 0;
+    if ok then
     begin
       WriteLn(f, LowerCase(Extractor) + ' ' + Id);
       CloseFile(f);
+      ok := IOResult = 0;
     end;
-    if IOResult <> 0 then ;
+    if ok and (ArchCache <> nil) then
+    begin
+      ArchCache.Add(LowerCase(Extractor) + ' ' + Id);
+      ArchAge := FileAge(ArchiveFile);
+      ArchSize := FileSizeOf(ArchiveFile);
+    end;
     {$I+}
   finally
     LeaveCriticalSection(ArchLock);
@@ -1064,5 +1103,6 @@ initialization
   InitCriticalSection(ArchLock);
 
 finalization
+  FreeAndNil(ArchCache);
   DoneCriticalSection(ArchLock);
 end.

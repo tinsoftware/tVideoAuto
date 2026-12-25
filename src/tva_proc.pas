@@ -1185,7 +1185,7 @@ begin
   begin
     if Assigned(OnProg) then
       OnProg(50, _('Nối các file…'));
-    Result := FFConcat(Inputs, Dst, Err);
+    Result := FFConcat(Inputs, Dst, Err, TStopCheck(ShouldStop));
     if Result then
       Exit;
   end;
@@ -1234,7 +1234,7 @@ begin
     end;
     if Assigned(OnProg) then
       OnProg(99, _('Nối các file…'));
-    Result := FFConcat(tmpList, Dst, Err);
+    Result := FFConcat(tmpList, Dst, Err, TStopCheck(ShouldStop));
   finally
     for s in tmpList do
       DeleteFile(s);

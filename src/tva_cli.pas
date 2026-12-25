@@ -1102,6 +1102,7 @@ begin
             if (cc.Mode <> CLEAN_OFF) and (CleanNow(cc, @lg.Log, err) >= 0) and (err <> '') then
               WriteLn(FormatDateTime('hh:nn:ss', Now) + ' » ' + err);
             qc := GetTickCount64 + 6 * 3600000;
+            HistRotate;   // Lịch sử lớn → chuyển bản ghi cũ sang file lưu trữ (cùng nhịp 6 giờ)
           end;
           qd := GetTickCount64 + 60000;
         end;

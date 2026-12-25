@@ -40,8 +40,11 @@ type
   end;
 
 { chạy đồng bộ, gom toàn bộ đầu ra; TimeoutMs = 0 → không giới hạn }
+type
+  TStopCheck = function: Boolean of object;   // True = dừng tiến trình đang chạy (Hủy việc / tắt app)
+
 function RunCapture(const Exe: string; const Args: array of string; out Output: string;
-  TimeoutMs: Integer = 60000): Integer;
+  TimeoutMs: Integer = 60000; Stop: TStopCheck = nil): Integer;
 
 { số kiểu ffmpeg / JSON (dấu chấm thập phân) – không theo ngôn ngữ máy (Windows tiếng Việt dùng dấu phẩy) }
 function DotFmt: TFormatSettings;
@@ -261,7 +264,8 @@ begin
   Result := FProc.ProcessID;
 end;
 
-function RunCapture(const Exe: string; const Args: array of string; out Output: string; TimeoutMs: Integer): Integer;
+function RunCapture(const Exe: string; const Args: array of string; out Output: string; TimeoutMs: Integer;
+  Stop: TStopCheck): Integer;
 var
   p: TProcess;
   buf: string;
@@ -300,6 +304,12 @@ begin
       end
       else if p.Running then
         Sleep(15);
+      if Assigned(Stop) and p.Running and Stop() then
+      begin
+        p.Terminate(125);
+        Output := Output + LineEnding + 'stopped';   {noi18n}
+        Break;
+      end;
       if (TimeoutMs > 0) and p.Running and (GetTickCount64 - t > QWord(TimeoutMs)) then
       begin
         p.Terminate(124);

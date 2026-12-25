@@ -7,13 +7,13 @@ unit tva_ffmpeg;
 interface
 
 uses
-  Classes, SysUtils;
+  Classes, SysUtils, tva_sys;
 
 function FFDuration(const FN: string): Double;          // giây, -1 nếu không đọc được
-function FFRemuxMp4(const Src, Dst: string; out Err: string): Boolean;
+function FFRemuxMp4(const Src, Dst: string; out Err: string; Stop: TStopCheck = nil): Boolean;
 { FLV ghi dở (live) → MPEG-TS, -c copy; đuôi file bị cắt ngang có thể báo lỗi – vẫn nhận nếu ra được file }
-function FFRemuxTs(const Src, Dst: string; out Err: string): Boolean;
-function FFConcat(Parts: TStrings; const Dst: string; out Err: string): Boolean;
+function FFRemuxTs(const Src, Dst: string; out Err: string; Stop: TStopCheck = nil): Boolean;
+function FFConcat(Parts: TStrings; const Dst: string; out Err: string; Stop: TStopCheck = nil): Boolean;
 { cắt thành từng đoạn Minutes phút → trả về danh sách file (theo thứ tự) }
 function FFSplit(const Src: string; Minutes: Integer; const DstPrefix, Ext: string; Files: TStrings; out Err: string): Boolean;
 { như FFSplit nhưng tính bằng giây (chia đều N phần) }
@@ -22,7 +22,7 @@ function FFSplitSec(const Src: string; Seconds: Double; const DstPrefix, Ext: st
 implementation
 
 uses
-  StrUtils, Math, tva_sys;
+  StrUtils, Math;
 
 function LastLines(const S: string): string;
 var
@@ -48,14 +48,14 @@ begin
     Result := StrToFloatDef(Trim(o), -1, DefaultFormatSettings);
 end;
 
-function FFRemuxMp4(const Src, Dst: string; out Err: string): Boolean;
+function FFRemuxMp4(const Src, Dst: string; out Err: string; Stop: TStopCheck): Boolean;
 var
   o: string;
 begin
   Err := '';
   // -c copy: không nén lại; faststart: xem được ngay khi đang tải lên / phát trên web
   Result := (RunCapture(FindTool('ffmpeg'), ['-y', '-hide_banner', '-loglevel', 'error', '-i', Src, '-map', '0', '-c', 'copy',
-    '-movflags', '+faststart', Dst], o, 0) = 0) and (FileSizeOf(Dst) > 0);
+    '-movflags', '+faststart', Dst], o, 0, Stop) = 0) and (FileSizeOf(Dst) > 0);
   if not Result then
   begin
     Err := LastLines(o);
@@ -63,13 +63,13 @@ begin
   end;
 end;
 
-function FFRemuxTs(const Src, Dst: string; out Err: string): Boolean;
+function FFRemuxTs(const Src, Dst: string; out Err: string; Stop: TStopCheck): Boolean;
 var
   o: string;
 begin
   Err := '';
   RunCapture(FindTool('ffmpeg'), ['-y', '-hide_banner', '-loglevel', 'error', '-i', Src, '-map', '0', '-c', 'copy',
-    '-f', 'mpegts', Dst], o, 0);
+    '-f', 'mpegts', Dst], o, 0, Stop);
   Result := FFDuration(Dst) > 0;
   if not Result then
   begin
@@ -78,7 +78,7 @@ begin
   end;
 end;
 
-function FFConcat(Parts: TStrings; const Dst: string; out Err: string): Boolean;
+function FFConcat(Parts: TStrings; const Dst: string; out Err: string; Stop: TStopCheck): Boolean;
 var
   lst: TStringList;
   fn, o: string;
@@ -106,7 +106,7 @@ begin
   end;
   try
     Result := (RunCapture(FindTool('ffmpeg'), ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0',
-      '-i', fn, '-c', 'copy', Dst], o, 0) = 0) and (FileSizeOf(Dst) > 0);
+      '-i', fn, '-c', 'copy', Dst], o, 0, Stop) = 0) and (FileSizeOf(Dst) > 0);
     if not Result then
     begin
       Err := LastLines(o);
