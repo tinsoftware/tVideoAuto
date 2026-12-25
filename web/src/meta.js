@@ -180,7 +180,12 @@ export function findThreads(html) {
   const text = /<span class="BodyTextContainer">([\s\S]*?)<\/span>\s*<\/div>/.exec(html) || /"caption":\{[^{}]*?"text":"((?:[^"\\]|\\.)*)"/.exec(s);
   const isVid = (u) => !/\.(?:jpe?g|png|webp)(?:\?|$)/i.test(u);
   for (const u of [...new Set(urls)].filter(isVid)) if (!parts.some((p) => p.some((x) => x.url === u))) parts.push([{ url: u, h: 0 }]);
-  return { parts, videos: parts.map((p) => p[0].url), cover: poster ? unhtml(poster[1]) : img ? img[1] : '', title: text ? strip(text[1]) : '' };
+  return { parts, videos: parts.map((p) => p[0].url), cover: poster ? unhtml(poster[1]) : img ? img[1] : '', title: text ? noStamp(strip(text[1])) : '' };
+}
+
+/** bỏ giờ đăng trang nhúng dính cuối chữ ("… 08:34 · 24-12-2026", "… 8:34 PM · Dec 24, 2026") */
+export function noStamp(t) {
+  return String(t).replace(/\s*\d{1,2}:\d{2}(?:\s*[AP]M)?\s*·\s*(?:\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}|[A-Z][a-z]{2,8}\.? \d{1,2}, \d{4})\s*$/i, '').trim();
 }
 
 export async function fetchThreads(id, opt = {}) {
