@@ -57,7 +57,10 @@ begin
   Result := (RunCapture(FindTool('ffmpeg'), ['-y', '-hide_banner', '-loglevel', 'error', '-i', Src, '-map', '0', '-c', 'copy',
     '-movflags', '+faststart', Dst], o, 0) = 0) and (FileSizeOf(Dst) > 0);
   if not Result then
+  begin
     Err := LastLines(o);
+    DeleteFile(Dst);   // bản đổi dở – file gốc vẫn còn
+  end;
 end;
 
 function FFRemuxTs(const Src, Dst: string; out Err: string): Boolean;
@@ -87,7 +90,17 @@ begin
   try
     for i := 0 to Parts.Count - 1 do
       lst.Add('file ''' + StringReplace(Parts[i], '''', '''\''''', [rfReplaceAll]) + '''');
-    lst.SaveToFile(fn);
+    // ổ đầy / thư mục không ghi được: báo lỗi của việc, không văng lỗi
+    try
+      lst.SaveToFile(fn);
+    except
+      on E: Exception do
+      begin
+        Err := E.Message;
+        DeleteFile(fn);
+        Exit(False);
+      end;
+    end;
   finally
     lst.Free;
   end;
@@ -95,7 +108,10 @@ begin
     Result := (RunCapture(FindTool('ffmpeg'), ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0',
       '-i', fn, '-c', 'copy', Dst], o, 0) = 0) and (FileSizeOf(Dst) > 0);
     if not Result then
+    begin
       Err := LastLines(o);
+      DeleteFile(Dst);   // không để lại file nối dở (các phần gốc vẫn giữ)
+    end;
   finally
     DeleteFile(fn);
   end;

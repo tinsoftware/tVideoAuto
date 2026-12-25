@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..3941] of string = (
+  EMB_EN: array[0..3945] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -140,6 +140,8 @@ const
     '%s: %d new videos',
     '%s: %d×%d → %d×%d.',
     '%s: %d×%d → %d×%d.',
+    '%s: luồng live đứng yên %d giây – ngắt phần này, kiểm tra lại live để nối tiếp',
+    '%s: the live stream has been stuck for %d seconds – ending this part, checking the live again to continue',
     '%s: lộn ngược khung hình, giữ %d×%d.',
     '%s: frame turned upside down, keeps %d×%d.',
     '%s: đã cắt file live, ghi tiếp sang file mới.',
@@ -174,14 +176,14 @@ const
     '(this video only)',
     '(chọn mẫu…)',
     '(choose a preset…)',
+    '(cà phê giúp code chạy nhanh hơn)',
+    '(coffee makes the code run faster)',
     '(cài đặt chung – cho mọi video “Theo chung”)',
     '(common settings – for every video that “Follows common”)',
     '(cắt ở khung hình khóa – mỗi phần có thể lệch vài giây)',
     '(cut at keyframes – each part may be off by a few seconds)',
     '(hoặc chép Client ID + Client secret vào Cài đặt).',
     '(or copy the Client ID + Client secret into Settings).',
-    '(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)',
-    '(optional – but coffee makes the code run faster)',
     '(không xử lý)',
     '(no processing)',
     '(không – theo ô Chất lượng bên dưới + tùy chọn tải chung)',
@@ -3931,6 +3933,8 @@ const
     '⏭ #%d already downloaded: %s',
     '⏹ #%d đã dừng: %s',
     '⏹ #%d stopped: %s',
+    '⚠ %s đang live nhưng ổ lưu sắp đầy – chưa ghi. Giải phóng ổ, đổi thư mục lưu hoặc bật Tự dọn ổ đĩa.',
+    '⚠ %s is live but the save drive is almost full – not recording. Free up space, change the save folder or turn on Auto disk cleanup.',
     '⚠️ Không kiểm tra được @%s: %s',
     '⚠️ Could not check @%s: %s',
     '⚪ @%s hiện không live. Gửi "/tlive %s" để tự ghi mỗi khi kênh lên sóng.',

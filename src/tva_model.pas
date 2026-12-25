@@ -77,6 +77,7 @@ type
     LastOk: TDateTime;      // lần tải / ghi thành công gần nhất (0 = chưa có)
     LastOkTitle: string;
     LastThumb: string;      // ảnh bìa video tải xong gần nhất (kiểu xem thẻ của Kênh theo dõi)
+    DiskMissed: Boolean;       // (không lưu) đã báo "đang live nhưng ổ đầy – chưa ghi" cho phiên này
     LiveHold: Boolean;         // người dùng dừng ghi live → tạm hoãn ghi live kênh này tới khi phiên live kết thúc / bấm Tiếp tục theo dõi
     // trạng thái lúc chạy (không lưu)
     LastLiveCheck, LastNewCheck: TDateTime;
@@ -895,6 +896,7 @@ var
   sl: TStringList;
 begin
   Result := nil;
+  RecoverTmpFile(FN);
   if not FileExists(FN) then
     Exit;
   sl := TStringList.Create;
@@ -931,10 +933,13 @@ begin
         Exit;
       end;
     end;
-    // ghi file tạm rồi đổi tên – không hỏng dữ liệu khi mất điện giữa chừng
-    if FileExists(FN) then
-      DeleteFile(FN);
-    RenameFile(tmp, FN);
+    // ghi file tạm rồi đổi tên đè một bước – không hỏng / mất dữ liệu khi mất điện giữa chừng
+    if not ReplaceFileSafe(tmp, FN) then
+    begin
+      DeleteFile(tmp);
+      StoreSaveError := ExtractFileName(FN) + ': cannot replace file';   {noi18n}
+      StoreSaveErrorAt := Now;
+    end;
   finally
     sl.Free;
   end;

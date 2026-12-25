@@ -66,6 +66,12 @@ function SafeFileName(const S: string; MaxLen: Integer = 120): string;
 function HumanBytes(B: Int64): string;
 function HumanDuration(Sec: Int64): string;
 function FileSizeOf(const FN: string): Int64;
+{ thay FN bằng Tmp trong một bước (đổi tên đè – không xoá FN trước: mất điện giữa chừng vẫn còn bản cũ hoặc bản mới) }
+function ReplaceFileSafe(const Tmp, FN: string): Boolean;
+{ ghi danh sách dòng ra FN qua file tạm; lỗi (ổ đầy, file bị khoá) → False + Err, FN giữ nguyên }
+function SaveLinesSafe(SL: TStrings; const FN: string; out Err: string): Boolean;
+{ lần ghi trước dừng sau khi tạo FN.tmp mà chưa kịp đổi tên (không còn FN) → lấy lại bản tạm }
+procedure RecoverTmpFile(const FN: string);
 procedure OpenInShell(const PathOrUrl: string);
 { chỉ cho một phiên tVideoAuto dùng một thư mục dữ liệu (giao diện hoặc --watch) – False nếu đã có phiên khác }
 function AcquireInstanceLock: Boolean;
@@ -608,6 +614,46 @@ begin
     Result := Format('%d:%.2d:%.2d', [Sec div 3600, (Sec div 60) mod 60, Sec mod 60])
   else
     Result := Format('%.2d:%.2d', [Sec div 60, Sec mod 60]);
+end;
+
+function ReplaceFileSafe(const Tmp, FN: string): Boolean;
+begin
+  {$IFDEF WINDOWS}
+  Result := MoveFileExW(PWideChar(UnicodeString(Tmp)), PWideChar(UnicodeString(FN)),
+    MOVEFILE_REPLACE_EXISTING or $8 {MOVEFILE_WRITE_THROUGH});
+  {$ELSE}
+  Result := fpRename(Tmp, FN) = 0;   // rename(2) đè đích một bước
+  {$ENDIF}
+end;
+
+function SaveLinesSafe(SL: TStrings; const FN: string; out Err: string): Boolean;
+var
+  tmp: string;
+begin
+  Err := '';
+  tmp := FN + '.tmp';
+  try
+    SL.SaveToFile(tmp);
+  except
+    on E: Exception do
+    begin
+      SysUtils.DeleteFile(tmp);
+      Err := E.Message;
+      Exit(False);
+    end;
+  end;
+  Result := ReplaceFileSafe(tmp, FN);
+  if not Result then
+  begin
+    SysUtils.DeleteFile(tmp);
+    Err := 'cannot replace ' + ExtractFileName(FN);   {noi18n}
+  end;
+end;
+
+procedure RecoverTmpFile(const FN: string);
+begin
+  if not FileExists(FN) and FileExists(FN + '.tmp') then
+    SysUtils.RenameFile(FN + '.tmp', FN);
 end;
 
 function FileSizeOf(const FN: string): Int64;

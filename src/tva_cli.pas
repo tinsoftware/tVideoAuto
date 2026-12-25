@@ -1090,8 +1090,9 @@ begin
             YtViewsCheck(Now, @lg.Log);
             qv := GetTickCount64 + 300000;
           end;
-          if GetTickCount64 >= qc then
+          if (GetTickCount64 >= qc) or JobMgr.CleanReq then
           begin
+            JobMgr.CleanReq := False;
             Store.Lock;
             try
               cc := CleanCfgOf(Store.Settings);

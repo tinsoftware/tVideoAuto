@@ -135,12 +135,25 @@ begin
               begin
                 c.StatusText := _('ĐANG LIVE');
                 if JobMgr.DiskLow then
-                  // ổ lưu dưới mức giữ trống tối thiểu: không thêm việc ghi (sẽ chỉ chờ / hỏng giữa chừng) – báo trên kênh
-                  c.StatusText := _('ĐANG LIVE · ổ lưu sắp đầy – chưa ghi (giải phóng ổ hoặc bật Tự dọn ổ đĩa)')
+                begin
+                  // ổ lưu dưới mức giữ trống tối thiểu: không thêm việc ghi (sẽ chỉ chờ / hỏng giữa chừng) – báo trên kênh,
+                  // báo một lần mỗi phiên (thông báo / Telegram) và xin Tự dọn ổ đĩa chạy ngay
+                  if not c.DiskMissed then
+                  begin
+                    c.DiskMissed := True;
+                    JobMgr.Event(Format(_('⚠ %s đang live nhưng ổ lưu sắp đầy – chưa ghi. Giải phóng ổ, đổi thư mục lưu hoặc bật Tự dọn ổ đĩa.'),
+                      [c.Name]));
+                    JobMgr.RequestClean;
+                  end;
+                  c.StatusText := _('ĐANG LIVE · ổ lưu sắp đầy – chưa ghi (giải phóng ổ hoặc bật Tự dọn ổ đĩa)');
+                end
                 else
+                begin
+                  c.DiskMissed := False;
                 // lần ghi trước của kênh không lấy được gì → thử lại chính thẻ đó (giãn dần), không thêm thẻ trùng
                 if not JobMgr.HasActiveLive(c.Id, url, li.Started) and not JobMgr.ReuseFailedLive(c.Id, url, li.Started) then
                   JobMgr.AddUrl(url, jkLive, q, c.Rule, c);
+                end;
               end;
             end;
           lsOffline:
@@ -183,8 +196,9 @@ begin
           begin
             if items[i].Url = '' then
               Continue;
-            // video người dùng đã dừng: không tự thêm lại (bấm Tải lại nếu muốn)
-            if JobMgr.HasUrl(items[i].Url, True) then
+            // video người dùng đã dừng / đã lỗi (còn thẻ ở Hàng đợi): không tự thêm lại – lỗi tạm thời đã có Tự thử lại,
+            // lỗi hẳn (riêng tư, đã xoá…) thêm lại chỉ lỗi tiếp; bấm Tải lại nếu muốn
+            if JobMgr.HasUrl(items[i].Url, True, True) then
               Continue;
             Store.Lock;
             try

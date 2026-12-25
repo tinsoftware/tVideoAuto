@@ -151,6 +151,8 @@ type
     FNextStart: array[TPlatform] of TDateTime;   // lần bắt đầu việc kế tiếp sớm nhất của từng nền tảng
   public
     DiskLow: Boolean;          // ổ lưu còn trống dưới mức tối thiểu (Cài đặt) – không bắt đầu việc mới
+    CleanReq: Boolean;         // cần Tự dọn ổ đĩa ngay (ổ đầy làm lỡ live / chặn việc) – app / --watch chạy lượt dọn rồi đặt lại
+    CleanReqAt: QWord;
     Jobs: TObjectList;
     Version: Integer;          // tăng mỗi khi có thay đổi – giao diện so sánh để vẽ lại
     constructor Create;
@@ -183,7 +185,8 @@ type
     { giữ phiên live cho việc J: False nếu việc khác đang ghi đúng phiên này (cùng khóa) }
     function ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
     { CountStopped: việc người dùng đã dừng cũng tính là "đã có" (theo dõi kênh không tự thêm lại) }
-    function HasUrl(const AUrl: string; CountStopped: Boolean = False): Boolean;
+    procedure RequestClean;
+    function HasUrl(const AUrl: string; CountStopped: Boolean = False; CountFailed: Boolean = False): Boolean;
     procedure Tick;                            // khởi động việc đang chờ theo giới hạn song song
     { dừng việc; ghi live của kênh đang theo dõi → tạm hoãn ghi live kênh đó (TChannel.LiveHold) để không tự ghi lại ngay }
     procedure Stop(AId: Integer);
@@ -784,7 +787,16 @@ begin
   end;
 end;
 
-function TJobMgr.HasUrl(const AUrl: string; CountStopped: Boolean): Boolean;
+{ xin một lượt Tự dọn ổ đĩa ngay – tối đa mỗi 30 phút (dọn không được gì thì không dọn dồn) }
+procedure TJobMgr.RequestClean;
+begin
+  if (CleanReqAt <> 0) and (GetTickCount64 - CleanReqAt < 30 * 60000) then
+    Exit;
+  CleanReqAt := GetTickCount64;
+  CleanReq := True;
+end;
+
+function TJobMgr.HasUrl(const AUrl: string; CountStopped, CountFailed: Boolean): Boolean;
 var
   i: Integer;
   k: string;
@@ -794,7 +806,7 @@ begin
   try
     k := VideoKey(AUrl);   // cùng video dù khác dạng link (youtu.be ↔ watch?v=, fxtwitter ↔ x.com…)
     for i := 0 to Jobs.Count - 1 do
-      if (SameText(Job(i).Url, AUrl) or (VideoKey(Job(i).Url) = k)) and ((Job(i).State <> jsFailed) and (CountStopped or (Job(i).State <> jsStopped))) then
+      if (SameText(Job(i).Url, AUrl) or (VideoKey(Job(i).Url) = k)) and ((CountFailed or (Job(i).State <> jsFailed)) and (CountStopped or (Job(i).State <> jsStopped))) then
         Exit(True);
   finally
     Unlock;
@@ -852,6 +864,7 @@ begin
   if DiskLow and not FDiskWarned and (CountState([jsQueued]) > 0) then
   begin
     FDiskWarned := True;
+    RequestClean;
     Event(Format(_('Ổ lưu chỉ còn trống %s (mức giữ trống: %s) – tạm không bắt đầu việc mới. Dọn bớt ổ, đổi thư mục lưu hoặc hạ mức ở Cài đặt › Tải xuống.'),
       [HumanBytes(fb), HumanBytes(Int64(Store.Settings.MinFreeMB) * 1024 * 1024)]));
   end;
@@ -2240,10 +2253,12 @@ var
   args: TStringList;
   base, url, ts, err: string;
   sr: TSearchRec;
-  t0: QWord;
-  sz: Int64;
+  t0, tChg: QWord;
+  sz, lastSz: Int64;
   q: TQuality;
   tt: TTikTokLive;
+  stallMs: QWord;
+  stalled: Boolean;
 begin
   Result := '';
   base := SafeFileName(FJob.ChannelName, 60) + '_' + FormatDateTime('yyyymmdd_hhnnss', Now);
@@ -2280,15 +2295,36 @@ begin
     FProc.OnLine := @OnLine;
     FProc.Start;
     t0 := GetTickCount64;
+    tChg := t0;
+    lastSz := -1;
+    stalled := False;
+    // luồng treo (kết nối còn mở nhưng không có dữ liệu): file không lớn thêm quá N giây → dừng phần này,
+    // vòng ghi live kiểm tra lại & nối tiếp như khi bị ngắt (lần đầu chờ lâu hơn – có máy chủ trả byte đầu chậm)
+    stallMs := StrToIntDef(GetEnvironmentVariable('TVA_STALL_SEC'), 120) * 1000;
     while FProc.Pump do
     begin
       if FJob.StopReq or DiskStop then
+        FProc.Stop(6000)
+      else if not stalled and (GetTickCount64 - tChg > stallMs + IfThen(lastSz <= 0, stallMs, 0)) then
+      begin
+        stalled := True;
+        JobMgr.Event(Format(_('%s: luồng live đứng yên %d giây – ngắt phần này, kiểm tra lại live để nối tiếp'),
+          [FJob.ChannelName, stallMs div 1000]));
         FProc.Stop(6000);
+      end;
       // đo dung lượng thật trên đĩa (trình tải ffmpeg không báo tiến độ)
       if FindFirst(WorkDir + base + '.*', faAnyFile, sr) = 0 then
       begin
-        sz := sr.Size;
+        sz := 0;
+        repeat
+          Inc(sz, sr.Size);   // cộng mọi file của phần đang ghi (file chính + .part / .ytdl phụ)
+        until FindNext(sr) <> 0;
         FindClose(sr);
+        if sz <> lastSz then
+        begin
+          lastSz := sz;
+          tChg := GetTickCount64;
+        end;
         JobMgr.Lock;
         try
           FJob.Bytes := FDoneBytes + sz;
@@ -2338,6 +2374,7 @@ var
   tt: TTikTokLive;
   other: TJob;
   first: Boolean;
+  w: Integer;
   dmin, dmax, wait: Integer;
   t0: QWord;
 begin
@@ -2452,10 +2489,20 @@ begin
       while (Now < gapEnd) and not FJob.StopReq and not JobMgr.Shutdown do
       begin
         SetMsg(FJob, Format(_('Live đã ngắt – chờ nối lại thêm %s'), [HumanDuration(SecondsBetween(gapEnd, Now))]));
-        li := CheckLiveUrl(FJob.Url, FJob.Platform);
-        if li.State = lsLive then
-          Break;
-        Sleep(20000);
+        // nền tảng đang nghỉ vì bị giới hạn: không hỏi (chờ hết nghỉ – vẫn trong thời gian chờ nối)
+        if not PoliteBlockedNow(PlatformKeys[FJob.Platform]) then
+        begin
+          li := CheckLiveUrl(FJob.Url, FJob.Platform);
+          if li.State = lsLive then
+            Break;
+        end;
+        // hỏi lại mỗi 30 giây, giãn thêm khi nền tảng vừa bị giới hạn (PoliteStretch) – dừng / tắt app vẫn thoát ngay
+        w := Round(30000 * PoliteStretch(PlatformKeys[FJob.Platform]));
+        while (w > 0) and not FJob.StopReq and not JobMgr.Shutdown do
+        begin
+          Sleep(500);
+          Dec(w, 500);
+        end;
       end;
       SetMsg(FJob, '');
       if li.State <> lsLive then

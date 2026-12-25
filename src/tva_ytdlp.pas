@@ -775,13 +775,20 @@ begin
     Exit;
   EnterCriticalSection(ArchLock);
   try
+    // ổ đầy / file bị khoá: bỏ qua (lần sau chống trùng theo Lịch sử / Hàng đợi), không văng lỗi giữa việc tải
     AssignFile(f, ArchiveFile);
+    {$I-}
     if FileExists(ArchiveFile) then
       Append(f)
     else
       Rewrite(f);
-    WriteLn(f, LowerCase(Extractor) + ' ' + Id);
-    CloseFile(f);
+    if IOResult = 0 then
+    begin
+      WriteLn(f, LowerCase(Extractor) + ' ' + Id);
+      CloseFile(f);
+    end;
+    if IOResult <> 0 then ;
+    {$I+}
   finally
     LeaveCriticalSection(ArchLock);
   end;

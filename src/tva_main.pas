@@ -4408,8 +4408,12 @@ begin
   if FTick mod 3600 = 60 then
     YtViewsCheckAsync;
   // Tự dọn ổ đĩa: 2 phút sau khi mở rồi mỗi 6 giờ (luồng nền)
-  if (FTick mod 43200 = 240) and not CleanBusy and (Store.Settings.CleanMode <> CLEAN_OFF) then
-    TCleanThread.Create(CleanCfgOf(Store.Settings), nil, @CleanLog);   // lượt xem 24 giờ / 7 ngày sau khi đăng – 30 giây sau khi mở rồi mỗi 30 phút   // 5 phút hỏi lại – máy khác cùng khoá có thể vừa tải lên
+  // … hoặc ngay khi ổ đầy làm lỡ live / chặn việc (JobMgr.RequestClean)
+  if ((FTick mod 43200 = 240) or JobMgr.CleanReq) and not CleanBusy and (Store.Settings.CleanMode <> CLEAN_OFF) then
+  begin
+    JobMgr.CleanReq := False;
+    TCleanThread.Create(CleanCfgOf(Store.Settings), nil, @CleanLog);
+  end;   // lượt xem 24 giờ / 7 ngày sau khi đăng – 30 giây sau khi mở rồi mỗi 30 phút   // 5 phút hỏi lại – máy khác cùng khoá có thể vừa tải lên
   ProcProbeTick;
   if FLibScan <> nil then
     LibPoll;
