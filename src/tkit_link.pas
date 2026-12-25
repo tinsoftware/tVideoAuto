@@ -44,7 +44,7 @@ type
   TKitTranslate = function(const S: string): string;
 
 const
-  KIT_APPS: array[0..5] of TKitAppDef = (
+  KIT_APPS: array[0..6] of TKitAppDef = (
     (Key: 'tfa'; Name: 'tFolderAudit'; Exe: 'tFolderAudit'; Cli: 'tFolderAudit-cli'; CliUnix: 'tfolderaudit-cli';
      Repo: 'tinsoftware/tFolderAudit-releases'; Page: 'https://tinsoftware.net/app/tfolderaudit'),
     (Key: 'tnk'; Name: 'tNetKit'; Exe: 'tNetKit'; Cli: 'tNetKit-cli'; CliUnix: 'tnkcli';
@@ -56,7 +56,9 @@ const
     (Key: 'tmk'; Name: 'tMediaKit'; Exe: 'tMediaKit'; Cli: 'tMediaKit-cli'; CliUnix: 'tMediaKit-cli';
      Repo: 'tinsoftware/tMediaKit-releases'; Page: 'https://tinsoftware.net/app/tmediakit'),
     (Key: 'tdk'; Name: 'tDesKit'; Exe: 'tDesKit'; Cli: 'tDesKit-cli'; CliUnix: 'tDesKit-cli';
-     Repo: 'tinsoftware/tDesKit-releases'; Page: 'https://tinsoftware.net/app/tdeskit'));
+     Repo: 'tinsoftware/tDesKit-releases'; Page: 'https://tinsoftware.net/app/tdeskit'),
+    (Key: 'tcc'; Name: 'tCamKit'; Exe: 'tCamKit'; Cli: 'tCamKit-cli'; CliUnix: 'tCamKit-cli';
+     Repo: 'tinsoftware/tCamKit-releases'; Page: 'https://tinsoftware.net/app/tcamkit'));
 
 var
   KitHttpGet: TKitHttpGet = nil;      // app nối hàm tải HTTPS của mình (bắt buộc cho KitInstall)
@@ -594,6 +596,8 @@ begin
     Result := _('Dựng video, làm karaoke, sửa audio và ảnh trong một app – xử lý hết trên máy.')
   else if SameText(Key, 'tdk') then
     Result := _('Điều khiển máy tính từ xa trong mạng nội bộ / VPN (mã hóa đầu cuối, không tài khoản), truyền tệp, trình chiếu và quay màn hình.')
+  else if SameText(Key, 'tcc') then
+    Result := _('Xem, tìm, ghi hình camera mọi hãng trên một màn hình (ONVIF / RTSP), sức khoẻ camera & đầu ghi.')
   else
     Result := '';
 end;
