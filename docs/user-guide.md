@@ -87,6 +87,7 @@ Paste into the link box (**one link per line**) → click **DOWNLOAD**. The app 
 | TikTok app Share link (`vt.tiktok.com/…`) | Expands it to the real link, then downloads |
 | Live session link (e.g. `tiktok.com/@channel/live`) | **Records the live** (see [section 8](#8-recording-livestreams)) |
 | TikTok channel page (`tiktok.com/@channel`) | Live now → records it; not live → tells you and suggests watching the channel |
+| **Threads** post (`threads.com/@name/post/…`, Share link `threads.com/share/…`) | Reads the public embed page and downloads the highest quality Threads shows without sign-in (often 720p); image-only / private posts are reported clearly |
 | Channel / playlist | Use the **Download entire channel / playlist** button next to it – skips videos already downloaded |
 
 **Download many links** – pasting 2 or more links (or the list button next to **DOWNLOAD**, or dragging a `.txt` / `.csv` file onto the window)

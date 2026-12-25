@@ -82,6 +82,7 @@ Dán vào ô link (**mỗi dòng một link**) → bấm **TẢI XUỐNG**. App 
 | Link Chia sẻ của app TikTok (`vt.tiktok.com/…`) | Tự mở ra link thật rồi tải |
 | Link phiên live (VD `tiktok.com/@kenh/live`) | **Ghi live** (xem [mục 8](#8-ghi-livestream)) |
 | Trang kênh TikTok (`tiktok.com/@kenh`) | Kênh đang live → ghi live; không live → báo và gợi ý theo dõi |
+| Bài **Threads** (`threads.com/@tên/post/…`, link Chia sẻ `threads.com/share/…`) | Đọc trang nhúng công khai, tải bản chất lượng cao nhất Threads cho xem không cần đăng nhập (thường 720p); bài chỉ có ảnh / riêng tư → báo rõ |
 | Kênh / playlist | Dùng nút **Tải toàn bộ kênh / playlist** (bên cạnh) – bỏ qua video đã tải |
 
 **Tải nhiều link** – dán từ 2 link trở lên (hoặc bấm nút danh sách cạnh **TẢI XUỐNG**, kéo thả file `.txt` / `.csv` vào cửa sổ)

@@ -29,6 +29,7 @@ TR	Video / Reels / Shorts	Tải video
 TR	Link Chia sẻ của app TikTok (`vt.tiktok.com/…`)	Tự mở ra link thật rồi tải
 TR	Link phiên live (VD `tiktok.com/@kenh/live`)	**Ghi live** (xem [mục 8](#8-ghi-livestream))
 TR	Trang kênh TikTok (`tiktok.com/@kenh`)	Kênh đang live → ghi live; không live → báo và gợi ý theo dõi
+TR	Bài **Threads** (`threads.com/@tên/post/…`, link Chia sẻ `threads.com/share/…`)	Đọc trang nhúng công khai, tải bản chất lượng cao nhất Threads cho xem không cần đăng nhập (thường 720p); bài chỉ có ảnh / riêng tư → báo rõ
 TR	Kênh / playlist	Dùng nút **Tải toàn bộ kênh / playlist** (bên cạnh) – bỏ qua video đã tải
 /T
 P	**Tải nhiều link** – dán từ 2 link trở lên (hoặc bấm nút danh sách cạnh **TẢI XUỐNG**, kéo thả file `.txt` / `.csv` vào cửa sổ) mở hộp xem trước: dán được cả đoạn văn lẫn lộn (tin nhắn, ghi chú – app tự lọc link), **Mở file .txt / .csv…**; bảng từng link với nền tảng và tình trạng *Mới* · *Đang trong Hàng đợi* · *Đã tải (có trong Lịch sử)* (mặc định bỏ, tích để tải lại); link trùng (cùng video dù khác dạng link) tự gộp; dòng đếm *Sẵn sàng · trùng · đang trong Hàng đợi · đã tải*; chọn **Hồ sơ tải** và **Quy tắc** cho cả đợt → **TẢI N VIDEO**. Các video tải lần lượt theo *Cài đặt › Tải xuống* (số tải cùng lúc, mức thận trọng).

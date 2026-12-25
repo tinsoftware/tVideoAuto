@@ -35,6 +35,7 @@ type
     FSrt: string;              // phụ đề của file sắp đăng (PrepSubs) – tải lên YouTube khi quy tắc bật "Tải phụ đề lên YouTube"
     FYtAt, FYtAcc: string;     // lần UploadAll gần nhất: giờ video YouTube công khai (ISO) + tài khoản – đo lượt xem sau này
     procedure OnLine(const S: string);
+    procedure RunThreads;
     procedure RunVod;
     procedure RunLive;
     procedure StartAfterCut;
@@ -223,7 +224,7 @@ function RetryNote(J: TJob): string;
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_i18n, tva_polite, tva_thumb, tva_library;
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_threads, tva_i18n, tva_polite, tva_thumb, tva_library;
 
 type
   { tải ảnh bìa & thu nhỏ (curl + ffmpeg, đọc được cả .webp) – chạy riêng để không chặn luồng tải }
@@ -2051,6 +2052,96 @@ begin
   RemoveDir(ExcludeTrailingPathDelimiter(ExtractFilePath(ExcludeTrailingPathDelimiter(D))));
 end;
 
+{ Threads (yt-dlp chưa hỗ trợ): đọc trang nhúng công khai → bản cao nhất → curl tải → xử lý như video khác }
+procedure TJobThread.RunThreads;
+var
+  tp: TThreadsPost;
+  work, f, js: string;
+  args: TStringList;
+  d: TJSONData;
+begin
+  SetMsg(FJob, _('Đang đọc bài Threads…'));
+  tp := ThreadsPost(FJob.Url);
+  SetMsg(FJob, '');
+  if not tp.Ok then
+  begin
+    if tp.Permanent then
+    begin
+      JobMgr.Lock;
+      FJob.AutoTries := MaxInt div 2;   // bài riêng tư / chỉ ảnh: không tự thử lại
+      JobMgr.Unlock;
+    end;
+    SetState(FJob, jsFailed, tp.Err);
+    Exit;
+  end;
+  if ArchiveHas('threads', tp.Code) and not FJob.Priority then
+  begin
+    FJob.Msg := _('Đã tải trước đó – bỏ qua (tránh tải trùng).');
+    SetState(FJob, jsSkipped);
+    Exit;
+  end;
+  JobMgr.Lock;
+  try
+    if tp.Title <> '' then
+      FJob.Title := tp.Title;
+    if FJob.ChannelName = '' then
+      FJob.ChannelName := '@' + tp.User;
+  finally
+    JobMgr.Unlock;
+  end;
+  SetThumb(tp.Cover);
+  work := WorkDirFor(FJob);
+  ForceDirectories(work);
+  f := IncludeTrailingPathDelimiter(work) + SafeFileName(tp.Code) + '.mp4';
+  args := TStringList.Create;
+  try
+    ThreadsCurlArgs(tp.VideoUrl, f, args);
+    FProc := TLineProcess.Create(CurlExe, args);
+  finally
+    args.Free;
+  end;
+  try
+    SetMsg(FJob, IfThen(tp.Height > 0, Format(_('Đang tải bản %dp…'), [tp.Height]), ''));
+    FProc.Start;
+    while FProc.Pump do
+    begin
+      if FJob.StopReq or DiskStop then
+        FProc.Stop(2000);
+      JobMgr.Lock;
+      FJob.Bytes := FileSizeOf(f);
+      JobMgr.Unlock;
+      JobMgr.Changed;
+      Sleep(300);
+    end;
+    if FJob.StopReq then
+    begin
+      DeleteFile(f);
+      SetState(FJob, jsStopped);
+      Exit;
+    end;
+    if (FProc.ExitCode <> 0) or (FileSizeOf(f) <= 0) then
+    begin
+      DeleteFile(f);
+      SetState(FJob, jsFailed, Format('Threads: curl %d – unable to download video data', [FProc.ExitCode]));
+      Exit;
+    end;
+    SetMsg(FJob, '');
+    js := ThreadsMetaJson(tp, f);
+    d := GetJSON(js);
+    try
+      ProcessFile(f, TJSONObject(d), False);
+    finally
+      d.Free;
+    end;
+    ArchiveAdd('threads', tp.Code);
+    if FJob.State <> jsFailed then
+      SetState(FJob, jsDone);
+  finally
+    FreeAndNil(FProc);
+    RemoveDirIfEmpty(work);
+  end;
+end;
+
 procedure TJobThread.RunVod;
 var
   args: TStringList;
@@ -2058,6 +2149,11 @@ var
   d: TJSONData;
   toMp4: Boolean;
 begin
+  if (FJob.Kind = jkVideo) and IsThreadsUrl(FJob.Url) then
+  begin
+    RunThreads;
+    Exit;
+  end;
   work := WorkDirFor(FJob);
   toMp4 := FRule.ToMp4;
   args := TStringList.Create;
@@ -2665,6 +2761,8 @@ begin
     FJob.Title := title;
     JobMgr.Unlock;
     vars.Values['platform'] := PlatformNames[FJob.Platform];
+    if IsThreadsUrl(FJob.Url) then
+      vars.Values['platform'] := 'Threads';   {noi18n}
     vars.Values['channel'] := IfThen(FJob.ChannelName <> '', FJob.ChannelName,
       IfThen(Meta <> nil, Meta.Get('uploader', Meta.Get('channel', '')), ''));
     if vars.Values['channel'] = '' then

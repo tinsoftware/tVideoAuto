@@ -30,6 +30,7 @@ TR	Video / Reels / Shorts	Downloads the video
 TR	TikTok app Share link (`vt.tiktok.com/…`)	Expands it to the real link, then downloads
 TR	Live session link (e.g. `tiktok.com/@channel/live`)	**Records the live** (see [section 8](#8-recording-livestreams))
 TR	TikTok channel page (`tiktok.com/@channel`)	Live now → records it; not live → tells you and suggests watching the channel
+TR	**Threads** post (`threads.com/@name/post/…`, Share link `threads.com/share/…`)	Reads the public embed page and downloads the highest quality Threads shows without sign-in (often 720p); image-only / private posts are reported clearly
 TR	Channel / playlist	Use the **Download entire channel / playlist** button next to it – skips videos already downloaded
 /T
 P	**Download many links** – pasting 2 or more links (or the list button next to **DOWNLOAD**, or dragging a `.txt` / `.csv` file onto the window) opens a preview box: paste even mixed text (messages, notes – the app picks out the links), **Open .txt / .csv file…**; a table of links with platform and status *New* · *Already in the Queue* · *Already downloaded (in History)* (skipped by default, tick to download again); duplicate links (same video, different link form) are merged; a counter *Ready · duplicates · in Queue · downloaded*; pick a **Download profile** and **Rule** for the whole batch → **DOWNLOAD N VIDEOS**. Videos download in turn per *Settings › Download* (simultaneous downloads, caution level).
