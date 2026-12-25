@@ -82,7 +82,14 @@ Dán vào ô link (**mỗi dòng một link**) → bấm **TẢI XUỐNG**. App 
 | Link Chia sẻ của app TikTok (`vt.tiktok.com/…`) | Tự mở ra link thật rồi tải |
 | Link phiên live (VD `tiktok.com/@kenh/live`) | **Ghi live** (xem [mục 8](#8-ghi-livestream)) |
 | Trang kênh TikTok (`tiktok.com/@kenh`) | Kênh đang live → ghi live; không live → báo và gợi ý theo dõi |
+| Bài **Threads** (`threads.com/@tên/post/…`, link Chia sẻ `threads.com/share/…`) | Đọc trang nhúng công khai, tải bản chất lượng cao nhất Threads cho xem không cần đăng nhập (thường 720p); bài chỉ có ảnh / riêng tư → báo rõ |
 | Kênh / playlist | Dùng nút **Tải toàn bộ kênh / playlist** (bên cạnh) – bỏ qua video đã tải |
+
+**Tải nhiều link** – dán từ 2 link trở lên (hoặc bấm nút danh sách cạnh **TẢI XUỐNG**, kéo thả file `.txt` / `.csv` vào cửa sổ)
+mở hộp xem trước: dán được cả đoạn văn lẫn lộn (tin nhắn, ghi chú – app tự lọc link), **Mở file .txt / .csv…**; bảng từng link
+với nền tảng và tình trạng *Mới* · *Đang trong Hàng đợi* · *Đã tải (có trong Lịch sử)* (mặc định bỏ, tích để tải lại);
+link trùng (cùng video dù khác dạng link) tự gộp; dòng đếm *Sẵn sàng · trùng · đang trong Hàng đợi · đã tải*; chọn **Hồ sơ tải**
+và **Quy tắc** cho cả đợt → **TẢI N VIDEO**. Các video tải lần lượt theo *Cài đặt › Tải xuống* (số tải cùng lúc, mức thận trọng).
 
 Hình và tiếng tốt nhất được ghép tự động thành **MP4**. Mặc định ưu tiên **H.264 + AAC** khi cùng độ phân giải để mở được
 trên mọi máy, TV, điện thoại (tắt ở *Cài đặt › Tải xuống* nếu muốn AV1 / VP9).
@@ -115,6 +122,10 @@ Nơi hiện mọi việc đang tải, đang ghi live, đang xử lý, đang tả
 
 - **Kiểu xem** (nút trên thẻ): *Thẻ* (ảnh bìa + thanh tiến độ – mặc định) · *Bảng rút gọn* · *Bảng chi tiết*; bảng bật / tắt
   được cột **Định dạng · Lưu tại · Thêm lúc · Xong lúc**.
+- **Sắp xếp** (nút cạnh Kiểu xem, hoặc bấm tiêu đề cột ở dạng bảng): *Mới thêm trước* (mặc định) · *Cũ trước* · *Tiêu đề A–Z* ·
+  *Dung lượng lớn trước* · *Trạng thái (đang chạy → lỗi → xong)* · *Tiến độ cao trước*; cột đang sắp có ▲ / ▼, app nhớ lựa chọn.
+- **Chọn nhiều mục** (Ctrl / Shift + bấm, Ctrl+A) → hiện thanh *N mục đã chọn*: **Tải ngay · Dừng · Tải lại · Mở thư mục ·
+  Sao chép link** (mỗi link một dòng) **· Xóa khỏi danh sách · Bỏ chọn** – làm một lần cho cả nhóm.
 - **Lọc** bằng các chip có số đếm: *Tất cả · Đang chạy · Chờ · Lỗi · Đã dừng · Xong*.
 - **Chọn nhiều** (Ctrl / Shift + bấm) rồi Dừng / Tải lại / Xóa cùng lúc.
 - **Tải ngay:** bắt đầu mục đang chọn không chờ lượt (vượt giới hạn tải cùng lúc).
@@ -220,7 +231,7 @@ Thẻ **Kênh theo dõi › Thêm kênh**:
 | **Nhóm** | VD *Bán hàng*, *Đối tác A* – thư mục cấp 1 khi quy tắc có `{group}` |
 | **Tự phát hiện & ghi livestream** · *Kiểm tra live mỗi (giây)* | Kênh lên live là ghi ngay. 60 giây là hợp lý – kiểm tra quá dày dễ bị chặn tạm thời |
 | **Tự tải video mới đăng** · *Kiểm tra mỗi (phút)* | Lần kiểm tra đầu **chỉ đánh dấu video đã có**, không tải lại cả kênh |
-| **Khung giờ theo dõi** | VD `19:00-23:59;05:00-08:00` · qua nửa đêm `22:00-02:00` · theo thứ `T2-T6 19:00-23:00; T7+CN` · trống = cả ngày |
+| **Khung giờ theo dõi** | VD `19:00-23:59;05:00-08:00` · qua nửa đêm `22:00-02:00` · theo thứ `T2-T6 19:00-23:00; T7+CN` · trống = cả ngày. Kênh có khung giờ được **ưu tiên** kiểm tra live trong khung đó; kênh cả ngày được giãn ra (Cài đặt › Theo dõi kênh & live › Kiểm tra live tối đa) – đặt khung giờ cho kênh hay live giờ cố định để không bị chậm |
 | **Hồ sơ tải / Chất lượng** | Riêng cho kênh này |
 | **Quy tắc xử lý** | Thư mục, tên file, nối / chia phần live, tải lên YouTube |
 | **Thư mục lưu / Tên file** | Ghi đè quy tắc cho riêng kênh (VD thẳng vào thư mục chính) |
@@ -311,20 +322,29 @@ thay bằng **một giá trị chọn ngẫu nhiên** – để tên file, tiêu
 
 ## 10. Xử lý video
 
-Thẻ **Xử lý video** – xử lý file có sẵn trên máy (hoặc tự động sau khi tải, qua quy tắc).
+Thẻ **Xử lý video** – cắt và xử lý video có sẵn trên máy (hoặc tự động sau khi tải, qua quy tắc). Gộp cả việc **cắt đoạn hay / tự chọn đoạn**.
 
-1. **Thêm file** (hoặc kéo thả file vào cửa sổ, hoặc chọn từ *Lịch sử › Xử lý video*).
-2. Chọn **Mẫu có sẵn** hoặc tự **Thêm bước** (ô bước + giá trị + nút **+**). Các bước xếp thành **Chuỗi xử lý**, sắp lại
-   bằng ↑ ↓, xóa bằng 🗑. Lưu chuỗi thành mẫu riêng bằng nút 💾.
-3. **Lưu tại:** để trống = lưu cạnh file gốc.
-4. Bấm **XỬ LÝ** – việc xử lý vào Hàng đợi như một việc tải.
+**Bên trái – danh sách video:** trên cùng là **Cài đặt chung**, dưới là từng video với nhãn **Theo chung** hoặc **Riêng** và dòng tóm
+tắt cách xử lý. **Thêm video** (hoặc kéo thả vào cửa sổ, hoặc *Lịch sử / Thư viện › Cắt và xử lý…*, nút 🎬 trên thẻ live xong ở Hàng đợi).
+Video mới thêm **theo Cài đặt chung** – chỉnh một lần cho cả danh sách. Video cần xử lý khác: chọn video đó, bật **Cài đặt riêng**
+(góc trên phải) – hoặc cứ chỉnh, app tự chuyển video đó sang Riêng. *Áp cài đặt này cho tất cả video* (bước Nguồn) = lấy cài đặt riêng
+của video đang chọn làm cài đặt chung và đưa mọi video khác về Theo chung.
 
-**Mỗi file một chuỗi riêng:** chuỗi xử lý gắn với **file đang chọn** trong danh sách – bấm sang file khác thì khung bên phải
-hiện chuỗi của file đó. File mới thêm bắt đầu **chưa có bước** (không lấy chuỗi của file trước), riêng khi danh sách đang trống
-thì file được nhận chuỗi đã soạn sẵn. Muốn nhiều file dùng chung một chuỗi: chọn cùng lúc (Ctrl / Shift + bấm, hoặc các file vừa
-thêm cùng lượt – app tự chọn sẵn) rồi chọn mẫu / thêm bước – dòng dưới chuỗi ghi *Áp dụng cho N file đang chọn*.
-Bảng file có cột **Thời lượng** (gốc → kết quả, VD `1:35 → 0:30` khi cắt đoạn 0:10–1:10 rồi tua nhanh ×2; chia phần ghi
-`2:30 → 3 phần × ~0:50`) và cột **Chuỗi xử lý riêng**. Khi bấm XỬ LÝ, file *(chưa có bước)* được bỏ qua (app hỏi trước).
+**Bên phải – 4 bước** (bấm thẳng tên bước hoặc **Tiếp / Quay lại**; dòng dưới cùng tóm tắt *Cắt · Định dạng · Lưu / đăng*):
+
+1. **Nguồn** – thông tin video (thời lượng, kích thước, độ phân giải); Cài đặt chung: số video theo chung / riêng.
+2. **Cắt đoạn** – *Lấy phần nào của video?*
+   - **Cả video** – giữ nguyên độ dài.
+   - **Đoạn hay nhất** – app tự tìm đoạn sôi động (xem *Cắt clip nổi bật* dưới); Cài đặt chung chỉ chọn **số đoạn × số giây** (tìm lúc xử lý),
+     video đang chọn thì hiện trình cắt để xem / chỉnh từng đoạn.
+   - **Tự chọn đoạn** (chỉ từng video) – đặt điểm cắt, chia đều, tích đoạn cần giữ.
+3. **Định dạng** – *Bạn sẽ đăng ở đâu?* **Dọc 9:16** (TikTok, Shorts, Reels) · **Ngang 16:9** · **Vuông 1:1** · **Giữ nguyên**; thêm **Nét 1080p**,
+   **Tăng tốc ×1.5**, **Phụ đề tự động**. **Nâng cao** = chuỗi bước đầy đủ (bảng dưới): mẫu có sẵn 💾 / 🗑, thêm bước, ↑ ↓, chuỗi dạng chữ.
+   Khung **Xem trước kết quả** (Gốc → Kết quả) ở dưới.
+4. **Xuất** – **Lưu tại** (trống = cạnh video gốc), **Đăng luôn theo quy tắc** (của Cài đặt chung hoặc của video Riêng);
+   **Thành phẩm sẽ như thế này**: mỗi video sẽ tạo ra là một thẻ (khung hình, kiểu khung, độ dài, nơi lưu / đăng), bấm ảnh hoặc
+   **Phát thử** = app xử lý thật 6 giây đầu đoạn rồi mở cho xem. **BẮT ĐẦU TẠO N VIDEO** → việc vào Hàng đợi, video **rời danh sách**
+   (không bị xếp lại lần sau – kết quả ở Lịch sử); video không có gì để làm (cả video + giữ nguyên khung) ở lại. Cùng file + cùng chuỗi đang chờ / chạy không thêm lần nữa.
 
 ### Các bước
 
@@ -387,8 +407,8 @@ Video dài 10 phút mất khoảng 1–3 phút với *small* (tuỳ máy).
 Biến **live dài nhiều giờ thành vài clip ngắn đáng xem** (Shorts, Reels, TikTok) – app tự tìm đoạn **tiếng to / reo hò** (so với
 mức thường của chính video, kèm độ "bùng lên" so với vài giây trước) và **chuyển cảnh nhiều**, không cần mạng hay AI.
 
-- **Hộp Cắt clip nổi bật** – *Lịch sử ›* nút **Clip nổi bật** (hoặc chuột phải › *Cắt clip nổi bật…*), *Thư viện › chuột phải › Cắt clip nổi bật…*, hoặc nút nhỏ 🎬 trên thẻ live đã ghi xong ở Hàng đợi:
-  hộp có **2 chế độ** dùng chung một trình sửa:
+- **Trình cắt** – thẻ *Xử lý video › Cắt đoạn* (mở từ *Lịch sử ›* nút **Cắt và xử lý**, chuột phải › *Cắt và xử lý…*, *Thư viện › chuột phải › Cắt và xử lý…*, nút nhỏ 🎬 trên thẻ live đã ghi xong ở Hàng đợi – video vào thẻ Xử lý video, mở sẵn bước Cắt đoạn):
+  **Đoạn hay nhất** và **Tự chọn đoạn** dùng chung một trình sửa:
   - **Clip nổi bật (tự tìm)** – app phân tích (live vài giờ mất 1–3 phút) rồi gợi ý các đoạn kèm **Điểm** (0–100, so với phần còn lại
     của video) và **Vì sao** (*tiếng to / reo hò*, *N lần chuyển cảnh*). Đổi **Số clip**, **Dài (giây)** – danh sách đổi ngay, không phân tích lại;
     **Thêm** = thêm một clip tự chọn bắt đầu từ vị trí đang xem.
@@ -400,9 +420,7 @@ mức thường của chính video, kèm độ "bùng lên" so với vài giây 
     vị trí đang xem. Danh sách đoạn có **ô tích** (chỉ xuất đoạn tích), **Bắt đầu · Kết thúc · Dài**; bấm đúp = phát đoạn.
   - **Phát từ đây** (phím **Space**) / **Phát đoạn** – mở cửa sổ phát đúng vị trí bằng *ffplay* (Windows: tải kèm ffmpeg), *mpv* hoặc *VLC*;
     máy không có trình phát nào thì mở bằng ứng dụng mặc định. Phím ← → lùi / tới 1 giây (Shift: 5 giây, Ctrl: 1 khung).
-  - **Xử lý thêm mỗi đoạn:** *Không* · *Dọc 9:16 · 1080p* · hoặc một **bộ xử lý đã lưu** ở thẻ Xử lý video (xoay, tốc độ, logo, phụ đề…).
-  - **XUẤT** = mỗi đoạn tích thành một việc *Xử lý video* ở Hàng đợi (`<tên> - clip N.mp4` / `<tên> - phần N.mp4` cạnh video gốc);
-    **Xuất & đăng** = cắt xong tự đăng từng đoạn theo quy tắc chọn.
+  - Mỗi đoạn tích chạy tiếp bước **Định dạng** của video (dọc 9:16, 1080p, phụ đề…) và ra `<tên> - clip N.mp4`; **Xuất** › *Đăng luôn theo quy tắc* = xong tự đăng từng đoạn.
 - **Tự động sau khi ghi live** – *Quy tắc › Sửa › Xử lý thêm sau khi tải*: **Clip nổi bật sau khi ghi live** (số clip, 0 = tắt),
   **Độ dài mỗi clip**, **Cắt clip dọc 9:16**. Clip lưu cạnh file live và ghi vào Lịch sử (*Đã xử lý*); file live vẫn đăng như thường.
 - **Mẫu** ở thẻ Xử lý video: *Clip nổi bật dọc 9:16 (3 × 45 giây)* = `highlights=3x45;crop=9:16;scale=1080`. Bước `highlights` chạy
@@ -682,15 +700,15 @@ Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài thì 
 | Trang | Nội dung chính |
 |---|---|
 | **Chung** | Ngôn ngữ, cỡ chữ · **Khởi động cùng máy tính** (chạy ẩn ở khay) · Đóng cửa sổ = thu xuống khay · Mở app ở dạng thu nhỏ · Thông báo khi kênh bắt đầu live, có video mới, đã tải lên YouTube |
-| **Tải xuống** | Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · **Tự dọn ổ đĩa** (xem dưới) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm ([mục 13](#13-gợi-ý-tải-từ-bảng-tạm)) |
-| **Theo dõi kênh & live** | Bật theo dõi kênh khi mở app · Lịch theo dõi kênh · Lập lịch tải video mới · Số livestream ghi cùng lúc · Chờ ngẫu nhiên trước khi ghi live · **Luồng live TikTok**: *Nét nhất* (mặc định) / *Ưu tiên H.264* |
+| **Tải xuống** | Thư mục lưu video · **Giữ trống tối thiểu (MB)** – ổ còn dưới mức này thì không bắt đầu việc mới, dừng an toàn việc đang chạy (mặc định 2048, 0 = tắt) · **Tự dọn ổ đĩa** (xem dưới) · Tùy chọn tải · Video tải xong tự chuyển sang Lịch sử · Số video tải cùng lúc · **Mức thận trọng với nền tảng**: *Tắt* (không giãn cách) · *Cân bằng* (mặc định: giãn 2 giây, tối đa 2 tải / nền tảng, 10 lượt kiểm tra live / phút, chờ 3–9 giây trước khi ghi live) · *Cẩn thận* (5 giây, 1 tải / nền tảng, 6 lượt / phút, chờ 5–15 giây – khi hay bị giới hạn) · *Tuỳ chỉnh* (tự đặt các ô) · Tối đa tải cùng lúc trên một nền tảng · Giãn cách giữa các lần hỏi cùng nền tảng · **Tự thử lại khi lỗi tạm thời** (mặc định 3 lần, chờ 1 → 2 → 4… phút; không thử lại khi nền tảng chặn, video riêng tư / đã xoá, cần đăng nhập – thẻ lỗi ghi *tự thử lại lúc …*) · Ưu tiên H.264 + AAC · Giới hạn tốc độ · Proxy · Gợi ý tải từ bảng tạm ([mục 13](#13-gợi-ý-tải-từ-bảng-tạm)) |
+| **Theo dõi kênh & live** | Bật theo dõi kênh khi mở app · Lịch theo dõi kênh · Lập lịch tải video mới · **Kiểm tra live tối đa (lượt / phút mỗi nền tảng)** (mặc định 10 – kênh có khung giờ riêng được ưu tiên trong khung đó; kênh cả ngày chia phần còn lại, chu kỳ tự giãn và rải ngẫu nhiên; nền tảng báo giới hạn thì giãn thêm, 30 phút yên ổn mới rút lại; 0 = không giới hạn) · Số livestream ghi cùng lúc · Chờ ngẫu nhiên trước khi ghi live · **Luồng live TikTok**: *Nét nhất* (mặc định) / *Ưu tiên H.264* |
 | **Đăng nhập & cookies** | Xem [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
 | **Tải lên & đăng** | Theo dõi lượt xem sau khi đăng · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem [mục 14](#14-tải-lên-youtube--nền-tảng-khác) |
 | **Telegram** | Gửi link từ điện thoại – xem [mục 12](#12-gửi-link-từ-điện-thoại-qua-telegram) |
 | **Trợ lý AI (MCP)** | PRO – cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto: cho phép kết nối · cho thao tác · cho tải lên / đăng · đoạn cấu hình (nút Sao chép) · MCP từ xa – xem [mục 18](#18-bản-dòng-lệnh-máy-chủ), phần *Trợ lý AI* |
 | **Ứng dụng liên kết** | Các app máy tính tinsoftware (tFolderAudit, tNetKit, tCleanKit) tự tìm thấy nhau trên máy (mỗi app tự ghi danh khi mở – không cần quyền quản trị): trạng thái (phiên bản, đường dẫn) · **Mở** · **Cài / cài lại…** (tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256 – Linux: cài gói ở trang tải) · **Chọn đường dẫn…** (app đặt ở chỗ khác) · **Di chuyển…** (chỉ hiện khi app đã có – chép sang thư mục mới, kiểm tra đủ tệp rồi xoá chỗ cũ, sửa lối tắt) · **Giới thiệu**. Tải & cài: chọn thư mục – cài **thẳng vào thư mục đó** (thư mục đã có tệp khác thì hỏi cài vào thư mục con) |
 | **Công cụ** | yt-dlp, ffmpeg: **Cài / cài lại** · **Mô hình nhận dạng giọng nói** (phụ đề tự động – mô hình, ngôn ngữ nói, **Tải mô hình / cài whisper.cpp**) · **Cập nhật yt-dlp** |
-| **Bản quyền & cập nhật** | **Bản quyền Pro**: trạng thái (dùng thử / Pro) · **Kích hoạt Pro…** · **Mua bản quyền** – [Kích hoạt Pro](#kích-hoạt-pro) · **Cập nhật tVideoAuto**: Tự kiểm tra bản mới khi mở app · **Kiểm tra bản mới** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) · **Thư mục cài**: đường dẫn · **Mở thư mục** · **Di chuyển…** (chép cả thư mục cài sang chỗ mới, mở lại app ở đó rồi xoá chỗ cũ; tự sửa lối tắt, khởi động cùng máy, trợ lý AI – việc đang chạy sẽ dừng) |
+| **Bản quyền & cập nhật** | **Bản quyền Pro**: trạng thái (dùng thử / Pro) · **Kích hoạt Pro…** · **Mua bản quyền** – [Kích hoạt Pro](#kích-hoạt-pro) · **Cập nhật tVideoAuto**: Tự kiểm tra bản mới khi mở app · **Kiểm tra bản mới** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) · **Hỗ trợ › Lưu file chẩn đoán…**: file .zip gửi hỗ trợ khi gặp lỗi (phiên bản, dung lượng ổ, công cụ, cài đặt, lỗi & nhật ký gần đây – không chứa token, mật khẩu, cookie; tên người dùng máy → `<user>`; hỏi có kèm link & tiêu đề video lỗi không) · **Thư mục cài**: đường dẫn · **Mở thư mục** · **Di chuyển…** (chép cả thư mục cài sang chỗ mới, mở lại app ở đó rồi xoá chỗ cũ; tự sửa lối tắt, khởi động cùng máy, trợ lý AI – việc đang chạy sẽ dừng) |
 
 ### Tự dọn ổ đĩa
 
@@ -771,6 +789,7 @@ tVideoAuto-cli --yt-views                             # đo lượt xem 24 giờ
 tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # gợi ý đoạn nổi bật (cắt: --process "highlights=3x45;crop=9:16")
 tVideoAuto-cli --thumb <file> [--text "chữ"] [--out ảnh.jpg]   # Ảnh bìa tự động: khung hình đẹp nhất, 1280×720
 tVideoAuto-cli --cleanup [--dry-run]                  # Tự dọn ổ đĩa theo Cài đặt (--dry-run: chỉ liệt kê)
+tVideoAuto-cli --diag [file.zip] [--no-links]         # File chẩn đoán gửi hỗ trợ (không chứa token, cookie, mật khẩu)
 tVideoAuto-cli --import kenh.csv | --export kenh.csv
 tVideoAuto-cli --process "<chuỗi | tên mẫu>" <file> [file…] [--out <thư mục>] [--dry-run]
 tVideoAuto-cli --find-videos [<thư mục>] [--csv <file.csv>]   # Thư viện: liệt kê video trên máy (mặc định thư mục quét)
@@ -833,6 +852,7 @@ Link là chìa khoá – lộ thì bấm **Tạo mã mới**. Máy chủ không 
 |---|---|
 | Một nền tảng đột nhiên tải lỗi hàng loạt | *Cài đặt › Công cụ › Cập nhật yt-dlp* |
 | *Cần đăng nhập* / riêng tư / giới hạn tuổi / Instagram lỗi | Dùng *Trình duyệt trong app* hoặc cookies – [mục 11](#11-video-cần-đăng-nhập-facebook-instagram-riêng-tư) |
+| *Không ghi được dữ liệu của tVideoAuto* (trước đây: *Stream write error*) | Ổ chứa thư mục dữ liệu (xem Giới thiệu › Dữ liệu lưu tại) đã đầy hoặc file bị chương trình khác khoá. Dữ liệu cũ giữ nguyên; giải phóng ổ, app tự lưu lại |
 | *Bị giới hạn tạm thời (429)* / captcha | App tự nghỉ rồi thử lại. Giảm số tải cùng lúc, tăng thời gian kiểm tra kênh (live ≥ 60 giây) |
 | YouTube báo *xác minh bạn không phải bot* | Dùng cookies (đăng nhập), cập nhật yt-dlp, giảm tần suất |
 | Kênh báo *ĐANG LIVE · ổ lưu sắp đầy – chưa ghi* | Ổ lưu còn trống dưới mức *Giữ trống tối thiểu* (Cài đặt › Tải xuống): app không ghi live để khỏi hỏng giữa chừng. Giải phóng ổ, bật *Tự dọn ổ đĩa* hoặc **Dọn rác khác…** (tCleanKit) |

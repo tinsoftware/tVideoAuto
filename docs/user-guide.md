@@ -87,7 +87,14 @@ Paste into the link box (**one link per line**) → click **DOWNLOAD**. The app 
 | TikTok app Share link (`vt.tiktok.com/…`) | Expands it to the real link, then downloads |
 | Live session link (e.g. `tiktok.com/@channel/live`) | **Records the live** (see [section 8](#8-recording-livestreams)) |
 | TikTok channel page (`tiktok.com/@channel`) | Live now → records it; not live → tells you and suggests watching the channel |
+| **Threads** post (`threads.com/@name/post/…`, Share link `threads.com/share/…`) | Reads the public embed page and downloads the highest quality Threads shows without sign-in (often 720p); image-only / private posts are reported clearly |
 | Channel / playlist | Use the **Download entire channel / playlist** button next to it – skips videos already downloaded |
+
+**Download many links** – pasting 2 or more links (or the list button next to **DOWNLOAD**, or dragging a `.txt` / `.csv` file onto the window)
+opens a preview box: paste even mixed text (messages, notes – the app picks out the links), **Open .txt / .csv file…**; a table of links
+with platform and status *New* · *Already in the Queue* · *Already downloaded (in History)* (skipped by default, tick to download again);
+duplicate links (same video, different link form) are merged; a counter *Ready · duplicates · in Queue · downloaded*; pick a **Download profile**
+and **Rule** for the whole batch → **DOWNLOAD N VIDEOS**. Videos download in turn per *Settings › Download* (simultaneous downloads, caution level).
 
 The best video and audio are merged into **MP4** automatically. By default **H.264 + AAC** is preferred at the same
 resolution so the file plays on every computer, TV and phone (turn this off in *Settings › Download* if you want AV1 / VP9).
@@ -121,6 +128,10 @@ Shows every job that is downloading, recording a live, processing or uploading t
 
 - **View** (button on the tab): *Cards (thumbnail + progress)* – default · *Compact table* · *Detailed table*; tables can show
   the extra columns **Format · Saved to · Added · Finished**.
+- **Sort** (button next to View, or click a column header in table view): *Newest first* (default) · *Oldest first* · *Title A–Z* ·
+  *Largest first* · *Status (running → error → done)* · *Most progress first*; the sorted column shows ▲ / ▼ and the choice is remembered.
+- **Select several items** (Ctrl / Shift + click, Ctrl+A) → a *N selected* bar appears: **Download now · Stop · Download again · Open folder ·
+  Copy link** (one link per line) **· Remove from list · Clear selection** – one click for the whole group.
 - **Filter** with the counting chips: *All · Running · Queued · Error · Stopped · Done*.
 - **Select several** (Ctrl / Shift + click), then Stop / Download again / Remove them together.
 - **Start now:** starts the selected job without waiting for its turn (exceeds the simultaneous-download limit).
@@ -235,7 +246,7 @@ and videos from elsewhere – so you can find, sort and reuse them (process, upl
 | **Group** | e.g. *Sales*, *Partner A* – top-level folder when the rule uses `{group}` |
 | **Auto-detect & record livestreams** · *Check live every (seconds)* | Records from the first minute of a live. 60 seconds is reasonable – checking too often may get you temporarily blocked |
 | **Auto-download newly posted videos** · *Check new videos every (minutes)* | The first check **only marks existing videos** – it does not download the whole channel |
-| **Watch hours** | e.g. `19:00-23:59;05:00-08:00` · across midnight `22:00-02:00` · by weekday `Mon-Fri 19:00-23:00; Sat+Sun` · empty = all day |
+| **Watch hours** | e.g. `19:00-23:59;05:00-08:00` · across midnight `22:00-02:00` · by weekday `Mon-Fri 19:00-23:00; Sat+Sun` · empty = all day. Channels with hours get **priority** live checks during them; all-day channels are spaced out (Settings › Channel watch & live › Max live checks) – set hours for channels that go live at fixed times so they are never delayed |
 | **Download profile / Quality** | For this channel only |
 | **Processing rule** | Folders, file names, merging / splitting lives, YouTube upload |
 | **Save folder / File name** | Override the rule for this channel (e.g. straight into the main folder) |
@@ -330,21 +341,29 @@ many videos.
 
 ## 10. Video tools
 
-**Video tools** tab – process files already on your computer (or automatically after download, through a rule).
+**Video tools** tab – cut and process videos already on your computer (or automatically after download, through a rule). It also covers **best-moment / hand-picked cutting**.
 
-1. **Add files** (or drag files onto the window, or pick them from *History › Video tools*).
-2. Pick a **Preset** or **Add step** yourself (step box + value + **+** button). Steps form the **Processing chain**; reorder
-   with ↑ ↓, remove with 🗑. Save the chain as your own preset with 💾.
-3. **Save to:** empty = next to the original file.
-4. Click **PROCESS** – processing goes to the Queue like a download.
+**Left – video list:** **Common settings** at the top, then each video tagged **Follows common** or **Own** with a one-line summary.
+**Add video** (or drag onto the window, or *History / Library › Cut & process…*, the 🎬 button on a finished live card in the Queue).
+New videos **follow the common settings** – set them once for the whole list. For a video that needs something different, select it
+and switch to **Own settings** (top right) – or just change something and the app switches that video to Own. *Apply these settings to all videos*
+(Source step) makes the selected video's own settings the common ones and puts every other video back on Follows common.
 
-**Each file has its own chain:** the processing chain belongs to the **selected file** in the list – click another file and the
-right-hand panel shows that file's chain. Newly added files start with **no steps** (they don't take the previous file's
-chain); only when the list is empty does the new file get the chain you already built. To give several files the same chain,
-select them together (Ctrl / Shift + click, or files added in one go – the app selects them for you) and then pick a preset /
-add steps – the line under the chain says *Applies to the N selected files*. The file table has a **Duration** column
-(source → result, e.g. `1:35 → 0:30` after trimming 0:10–1:10 and speeding up ×2; splitting shows `2:30 → 3 parts × ~0:50`)
-and an **Own processing chain** column. When you click PROCESS, files with *(no steps yet)* are skipped (the app asks first).
+**Right – 4 steps** (click a step name or **Next / Back**; the bottom line sums up *Cut · Format · Save / publish*):
+
+1. **Source** – video info (duration, size, resolution); for Common settings: how many videos follow common / own.
+2. **Cut** – *Which part of the video?*
+   - **Whole video** – full length kept.
+   - **Best moments** – the app finds the liveliest parts (see *Highlight clips* below); Common settings only set **segments × seconds**
+     (found while processing), a selected video shows the editor to view / adjust each segment.
+   - **Pick segments** (per video only) – set cut points, split evenly, tick the segments to keep.
+3. **Format** – *Where will you post it?* **Vertical 9:16** (TikTok, Shorts, Reels) · **Landscape 16:9** · **Square 1:1** · **Keep original**; plus
+   **Sharp 1080p**, **Speed up ×1.5**, **Auto subtitles**. **Advanced** = the full step chain (table below): presets 💾 / 🗑, add step, ↑ ↓, chain as text.
+   The **Result preview** (Original → Result) sits below.
+4. **Export** – **Save to** (empty = next to the original), **Publish by rule** (from Common settings or the Own video);
+   **Your results will look like this**: one card per video to be created (frame, frame shape, length, save / publish), click the picture or
+   **Play test** = the app really processes the first 6 seconds and opens them. **START CREATING N VIDEOS** → jobs go to the Queue and the videos **leave the list**
+   (not queued again next time – results are in History); videos with nothing to do (whole video + original frame) stay. The same file + same chain already waiting / running is not added twice.
 
 ### Steps
 
@@ -409,8 +428,8 @@ Turns **a live several hours long into a few short clips worth watching** (Short
 moments (compared with this video's normal level, plus how sharply it rises over the previous seconds) and **busy scene changes**,
 no internet or AI needed.
 
-- **Highlight clips dialog** – *History ›* **Highlight clips** button (or right-click › *Highlight clips…*), *Library › right-click › Highlight clips…*, or the small 🎬 button on a finished live card in the Queue:
-  the dialog has **2 modes** sharing one editor:
+- **Cut editor** – *Video tools › Cut* (opened from *History ›* **Cut & process** button, right-click › *Cut & process…*, *Library › right-click › Cut & process…*, the small 🎬 button on a finished live card in the Queue – the video goes to Video tools with the Cut step open):
+  **Best moments** and **Pick segments** share one editor:
   - **Highlights (auto)** – the app analyses the video (a live of a few hours takes 1–3 minutes) and suggests clips with a **Score**
     (0–100, against the rest of the video) and **Why** (*loud / cheering*, *N scene changes*). Change **Clips**, **Length (s)** – the list
     updates at once without re-analysing; **Add** = add a clip of your own starting at the current position.
@@ -423,9 +442,7 @@ no internet or AI needed.
     Duration**; double-click = play the part.
   - **Play from here** (**Space**) / **Play part** – opens a player window at exactly that point with *ffplay* (Windows: downloaded with
     ffmpeg), *mpv* or *VLC*; with none of them the default app opens the file. ← → keys go back / forward 1 second (Shift: 5 s, Ctrl: 1 frame).
-  - **Extra processing per part:** *None* · *Vertical 9:16 · 1080p* · or a **saved processing preset** from the Video tools tab (rotate, speed, logo, subtitles…).
-  - **EXPORT** = each ticked part becomes a *Video tools* job in the Queue (`<name> - clip N.mp4` / `<name> - part N.mp4` next to the
-    original); **Export & post** = after cutting, each part is posted with the chosen rule.
+  - Each ticked segment then runs the video's **Format** step (vertical 9:16, 1080p, subtitles…) and becomes `<name> - clip N.mp4`; **Export** › *Publish by rule* = publish each segment when done.
 - **Automatically after recording a live** – *Rules › Edit › Extra processing after download*: **Highlights after a live** (number of
   clips, 0 = off), **Clip length**, **Vertical 9:16 clips**. Clips are saved next to the live file and added to History
   (*Processed*); the live file is still posted as usual.
@@ -725,15 +742,15 @@ The left column picks a settings group; each group has its own page (long pages 
 | Page | Main options |
 |---|---|
 | **General** | Language, text size · **Start with the computer** (hidden in the tray) · Closing the window = minimize to the system tray · Start minimized · Notify when a channel goes live, has a new video, or a video is uploaded to YouTube |
-| **Download** | Save folder · **Keep at least free (MB)** – below this, no new job starts and running jobs stop safely (default 2048, 0 = off) · **Auto disk cleanup** (see below) · Download options · Move finished videos to the History tab · Videos downloaded at once · Max simultaneous downloads per platform · Delay between requests to the same platform · Prefer H.264 + AAC · Speed limit · Proxy · Clipboard download suggestions ([section 13](#13-clipboard-download-suggestions)) |
-| **Channel watch & live** | Start channel watching when the app opens · Channel watch schedule · Schedule new-video downloads · Livestreams recorded at once · Random wait before recording a live · **TikTok live stream**: *Sharpest* (default) / *Prefer H.264* |
+| **Download** | Save folder · **Keep at least free (MB)** – below this, no new job starts and running jobs stop safely (default 2048, 0 = off) · **Auto disk cleanup** (see below) · Download options · Move finished videos to the History tab · Videos downloaded at once · **Caution with platforms**: *Off* (no spacing) · *Balanced* (default: 2 s spacing, max 2 downloads / platform, 10 live checks / minute, waits 3–9 s before recording a live) · *Careful* (5 s, 1 download / platform, 6 checks / minute, waits 5–15 s – when often rate-limited) · *Custom* (set the fields yourself) · Max simultaneous downloads per platform · Delay between requests to the same platform · **Auto-retry on temporary errors** (default 3 times, waiting 1 → 2 → 4… minutes; never when blocked by the platform, private / deleted videos or sign-in required – the error card shows *auto-retry at …*) · Prefer H.264 + AAC · Speed limit · Proxy · Clipboard download suggestions ([section 13](#13-clipboard-download-suggestions)) |
+| **Channel watch & live** | Start channel watching when the app opens · Channel watch schedule · Schedule new-video downloads · **Max live checks (per minute per platform)** (default 10 – channels with their own hours get priority during those hours; all-day channels share the rest, their interval stretches automatically at random times; when the platform rate-limits it stretches more and only shrinks after 30 quiet minutes; 0 = no limit) · Livestreams recorded at once · Random wait before recording a live · **TikTok live stream**: *Sharpest* (default) / *Prefer H.264* |
 | **Sign-in & cookies** | See [section 11](#11-videos-that-need-sign-in-facebook-instagram-private) |
 | **Upload & publish** | Track post-upload views · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 14](#14-uploading-to-youtube--other-platforms) |
 | **Telegram** | Sending links from your phone – see [section 12](#12-sending-links-from-your-phone-via-telegram) |
 | **AI assistant (MCP)** | PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see [section 18](#18-command-line-servers), *AI assistants* |
 | **Linked apps** | tinsoftware desktop apps (tFolderAudit, tNetKit, tCleanKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **Move…** (only when the app is installed – copies it to a new folder, checks every file, deletes the old one, fixes shortcuts) · **About**. Download & install: choose a folder – the app installs **straight into it** (a folder with other files asks to use a subfolder) |
 | **Tools** | yt-dlp, ffmpeg: **Install / reinstall** · **Speech recognition model** (auto subtitles – model, spoken language, **Get model / install whisper.cpp**) · **Update yt-dlp** |
-| **License & updates** | **Pro license**: status (trial / Pro) · **Activate Pro…** · **Buy a license** – [Activate Pro](#activate-pro) · **tVideoAuto updates**: Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) · **Install folder**: path · **Open folder** · **Move…** (copies the whole install folder to a new place, reopens the app there and deletes the old folder; fixes shortcuts, start with the computer, AI assistants – running jobs stop) |
+| **License & updates** | **Pro license**: status (trial / Pro) · **Activate Pro…** · **Buy a license** – [Activate Pro](#activate-pro) · **tVideoAuto updates**: Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) · **Support › Save diagnostics file…**: a .zip to send to support when something goes wrong (version, disk space, tools, settings, recent errors & logs – no tokens, passwords or cookies; your user name → `<user>`; asks whether to include links & titles of failed videos) · **Install folder**: path · **Open folder** · **Move…** (copies the whole install folder to a new place, reopens the app there and deletes the old folder; fixes shortcuts, start with the computer, AI assistants – running jobs stop) |
 
 ### Auto disk cleanup
 
@@ -820,6 +837,7 @@ tVideoAuto-cli --yt-views                             # measure due 24-hour / 7-
 tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # suggest highlights (to cut: --process "highlights=3x45;crop=9:16")
 tVideoAuto-cli --thumb <file> [--text "text"] [--out image.jpg]   # Auto thumbnail: best frame, 1280×720
 tVideoAuto-cli --cleanup [--dry-run]                  # Auto disk cleanup per Settings (--dry-run: list only)
+tVideoAuto-cli --diag [file.zip] [--no-links]         # Diagnostics file for support (no tokens, cookies or passwords)
 tVideoAuto-cli --import channels.csv | --export channels.csv
 tVideoAuto-cli --process "<chain | preset name>" <file> [file…] [--out <folder>] [--dry-run]
 tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]   # Library: list videos on this computer (default: scan folders)
@@ -883,6 +901,7 @@ The link is a key – if it leaks, click **New token**. Headless: turn on `mcpRe
 |---|---|
 | One platform suddenly fails for every video | *Settings › Tools › Update yt-dlp* |
 | *Sign-in required* / private / age-restricted / Instagram fails | Use the *In-app browser* or cookies – [section 11](#11-videos-that-need-sign-in-facebook-instagram-private) |
+| *tVideoAuto could not save its data* (previously: *Stream write error*) | The drive holding the data folder (see About › Data stored in) is full or another program locks the file. Previous data is kept; free up space and the app saves again |
 | *Temporarily rate-limited (429)* / captcha | The app backs off and retries. Lower simultaneous downloads, check channels less often (live ≥ 60 seconds) |
 | YouTube asks to *confirm you're not a bot* | Use cookies (sign in), update yt-dlp, check less often |
 | A channel shows *LIVE · storage almost full – not recording* | Free space on the storage drive is below *Keep at least free* (Settings › Download): the app doesn't record live so recordings don't break halfway. Free up space, turn on *Auto disk cleanup* or use **Clean other junk…** (tCleanKit) |

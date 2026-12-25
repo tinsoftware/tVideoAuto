@@ -10,6 +10,17 @@ interface
 uses
   Classes, SysUtils, fpjson, jsonparser, Contnrs;
 
+const
+  CAUTION_OFF = 0;
+  CAUTION_BALANCED = 1;
+  CAUTION_CAREFUL = 2;
+  CAUTION_CUSTOM = 3;
+  { giá trị từng mức: giãn cách (giây) · tối đa tải / nền tảng · kiểm tra live / phút · chờ trước khi ghi live }
+  CAUTION_GAP: array[0..2] of Integer = (0, 2, 5);
+  CAUTION_SITE: array[0..2] of Integer = (0, 2, 1);
+  CAUTION_BUDGET: array[0..2] of Integer = (0, 10, 6);
+  CAUTION_DELAY: array[0..2] of string = ('0', '3-9', '5-15');
+
 type
   TDaySet = set of 1..7;     // thứ trong tuần ISO: 1 = thứ Hai … 7 = Chủ nhật
 
@@ -66,6 +77,7 @@ type
     LastOk: TDateTime;      // lần tải / ghi thành công gần nhất (0 = chưa có)
     LastOkTitle: string;
     LastThumb: string;      // ảnh bìa video tải xong gần nhất (kiểu xem thẻ của Kênh theo dõi)
+    DiskMissed: Boolean;       // (không lưu) đã báo "đang live nhưng ổ đầy – chưa ghi" cho phiên này
     LiveHold: Boolean;         // người dùng dừng ghi live → tạm hoãn ghi live kênh này tới khi phiên live kết thúc / bấm Tiếp tục theo dõi
     // trạng thái lúc chạy (không lưu)
     LastLiveCheck, LastNewCheck: TDateTime;
@@ -74,6 +86,8 @@ type
     LiveTitle: string;
     StatusText: string;
     Checking: Boolean;
+    LiveEffSec: Integer;    // chu kỳ kiểm tra live thực tế (giãn theo ngân sách nền tảng – tva_monitor), 0 = LiveEverySec; không lưu
+    LivePrio: Boolean;      // đang trong khung giờ riêng → ưu tiên (tva_monitor); không lưu
     constructor Create;
     procedure Assign(Src: TChannel);
     function DisplayName: string;
@@ -133,6 +147,9 @@ type
     MaxParallel: Integer;      // số video thường tải cùng lúc
     MaxPerSite: Integer;       // tối đa tải cùng lúc trên MỘT nền tảng (0 = không giới hạn riêng)
     RequestGap: Integer;       // giãn cách tối thiểu (giây) giữa 2 lần hỏi cùng một nền tảng
+    RetryMax: Integer;         // tải lỗi tạm thời (mạng…) → tự thử lại tối đa N lần, chờ 1 → 2 → 4… phút; 0 = tắt
+    Caution: Integer;          // mức thận trọng: 0 Tắt · 1 Cân bằng · 2 Cẩn thận · 3 Tuỳ chỉnh (ApplyCaution đặt các giá trị)
+    LiveBudget: Integer;       // tối đa lượt kiểm tra live / phút mỗi nền tảng (kênh có khung giờ ưu tiên, kênh cả ngày giãn ra) – 0 = không giới hạn
     MaxLive: Integer;          // số livestream ghi cùng lúc
     PreferH264: Boolean;       // ưu tiên H.264/AAC – mở được trên mọi máy
     CookiesBrowser: string;    // '' | chrome | edge | firefox | brave | safari | app (Trình duyệt trong app – AppCookiesFile)
@@ -164,6 +181,7 @@ type
     SubLang: string;           // ngôn ngữ nói: auto / vi / en…
     TrackViews: Boolean;       // đo lượt xem YouTube sau 24 giờ / 7 ngày (tva_ytstats) – hiện ở Lịch sử + hiệu quả biến ngẫu nhiên
     YtQuotaSync: Boolean;      // đếm chung giữa các máy dùng cùng khoá Google (bộ đếm trên tvideoauto.tinsoftware.net)
+    ProcCommon: string;        // Xử lý video › Cài đặt chung: "cắt|số|giây|chuỗi|quy tắc đăng" (tva_main_proc.inc)
     ProcOutDir: string;        // thư mục lưu file đã xử lý (thẻ Xử lý video) – trống = cạnh file gốc
     TikCodec: Integer;         // live TikTok: 0 = chất lượng cao nhất (H.264 hoặc H.265) · 1 = ưu tiên H.264 (dễ phát, ffmpeg cũ)
     LiveDelay: string;         // chờ ngẫu nhiên trước khi tự ghi live, giây "3-9" (tránh bị coi là bot) – trống / "0" = không chờ
@@ -195,6 +213,7 @@ type
     CleanDays: Integer;        // video đã đăng xong quá N ngày (0 = không dọn theo ngày)
     CleanFreeGB: Integer;      // ổ lưu còn trống dưới N GB → dọn video đã đăng lâu nhất trước (0 = không)
     CleanArchive: string;      // ID tài khoản lưu trữ (Drive / OneDrive / Dropbox / FTP / SFTP) khi CleanMode = 3
+    QueueSort: Integer;        // sắp xếp Hàng đợi: 0 mới thêm trước · 1 cũ trước · 2 tiêu đề A–Z · 3 dung lượng lớn trước · 4 trạng thái · 5 tiến độ
     QueueView: Integer;        // kiểu xem hàng đợi: 0 thẻ · 1 bảng rút gọn · 2 bảng chi tiết
     HistView, ChanView: Integer;  // kiểu xem Lịch sử / Kênh theo dõi: 0 thẻ (ảnh bìa) · 1 bảng
     HistGroup: Integer;        // Lịch sử nhóm theo: 0 không nhóm · 1 ngày · 2 kênh · 3 nhóm kênh · 4 nền tảng · 5 loại
@@ -213,6 +232,9 @@ type
     { nhớ giá trị đã nhập (group / hours / folder / file) – tối đa 12 mỗi loại }
     procedure Remember(const Kind, V: string);
     function RecentOf(const Kind: string): TStringArray;
+    { mức thận trọng (Caution) → giãn cách lượt hỏi, tối đa tải mỗi nền tảng, kiểm tra live / phút, chờ trước khi ghi live }
+    procedure ApplyCaution(Level: Integer);
+    function DetectCaution: Integer;
     function ToJson: TJSONObject;
     procedure FromJson(O: TJSONObject);
   end;
@@ -311,6 +333,11 @@ procedure CsvSplit(const Line: string; Dst: TStrings);
 
 var
   Store: TStore;
+
+var
+  { lần lưu dữ liệu (settings / channels / rules…) gần nhất không ghi được – '' = ổn; giao diện đọc để báo (tva_main) }
+  StoreSaveError: string = '';
+  StoreSaveErrorAt: TDateTime = 0;
 
 implementation
 
@@ -869,6 +896,7 @@ var
   sl: TStringList;
 begin
   Result := nil;
+  RecoverTmpFile(FN);
   if not FileExists(FN) then
     Exit;
   sl := TStringList.Create;
@@ -893,11 +921,25 @@ begin
   try
     sl.Text := D.FormatJSON([], 2);
     tmp := FN + '.tmp';
-    sl.SaveToFile(tmp);
-    // ghi file tạm rồi đổi tên – không hỏng dữ liệu khi mất điện giữa chừng
-    if FileExists(FN) then
-      DeleteFile(FN);
-    RenameFile(tmp, FN);
+    // ổ dữ liệu đầy / file bị khoá (Stream write error): bỏ file tạm, giữ nguyên file cũ, ghi lỗi cho giao diện báo – không văng lỗi
+    try
+      sl.SaveToFile(tmp);
+    except
+      on E: Exception do
+      begin
+        DeleteFile(tmp);
+        StoreSaveError := ExtractFileName(FN) + ': ' + E.Message;
+        StoreSaveErrorAt := Now;
+        Exit;
+      end;
+    end;
+    // ghi file tạm rồi đổi tên đè một bước – không hỏng / mất dữ liệu khi mất điện giữa chừng
+    if not ReplaceFileSafe(tmp, FN) then
+    begin
+      DeleteFile(tmp);
+      StoreSaveError := ExtractFileName(FN) + ': cannot replace file';   {noi18n}
+      StoreSaveErrorAt := Now;
+    end;
   finally
     sl.Free;
   end;
@@ -1381,6 +1423,9 @@ begin
   MaxParallel := 3;
   MaxPerSite := 2;
   RequestGap := 2;
+  LiveBudget := 10;
+  RetryMax := 3;
+  Caution := 1;
   McpOn := True;
   McpWrite := True;
   MaxLive := 10;
@@ -1463,6 +1508,28 @@ begin
   end;
 end;
 
+procedure TSettings.ApplyCaution(Level: Integer);
+begin
+  Caution := Level;
+  if (Level < 0) or (Level > CAUTION_CAREFUL) then
+    Exit;   // Tuỳ chỉnh: giữ các giá trị người dùng đặt
+  RequestGap := CAUTION_GAP[Level];
+  MaxPerSite := CAUTION_SITE[Level];
+  LiveBudget := CAUTION_BUDGET[Level];
+  LiveDelay := CAUTION_DELAY[Level];
+end;
+
+function TSettings.DetectCaution: Integer;
+var
+  i: Integer;
+begin
+  for i := CAUTION_OFF to CAUTION_CAREFUL do
+    if (RequestGap = CAUTION_GAP[i]) and (MaxPerSite = CAUTION_SITE[i]) and (LiveBudget = CAUTION_BUDGET[i]) and
+      (Trim(LiveDelay) = CAUTION_DELAY[i]) then
+      Exit(i);
+  Result := CAUTION_CUSTOM;
+end;
+
 function TSettings.ToJson: TJSONObject;
 var
   ra, rv: TJSONArray;
@@ -1474,6 +1541,9 @@ begin
   Result.Add('maxParallel', MaxParallel);
   Result.Add('maxPerSite', MaxPerSite);
   Result.Add('requestGap', RequestGap);
+  Result.Add('liveBudget', LiveBudget);
+  Result.Add('retryMax', RetryMax);
+  Result.Add('caution', Caution);
   Result.Add('maxLive', MaxLive);
   Result.Add('preferH264', PreferH264);
   Result.Add('cookiesBrowser', CookiesBrowser);
@@ -1506,6 +1576,7 @@ begin
   Result.Add('subModel', SubModel);
   Result.Add('subLang', SubLang);
   Result.Add('procOutDir', ProcOutDir);
+  Result.Add('procCommon', ProcCommon);
   Result.Add('liveDelay', LiveDelay);
   Result.Add('tikCodec', TikCodec);
   Result.Add('minFreeMB', MinFreeMB);
@@ -1538,6 +1609,7 @@ begin
   Result.Add('updLatest', UpdLatest);
   Result.Add('updPub', UpdPub);
   Result.Add('queueMode', QueueView);
+  Result.Add('queueSort', QueueSort);
   Result.Add('queueCols', QueueCols);
   Result.Add('histView', HistView);
   Result.Add('chanView', ChanView);
@@ -1576,6 +1648,7 @@ begin
   MaxParallel := JInt(O, 'maxParallel', 3);
   MaxPerSite := JInt(O, 'maxPerSite', 2);
   RequestGap := JInt(O, 'requestGap', 2);
+  LiveBudget := JInt(O, 'liveBudget', 10);
   MaxLive := JInt(O, 'maxLive', 10);
   PreferH264 := JBool(O, 'preferH264', True);
   CookiesBrowser := JStr(O, 'cookiesBrowser', '');
@@ -1616,7 +1689,13 @@ begin
   SubModel := JStr(O, 'subModel', 'small');
   SubLang := JStr(O, 'subLang', 'auto');
   ProcOutDir := JStr(O, 'procOutDir', '');
+  ProcCommon := JStr(O, 'procCommon', '');
   LiveDelay := JStr(O, 'liveDelay', '3-9');
+  RetryMax := JInt(O, 'retryMax', 3);
+  // bản cũ chưa có mức thận trọng → nhận ra từ các giá trị đang đặt (khớp mức nào thì là mức đó, không thì Tuỳ chỉnh)
+  Caution := JInt(O, 'caution', -1);
+  if (Caution < 0) or (Caution > CAUTION_CUSTOM) then
+    Caution := DetectCaution;
   TikCodec := JInt(O, 'tikCodec', 0);
   // bản cũ lưu theo GB (minFreeGB) → đổi sang MB
   MinFreeMB := JInt(O, 'minFreeMB', JInt(O, 'minFreeGB', 2) * 1024);
@@ -1659,6 +1738,7 @@ begin
   else
     QueueView := 0;
   QueueCols := JStr(O, 'queueCols', QueueCols);
+  QueueSort := EnsureRange(JInt(O, 'queueSort', 0), 0, 5);
   HistView := EnsureRange(JInt(O, 'histView', 0), 0, 1);
   ChanView := EnsureRange(JInt(O, 'chanView', 0), 0, 1);
   HistGroup := EnsureRange(JInt(O, 'histGroup', 1), 0, 5);

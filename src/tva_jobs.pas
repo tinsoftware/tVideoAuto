@@ -35,6 +35,7 @@ type
     FSrt: string;              // phụ đề của file sắp đăng (PrepSubs) – tải lên YouTube khi quy tắc bật "Tải phụ đề lên YouTube"
     FYtAt, FYtAcc: string;     // lần UploadAll gần nhất: giờ video YouTube công khai (ISO) + tài khoản – đo lượt xem sau này
     procedure OnLine(const S: string);
+    procedure RunThreads;
     procedure RunVod;
     procedure RunLive;
     procedure StartAfterCut;
@@ -95,7 +96,10 @@ type
     Done, Count: Integer;     // playlist: số video xong / tổng (nếu biết)
     Parts: Integer;           // live: số phần đã ghi
     LiveStart: Int64;         // live: giờ bắt đầu phiên (unix) theo API – phân biệt phiên mới khi thử lại
-    LiveTries: Integer;       // live: số lần theo dõi kênh thử lại thẻ này vì chưa ghi được (giãn dần)
+    LiveTries: Integer;
+    SortRank: Integer;        // vị trí trong Hàng đợi theo cách sắp xếp đang chọn (giao diện tính, không lưu)
+    AutoTries: Integer;       // tải: số lần đã tự thử lại sau lỗi tạm thời (Settings.RetryMax)
+    AutoRetryAt: TDateTime;   // tải lỗi: giờ sẽ tự thử lại (0 = không)       // live: số lần theo dõi kênh thử lại thẻ này vì chưa ghi được (giãn dần)
     LiveNoStream: Boolean;    // live TikTok: API báo đang live nhưng chưa đưa link luồng
     LiveAgeLimited: Boolean;  // live TikTok giới hạn độ tuổi (18+) – cần cookie tài khoản đã đăng nhập
     Files: TStringList;       // file kết quả
@@ -134,16 +138,21 @@ type
 
   { TJobMgr }
 
+  TJobArray = array of TJob;
+
   TJobMgr = class
   private
     FLock: TRTLCriticalSection;
     FNextId: Integer;
     FEvents: TStringList;
+    FEventLog: TStringList;   // 300 sự kiện gần nhất kèm giờ – cho file chẩn đoán (RecentEvents)
     FShutdown: Boolean;
     FDiskWarned: Boolean;
     FNextStart: array[TPlatform] of TDateTime;   // lần bắt đầu việc kế tiếp sớm nhất của từng nền tảng
   public
     DiskLow: Boolean;          // ổ lưu còn trống dưới mức tối thiểu (Cài đặt) – không bắt đầu việc mới
+    CleanReq: Boolean;         // cần Tự dọn ổ đĩa ngay (ổ đầy làm lỡ live / chặn việc) – app / --watch chạy lượt dọn rồi đặt lại
+    CleanReqAt: QWord;
     Jobs: TObjectList;
     Version: Integer;          // tăng mỗi khi có thay đổi – giao diện so sánh để vẽ lại
     constructor Create;
@@ -153,6 +162,7 @@ type
     procedure Changed;
     procedure Event(const S: string);          // thông báo cho người dùng (live bắt đầu, lỗi…)
     function PopEvents: TStringArray;
+    function RecentEvents: string;
     function Job(I: Integer): TJob;
     function ById(AId: Integer): TJob;
     { Opts = tùy chọn tải hiện tại (Store.CurrentOpts) với chất lượng Q; kênh có hồ sơ / AProfile có tên → theo hồ sơ đó }
@@ -175,12 +185,14 @@ type
     { giữ phiên live cho việc J: False nếu việc khác đang ghi đúng phiên này (cùng khóa) }
     function ClaimLive(J: TJob; const Key: string; out Other: TJob): Boolean;
     { CountStopped: việc người dùng đã dừng cũng tính là "đã có" (theo dõi kênh không tự thêm lại) }
-    function HasUrl(const AUrl: string; CountStopped: Boolean = False): Boolean;
+    procedure RequestClean;
+    function HasUrl(const AUrl: string; CountStopped: Boolean = False; CountFailed: Boolean = False): Boolean;
     procedure Tick;                            // khởi động việc đang chờ theo giới hạn song song
     { dừng việc; ghi live của kênh đang theo dõi → tạm hoãn ghi live kênh đó (TChannel.LiveHold) để không tự ghi lại ngay }
     procedure Stop(AId: Integer);
     { live đang ghi: kết thúc file hiện tại (xử lý như bình thường) rồi ghi tiếp sang việc / file mới. False nếu không phải live đang ghi }
     function Cut(AId: Integer): Boolean;
+    procedure AutoRetry;
     procedure Retry(AId: Integer);
     { "Tải ngay": việc đang chờ / đã dừng / lỗi → bắt đầu ngay, vượt giới hạn tải cùng lúc. False nếu việc đang chạy / đã xong }
     function Prioritize(AId: Integer): Boolean;
@@ -209,10 +221,13 @@ var
 
 function StateColorKey(S: TJobState): Char;
 
+{ ghi chú hẹn tự thử lại sau dòng lỗi (gọi khi đang giữ JobMgr.Lock) }
+function RetryNote(J: TJob): string;
+
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_i18n, tva_polite, tva_thumb, tva_library;
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_threads, tva_i18n, tva_polite, tva_thumb, tva_library;
 
 type
   { tải ảnh bìa & thu nhỏ (curl + ffmpeg, đọc được cả .webp) – chạy riêng để không chặn luồng tải }
@@ -390,6 +405,7 @@ begin
   InitCriticalSection(FLock);
   Jobs := TObjectList.Create(True);
   FEvents := TStringList.Create;
+  FEventLog := TStringList.Create;
   FNextId := 1;
 end;
 
@@ -398,6 +414,7 @@ begin
   StopAll(15000);
   Jobs.Free;
   FEvents.Free;
+  FEventLog.Free;
   DoneCriticalSection(FLock);
   inherited Destroy;
 end;
@@ -422,10 +439,23 @@ begin
   Lock;
   try
     FEvents.Add(S);
+    FEventLog.Add(FormatDateTime('yyyy-mm-dd hh:nn:ss', Now) + '  ' + S);
+    while FEventLog.Count > 300 do
+      FEventLog.Delete(0);
   finally
     Unlock;
   end;
   Changed;
+end;
+
+function TJobMgr.RecentEvents: string;
+begin
+  Lock;
+  try
+    Result := FEventLog.Text;
+  finally
+    Unlock;
+  end;
 end;
 
 function TJobMgr.PopEvents: TStringArray;
@@ -578,10 +608,22 @@ end;
 
 function TJobMgr.AddProcess(AFiles: TStrings; const ASpec, AOutDir: string; const AOutName: string; const AUpRule: string; const ATitle: string): Integer;
 
-  procedure Add1(L: TStrings);
+  function Add1(L: TStrings): Boolean;
   var
     j: TJob;
+    i: Integer;
   begin
+    // cùng file + cùng chuỗi + cùng tên ra đang chờ / đang chạy → không thêm lần nữa (bấm Xử lý 2 lần, sửa file khác rồi bấm lại)
+    Lock;
+    try
+      for i := 0 to Jobs.Count - 1 do
+        if (Job(i).Kind = jkProcess) and not Job(i).Finished_ and (Job(i).Inputs.Text = L.Text) and (Job(i).Spec = ASpec) and
+          (Job(i).OutName = AOutName) then
+          Exit(False);
+    finally
+      Unlock;
+    end;
+    Result := True;
     j := TJob.Create;
     j.Kind := jkProcess;
     j.Inputs.Assign(L);
@@ -618,8 +660,8 @@ begin
     Exit;
   if SpecHasJoin(ASpec) and (AFiles.Count > 1) then
   begin
-    Add1(AFiles);
-    Result := 1;
+    if Add1(AFiles) then
+      Result := 1;
   end
   else
   begin
@@ -629,8 +671,8 @@ begin
       begin
         one.Clear;
         one.Add(f);
-        Add1(one);
-        Inc(Result);
+        if Add1(one) then
+          Inc(Result);
       end;
     finally
       one.Free;
@@ -745,7 +787,16 @@ begin
   end;
 end;
 
-function TJobMgr.HasUrl(const AUrl: string; CountStopped: Boolean): Boolean;
+{ xin một lượt Tự dọn ổ đĩa ngay – tối đa mỗi 30 phút (dọn không được gì thì không dọn dồn) }
+procedure TJobMgr.RequestClean;
+begin
+  if (CleanReqAt <> 0) and (GetTickCount64 - CleanReqAt < 30 * 60000) then
+    Exit;
+  CleanReqAt := GetTickCount64;
+  CleanReq := True;
+end;
+
+function TJobMgr.HasUrl(const AUrl: string; CountStopped, CountFailed: Boolean): Boolean;
 var
   i: Integer;
   k: string;
@@ -755,7 +806,7 @@ begin
   try
     k := VideoKey(AUrl);   // cùng video dù khác dạng link (youtu.be ↔ watch?v=, fxtwitter ↔ x.com…)
     for i := 0 to Jobs.Count - 1 do
-      if (SameText(Job(i).Url, AUrl) or (VideoKey(Job(i).Url) = k)) and ((Job(i).State <> jsFailed) and (CountStopped or (Job(i).State <> jsStopped))) then
+      if (SameText(Job(i).Url, AUrl) or (VideoKey(Job(i).Url) = k)) and ((CountFailed or (Job(i).State <> jsFailed)) and (CountStopped or (Job(i).State <> jsStopped))) then
         Exit(True);
   finally
     Unlock;
@@ -813,6 +864,7 @@ begin
   if DiskLow and not FDiskWarned and (CountState([jsQueued]) > 0) then
   begin
     FDiskWarned := True;
+    RequestClean;
     Event(Format(_('Ổ lưu chỉ còn trống %s (mức giữ trống: %s) – tạm không bắt đầu việc mới. Dọn bớt ổ, đổi thư mục lưu hoặc hạ mức ở Cài đặt › Tải xuống.'),
       [HumanBytes(fb), HumanBytes(Int64(Store.Settings.MinFreeMB) * 1024 * 1024)]));
   end;
@@ -821,6 +873,7 @@ begin
   // việc tải xong tự rời Hàng đợi sau ARCHIVE_DELAY giây (đã ghi ở thẻ Lịch sử) – để kịp thấy dấu ✓, kịp báo Telegram
   if Store.Settings.AutoArchive then
     ArchiveDone(ARCHIVE_DELAY);
+  AutoRetry;
   Lock;
   try
     vod := 0;
@@ -958,6 +1011,69 @@ begin
   Changed;
 end;
 
+{ tự thử lại việc tải lỗi do sự cố tạm thời: chờ 1 → 2 → 4 → 8… phút (tối đa 30), tối đa Settings.RetryMax lần;
+  lỗi do video / quyền / nền tảng chặn không thử lại (IsRetryableErr) }
+procedure TJobMgr.AutoRetry;
+var
+  i, n, mx: Integer;
+  j: TJob;
+  ids, tries: array of Integer;
+  msg: string;
+begin
+  mx := Store.Settings.RetryMax;
+  if mx <= 0 then
+    Exit;
+  ids := nil;
+  tries := nil;
+  Lock;
+  try
+    for i := 0 to Jobs.Count - 1 do
+    begin
+      j := Job(i);
+      if (j.State <> jsFailed) or not (j.Kind in [jkVideo, jkPlaylist]) or j.StopReq or (j.Finished <= 0) or
+        ((j.Thread <> nil) and not j.Thread.Finished) then
+        Continue;
+      if j.AutoRetryAt = 0 then
+      begin
+        if (j.AutoTries < mx) and IsRetryableErr(j.Error) then
+          j.AutoRetryAt := IncMinute(j.Finished, Min(30, 1 shl Min(j.AutoTries, 5)));
+      end
+      else if Now >= j.AutoRetryAt then
+      begin
+        ids := Concat(ids, [j.Id]);
+        tries := Concat(tries, [j.AutoTries + 1]);
+      end;
+    end;
+  finally
+    Unlock;
+  end;
+  for i := 0 to High(ids) do
+  begin
+    Retry(ids[i]);
+    Lock;
+    try
+      j := ById(ids[i]);
+      if j = nil then
+        Continue;
+      j.AutoTries := tries[i];
+      n := tries[i];
+      msg := Format(_('Tự thử lại lần %d/%d: %s'), [n, mx, IfThen(j.Title <> '', j.Title, j.Url)]);
+    finally
+      Unlock;
+    end;
+    Event(msg);
+  end;
+end;
+
+{ "· tự thử lại lúc 14:05 (lần 2/3)" sau dòng lỗi; '' nếu không hẹn }
+function RetryNote(J: TJob): string;
+begin
+  Result := '';
+  if (J.State = jsFailed) and (J.AutoRetryAt > 0) then
+    Result := ' · ' + Format(_('tự thử lại lúc %s (lần %d/%d)'), [FormatDateTime('hh:nn', J.AutoRetryAt), J.AutoTries + 1,
+      Store.Settings.RetryMax]);
+end;
+
 procedure TJobMgr.Retry(AId: Integer);
 var
   j: TJob;
@@ -983,6 +1099,8 @@ begin
     j.Pct := -1;
     j.Bytes := 0;
     j.Files.Clear;
+    j.AutoTries := 0;   // thử lại tay → đếm lại từ đầu (lần tự thử lại khôi phục số đếm sau khi gọi)
+    j.AutoRetryAt := 0;
   finally
     Unlock;
   end;
@@ -1959,6 +2077,96 @@ begin
   RemoveDir(ExcludeTrailingPathDelimiter(ExtractFilePath(ExcludeTrailingPathDelimiter(D))));
 end;
 
+{ Threads (yt-dlp chưa hỗ trợ): đọc trang nhúng công khai → bản cao nhất → curl tải → xử lý như video khác }
+procedure TJobThread.RunThreads;
+var
+  tp: TThreadsPost;
+  work, f, js: string;
+  args: TStringList;
+  d: TJSONData;
+begin
+  SetMsg(FJob, _('Đang đọc bài Threads…'));
+  tp := ThreadsPost(FJob.Url);
+  SetMsg(FJob, '');
+  if not tp.Ok then
+  begin
+    if tp.Permanent then
+    begin
+      JobMgr.Lock;
+      FJob.AutoTries := MaxInt div 2;   // bài riêng tư / chỉ ảnh: không tự thử lại
+      JobMgr.Unlock;
+    end;
+    SetState(FJob, jsFailed, tp.Err);
+    Exit;
+  end;
+  if ArchiveHas('threads', tp.Code) and not FJob.Priority then
+  begin
+    FJob.Msg := _('Đã tải trước đó – bỏ qua (tránh tải trùng).');
+    SetState(FJob, jsSkipped);
+    Exit;
+  end;
+  JobMgr.Lock;
+  try
+    if tp.Title <> '' then
+      FJob.Title := tp.Title;
+    if FJob.ChannelName = '' then
+      FJob.ChannelName := '@' + tp.User;
+  finally
+    JobMgr.Unlock;
+  end;
+  SetThumb(tp.Cover);
+  work := WorkDirFor(FJob);
+  ForceDirectories(work);
+  f := IncludeTrailingPathDelimiter(work) + SafeFileName(tp.Code) + '.mp4';
+  args := TStringList.Create;
+  try
+    ThreadsCurlArgs(tp.VideoUrl, f, args);
+    FProc := TLineProcess.Create(CurlExe, args);
+  finally
+    args.Free;
+  end;
+  try
+    SetMsg(FJob, IfThen(tp.Height > 0, Format(_('Đang tải bản %dp…'), [tp.Height]), ''));
+    FProc.Start;
+    while FProc.Pump do
+    begin
+      if FJob.StopReq or DiskStop then
+        FProc.Stop(2000);
+      JobMgr.Lock;
+      FJob.Bytes := FileSizeOf(f);
+      JobMgr.Unlock;
+      JobMgr.Changed;
+      Sleep(300);
+    end;
+    if FJob.StopReq then
+    begin
+      DeleteFile(f);
+      SetState(FJob, jsStopped);
+      Exit;
+    end;
+    if (FProc.ExitCode <> 0) or (FileSizeOf(f) <= 0) then
+    begin
+      DeleteFile(f);
+      SetState(FJob, jsFailed, Format('Threads: curl %d – unable to download video data', [FProc.ExitCode]));
+      Exit;
+    end;
+    SetMsg(FJob, '');
+    js := ThreadsMetaJson(tp, f);
+    d := GetJSON(js);
+    try
+      ProcessFile(f, TJSONObject(d), False);
+    finally
+      d.Free;
+    end;
+    ArchiveAdd('threads', tp.Code);
+    if FJob.State <> jsFailed then
+      SetState(FJob, jsDone);
+  finally
+    FreeAndNil(FProc);
+    RemoveDirIfEmpty(work);
+  end;
+end;
+
 procedure TJobThread.RunVod;
 var
   args: TStringList;
@@ -1966,6 +2174,11 @@ var
   d: TJSONData;
   toMp4: Boolean;
 begin
+  if (FJob.Kind = jkVideo) and IsThreadsUrl(FJob.Url) then
+  begin
+    RunThreads;
+    Exit;
+  end;
   work := WorkDirFor(FJob);
   toMp4 := FRule.ToMp4;
   args := TStringList.Create;
@@ -2040,10 +2253,12 @@ var
   args: TStringList;
   base, url, ts, err: string;
   sr: TSearchRec;
-  t0: QWord;
-  sz: Int64;
+  t0, tChg: QWord;
+  sz, lastSz: Int64;
   q: TQuality;
   tt: TTikTokLive;
+  stallMs: QWord;
+  stalled: Boolean;
 begin
   Result := '';
   base := SafeFileName(FJob.ChannelName, 60) + '_' + FormatDateTime('yyyymmdd_hhnnss', Now);
@@ -2080,15 +2295,36 @@ begin
     FProc.OnLine := @OnLine;
     FProc.Start;
     t0 := GetTickCount64;
+    tChg := t0;
+    lastSz := -1;
+    stalled := False;
+    // luồng treo (kết nối còn mở nhưng không có dữ liệu): file không lớn thêm quá N giây → dừng phần này,
+    // vòng ghi live kiểm tra lại & nối tiếp như khi bị ngắt (lần đầu chờ lâu hơn – có máy chủ trả byte đầu chậm)
+    stallMs := StrToIntDef(GetEnvironmentVariable('TVA_STALL_SEC'), 120) * 1000;
     while FProc.Pump do
     begin
       if FJob.StopReq or DiskStop then
+        FProc.Stop(6000)
+      else if not stalled and (GetTickCount64 - tChg > stallMs + IfThen(lastSz <= 0, stallMs, 0)) then
+      begin
+        stalled := True;
+        JobMgr.Event(Format(_('%s: luồng live đứng yên %d giây – ngắt phần này, kiểm tra lại live để nối tiếp'),
+          [FJob.ChannelName, stallMs div 1000]));
         FProc.Stop(6000);
+      end;
       // đo dung lượng thật trên đĩa (trình tải ffmpeg không báo tiến độ)
       if FindFirst(WorkDir + base + '.*', faAnyFile, sr) = 0 then
       begin
-        sz := sr.Size;
+        sz := 0;
+        repeat
+          Inc(sz, sr.Size);   // cộng mọi file của phần đang ghi (file chính + .part / .ytdl phụ)
+        until FindNext(sr) <> 0;
         FindClose(sr);
+        if sz <> lastSz then
+        begin
+          lastSz := sz;
+          tChg := GetTickCount64;
+        end;
         JobMgr.Lock;
         try
           FJob.Bytes := FDoneBytes + sz;
@@ -2138,6 +2374,7 @@ var
   tt: TTikTokLive;
   other: TJob;
   first: Boolean;
+  w: Integer;
   dmin, dmax, wait: Integer;
   t0: QWord;
 begin
@@ -2252,10 +2489,20 @@ begin
       while (Now < gapEnd) and not FJob.StopReq and not JobMgr.Shutdown do
       begin
         SetMsg(FJob, Format(_('Live đã ngắt – chờ nối lại thêm %s'), [HumanDuration(SecondsBetween(gapEnd, Now))]));
-        li := CheckLiveUrl(FJob.Url, FJob.Platform);
-        if li.State = lsLive then
-          Break;
-        Sleep(20000);
+        // nền tảng đang nghỉ vì bị giới hạn: không hỏi (chờ hết nghỉ – vẫn trong thời gian chờ nối)
+        if not PoliteBlockedNow(PlatformKeys[FJob.Platform]) then
+        begin
+          li := CheckLiveUrl(FJob.Url, FJob.Platform);
+          if li.State = lsLive then
+            Break;
+        end;
+        // hỏi lại mỗi 30 giây, giãn thêm khi nền tảng vừa bị giới hạn (PoliteStretch) – dừng / tắt app vẫn thoát ngay
+        w := Round(30000 * PoliteStretch(PlatformKeys[FJob.Platform]));
+        while (w > 0) and not FJob.StopReq and not JobMgr.Shutdown do
+        begin
+          Sleep(500);
+          Dec(w, 500);
+        end;
       end;
       SetMsg(FJob, '');
       if li.State <> lsLive then
@@ -2573,6 +2820,8 @@ begin
     FJob.Title := title;
     JobMgr.Unlock;
     vars.Values['platform'] := PlatformNames[FJob.Platform];
+    if IsThreadsUrl(FJob.Url) then
+      vars.Values['platform'] := 'Threads';   {noi18n}
     vars.Values['channel'] := IfThen(FJob.ChannelName <> '', FJob.ChannelName,
       IfThen(Meta <> nil, Meta.Get('uploader', Meta.Get('channel', '')), ''));
     if vars.Values['channel'] = '' then

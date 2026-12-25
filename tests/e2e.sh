@@ -690,3 +690,34 @@ ls $H/.config/Claude/ | grep -q 'claude_desktop_config.json.bak-tva-' || fail "c
 HOME=$H XDG_CONFIG_HOME= PATH=/usr/bin:/bin TVA_DATA=$W/mcpdata TVA_LANG=vi "$CLI" --mcp-clients | grep -q '^claude-desktop .*đã thêm' || fail "--mcp-clients sai"
 HOME=$H XDG_CONFIG_HOME= PATH=/usr/bin:/bin TVA_DATA=$W/mcpdata "$CLI" --mcp-uninstall cursor > /dev/null && ! grep -q tvideoauto $H/.cursor/mcp.json || fail "--mcp-uninstall sai"
 echo "✅ Thêm vào trợ lý AI OK"
+
+echo "== 8. File chẩn đoán (--diag): có thông tin, không lộ mã bí mật =="
+DG=$W/diagdata; mkdir -p $DG
+printf '{"lang":"vi","telegramToken":"123:SECRETTG","googleClientSecret":"GOCSPX-SECRET","mcpToken":"tva_SECRETMCP","proxy":"http://u:pw@h:1"}\n' > $DG/settings.json
+( cd $W && TVA_DATA=$DG "$CLI" --diag diag.zip > /dev/null ) || fail "--diag lỗi"
+python3 - "$W/diag.zip" <<'PY' || fail "file chẩn đoán sai (thiếu thông tin hoặc lộ mã bí mật)"
+import sys, zipfile
+z = zipfile.ZipFile(sys.argv[1]); names = z.namelist()
+assert 'chan-doan.txt' in names and 'settings.json' in names, names
+blob = b''.join(z.read(n) for n in names).decode('utf-8')
+for bad in ('SECRETTG', 'GOCSPX-SECRET', 'SECRETMCP', 'u:pw@'):
+    assert bad not in blob, bad
+assert 'tVideoAuto' in blob and 'yt-dlp' in blob
+PY
+echo "✅ File chẩn đoán OK"
+
+echo "== 9. Threads (bản máy tính – trang nhúng công khai, link Chia sẻ, bản cao nhất) =="
+TH=$W/threads; mkdir -p $TH/v $TH/data $TH/out
+cp "$W/srv/clip.mp4" $TH/v/h720.mp4; cp "$W/srv/clip2.mp4" $TH/v/s480.mp4; cp "$W/srv/th.png" $TH/v/th.png
+THP=$((PORT + 37))
+python3 "$ROOT/tests/fake_threads.py" $THP $TH/v & sleep 1
+TVA_DATA=$TH/data TVA_THREADS_BASE=http://127.0.0.1:$THP "$CLI" --download "https://www.threads.com/share/ShareTh01" --out $TH/out > $TH/d1.log 2>&1 || { cat $TH/d1.log; fail "tải Threads (link chia sẻ) lỗi"; }
+F=$(find $TH/out -name '*.mp4' | head -1)
+[ -n "$F" ] || { cat $TH/d1.log; fail "Threads: không có file"; }
+echo "$F" | grep -q 'Bài Threads mẫu & tVideoAuto' || fail "Threads: tên file phải là tiêu đề bài (không dính giờ đăng): $F"
+[ "$(stat -c%s "$F")" = "$(stat -c%s $TH/v/h720.mp4)" ] || fail "Threads: phải tải bản 720p (cao nhất)"
+TVA_DATA=$TH/data TVA_THREADS_BASE=http://127.0.0.1:$THP "$CLI" --download "https://www.threads.net/@kenh.th/post/THvid0001" --out $TH/out > $TH/d2.log 2>&1 || true
+[ "$(find $TH/out -name '*.mp4' | wc -l)" = 1 ] || fail "Threads: tải lại cùng bài phải bỏ qua (chống trùng)"
+TVA_DATA=$TH/data TVA_THREADS_BASE=http://127.0.0.1:$THP "$CLI" --download "https://www.threads.com/@kenh.th/post/THimg0001" --out $TH/out > $TH/d3.log 2>&1 || true
+grep -qi 'không có video\|no video' $TH/d3.log || { cat $TH/d3.log; fail "Threads: bài chỉ có ảnh phải báo rõ"; }
+echo "✅ Threads OK"

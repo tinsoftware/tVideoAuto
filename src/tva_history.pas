@@ -66,7 +66,7 @@ function HistMergeLinks(const Old, New_: string): string;
 implementation
 
 uses
-  StrUtils, Math, tva_sys;
+  StrUtils, Math, tva_sys, tva_model;
 
 var
   HLock: TRTLCriticalSection;
@@ -76,10 +76,27 @@ begin
   Result := DataDir + 'history.jsonl';
 end;
 
+{ lỗi ghi Lịch sử (ổ đầy, file bị khoá…) → giao diện báo (StoreSaveError) – không văng lỗi giữa việc tải / ghi live }
+procedure HistWriteFailed(const Msg: string);
+begin
+  StoreSaveError := 'history.jsonl: ' + Msg;   {noi18n}
+  StoreSaveErrorAt := Now;
+end;
+
+{ ghi lại cả file Lịch sử qua file tạm (bản cũ còn nguyên nếu lỗi) }
+procedure HistSaveAll(SL: TStrings);
+var
+  e: string;
+begin
+  if not SaveLinesSafe(SL, HistFile, e) then
+    HistWriteFailed(e);
+end;
+
 procedure HistAdd(const H: THistItem);
 var
   o: TJSONObject;
   f: TextFile;
+  k: Integer;
 begin
   o := TJSONObject.Create;
   try
@@ -115,13 +132,24 @@ begin
       o.Add('sched', TJSONObject.Create(['at', H.SchedAt, 'rule', H.SchedRule]));
     EnterCriticalSection(HLock);
     try
+      RecoverTmpFile(HistFile);
       AssignFile(f, HistFile);
+      {$I-}
       if FileExists(HistFile) then
         Append(f)
       else
         Rewrite(f);
-      WriteLn(f, o.AsJSON);
-      CloseFile(f);
+      if IOResult = 0 then
+      begin
+        WriteLn(f, o.AsJSON);
+        k := IOResult;
+        CloseFile(f);
+        if (IOResult <> 0) or (k <> 0) then
+          HistWriteFailed(Format('write error %d', [k]));   {noi18n}
+      end
+      else
+        HistWriteFailed('cannot open');   {noi18n}
+      {$I+}
     finally
       LeaveCriticalSection(HLock);
     end;
@@ -138,6 +166,7 @@ var
   o: TJSONObject;
 begin
   Result := nil;
+  RecoverTmpFile(HistFile);
   if not FileExists(HistFile) then
     Exit;
   sl := TStringList.Create;
@@ -395,7 +424,7 @@ begin
       end;
     end;
     if Result > 0 then
-      sl.SaveToFile(HistFile);
+      HistSaveAll(sl);
   finally
     map.Free;
     sl.Free;
@@ -461,7 +490,7 @@ begin
       end;
     end;
     if Result then
-      sl.SaveToFile(HistFile);
+      HistSaveAll(sl);
   finally
     sl.Free;
     LeaveCriticalSection(HLock);
@@ -504,7 +533,7 @@ begin
       end;
     end;
     if Result then
-      sl.SaveToFile(HistFile);
+      HistSaveAll(sl);
   finally
     sl.Free;
     LeaveCriticalSection(HLock);
@@ -598,7 +627,7 @@ begin
       end;
     end;
     if Result then
-      sl.SaveToFile(HistFile);
+      HistSaveAll(sl);
   finally
     sl.Free;
     LeaveCriticalSection(HLock);
@@ -644,7 +673,7 @@ begin
       end;
     end;
     if Result then
-      sl.SaveToFile(HistFile);
+      HistSaveAll(sl);
   finally
     sl.Free;
     LeaveCriticalSection(HLock);

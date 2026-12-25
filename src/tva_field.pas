@@ -173,7 +173,8 @@ type
     FLv: TListView;
     FSig: string;
     FTimer: TTimer;
-    FDrag, FStartX, FStartW, FHoverEdge: Integer;
+    FDrag, FStartX, FStartW, FHoverEdge, FClickCol: Integer;
+    function ColAt(X: Integer): Integer;
     function Sig: string;
     function EdgeAt(X: Integer): Integer;
     procedure Tick(Sender: TObject);
@@ -186,13 +187,33 @@ type
     constructor Create(AOwner: TComponent; ALv: TListView); reintroduce;
   end;
 
+  { TChoiceCard – ô chọn dạng thẻ (thẻ Xử lý video): biểu tượng Lucide hoặc hình khung (Shape 1 dọc · 2 ngang · 3 vuông ·
+    4 nét đứt = giữ nguyên), tiêu đề đậm, mô tả mờ; Checked = viền xanh + nền xanh nhạt; Enabled = False → mờ }
+  TChoiceCard = class(TCustomControl)
+  private
+    FTitle, FDesc, FIcon: string;
+    FShape: Integer;
+    FChecked, FHover: Boolean;
+    procedure SetChecked(V: Boolean);
+  protected
+    procedure Paint; override;
+    procedure MouseEnter; override;
+    procedure MouseLeave; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Setup(const ATitle, ADesc, AIcon: string; AShape: Integer = 0);
+    property Checked: Boolean read FChecked write SetChecked;
+    property Title: string read FTitle write FTitle;
+    property Desc: string read FDesc write FDesc;
+  end;
+
 { bọc C (đã đặt Parent + Align / tọa độ) trong khung bo tròn; TListView thì thêm tiêu đề cột tự vẽ. Trả về khung. }
 function WrapBox(C: TWinControl): TFieldBox;
 
 implementation
 
 uses
-  tva_ui;
+  StrUtils, tva_ui;
 
 function LineH(F: TFont): Integer;
 var
@@ -1115,7 +1136,7 @@ begin
   if FLv.HandleAllocated then
     Result := IntToStr(FLv.ViewOrigin.X);
   for i := 0 to FLv.Columns.Count - 1 do
-    Result := Result + '|' + IntToStr(FLv.Columns[i].Width) + FLv.Columns[i].Caption;
+    Result := Result + '|' + IntToStr(FLv.Columns[i].Width) + FLv.Columns[i].Caption + IntToStr(FLv.Columns[i].Tag);
 end;
 
 procedure TTableHead.Tick(Sender: TObject);
@@ -1176,7 +1197,16 @@ begin
     w := FLv.Columns[i].Width;
     if w > 0 then
     begin
-      cv.TextRect(Rect(x0 + S(6), 0, x0 + w - S(4), ClientHeight - 1), x0 + S(6), 0, FLv.Columns[i].Caption, ts);
+      // cột đang sắp xếp (Tag 1 tăng · 2 giảm): chữ màu chính + ▲ / ▼
+      if FLv.Columns[i].Tag in [1, 2] then
+      begin
+        cv.Font.Color := ClrPrimary;
+        cv.TextRect(Rect(x0 + S(6), 0, x0 + w - S(4), ClientHeight - 1), x0 + S(6), 0,
+          FLv.Columns[i].Caption + IfThen(FLv.Columns[i].Tag = 1, ' ▲', ' ▼'), ts);
+        cv.Font.Color := ClrMuted;
+      end
+      else
+        cv.TextRect(Rect(x0 + S(6), 0, x0 + w - S(4), ClientHeight - 1), x0 + S(6), 0, FLv.Columns[i].Caption, ts);
       if (i = FHoverEdge) or (i = FDrag) then
       begin
         cv.Pen.Color := ClrPrimary;
@@ -1195,13 +1225,32 @@ begin
   cv.Line(0, ClientHeight - 1, ClientWidth, ClientHeight - 1);
 end;
 
+function TTableHead.ColAt(X: Integer): Integer;
+var
+  i, x0: Integer;
+begin
+  Result := -1;
+  x0 := 0;
+  if FLv.HandleAllocated then
+    x0 := -FLv.ViewOrigin.X;
+  for i := 0 to FLv.Columns.Count - 1 do
+  begin
+    if (FLv.Columns[i].Width > 0) and (X >= x0) and (X < x0 + FLv.Columns[i].Width) then
+      Exit(i);
+    Inc(x0, FLv.Columns[i].Width);
+  end;
+end;
+
 procedure TTableHead.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseDown(Button, Shift, X, Y);
   FDrag := -1;
+  FClickCol := -1;
   if Button = mbLeft then
   begin
     FDrag := EdgeAt(X);
+    if FDrag < 0 then
+      FClickCol := ColAt(X);   // bấm tiêu đề cột (không phải kéo mép) → OnColumnClick của bảng (sắp xếp)
     if FDrag >= 0 then
     begin
       FStartX := X;
@@ -1237,11 +1286,138 @@ end;
 procedure TTableHead.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseUp(Button, Shift, X, Y);
+  if (FDrag < 0) and (FClickCol >= 0) and (FClickCol = ColAt(X)) and Assigned(FLv.OnColumnClick) then
+    FLv.OnColumnClick(FLv, FLv.Columns[FClickCol]);
+  FClickCol := -1;
   if FDrag >= 0 then
   begin
     FDrag := -1;
     Invalidate;
   end;
+end;
+
+{ TChoiceCard }
+
+constructor TChoiceCard.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := S(220);
+  Height := S(66);
+  Cursor := crHandPoint;
+  ControlStyle := ControlStyle + [csOpaque];
+end;
+
+procedure TChoiceCard.Setup(const ATitle, ADesc, AIcon: string; AShape: Integer);
+begin
+  FTitle := ATitle;
+  FDesc := ADesc;
+  FIcon := AIcon;
+  FShape := AShape;
+  Hint := ATitle + ' – ' + ADesc;
+  ShowHint := True;
+  Invalidate;
+end;
+
+procedure TChoiceCard.SetChecked(V: Boolean);
+begin
+  if V = FChecked then
+    Exit;
+  FChecked := V;
+  Invalidate;
+end;
+
+procedure TChoiceCard.MouseEnter;
+begin
+  inherited MouseEnter;
+  FHover := True;
+  Invalidate;
+end;
+
+procedure TChoiceCard.MouseLeave;
+begin
+  inherited MouseLeave;
+  FHover := False;
+  Invalidate;
+end;
+
+procedure TChoiceCard.Paint;
+var
+  cv: TCanvas;
+  r, tr: TRect;
+  bd, bg: TColor;
+  x, sw, sh: Integer;
+  pg: TPortableNetworkGraphic;
+  ts: TTextStyle;
+begin
+  cv := Canvas;
+  r := ClientRect;
+  cv.Brush.Color := Parent.Color;
+  cv.FillRect(r);
+  if FChecked then
+  begin
+    bd := ClrPrimary;
+    bg := HexToColor('#EFF6FF');
+  end
+  else
+  begin
+    bd := IfThen(FHover and Enabled, HexToColor('#94A3B8'), HexToColor('#E2E8F0'));
+    bg := clWhite;
+  end;
+  if not Enabled then
+    bg := ClrSoft;
+  cv.Pen.Color := bd;
+  cv.Pen.Width := S(2);
+  cv.Brush.Color := bg;
+  cv.RoundRect(r.Left + 1, r.Top + 1, r.Right - 1, r.Bottom - 1, S(14), S(14));
+  cv.Pen.Width := 1;
+  x := S(14);
+  if FShape > 0 then
+  begin
+    case FShape of
+      1: begin sw := S(22); sh := S(38); end;
+      2: begin sw := S(42); sh := S(24); end;
+      3: begin sw := S(32); sh := S(32); end;
+    else
+      begin sw := S(38); sh := S(28); end;
+    end;
+    cv.Pen.Color := IfThen(FChecked, ClrPrimary, HexToColor('#475569'));
+    cv.Pen.Width := S(2);
+    if FShape = 4 then
+      cv.Pen.Style := psDash;
+    cv.Brush.Color := IfThen(FChecked, HexToColor('#BFDBFE'), HexToColor('#E2E8F0'));
+    cv.Rectangle(x, (Height - sh) div 2, x + sw, (Height - sh) div 2 + sh);
+    cv.Pen.Style := psSolid;
+    cv.Pen.Width := 1;
+    Inc(x, S(42) + S(12));
+  end
+  else if FIcon <> '' then
+  begin
+    pg := LoadIcon(FIcon, IfThen(FChecked, 'B', 'D')[1], S(24));
+    if pg <> nil then
+      cv.Draw(x, (Height - S(24)) div 2, pg);
+    Inc(x, S(24) + S(12));
+  end;
+  ts := cv.TextStyle;
+  ts.SingleLine := True;
+  ts.EndEllipsis := True;
+  ts.Clipping := True;
+  ts.Layout := tlTop;
+  cv.Brush.Style := bsClear;
+  cv.Font.Name := UIFontHead;
+  cv.Font.Style := [fsBold];
+  cv.Font.Size := FS(10);
+  cv.Font.Color := IfThen(Enabled, ClrInk, ClrMuted);
+  tr := Rect(x, S(12), Width - S(10), S(34));
+  cv.TextRect(tr, tr.Left, tr.Top, FTitle, ts);
+  cv.Font.Name := UIFontBody;
+  cv.Font.Style := [];
+  cv.Font.Size := FS(8);
+  cv.Font.Color := ClrMuted;
+  ts.SingleLine := False;
+  ts.WordBreak := True;
+  tr := Rect(x, S(34), Width - S(10), Height - S(4));
+  cv.TextRect(tr, tr.Left, tr.Top, FDesc, ts);
+  cv.Brush.Style := bsSolid;
 end;
 
 end.

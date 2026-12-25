@@ -18,6 +18,8 @@ procedure PoliteWait(const Key: string);
 procedure PoliteBackoff(const Key: string);
 { gọi thành công → xóa bộ đếm lỗi }
 procedure PoliteOk(const Key: string);
+{ hệ số giãn chu kỳ kiểm tra của nền tảng: 1 bình thường, mỗi lần bị giới hạn ×1,5 (tối đa 4), 30 phút yên ổn thì giảm dần về 1 }
+function PoliteStretch(const Key: string): Double;
 { đang trong thời gian nghỉ? (BlockEnd = lúc hết nghỉ) }
 function PoliteBlocked(const Key: string; out BlockEnd: TDateTime): Boolean;
 function PoliteBlockedNow(const Key: string): Boolean;
@@ -34,6 +36,9 @@ type
     Next: TDateTime;        // lần hỏi kế tiếp sớm nhất
     BlockedUntil: TDateTime;
     Fails: Integer;
+    LastBlock: TDateTime;   // lần bị giới hạn gần nhất
+    Stretch: Double;        // 0 = 1
+    DecayAt: TDateTime;     // mốc giảm hệ số giãn kế tiếp
   end;
 
 var
@@ -95,16 +100,45 @@ begin
     Inc(s.Fails);
     sec := Min(1800, 60 * (1 shl Min(s.Fails - 1, 5)));
     s.BlockedUntil := IncSecond(Now, sec);
+    s.LastBlock := Now;
+    s.Stretch := Min(4, Max(1, s.Stretch) * 1.5);
+    s.DecayAt := IncMinute(s.BlockedUntil, 30);
   finally
     GLock.Leave;
   end;
 end;
 
 procedure PoliteOk(const Key: string);
+var
+  s: TPoliteState;
 begin
   GLock.Enter;
   try
-    St(Key).Fails := 0;
+    s := St(Key);
+    // một lần hỏi được chưa có nghĩa là hết bị giới hạn: chỉ xoá bộ đếm lỗi sau 30 phút không bị chặn
+    // (trước đây xoá ngay → nghỉ mãi chỉ 1 phút, hết nghỉ lại hỏi dồn, bị chặn lại)
+    if (s.LastBlock = 0) or (MinutesBetween(Now, s.LastBlock) >= 30) then
+      s.Fails := 0;
+  finally
+    GLock.Leave;
+  end;
+end;
+
+function PoliteStretch(const Key: string): Double;
+var
+  s: TPoliteState;
+begin
+  GLock.Enter;
+  try
+    s := St(Key);
+    if s.Stretch < 1 then
+      s.Stretch := 1;
+    if (s.Stretch > 1) and (Now >= s.DecayAt) then
+    begin
+      s.Stretch := Max(1, s.Stretch / 1.5);
+      s.DecayAt := IncMinute(Now, 30);
+    end;
+    Result := s.Stretch;
   finally
     GLock.Leave;
   end;

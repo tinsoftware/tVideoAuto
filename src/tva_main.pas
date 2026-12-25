@@ -58,6 +58,22 @@ type
     Path, Spec: string;
     Info: TMediaInfo;
     Probed: Boolean;
+    Own: Boolean;           // Cài đặt riêng (False = theo Cài đặt chung)
+    CutMode: Integer;       // 0 cả video · 1 đoạn hay nhất · 2 tự chọn đoạn
+    Cut: TCutState;         // số / độ dài đoạn hay nhất + các đoạn đã chọn (tva_hldlg)
+    PostRule: string;       // xong thì đăng theo quy tắc ('' = chỉ lưu)
+  end;
+
+  { Xử lý video › Xuất: khung hình thẻ thành phẩm / bản chạy thử vài giây (tva_main_proc.inc) }
+  TPvFrameJob = class(TThread)
+  public
+    Src, VF, Dst, Err, Spec: string;
+    T, Len: Double;
+    Ok, Trial: Boolean;
+    OutFile: string;
+    Tag: Integer;
+  protected
+    procedure Execute; override;
   end;
 
   { đọc thông tin file (thời lượng…) ở luồng nền để tính thời lượng kết quả trong danh sách }
@@ -94,7 +110,12 @@ type
     CProf: TTvaCombo;                // hồ sơ tải (chọn → điền các ô bên cạnh)
     FProfMap: array of Integer;      // dòng của CProf → vị trí trong Store.Profiles (-1 tùy chỉnh · -2 quản lý hồ sơ)
     FSyncing: Boolean;
-    BtnGo, BtnAll, BtnPaste, BtnOpts, BtnSrc, BtnWeb: TTvaButton;
+    BtnGo, BtnAll, BtnPaste, BtnOpts, BtnSrc, BtnWeb, BtnBulk, BtnSort: TTvaButton;
+    SortMenu: TPopupMenu;
+    SelBar: TPanel;            // Hàng đợi: thanh thao tác khi chọn từ 2 mục
+    LblSel: TLabel;
+    FSelBtns: array[0..6] of TTvaButton;
+    FSelN: Integer;
     LblDlOpts: TLabel;
     Pages: TPageControl;
     TabBar: TTabBar;
@@ -183,6 +204,7 @@ type
     BtnLang, BtnZoom, BtnUpd, BtnHelp, BtnSettings, BtnAbout: TTvaButton;
     LangMenu, ZoomMenu: TPopupMenu;
     FRelaunch: Boolean;
+    FSaveErrSeen: TDateTime;
     FUpd: TUpdTask;
     FUpdInfo: TUpdateInfo;
     FUpdZip, FApplyZip: string;
@@ -217,7 +239,10 @@ type
     SetNav: TTvaSubNav;
     SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Ứng dụng liên kết · 8 Công cụ · 9 Bản quyền & cập nhật
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
-    SPar, SLive, SPerSite, SReqGap: TTvaSpin;
+    SPar, SLive, SPerSite, SReqGap, SLiveBudget, SRetry: TTvaSpin;
+    BtnCaution: array[0..3] of TTvaButton;   // Mức thận trọng: Tắt · Cân bằng · Cẩn thận · Tuỳ chỉnh
+    LblCaution: TLabel;
+    FCaution: Integer;
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
     EMonWin, ELiveDelay: TEdit;
     CTikCodec: TTvaCombo;
@@ -248,7 +273,28 @@ type
     ESpec, EProcOut: TEdit;
     LblSpec: TLabel;
     FSteps: TProcSteps;
-    FProcLoading: Boolean;     // đang nạp chuỗi của file vừa chọn – không ghi ngược
+    FProcLoading: Boolean;
+    // Xử lý video kiểu mới (tva_main_proc.inc)
+    PvList: TListBox;
+    LblPvCount, LblPvScope, LblPvSum, LblPvSrc, LblPvCutNote, LblPvCutEmpty, LblPvPostNote: TLabel;
+    BtnPvOwn, BtnPvCommon, BtnPvBack, BtnPvNext, BtnPvAll, BtnPvAdv: TTvaButton;
+    BtnPvStep: array[1..4] of TTvaButton;
+    PnlPvBar, PnlPvCutOpt, PnlPvCutHost, PnlPvFmt, PnlPvAdv, PnlPvCutTop, PnlPvOutHead: TPanel;
+    PnlPvPage: array[1..4] of TPanel;
+    CardPvCut: array[0..2] of TChoiceCard;
+    CardPvFmt: array[0..3] of TChoiceCard;
+    SpPvCount, SpPvSec: TTvaSpin;
+    XPv1080, XPvSpeed, XPvSubs, XPvPost: TCheckBox;
+    CPvRule: TTvaCombo;
+    SbPvOuts: TScrollBox;
+    FPvTimer: TTimer;
+    FPvCommon: TProcItem;
+    FPvSel, FPvStep, FPvEdIdx, FPvThumbNext: Integer;
+    FPvEd: TForm;
+    FPvLoading: Boolean;
+    FPvOuts: TStringList;
+    FPvImgs: TList;
+    FPvThumb, FPvTrial: TPvFrameJob;     // đang nạp chuỗi của file vừa chọn – không ghi ngược
     FProbe: TProbeThread;
     procedure BuildUI;
     procedure BuildProc;
@@ -296,6 +342,8 @@ type
     function SelChannel: TChannel;
     function SelChannels: TList;
     procedure Notify(const Title, Msg: string);
+    procedure AppException(Sender: TObject; E: Exception);
+    procedure ShowWriteError(const What: string);
     // sự kiện
     procedure QuickResize(Sender: TObject);
     procedure StatusResize(Sender: TObject);
@@ -411,6 +459,61 @@ type
     procedure SProClick(Sender: TObject);
     procedure SBuyClick(Sender: TObject);
     procedure SCleanKitClick(Sender: TObject);
+    function PvItem(I: Integer): TProcItem;
+    function PvCur: TProcItem;
+    function PvEff(P: TProcItem): TProcItem;
+    function PvCutOf(P: TProcItem): TCutState;
+    procedure PvTouch;
+    procedure PvLoadCommon;
+    procedure PvSaveCommon;
+    function PvCutText(P: TProcItem): string;
+    function PvFmtText(P: TProcItem): string;
+    function PvPostText(P: TProcItem): string;
+    function PvOutCount(P: TProcItem): Integer;
+    procedure PvHeadResize(Sender: TObject);
+    procedure PvBarResize(Sender: TObject);
+    procedure PvNavResize(Sender: TObject);
+    procedure PvCutResize(Sender: TObject);
+    procedure PvFmtResize(Sender: TObject);
+    procedure PvFmtBoxResize(Sender: TObject);
+    procedure PvOutsResize(Sender: TObject);
+    procedure PvRefreshList;
+    procedure PvDrawItem(Control: TWinControl; Index: Integer; ARect: TRect; State: TOwnerDrawState);
+    procedure PvSaveEditor;
+    procedure PvCloseEditor;
+    procedure PvListClick(Sender: TObject);
+    procedure PvStepClick(Sender: TObject);
+    procedure PvNavClick(Sender: TObject);
+    procedure PvScopeClick(Sender: TObject);
+    procedure PvApplyAll(Sender: TObject);
+    procedure PvCutClick(Sender: TObject);
+    procedure PvCountChange(Sender: TObject);
+    procedure PvSetSpec(const Spec: string);
+    function PvTargetSpec: string;
+    procedure PvFmtClick(Sender: TObject);
+    procedure PvOptChange(Sender: TObject);
+    procedure PvAdvClick(Sender: TObject);
+    procedure PvPostChange(Sender: TObject);
+    procedure PvShow;
+    procedure PvSummary;
+    procedure PvBuildOuts;
+    procedure PvTrialClick(Sender: TObject);
+    procedure PvTick(Sender: TObject);
+    procedure PvOpenCut(const AFile: string);
+    procedure SDiagClick(Sender: TObject);
+    procedure SortClick(Sender: TObject);
+    procedure SortPick(Sender: TObject);
+    procedure QColClick(Sender: TObject; Column: TListColumn);
+    procedure ApplySort(Mode: Integer);
+    function QueueOrdered: TJobArray;
+    procedure SelResize(Sender: TObject);
+    procedure UpdateSelBar;
+    procedure QUnselect(Sender: TObject);
+    procedure BulkClick(Sender: TObject);
+    procedure OpenBulk(const Txt: string);
+    function BulkState(const Url: string): Integer;
+    procedure SCautionClick(Sender: TObject);
+    procedure ShowCaution;
     procedure RefreshVerBtn;
     procedure HeaderResize(Sender: TObject);
     procedure SInstOpenClick(Sender: TObject);
@@ -571,7 +674,7 @@ var
 implementation
 
 uses
-  {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_diag, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
   tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients;
 
 {$IFDEF WINDOWS}
@@ -699,6 +802,7 @@ var
   err: string;
 begin
   inherited CreateNew(AOwner, 1);
+  Application.OnException := @AppException;   // lỗi ghi file (ổ đầy…) → báo dễ hiểu, không hiện hộp "Abort to kill the program"
   KitOnMoved := @TvaAfterMove;   // thư mục cài vừa đổi chỗ (Di chuyển…): sửa khởi động cùng máy, trợ lý AI
   BuildUI;
   RefreshVerBtn;
@@ -1002,6 +1106,10 @@ begin
   BtnAll.Hint := _('Tải toàn bộ kênh / playlist (bỏ qua video đã tải)');
   BtnAll.ShowHint := True;
   BtnAll.SetBounds(S(1076), S(14), S(36), S(36));
+  BtnBulk := MkBtn(QuickBar, '', 'list-plus', bkLight, @BulkClick);
+  BtnBulk.IconOnly := True;
+  BtnBulk.Hint := _('Tải nhiều link – dán danh sách / mở file .txt, xem trước rồi tải');
+  BtnBulk.ShowHint := True;
   BtnSrc := MkBtn(QuickBar, '', 'file-code', bkLight, @SrcClick);
   BtnSrc.IconOnly := True;
   BtnSrc.Hint := _('Tìm video trong mã nguồn trang (video trong bình luận Facebook, story…)');
@@ -1145,6 +1253,15 @@ begin
   MkBtn(bar, _('Xóa mục đã xong'), 'list-x', bkLight, @QClear);
   BtnView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @ViewClick);
   BtnView.Tag := 1;
+  BtnSort := MkBtn(bar, _('Sắp xếp'), 'arrow-down-up', bkLight, @SortClick);
+  SortMenu := MkMenu([_('Mới thêm trước'), _('Cũ trước'), _('Tiêu đề A–Z'), _('Dung lượng lớn trước'), _('Trạng thái (đang chạy → lỗi → xong)'),
+    _('Tiến độ cao trước')], [@SortPick, @SortPick, @SortPick, @SortPick, @SortPick, @SortPick]);
+  for i := 0 to 5 do
+  begin
+    SortMenu.Items[i].Tag := i;
+    SortMenu.Items[i].RadioItem := True;
+    SortMenu.Items[i].GroupIndex := 2;
+  end;
   ViewMenu := MkMenu([_('Thẻ (ảnh bìa + tiến độ)'), _('Bảng rút gọn'), _('Bảng chi tiết'), '-', _('Cột: Định dạng'), _('Cột: Lưu tại'),
     _('Cột: Thêm lúc'), _('Cột: Xong lúc')], [@ViewPick, @ViewPick, @ViewPick, nil, @ColToggle, @ColToggle, @ColToggle,
     @ColToggle]);
@@ -1171,6 +1288,29 @@ begin
     FChips[i].Height := S(28);
   end;
   FilterBar.OnResize := @FilterResize;
+  // thanh thao tác khi chọn từ 2 mục: làm một lần cho cả nhóm
+  SelBar := TPanel.Create(Self);
+  SelBar.Parent := TsQueue;
+  SelBar.Align := alTop;
+  SelBar.Top := FilterBar.Top + FilterBar.Height;
+  SelBar.Height := S(44);
+  SelBar.BevelOuter := bvNone;
+  SelBar.Color := HexToColor('#EFF6FF');
+  SelBar.Visible := False;
+  LblSel := TLabel.Create(Self);
+  LblSel.Parent := SelBar;
+  LblSel.ShowAccelChar := False;
+  LblSel.Font.Name := UIFontHead;
+  LblSel.Font.Style := [fsBold];
+  LblSel.Font.Color := HexToColor('#1D4ED8');
+  FSelBtns[0] := MkBtn(SelBar, _('Tải ngay'), 'zap', bkLight, @QPrio);
+  FSelBtns[1] := MkBtn(SelBar, _('Dừng'), 'square', bkLight, @QStop);
+  FSelBtns[2] := MkBtn(SelBar, _('Tải lại'), 'refresh-cw', bkLight, @QRetry);
+  FSelBtns[3] := MkBtn(SelBar, _('Mở thư mục'), 'folder-open', bkLight, @QOpenDir);
+  FSelBtns[4] := MkBtn(SelBar, _('Sao chép link'), 'copy', bkLight, @QCopyLink);
+  FSelBtns[5] := MkBtn(SelBar, _('Xóa khỏi danh sách'), 'trash-2', bkLight, @QDelete);
+  FSelBtns[6] := MkBtn(SelBar, _('Bỏ chọn'), 'x', bkLight, @QUnselect);
+  SelBar.OnResize := @SelResize;
   // dải báo lỗi: hiện khi chọn một mục lỗi – đọc đủ lý do, chạy lại ngay
   ErrBar := TPanel.Create(Self);
   ErrBar.Parent := TsQueue;
@@ -1193,6 +1333,7 @@ begin
     _('Tốc độ'), _('Thời gian'), _('Ghi chú'), _('Định dạng'), _('Lưu tại'), _('Thêm lúc'), _('Xong lúc')],
     [130, 100, 300, 140, 70, 90, 90, 80, 300, 110, 260, 100, 100]);
   LvQueue.MultiSelect := True;
+  LvQueue.OnColumnClick := @QColClick;   // bấm tiêu đề cột → sắp xếp (tva_field.TTableHead)
   FJobList := TJobList.Create(Self);
   FJobList.Parent := TsQueue;
   FJobList.Align := alClient;
@@ -1220,6 +1361,7 @@ begin
   FJobList.PopupMenu := QueueMenu;
   LvQueue.OnMouseDown := @ListMouseDown;
   ApplyQueueView;
+  ApplySort(Store.Settings.QueueSort);
 
   // ---- Kênh theo dõi
   TsChannels := Pages.AddTabSheet;
@@ -1276,7 +1418,7 @@ begin
     Hint := _('Tải các video đang chọn (file còn trên máy) lên YouTube và nền tảng khác theo một quy tắc');
     ShowHint := True;
   end;
-  with MkBtn(bar, _('Clip nổi bật'), 'clapperboard', bkLight, @HHighlights) do
+  with MkBtn(bar, _('Cắt và xử lý'), 'clapperboard', bkLight, @HHighlights) do
   begin
     Tag := 1;
     Hint := _('Tìm và cắt các đoạn hay nhất của video đang chọn thành clip ngắn (Shorts / Reels / TikTok)');
@@ -1307,7 +1449,7 @@ begin
   LvHistory.OnDblClick := @HOpenFile;
   LvHistory.OnCustomDrawSubItem := @HistCustomDraw;
   HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Sao chép tiêu đề đã đăng'), _('Mở trong trình duyệt'),
-    _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video'), _('Cắt clip nổi bật…')],
+    _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video'), _('Cắt và xử lý…')],
     [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HCopyPost, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch, @HProcess, @HHighlights]);
   MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'copy', 'external-link', 'square-play', 'file-up', 'refresh-cw', '', 'radio',
     'wand-sparkles', 'clapperboard']);
@@ -1443,6 +1585,21 @@ begin
 
   Pages.ActivePage := TsQueue;
   // chụp ảnh / kiểm thử thẻ Xử lý video: TVA_PROC="<chuỗi xử lý>|<file>[|giây đang xem]"
+  // TVA_PROC_FILES="a.mp4;b.mp4" (+ TVA_PROC_SEL=n, TVA_PROC_STEP=1..4, TVA_PROC_OWN=1): nạp sẵn thẻ Xử lý video khi chụp ảnh / thử
+  if GetEnvironmentVariable('TVA_PROC_FILES') <> '' then
+  begin
+    ProcAddFiles(string(GetEnvironmentVariable('TVA_PROC_FILES')).Split([';']));
+    FPvSel := StrToIntDef(GetEnvironmentVariable('TVA_PROC_SEL'), 0);
+    if (GetEnvironmentVariable('TVA_PROC_OWN') = '1') and (PvCur <> nil) then
+    begin
+      PvTouch;
+      PvCur.CutMode := 1;
+    end;
+    FPvStep := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_PROC_STEP'), 1), 1, 4);
+    PvRefreshList;
+    PvShow;
+    Pages.ActivePage := TsProc;
+  end;
   if GetEnvironmentVariable('TVA_PROC') <> '' then
   begin
     ProcTestSetup(GetEnvironmentVariable('TVA_PROC'));
@@ -1465,6 +1622,8 @@ begin
   // TVA_DLG=opts: mở hộp Tùy chọn tải ngay khi hiện cửa sổ (chụp ảnh)
   if GetEnvironmentVariable('TVA_DLG') = 'opts' then
     Application.QueueAsyncCall(@ShotDialog, 0)
+  else if GetEnvironmentVariable('TVA_DLG') = 'bulk' then
+    Application.QueueAsyncCall(@ShotDialog, 41)
   else if GetEnvironmentVariable('TVA_DLG') = 'update' then
     Application.QueueAsyncCall(@ShotDialog, 34)
   else if GetEnvironmentVariable('TVA_DLG') = 'watch' then
@@ -1819,10 +1978,37 @@ begin
   XArchive := Cb(_('Video tải xong tự chuyển sang thẻ Lịch sử'),
     _('Sau 30 giây (kịp thấy dấu xong) việc đã xong rời Hàng đợi, chỉ còn ở Lịch sử. Việc lỗi / dừng vẫn ở lại để thử lại.'));
   SPar := Sp(_('Số video tải cùng lúc'), 1, 10);
+  // Mức thận trọng: một lựa chọn đặt sẵn các giá trị giãn cách bên dưới + Kiểm tra live tối đa, Chờ trước khi ghi live (trang Theo dõi kênh & live)
+  Sec(_('Mức thận trọng với nền tảng'));
+  b := nil;
+  for i := 0 to 3 do
+  begin
+    case i of
+      0: BtnCaution[i] := Bt(_('Tắt'), '', bkLight, @SCautionClick, fx);
+      1: BtnCaution[i] := Bt(_('Cân bằng'), '', bkLight, @SCautionClick, b.Left + b.Width + S(8));
+      2: BtnCaution[i] := Bt(_('Cẩn thận'), '', bkLight, @SCautionClick, b.Left + b.Width + S(8));
+    else
+      BtnCaution[i] := Bt(_('Tuỳ chỉnh'), '', bkLight, @SCautionClick, b.Left + b.Width + S(8));
+    end;
+    BtnCaution[i].Tag := i;
+    b := BtnCaution[i];
+  end;
+  Inc(y, S(44));
+  LblCaution := TLabel.Create(Self);
+  LblCaution.Parent := SetBox;
+  LblCaution.AutoSize := False;
+  LblCaution.WordWrap := True;
+  LblCaution.ShowAccelChar := False;
+  LblCaution.Font.Size := FS(8);
+  LblCaution.Font.Color := ClrMuted;
+  LblCaution.SetBounds(fx, y - S(4), fw, S(40));
+  Inc(y, S(44));
   SPerSite := Sp(_('Tối đa tải cùng lúc trên một nền tảng'), 0, 10,
     _('Tránh dồn nhiều yêu cầu vào cùng một nền tảng (VD TikTok) dễ bị giới hạn tạm thời. 0 = không giới hạn riêng.'));
   SReqGap := Sp(_('Giãn cách giữa các lần hỏi cùng nền tảng (giây)'), 0, 30,
     _('Áp dụng khi kiểm tra kênh và tải cả kênh. Nền tảng báo gọi quá dày (HTTP 429 / captcha) → app tự nghỉ 1 → 2 → 4… phút.'));
+  SRetry := Sp(_('Tự thử lại khi lỗi tạm thời (lần)'), 0, 10,
+    _('Lỗi mạng / máy chủ chập chờn: chờ 1 → 2 → 4… phút rồi tự tải lại. Lỗi do nền tảng chặn, video riêng tư / đã xoá, cần đăng nhập thì không tự thử lại. 0 = tắt.'));
   XH264 := Cb(_('Ưu tiên H.264 + AAC khi cùng độ phân giải'), _('Mở được trên mọi máy / TV, đăng lại không lỗi. Bỏ chọn để lấy bản AV1/VP9 nhẹ hơn.'));
   ERate := Ed(_('Giới hạn tốc độ'), _('VD 5M = 5 MB/giây · để trống = không giới hạn.'));
   EProxy := Ed(_('Proxy'), _('VD http://127.0.0.1:8080 hoặc socks5://… · để trống = không dùng.'));
@@ -1840,6 +2026,9 @@ begin
   EMonWin := Ed(_('Lịch theo dõi kênh'),
     _('Chỉ kiểm tra live & video mới trong lịch này, VD T2-T6 18:00-23:59; T7+CN (cả ngày) · Mon-Fri 19:00-23:00. Trống = luôn theo dõi. Từng kênh còn có khung giờ riêng.'));
   EWindow := Ed(_('Lập lịch tải video mới'), _('Chỉ tải video mới trong khung giờ, VD 01:00-06:00 (đêm, mạng rảnh). Live luôn ghi ngay. Trống = mọi lúc.'));
+  SLiveBudget := Sp(_('Kiểm tra live tối đa (lượt / phút mỗi nền tảng)'), 0, 60,
+    _('Kênh có khung giờ riêng được ưu tiên (đúng chu kỳ của kênh) trong khung giờ đó. Kênh cả ngày chia phần còn lại, rải ngẫu nhiên.') + ' ' +
+    _('Nhiều kênh thì chu kỳ tự giãn ra; nền tảng báo giới hạn thì giãn thêm, 30 phút yên ổn mới rút lại. 0 = không giới hạn.'));
 
   Sec(_('Ghi livestream'));
   SLive := Sp(_('Số livestream ghi cùng lúc'), 1, 50, _('Live luôn được ưu tiên, không phải chờ video thường.'));
@@ -2191,6 +2380,11 @@ begin
   LblClean.SetBounds(fx + S(200), y, fw - S(200), S(40));
   ShowLeftovers;
   Inc(y, S(48));
+  Sec(_('Hỗ trợ'));
+  Bt(_('Lưu file chẩn đoán…'), 'file-archive', bkLight, @SDiagClick, fx);
+  Inc(y, S(48));
+  Note(_('Gom phiên bản app, dung lượng ổ, công cụ tải, cài đặt, lỗi & nhật ký gần đây vào một file .zip để gửi hỗ trợ (tinsoftware89@gmail.com).') + ' ' +
+    _('Không chứa token, mật khẩu, cookie; tên người dùng máy trong đường dẫn được thay bằng <user>.'));
   // Chuẩn tKit 12/2026 (skill tkit-link mục 6c): thư mục cài + Di chuyển… chính app
   Sec(_('Thư mục cài'));
   LblInstDir := TLabel.Create(Self);
@@ -2213,170 +2407,6 @@ begin
 end;
 
 { ---------- thẻ Xử lý video: file bên trái, chuỗi xử lý bên phải ---------- }
-
-procedure TMainForm.BuildProc;
-var
-  bar: TPanel;
-  side: TScrollBox;
-  lft: TPanel;
-  lbl: TLabel;
-  b: TTvaButton;
-  k: TStepKind;
-  y, w: Integer;
-
-  function Cap(const T: string; Bold: Boolean): TLabel;
-  begin
-    Result := TLabel.Create(Self);
-    Result.Parent := side;
-    Result.ShowAccelChar := False;
-    Result.Caption := T;
-    if Bold then
-    begin
-      Result.Font.Name := UIFontHead;
-      Result.Font.Style := [fsBold];
-      Result.Font.Color := ClrInk;
-    end
-    else
-      Result.Font.Color := ClrText;
-    Result.SetBounds(S(12), y, w, S(20));
-    Inc(y, S(22));
-  end;
-
-  function IconBtn(const AIcon, AHint: string; X, Y0: Integer; Ev: TNotifyEvent): TTvaButton;
-  begin
-    Result := MkBtn(side, '', AIcon, bkLight, Ev);
-    Result.IconOnly := True;
-    Result.Hint := AHint;
-    Result.ShowHint := True;
-    Result.SetBounds(X, Y0, S(34), S(32));
-  end;
-
-begin
-  bar := MkBar(TsProc);
-  MkBtn(bar, _('Thêm file'), 'file-plus', bkPrimary, @PAddFiles);
-  MkBtn(bar, _('Bỏ khỏi danh sách'), 'x', bkLight, @PRemove);
-  MkBtn(bar, _('Xóa danh sách'), 'list-x', bkLight, @PClearList);
-  lbl := TLabel.Create(Self);
-  lbl.Parent := bar;
-  lbl.ShowAccelChar := False;
-  lbl.Caption := _('hoặc kéo thả file video vào cửa sổ');
-  lbl.Font.Color := ClrMuted;
-  lbl.SetBounds(bar.Tag + S(6), S(17), S(320), S(20));
-
-  w := S(420);
-  side := TScrollBox.Create(Self);   // màn hình thấp → cuộn dọc
-  side.Parent := TsProc;
-  side.Align := alRight;
-  side.Width := w + S(24) + GetSystemMetrics(SM_CXVSCROLL);
-  side.BorderStyle := bsNone;
-  side.Color := ClrSoft;
-  side.HorzScrollBar.Visible := False;
-  side.VertScrollBar.Tracking := True;
-  y := S(10);
-
-  Cap(_('Mẫu có sẵn'), True);
-  CPreset := TTvaCombo.Create(Self);
-  CPreset.Parent := side;
-  CPreset.Style := csDropDownList;
-  CPreset.SetBounds(S(12), y, w - S(80), S(28));
-  CPreset.OnChange := @PPresetChange;
-  IconBtn('save', _('Lưu chuỗi hiện tại thành mẫu'), S(12) + w - S(74), y - S(2), @PSavePreset);
-  IconBtn('trash-2', _('Xóa mẫu đang chọn'), S(12) + w - S(36), y - S(2), @PDelPreset);
-  Inc(y, S(40));
-
-  Cap(_('Chuỗi xử lý (chạy lần lượt, gộp một lần nén)'), True);
-  LbSteps := TListBox.Create(Self);
-  LbSteps.Parent := side;
-  LbSteps.SetBounds(S(12), y, w - S(42), S(108));
-  WrapBox(LbSteps);
-  IconBtn('arrow-up', _('Lên'), S(12) + w - S(36), y, @PStepUp);
-  IconBtn('arrow-down', _('Xuống'), S(12) + w - S(36), y + S(36), @PStepDown);
-  IconBtn('trash-2', _('Xóa bước'), S(12) + w - S(36), y + S(72), @PStepDel);
-  Inc(y, S(116));
-
-  Cap(_('Thêm bước'), False);
-  CStepKind := TTvaCombo.Create(Self);
-  CStepKind.Parent := side;
-  CStepKind.Style := csDropDownList;
-  for k := Low(TStepKind) to High(TStepKind) do
-    CStepKind.Items.Add(StepKindTitle(k));
-  CStepKind.SetBounds(S(12), y, w - S(168), S(28));
-  CStepKind.DropDownCount := 13;
-  CStepKind.OnChange := @PKindChange;
-  CStepVal := TTvaCombo.Create(Self);
-  CStepVal.Parent := side;
-  CStepVal.Style := csDropDown;
-  CStepVal.SetBounds(S(12) + w - S(162), y, S(122), S(28));
-  CStepVal.Hint := _('Chọn hoặc gõ giá trị: 9:16 · 1080 · 2 · 0:30-1:45 · 10 (phút) / 3x (phần)…');
-  CStepVal.ShowHint := True;
-  b := IconBtn('plus', _('Thêm bước'), S(12) + w - S(36), y - S(2), @PAddStep);
-  b.Kind := bkPrimary;
-  CStepKind.ItemIndex := Ord(skCrop);
-  PKindChange(nil);
-  Inc(y, S(40));
-
-  Cap(_('Chuỗi dạng chữ (dùng cho quy tắc & dòng lệnh)'), False);
-  ESpec := TEdit.Create(Self);
-  ESpec.Parent := side;
-  ESpec.SetBounds(S(12), y, w, S(28));
-  ESpec.TextHint := 'crop=9:16;scale=1080;speed=2';
-  ESpec.OnExit := @PSpecDone;
-  ESpec.OnKeyDown := @PSpecKey;
-  Inc(y, S(32));
-  LblSpec := TLabel.Create(Self);
-  LblSpec.Parent := side;
-  LblSpec.AutoSize := False;
-  LblSpec.WordWrap := True;
-  LblSpec.ShowAccelChar := False;
-  LblSpec.Font.Size := FS(8);
-  LblSpec.Font.Color := ClrMuted;
-  LblSpec.SetBounds(S(12), y, w, S(34));
-  Inc(y, S(38));
-
-  Cap(_('Lưu tại'), False);
-  EProcOut := TEdit.Create(Self);
-  EProcOut.Parent := side;
-  EProcOut.SetBounds(S(12), y, w - S(42), S(28));
-  EProcOut.TextHint := _('Để trống = lưu cạnh file gốc');
-  EProcOut.Text := Store.Settings.ProcOutDir;
-  IconBtn('folder-open', _('Chọn thư mục'), S(12) + w - S(36), y - S(2), @PBrowseOut);
-  Inc(y, S(40));
-
-  b := MkBtn(side, _('Xử lý'), 'wand-sparkles', bkPrimary, @PRun);
-  b.Upper := True;
-  b.SetBounds(S(12), y, w, S(40));
-  lbl := TLabel.Create(Self);    // lề dưới khi cuộn
-  lbl.Parent := side;
-  lbl.Caption := ' ';
-  lbl.SetBounds(S(12), y + S(44), S(10), S(10));
-
-  // bên trái cột cài đặt: danh sách file + xem trước kết quả của file đang chọn (kéo vạch ngăn để đổi cỡ)
-  lft := TPanel.Create(Self);
-  lft.Parent := TsProc;
-  lft.Align := alClient;
-  lft.BevelOuter := bvNone;
-  lft.Color := TsProc.Color;
-  ProcPreview := TProcPreview.Create(Self);
-  ProcPreview.Parent := lft;
-  ProcPreview.Align := alBottom;
-  ProcPreview.Height := S(300);
-  with TSplitter.Create(Self) do
-  begin
-    Parent := lft;
-    Align := alBottom;
-    Height := S(6);
-    Color := ClrSoft;
-    Top := ProcPreview.Top - S(6);
-    MinSize := S(90);
-  end;
-  LvProc := MkList(lft, [_('Tên file'), _('Thư mục'), _('Dung lượng'), _('Thời lượng'), _('Chuỗi xử lý riêng')],
-    [190, 120, 76, 150, 260]);
-  LvProc.MultiSelect := True;
-  LvProc.OnSelectItem := @ProcSelect;
-  LvProc.OnDeletion := @ProcDeletion;
-  FillPresets;
-  ProcSetSteps(nil);
-end;
 
 procedure TMainForm.FillPresets;
 var
@@ -2415,21 +2445,24 @@ begin
     LblSpec.Caption := _('Chưa có bước nào – chọn mẫu có sẵn hoặc thêm bước.')
   else
     LblSpec.Caption := SpecSummary(ESpec.Text);
-  // mỗi file giữ chuỗi riêng: sửa chuỗi → chỉ ghi vào file đang chọn (chọn nhiều file = áp dụng cho cả nhóm)
-  if (LvProc <> nil) and (LvProc.SelCount > 1) then
-    LblSpec.Caption := Format(_('Áp dụng cho %d file đang chọn.'), [LvProc.SelCount]) + ' ' + LblSpec.Caption;
-  if (LvProc <> nil) and not FProcLoading and (LvProc.Items.Count > 0) and (LvProc.SelCount = 0) then
+  // sửa chuỗi (Nâng cao) → ghi vào đích đang chỉnh: Cài đặt chung hoặc video đang chọn (đang theo chung → chuyển Riêng)
+  if (FPvCommon <> nil) and not FProcLoading and not FPvLoading then
   begin
-    LblSpec.Font.Color := ClrDanger;
-    LblSpec.Caption := _('Chưa chọn file nào – chọn file trong danh sách để áp dụng chuỗi này.');
+    if FPvSel = 0 then
+    begin
+      FPvCommon.Spec := ESpec.Text;
+      PvSaveCommon;
+    end
+    else if PvCur <> nil then
+    begin
+      PvTouch;
+      PvCur.Spec := ESpec.Text;
+      for i := 0 to LvProc.Items.Count - 1 do
+        if LvProc.Items[i].Data = Pointer(PvCur) then
+          ProcRowUpdate(LvProc.Items[i]);
+    end;
+    PvShow;
   end;
-  if (LvProc <> nil) and not FProcLoading then
-    for i := 0 to LvProc.Items.Count - 1 do
-      if LvProc.Items[i].Selected and (LvProc.Items[i].Data <> nil) then
-      begin
-        TProcItem(LvProc.Items[i].Data).Spec := ESpec.Text;
-        ProcRowUpdate(LvProc.Items[i]);
-      end;
   // chuỗi đã khác mẫu đang hiện → bỏ chọn mẫu (tránh tưởng đang dùng mẫu, lưu đè nhầm)
   if (CPreset <> nil) and (CPreset.ItemIndex > 0) and (PresetSpec(CPreset.ItemIndex - 1) <> ESpec.Text) then
     CPreset.ItemIndex := 0;
@@ -2479,8 +2512,6 @@ var
   pi: TProcItem;
 begin
   spec := '';
-  if LvProc.Items.Count = 0 then
-    spec := StepsToSpec(FSteps);
   added := TList.Create;
   try
     for f in Files do
@@ -2496,6 +2527,7 @@ begin
       pi := TProcItem.Create;
       pi.Path := f;
       pi.Spec := spec;
+      pi.Cut := CutStateDefault;
       it := LvProc.Items.Add;
       it.Data := pi;
       it.Caption := ExtractFileName(f);
@@ -2506,24 +2538,17 @@ begin
       ProcRowUpdate(it);
       added.Add(it);
     end;
-    if added.Count > 0 then
-    begin
-      FProcLoading := True;
-      try
-        LvProc.ClearSelection;
-        for i := 0 to added.Count - 1 do
-          TListItem(added[i]).Selected := True;
-        LvProc.ItemFocused := TListItem(added[0]);
-        TListItem(added[0]).MakeVisible(False);
-      finally
-        FProcLoading := False;
-      end;
-      ProcLoadSelected;
-    end;
+    // thêm 1 video khi đang ở Cài đặt chung / danh sách trống → chọn luôn video đó
+    if (added.Count = 1) and (FPvSel = 0) and (LvProc.Items.Count = 1) then
+      FPvSel := 1;
   finally
     added.Free;
   end;
-  UpdateProcPreview;
+  if PvList <> nil then
+  begin
+    PvRefreshList;
+    PvShow;
+  end;
 end;
 
 procedure TExpandThread.Execute;
@@ -2650,6 +2675,8 @@ begin
         pi.Info := FProbe.Info;
         pi.Probed := True;
         ProcRowUpdate(LvProc.Items[i]);
+        if PvList <> nil then
+          PvList.Invalidate;
       end;
     end;
     FreeAndNil(FProbe);
@@ -2679,6 +2706,7 @@ begin
   SLive.Value := s.MaxLive;
   SPerSite.Value := s.MaxPerSite;
   SReqGap.Value := s.RequestGap;
+  SLiveBudget.Value := s.LiveBudget;
   XH264.Checked := s.PreferH264;
   ERate.Text := s.RateLimit;
   EProxy.Text := s.Proxy;
@@ -2702,6 +2730,9 @@ begin
   XAutoStart.Checked := StartupEnabled;
   EMonWin.Text := s.MonitorWindow;
   ELiveDelay.Text := s.LiveDelay;
+  SRetry.Value := s.RetryMax;
+  FCaution := s.Caution;
+  ShowCaution;
   CTikCodec.ItemIndex := EnsureRange(s.TikCodec, 0, 1);
   SMinFree.Value := s.MinFreeMB;
   CClean.ItemIndex := EnsureRange(s.CleanMode, 0, 3);
@@ -2842,6 +2873,8 @@ begin
   Result := (J.Kind = jkLive) and (J.ChannelId <> '') and J.Finished_ and (Held.IndexOf(J.ChannelId) >= 0);
 end;
 
+function QRankCompare(Item1, Item2: TListItem; AOptionalParam: PtrInt): Integer stdcall; forward;
+
 procedure TMainForm.RefreshQueue;
 var
   i, k: Integer;
@@ -2952,7 +2985,7 @@ begin
       if IsHeldJob(j, held) then
         SetSub(7, _('Đã tạm hoãn ghi live kênh này – tự theo dõi lại khi phiên live kết thúc'))
       else if j.Error <> '' then
-        SetSub(7, FriendlyErr(j.Error))
+        SetSub(7, FriendlyErr(j.Error) + RetryNote(j))
       else if j.Msg <> '' then
         SetSub(7, j.Msg)
       else if j.Upload <> '' then
@@ -2971,6 +3004,14 @@ begin
       SetSub(10, ShortTime(j.Added));
       SetSub(11, IfThen(j.State in [jsDone, jsFailed, jsStopped, jsSkipped], ShortTime(j.Finished), ''));
     end;
+    // giữ đúng thứ tự sắp xếp đang chọn (chỉ sắp lại khi lệch – không nháy bảng)
+    QueueOrdered;
+    for k := 1 to LvQueue.Items.Count - 1 do
+      if TJob(LvQueue.Items[k - 1].Data).SortRank > TJob(LvQueue.Items[k].Data).SortRank then
+      begin
+        LvQueue.CustomSort(@QRankCompare, 0);
+        Break;
+      end;
   finally
     JobMgr.Unlock;
     held.Free;
@@ -4227,6 +4268,37 @@ begin
       Result.Add(LvChannels.Items[i].Data);
 end;
 
+var
+  GWriteErrShown: TDateTime = 0;
+
+{ không ghi được file dữ liệu (thường là ổ chứa thư mục dữ liệu đã đầy): báo một lần mỗi 15 phút, kèm dung lượng trống }
+procedure TMainForm.ShowWriteError(const What: string);
+var
+  fr, tot: Int64;
+  msg: string;
+begin
+  if (GWriteErrShown > 0) and (MinutesBetween(Now, GWriteErrShown) < 15) then
+    Exit;
+  GWriteErrShown := Now;
+  fr := DiskFreeOf(DataDir, tot);
+  msg := Format(_('Không ghi được dữ liệu của tVideoAuto (%s).'), [What]) + LineEnding + LineEnding +
+    Format(_('Thư mục dữ liệu: %s'), [ExcludeTrailingPathDelimiter(DataDir)]);
+  if fr >= 0 then
+    msg := msg + LineEnding + Format(_('Ổ này còn trống %s / %s.'), [HumanBytes(fr), HumanBytes(tot)]);
+  msg := msg + LineEnding + LineEnding +
+    _('Thường do ổ đĩa đã đầy hoặc file đang bị chương trình khác khoá. Dữ liệu cũ vẫn giữ nguyên; giải phóng ổ rồi app sẽ tự lưu lại.');
+  Notify(AppName, Format(_('Không ghi được dữ liệu (%s) – ổ đĩa đầy?'), [What]));
+  MessageDlg(AppName, msg, mtWarning, [mbOK], 0);
+end;
+
+procedure TMainForm.AppException(Sender: TObject; E: Exception);
+begin
+  if (E is EStreamError) or (E is EInOutError) then
+    ShowWriteError(E.Message)
+  else
+    Application.ShowException(E);
+end;
+
 procedure TMainForm.Notify(const Title, Msg: string);
 begin
   if not Store.Settings.NotifyLive then
@@ -4252,6 +4324,8 @@ begin
   x := BtnAll.Left - S(6);
   BtnSrc.SetBounds(x - S(36), S(14), S(36), S(36));
   x := BtnSrc.Left - S(6);
+  BtnBulk.SetBounds(x - S(36), S(14), S(36), S(36));
+  x := BtnBulk.Left - S(6);
   if BtnWeb.Visible then
   begin
     BtnWeb.SetBounds(x - S(36), S(14), S(36), S(36));
@@ -4315,6 +4389,13 @@ var
   bgDone: Boolean;
 begin
   Inc(FTick);
+  UpdateSelBar;
+  // lần lưu dữ liệu vừa rồi không ghi được (ổ đầy…) → báo (tối đa 15 phút / lần)
+  if (StoreSaveErrorAt > FSaveErrSeen) and (StoreSaveError <> '') then
+  begin
+    FSaveErrSeen := StoreSaveErrorAt;
+    ShowWriteError(StoreSaveError);
+  end;
   TabBar.Sync;
   SyncOptBar;   // đổi thẻ bằng mã (Pages.ActivePage := …) không gọi OnChange
   if YtqVersion <> FYtqVer then
@@ -4327,8 +4408,12 @@ begin
   if FTick mod 3600 = 60 then
     YtViewsCheckAsync;
   // Tự dọn ổ đĩa: 2 phút sau khi mở rồi mỗi 6 giờ (luồng nền)
-  if (FTick mod 43200 = 240) and not CleanBusy and (Store.Settings.CleanMode <> CLEAN_OFF) then
-    TCleanThread.Create(CleanCfgOf(Store.Settings), nil, @CleanLog);   // lượt xem 24 giờ / 7 ngày sau khi đăng – 30 giây sau khi mở rồi mỗi 30 phút   // 5 phút hỏi lại – máy khác cùng khoá có thể vừa tải lên
+  // … hoặc ngay khi ổ đầy làm lỡ live / chặn việc (JobMgr.RequestClean)
+  if ((FTick mod 43200 = 240) or JobMgr.CleanReq) and not CleanBusy and (Store.Settings.CleanMode <> CLEAN_OFF) then
+  begin
+    JobMgr.CleanReq := False;
+    TCleanThread.Create(CleanCfgOf(Store.Settings), nil, @CleanLog);
+  end;   // lượt xem 24 giờ / 7 ngày sau khi đăng – 30 giây sau khi mở rồi mỗi 30 phút   // 5 phút hỏi lại – máy khác cùng khoá có thể vừa tải lên
   ProcProbeTick;
   if FLibScan <> nil then
     LibPoll;
@@ -4544,6 +4629,20 @@ procedure TMainForm.FormDestroy(Sender: TObject);
 var
   i: Integer;
 begin
+  if FPvThumb <> nil then
+  begin
+    FPvThumb.WaitFor;
+    FreeAndNil(FPvThumb);
+  end;
+  if FPvTrial <> nil then
+  begin
+    FPvTrial.WaitFor;
+    FreeAndNil(FPvTrial);
+  end;
+  FreeAndNil(FPvEd);
+  FreeAndNil(FPvOuts);
+  FreeAndNil(FPvImgs);
+  FreeAndNil(FPvCommon);
   if FClipExp <> nil then
   begin
     for i := 0 to FClipExp.Count - 1 do
@@ -4589,10 +4688,16 @@ begin
   n := 0;
   for ln in string(EUrl.Text).Split([#10, #13, ' ']) do
     if Pos('://', ln) > 0 then
-    begin
-      JobMgr.AddUrl(Trim(ln), jkVideo, CurQuality, CurRuleName);
       Inc(n);
-    end;
+  // từ 2 link trở lên → hộp Tải nhiều link (xem trước, bỏ trùng / đã tải)
+  if n >= 2 then
+  begin
+    OpenBulk(EUrl.Text);
+    Exit;
+  end;
+  for ln in string(EUrl.Text).Split([#10, #13, ' ']) do
+    if Pos('://', ln) > 0 then
+      JobMgr.AddUrl(Trim(ln), jkVideo, CurQuality, CurRuleName);
   if n = 0 then
   begin
     MessageDlg(AppName, _('Dán link video (bắt đầu bằng https://).'), mtInformation, [mbOK], 0);
@@ -4930,7 +5035,7 @@ begin
           JobMgr.Unlock;
         end;
         if f <> '' then
-          ShowHighlights(Self, f, t);
+          PvOpenCut(f);
       end;
     raResume: QResume(nil);
     raYouTube: QYouTube(nil);
@@ -5013,6 +5118,7 @@ end;
 { chụp các việc (lọc theo chip) thành thẻ – mới nhất ở trên }
 procedure TMainForm.BuildCards(var Cnt: array of Integer);
 var
+  ord: TJobArray;
   rows: TJobRows;
   r: TJobRow;
   j: TJob;
@@ -5033,9 +5139,10 @@ begin
   held := HeldChannels;
   JobMgr.Lock;
   try
-    for i := JobMgr.Jobs.Count - 1 downto 0 do
+    ord := QueueOrdered;
+    for i := 0 to High(ord) do
     begin
-      j := JobMgr.Job(i);
+      j := ord[i];
       for k := 0 to High(Cnt) do
         if InFilter(j, k) then
           Inc(Cnt[k]);
@@ -5116,7 +5223,7 @@ begin
       r.Info := info;
       if (j.Error <> '') and not j.Active then
       begin
-        r.Err := FriendlyErr(j.Error);
+        r.Err := FriendlyErr(j.Error) + RetryNote(j);
         r.ErrHint := j.Error;
       end;
       rows := Concat(rows, [r]);
@@ -5228,11 +5335,25 @@ end;
 
 procedure TMainForm.QCopyLink(Sender: TObject);
 var
+  id: Integer;
   j: TJob;
+  t: string;
 begin
-  j := SelJob;
-  if (j <> nil) and (Pos('://', j.Url) > 0) then
-    Clipboard.AsText := j.Url;
+  // chọn nhiều mục → mỗi link một dòng
+  t := '';
+  JobMgr.Lock;
+  try
+    for id in SelJobIds do
+    begin
+      j := JobMgr.ById(id);
+      if (j <> nil) and (Pos('://', j.Url) > 0) then
+        t := t + IfThen(t <> '', LineEnding, '') + j.Url;
+    end;
+  finally
+    JobMgr.Unlock;
+  end;
+  if t <> '' then
+    Clipboard.AsText := t;
 end;
 
 procedure TMainForm.QBrowser(Sender: TObject);
@@ -5580,6 +5701,15 @@ begin
   if Data = 9 then
   begin
     STgCustom(nil);
+    Exit;
+  end;
+  if Data = 41 then
+  begin
+    // TVA_DLG=bulk: hộp Tải nhiều link với danh sách mẫu (kênh mẫu @kenhmau)
+    OpenBulk('Danh sách tối nay:' + LineEnding + 'https://www.tiktok.com/@kenhmau/video/7300000000000000001' + LineEnding + {noi18n}
+      'https://www.youtube.com/watch?v=aaaaaaaaaaa https://youtu.be/aaaaaaaaaaa' + LineEnding + {noi18n}
+      'https://www.facebook.com/watch/?v=1000000000000001' + LineEnding + 'https://www.tiktok.com/@kenhmau/video/7000' + LineEnding + 'https://vimeo.com/100000001' + LineEnding + {noi18n}
+      'https://www.instagram.com/reel/AbCdEf12345/'); {noi18n}
     Exit;
   end;
   if Data = 40 then
@@ -6810,6 +6940,7 @@ begin
 end;
 
 {$I tva_main_lib.inc}
+{$I tva_main_proc.inc}
 
 procedure TMainForm.HRefresh(Sender: TObject);
 begin
@@ -6834,7 +6965,7 @@ begin
   for k in HistSelIdx do
     if (FHist[k].FilePath <> '') and FileExists(FHist[k].FilePath) then
     begin
-      ShowHighlights(Self, FHist[k].FilePath, FHist[k].Title);
+      PvOpenCut(FHist[k].FilePath);
       RefreshQueue;
       Exit;
     end;
@@ -7029,6 +7160,12 @@ begin
       OpenPageSource(ReadTextFile(FileNames[0]));
       Exit;
     end;
+    // danh sách link (.txt / .csv) → Tải nhiều link
+    if (ext = '.txt') or (ext = '.csv') then
+    begin
+      OpenBulk(ReadTextFile(FileNames[0]));
+      Exit;
+    end;
   end;
   ProcAddFiles(FileNames);
   Pages.ActivePage := TsProc;
@@ -7054,56 +7191,43 @@ begin
 end;
 
 procedure TMainForm.PRemove(Sender: TObject);
-var
-  i, last: Integer;
 begin
-  last := -1;
-  for i := LvProc.Items.Count - 1 downto 0 do
-    if LvProc.Items[i].Selected then
-    begin
-      LvProc.Items.Delete(i);
-      last := i;
-    end;
-  if (last >= 0) and (LvProc.Items.Count > 0) then
-  begin
-    LvProc.Items[Min(last, LvProc.Items.Count - 1)].Selected := True;   // chọn file kế tiếp → hiện chuỗi của file đó
-    LvProc.ItemFocused := LvProc.Selected;
-  end;
-  UpdateProcPreview;
+  if (FPvSel <= 0) or (FPvSel > LvProc.Items.Count) then
+    Exit;
+  FreeAndNil(FPvEd);   // không lưu đoạn của video sắp bỏ
+  FPvEdIdx := -1;
+  LvProc.Items.Delete(FPvSel - 1);
+  FPvSel := Min(FPvSel, LvProc.Items.Count);
+  PvRefreshList;
+  PvShow;
 end;
 
 procedure TMainForm.PClearList(Sender: TObject);
 begin
+  FreeAndNil(FPvEd);
+  FPvEdIdx := -1;
   LvProc.Items.Clear;
-  UpdateProcPreview;
+  FPvSel := 0;
+  PvRefreshList;
+  PvShow;
 end;
 
+{ BẮT ĐẦU TẠO: mỗi video theo cài đặt có hiệu lực (chung / riêng) → việc Xử lý video ở Hàng đợi; video đã xếp rời danh sách }
 procedure TMainForm.PRun(Sender: TObject);
 var
-  files: TStringList;
-  i, n, empty: Integer;
-  outDir: string;
-  pi: TProcItem;
+  one: TStringList;
+  i, k, n, skipped: Integer;
+  outDir, spec, base, ttl: string;
+  p, e: TProcItem;
+  segs: TCutSegs;
+  done: array of Boolean;
 begin
-  if (Trim(ESpec.Text) <> StepsToSpec(FSteps)) and not ProcTrySpec(ESpec.Text) then
-    Exit;
+  PvSaveEditor;
   if LvProc.Items.Count = 0 then
   begin
-    MessageDlg(AppName, _('Thêm file video cần xử lý trước (nút Thêm file hoặc kéo thả vào cửa sổ).'), mtInformation, [mbOK], 0);
+    MessageDlg(AppName, _('Thêm video cần xử lý trước (nút Thêm video hoặc kéo thả vào cửa sổ).'), mtInformation, [mbOK], 0);
     Exit;
   end;
-  empty := 0;
-  for i := 0 to LvProc.Items.Count - 1 do
-    if TProcItem(LvProc.Items[i].Data).Spec = '' then
-      Inc(empty);
-  if empty = LvProc.Items.Count then
-  begin
-    MessageDlg(AppName, _('Chưa có bước xử lý nào – chọn mẫu có sẵn hoặc thêm bước.'), mtInformation, [mbOK], 0);
-    Exit;
-  end;
-  if (empty > 0) and (MessageDlg(AppName, Format(_('%d file chưa có bước xử lý nào sẽ được bỏ qua. Tiếp tục?'), [empty]),
-    mtConfirmation, [mbYes, mbNo], 0) <> mrYes) then
-    Exit;
   outDir := Trim(EProcOut.Text);
   if (outDir <> '') and not ForceDirectories(outDir) then
   begin
@@ -7121,21 +7245,68 @@ begin
     Store.Save;
   end;
   n := 0;
-  files := TStringList.Create;
+  skipped := 0;
+  SetLength(done, LvProc.Items.Count);
+  one := TStringList.Create;
   try
-    for i := 0 to LvProc.Items.Count - 1 do   // mỗi file chạy theo chuỗi riêng của nó
+    for i := 0 to LvProc.Items.Count - 1 do
     begin
-      pi := TProcItem(LvProc.Items[i].Data);
-      if pi.Spec = '' then
-        Continue;
-      files.Clear;
-      files.Add(pi.Path);
-      Inc(n, JobMgr.AddProcess(files, pi.Spec, outDir));
+      p := PvItem(i);
+      e := PvEff(p);
+      done[i] := False;
+      one.Clear;
+      one.Add(p.Path);
+      base := ChangeFileExt(ExtractFileName(p.Path), '');
+      segs := nil;
+      if (e.CutMode = 2) or ((e.CutMode = 1) and p.Own) then
+        segs := CutChosen(p.Cut);
+      if Length(segs) > 0 then
+      begin
+        // đoạn đã chọn / đã chỉnh → mỗi đoạn một việc "trim=a-b;<định dạng>"
+        for k := 0 to High(segs) do
+        begin
+          spec := 'trim=' + FloatToStr(segs[k].A, DotFmt) + '-' + FloatToStr(segs[k].B, DotFmt);
+          if e.Spec <> '' then
+            spec := spec + ';' + e.Spec;
+          ttl := Format(_('%s – đoạn %d'), [base, k + 1]);
+          Inc(n, JobMgr.AddProcess(one, spec, outDir, base + Format(' - clip %d', [k + 1]), e.PostRule, ttl));   {noi18n}
+        end;
+        done[i] := True;
+      end
+      else if e.CutMode = 1 then
+      begin
+        // theo chung: tìm đoạn hay lúc xử lý (bước highlights), mỗi đoạn chạy tiếp chuỗi định dạng
+        spec := Format('highlights=%dx%d', [e.Cut.Count, e.Cut.Sec]);   {noi18n}
+        if e.Spec <> '' then
+          spec := spec + ';' + e.Spec;
+        Inc(n, JobMgr.AddProcess(one, spec, outDir, '', e.PostRule, ''));
+        done[i] := True;
+      end
+      else if e.Spec <> '' then
+      begin
+        Inc(n, JobMgr.AddProcess(one, e.Spec, outDir, '', e.PostRule, ''));
+        done[i] := True;
+      end
+      else
+        Inc(skipped);
     end;
   finally
-    files.Free;
+    one.Free;
   end;
-  LblStatus.Caption := Format(_('Đã thêm %d việc xử lý vào hàng đợi.'), [n]);
+  FreeAndNil(FPvEd);
+  FPvEdIdx := -1;
+  for i := LvProc.Items.Count - 1 downto 0 do
+    if done[i] then
+      LvProc.Items.Delete(i);
+  FPvSel := 0;
+  FPvStep := 1;
+  PvRefreshList;
+  PvShow;
+  JobMgr.Tick;
+  JobMgr.Event(Format(_('Đã thêm %d việc xử lý vào Hàng đợi – video đã rời danh sách Xử lý video; xong sẽ có trong Lịch sử.'), [n]));
+  if skipped > 0 then
+    MessageDlg(AppName, Format(_('%d video chưa có gì để làm (cả video, giữ nguyên khung) – vẫn ở lại danh sách.'), [skipped]),
+      mtInformation, [mbOK], 0);
   Pages.ActivePage := TsQueue;
 end;
 
@@ -7458,6 +7629,7 @@ begin
     s.MaxLive := SLive.Value;
     s.MaxPerSite := SPerSite.Value;
     s.RequestGap := SReqGap.Value;
+    s.LiveBudget := SLiveBudget.Value;
     s.PreferH264 := XH264.Checked;
     s.RateLimit := Trim(ERate.Text);
     s.Proxy := Trim(EProxy.Text);
@@ -7475,6 +7647,8 @@ begin
     s.AutoStart := XAutoStart.Checked;
     s.MonitorWindow := Trim(EMonWin.Text);
     s.LiveDelay := Trim(ELiveDelay.Text);
+    s.RetryMax := SRetry.Value;
+    s.ApplyCaution(FCaution);   // mức đặt sẵn ghi đè 4 giá trị giãn cách; Tuỳ chỉnh giữ giá trị trong ô
     s.TikCodec := Max(0, CTikCodec.ItemIndex);
     s.MinFreeMB := SMinFree.Value;
     s.CleanMode := Max(0, CClean.ItemIndex);
@@ -7670,7 +7844,11 @@ end;
 { Hướng dẫn sử dụng nhúng trong app (không cần mạng): cửa sổ WebView2 (Windows) hoặc trình duyệt mặc định }
 procedure TMainForm.HelpClick(Sender: TObject);
 begin
-  ShowGuide(gkUser);
+  // Giới thiệu › Hướng dẫn dòng lệnh (Tag 18) → mở thẳng mục 18
+  if (Sender is TComponent) and (TComponent(Sender).Tag = 18) then
+    ShowGuide(gkUser, '18')
+  else
+    ShowGuide(gkUser);
 end;
 
 { F1: mở Hướng dẫn đúng mục của thẻ đang xem (số mục giống nhau ở bản Việt / Anh) }
@@ -8254,6 +8432,313 @@ begin
   if StartupEnabled then
     SetStartup(True, err);
   GAfterMoveMsg := Format(_('Đã sửa: lối tắt Desktop / Start menu, khởi động cùng máy, %d trợ lý AI.'), [nm]);
+end;
+
+procedure TMainForm.SCautionClick(Sender: TObject);
+begin
+  FCaution := TComponent(Sender).Tag;
+  ShowCaution;
+end;
+
+{ Mức thận trọng: tô nút đang chọn; mức đặt sẵn điền giá trị vào 4 ô (khoá lại), Tuỳ chỉnh mở khoá để tự đặt }
+procedure TMainForm.ShowCaution;
+var
+  i: Integer;
+  pre: Boolean;
+begin
+  if BtnCaution[0] = nil then
+    Exit;
+  FCaution := EnsureRange(FCaution, CAUTION_OFF, CAUTION_CUSTOM);
+  for i := 0 to 3 do
+  begin
+    if i = FCaution then
+      BtnCaution[i].Kind := bkPrimary
+    else
+      BtnCaution[i].Kind := bkLight;
+    BtnCaution[i].Invalidate;
+  end;
+  pre := FCaution < CAUTION_CUSTOM;
+  if pre then
+  begin
+    SReqGap.Value := CAUTION_GAP[FCaution];
+    SPerSite.Value := CAUTION_SITE[FCaution];
+    SLiveBudget.Value := CAUTION_BUDGET[FCaution];
+    ELiveDelay.Text := CAUTION_DELAY[FCaution];
+  end;
+  SReqGap.Enabled := not pre;
+  SPerSite.Enabled := not pre;
+  SLiveBudget.Enabled := not pre;
+  ELiveDelay.Enabled := not pre;
+  case FCaution of
+    CAUTION_OFF: LblCaution.Caption := _('Không giãn cách – nhanh nhất nhưng dễ bị nền tảng giới hạn tần suất (429 / captcha). Chỉ nên dùng khi tải ít.');
+    CAUTION_CAREFUL: LblCaution.Caption := _('Hợp khi bị giới hạn tần suất thường xuyên hoặc theo dõi rất nhiều kênh: chậm hơn nhưng ít bị chặn.');
+    CAUTION_CUSTOM: LblCaution.Caption := _('Tự đặt các ô bên dưới và ở trang Theo dõi kênh & live.');
+  else
+    LblCaution.Caption := _('Mặc định, hợp với đa số người dùng.');
+  end;
+  if pre and (FCaution <> CAUTION_OFF) then
+    LblCaution.Caption := LblCaution.Caption + ' ' +
+      Format(_('Giãn cách %d giây · tối đa %d tải / nền tảng · %d lượt kiểm tra live / phút · chờ %s giây trước khi ghi live.'),
+      [CAUTION_GAP[FCaution], CAUTION_SITE[FCaution], CAUTION_BUDGET[FCaution], CAUTION_DELAY[FCaution]]);
+end;
+
+procedure TMainForm.BulkClick(Sender: TObject);
+var
+  t: string;
+begin
+  t := EUrl.Text;
+  if Pos('://', t) = 0 then
+    t := '';
+  OpenBulk(t);
+end;
+
+{ 0 chưa có · 1 đang trong Hàng đợi · 2 đã tải (Lịch sử) – so theo VideoKey }
+function TMainForm.BulkState(const Url: string): Integer;
+begin
+  Result := 0;
+  if JobMgr.HasUrl(Url, True) then
+    Exit(1);
+  if ClipIsDone(Url) then
+    Result := 2;
+end;
+
+procedure TMainForm.OpenBulk(const Txt: string);
+var
+  urls: TStringList;
+  prof, rule, u: string;
+begin
+  urls := TStringList.Create;
+  try
+    if not BulkDownloadDialog(Self, Txt, @BulkState, CRule.ItemIndex, urls, prof, rule) then
+      Exit;
+    for u in urls do
+      JobMgr.AddUrl(u, jkVideo, CurQuality, rule, nil, prof);
+    EUrl.Text := '';
+    Pages.ActivePage := TsQueue;
+    JobMgr.Tick;
+    if urls.Count > 0 then
+      JobMgr.Event(Format(_('Đã thêm %d video vào Hàng đợi (Tải nhiều link).'), [urls.Count]));
+  finally
+    urls.Free;
+  end;
+end;
+
+{ ---------- Hàng đợi: sắp xếp, thanh thao tác nhiều mục ---------- }
+
+function QStateRank(j: TJob): Integer;
+begin
+  case j.State of
+    jsRunning, jsProcessing, jsUploading: Result := 0;
+    jsWaiting, jsQueued: Result := 1;
+    jsFailed: Result := 2;
+    jsStopped, jsSkipped: Result := 3;
+  else
+    Result := 4;
+  end;
+end;
+
+{ thứ tự hiện Hàng đợi theo Settings.QueueSort (gọi khi đang giữ JobMgr.Lock); ghi TJob.SortRank cho bảng }
+function TMainForm.QueueOrdered: TJobArray;
+var
+  i, k, n, mode: Integer;
+  t: TJob;
+
+  // a đứng trước b?
+  function Before(a, b: TJob): Boolean;
+  var
+    c: Integer;
+  begin
+    c := 0;
+    case mode of
+      1: c := CompareValue(a.Added, b.Added);
+      2: c := AnsiCompareText(a.Title, b.Title);
+      3: c := -CompareValue(a.Bytes, b.Bytes);
+      4: c := CompareValue(QStateRank(a), QStateRank(b));
+      5: c := -CompareValue(IfThen(a.State = jsDone, 100.0, a.Pct), IfThen(b.State = jsDone, 100.0, b.Pct));
+    end;
+    if c = 0 then
+      c := -CompareValue(a.Id, b.Id);   // cùng hạng → mới thêm trước
+    Result := c < 0;
+  end;
+
+begin
+  mode := Store.Settings.QueueSort;
+  n := JobMgr.Jobs.Count;
+  SetLength(Result, n);
+  for i := 0 to n - 1 do
+    Result[i] := JobMgr.Job(n - 1 - i);   // mặc định: mới thêm trước
+  if mode <> 0 then
+    for i := 1 to n - 1 do   // sắp xếp chèn – ổn định, Hàng đợi ít mục
+    begin
+      t := Result[i];
+      k := i - 1;
+      while (k >= 0) and Before(t, Result[k]) do
+      begin
+        Result[k + 1] := Result[k];
+        Dec(k);
+      end;
+      Result[k + 1] := t;
+    end;
+  for i := 0 to n - 1 do
+    Result[i].SortRank := i;
+end;
+
+function QRankCompare(Item1, Item2: TListItem; AOptionalParam: PtrInt): Integer stdcall;
+begin
+  Result := 0;
+  if (Item1.Data <> nil) and (Item2.Data <> nil) then
+    Result := CompareValue(TJob(Item1.Data).SortRank, TJob(Item2.Data).SortRank);
+end;
+
+procedure TMainForm.ApplySort(Mode: Integer);
+const
+  // cột bảng → kiểu sắp xếp (0 Trạng thái · 2 Tiêu đề · 4 Tiến độ · 5 Dung lượng · 11 Thêm lúc)
+  COLS: array[0..5] of Integer = (11, 11, 2, 5, 0, 4);
+var
+  i: Integer;
+begin
+  Mode := EnsureRange(Mode, 0, 5);
+  Store.Lock;
+  Store.Settings.QueueSort := Mode;
+  Store.Unlock;
+  for i := 0 to SortMenu.Items.Count - 1 do
+    SortMenu.Items[i].Checked := SortMenu.Items[i].Tag = Mode;
+  for i := 0 to LvQueue.Columns.Count - 1 do
+    LvQueue.Columns[i].Tag := 0;
+  if COLS[Mode] < LvQueue.Columns.Count then
+    if Mode = 1 then
+      LvQueue.Columns[COLS[Mode]].Tag := 1
+    else if Mode in [0, 3, 5] then
+      LvQueue.Columns[COLS[Mode]].Tag := 2
+    else
+      LvQueue.Columns[COLS[Mode]].Tag := 1;
+  BtnSort.Hint := _('Sắp xếp') + ': ' + StripHotkey(SortMenu.Items[Mode].Caption);
+  BtnSort.ShowHint := True;
+  RefreshQueue;
+end;
+
+procedure TMainForm.SortClick(Sender: TObject);
+var
+  p: TPoint;
+begin
+  p := BtnSort.ClientToScreen(Point(0, BtnSort.Height));
+  SortMenu.PopUp(p.X, p.Y);
+end;
+
+procedure TMainForm.SortPick(Sender: TObject);
+begin
+  ApplySort(TMenuItem(Sender).Tag);
+  Store.Save;
+end;
+
+{ bấm tiêu đề cột bảng: Thêm lúc đổi mới ↔ cũ; cột khác bấm lần 2 trở về mặc định }
+procedure TMainForm.QColClick(Sender: TObject; Column: TListColumn);
+var
+  m: Integer;
+begin
+  case Column.Index of
+    0: m := 4;
+    2: m := 2;
+    4: m := 5;
+    5: m := 3;
+    11: if Store.Settings.QueueSort = 0 then m := 1 else m := 0;
+  else
+    Exit;
+  end;
+  if (m = Store.Settings.QueueSort) and (Column.Index <> 11) then
+    m := 0;
+  ApplySort(m);
+  Store.Save;
+end;
+
+procedure TMainForm.SelResize(Sender: TObject);
+var
+  x, i: Integer;
+begin
+  x := S(12);
+  LblSel.SetBounds(x, (SelBar.ClientHeight - S(20)) div 2, S(150), S(20));
+  LblSel.AutoSize := True;
+  x := x + Max(S(120), LblSel.Width + S(14));
+  for i := 0 to High(FSelBtns) do
+  begin
+    FSelBtns[i].Height := S(32);
+    FSelBtns[i].FitWidth;
+    FSelBtns[i].SetBounds(x, (SelBar.ClientHeight - S(32)) div 2, FSelBtns[i].Width, S(32));
+    Inc(x, FSelBtns[i].Width + S(6));
+  end;
+end;
+
+{ hiện thanh thao tác khi chọn từ 2 mục (gọi từ Timer) }
+procedure TMainForm.UpdateSelBar;
+var
+  n: Integer;
+begin
+  if (SelBar = nil) or (Pages.ActivePage <> TsQueue) then
+    Exit;
+  n := Length(SelJobIds);
+  if n = FSelN then
+    Exit;
+  FSelN := n;
+  if n >= 2 then
+  begin
+    LblSel.Caption := Format(_('%d mục đã chọn'), [n]);
+    SelBar.Top := FilterBar.Top + FilterBar.Height;
+    SelBar.Visible := True;
+    SelResize(SelBar);
+  end
+  else
+    SelBar.Visible := False;
+end;
+
+procedure TMainForm.QUnselect(Sender: TObject);
+begin
+  if FJobList.Visible then
+    FJobList.SelectIds([])
+  else
+    LvQueue.ClearSelection;
+  UpdateSelBar;
+end;
+
+procedure TMainForm.SDiagClick(Sender: TObject);
+var
+  sd: TSaveDialog;
+  k: TModalResult;
+  err, dl: string;
+begin
+  k := QuestionDlg(_('Lưu file chẩn đoán'),
+    _('File chẩn đoán có kèm link & tiêu đề các video bị lỗi không? (Giúp tìm lỗi nhanh hơn; bỏ nếu không muốn chia sẻ.)'),
+    mtConfirmation, [mrYes, _('Kèm link & tiêu đề'), mrNo, _('Bỏ link & tiêu đề'), mrCancel, _('Hủy')], 0);
+  if not (k in [mrYes, mrNo]) then
+    Exit;
+  sd := TSaveDialog.Create(Self);
+  try
+    sd.Filter := 'Zip (*.zip)|*.zip';   {noi18n}
+    sd.DefaultExt := 'zip';   {noi18n}
+    sd.FileName := DiagFileName;
+    dl := IncludeTrailingPathDelimiter(GetUserDir) + 'Downloads';   {noi18n}
+    if DirectoryExists(dl) then
+      sd.InitialDir := dl;
+    sd.Options := sd.Options + [ofOverwritePrompt];
+    if not sd.Execute then
+      Exit;
+    Screen.Cursor := crHourGlass;
+    try
+      if not MakeDiagZip(sd.FileName, k = mrYes, err) then
+      begin
+        Screen.Cursor := crDefault;
+        MessageDlg(AppName, Format(_('Không lưu được file chẩn đoán: %s'), [err]), mtError, [mbOK], 0);
+        Exit;
+      end;
+    finally
+      Screen.Cursor := crDefault;
+    end;
+    if QuestionDlg(AppName, Format(_('Đã lưu file chẩn đoán: %s'), [sd.FileName]) + LineEnding + LineEnding +
+      _('Gửi file này kèm mô tả lỗi tới tinsoftware89@gmail.com (hoặc qua Zalo / Telegram hỗ trợ).'), mtInformation,
+      [mrYes, _('Mở thư mục'), mrOk, _('Đóng')], 0) = mrYes then
+      OpenDocument(ExtractFilePath(sd.FileName));
+  finally
+    sd.Free;
+  end;
 end;
 
 procedure TMainForm.SInstOpenClick(Sender: TObject);

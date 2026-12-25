@@ -279,6 +279,13 @@ begin
     Err := 'curl?';
     Exit('');
   end;
+  // đang nghỉ sau khi bị giới hạn (429 / captcha): không gọi thêm – hỏi tiếp chỉ kéo dài thời gian bị chặn
+  if PoliteBlockedNow('tiktok') then
+  begin
+    Limited := True;
+    Err := 'TikTok: ' + _('đang giới hạn tần suất (gọi quá dày) – tạm nghỉ rồi thử lại');
+    Exit('');
+  end;
   // giãn cách các lần gọi TikTok (cả app dùng chung) – tránh dồn nhiều yêu cầu cùng lúc
   PoliteWait('tiktok');
   code := RunCapture(CurlExe, a, Result, 40000);

@@ -32,7 +32,7 @@ begin
   // thao tác ít dùng gom vào "Khác ▾" (đổi tên / chuyển kèm ảnh bìa, phụ đề cùng tên)
   BtnLibMore := MkBtn(bar, _('Thao tác khác'), 'ellipsis', bkLight, @MoreClick);
   BtnLibMore.Tag := 1;
-  LibMoreMenu := MkMenu([_('Xử lý video'), _('Cắt clip nổi bật…'), '-', _('Đổi tên theo mẫu…'), _('Chuyển vào thư mục…'), _('Chuyển vào Thùng rác'), '-', _('Xuất CSV')],
+  LibMoreMenu := MkMenu([_('Xử lý video'), _('Cắt và xử lý…'), '-', _('Đổi tên theo mẫu…'), _('Chuyển vào thư mục…'), _('Chuyển vào Thùng rác'), '-', _('Xuất CSV')],
     [@LibProcess, @LibHighlights, nil, @LibRename, @LibMove, @LibTrash, nil, @LibExport]);
   MenuIcons(LibMoreMenu, ['wand-sparkles', 'clapperboard', '', 'text-cursor-input', 'folder-output', 'trash-2', '', 'file-down']);
   BtnLibView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @LibViewClick);
@@ -100,7 +100,7 @@ begin
   LvLib.OnDblClick := @LibOpen;
   LvLib.OnKeyDown := @LibKeyDown;
   LvLib.OnMouseDown := @ListMouseDown;
-  LibMenu := MkMenu([_('Mở file'), _('Mở thư mục'), _('Sao chép đường dẫn'), '-', _('Xử lý video'), _('Cắt clip nổi bật…'), _('Tải lên / đăng'),
+  LibMenu := MkMenu([_('Mở file'), _('Mở thư mục'), _('Sao chép đường dẫn'), '-', _('Xử lý video'), _('Cắt và xử lý…'), _('Tải lên / đăng'),
     _('Mở link gốc'), '-', _('Đổi tên theo mẫu…'), _('Chuyển vào thư mục…'), _('Chuyển vào Thùng rác')],
     [@LibOpen, @LibOpenDir, @LibCopyPath, nil, @LibProcess, @LibHighlights, @LibUpload, @LibSourceLink, nil, @LibRename, @LibMove, @LibTrash]);
   MenuIcons(LibMenu, ['play', 'folder-open', 'copy', '', 'wand-sparkles', 'clapperboard', 'file-up', 'external-link', '', 'text-cursor-input',
@@ -675,7 +675,7 @@ begin
         title := FHist[h].Title
       else
         title := ChangeFileExt(ExtractFileName(FLib[k].Path), '');
-      ShowHighlights(Self, FLib[k].Path, title);
+      PvOpenCut(FLib[k].Path);
       RefreshQueue;
       Exit;
     end;

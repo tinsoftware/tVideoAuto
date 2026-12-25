@@ -20,6 +20,31 @@ uses
 
 procedure ShowHighlights(AOwner: TComponent; const AFile, ATitle: string; AMode: Integer = 0);
 
+{ ---- trình cắt nhúng trong thẻ Xử lý video (bước Cắt đoạn) ---- }
+type
+  { trạng thái cắt của một video: Mode 0 đoạn hay nhất · 1 tự chọn; Hl / Sp = đoạn của từng chế độ "a~b~1~điểm|…" }
+  TCutState = record
+    Mode, Count, Sec: Integer;
+    Hl, Sp: string;
+  end;
+  TCutSeg = record
+    A, B: Double;
+  end;
+  TCutSegs = array of TCutSeg;
+
+function CutStateDefault: TCutState;
+{ tạo trình cắt cho AFile, nằm trong AParent (căn đầy), khôi phục St; trả về form (giải phóng bằng Free) }
+function CutEditorNew(AOwner: TComponent; AParent: TWinControl; const AFile: string; const St: TCutState): TForm;
+procedure CutEditorSetMode(F: TForm; M: Integer);
+function CutEditorGet(F: TForm): TCutState;
+{ người dùng đã chỉnh tay (đổi số / độ dài, kéo mép, thêm / bỏ đoạn, bỏ tích…) }
+function CutEditorEdited(F: TForm): Boolean;
+{ khung xem trước theo định dạng đang chọn (VD crop=9:16) }
+procedure CutEditorSetSpec(F: TForm; const Spec: string);
+{ các đoạn đã tích của chế độ đang dùng }
+function CutChosen(const St: TCutState): TCutSegs;
+function CutStateText(const St: TCutState): string;
+
 implementation
 
 uses
@@ -94,6 +119,8 @@ type
     FFr: TFrameThread;
     FTimer: TTimer;
     FPresets: TStringList;   // spec của từng mục "Xử lý thêm"
+    FEmbedded, FEdited: Boolean;
+    FSpecOverride: string;
     LInfo, LTime, LPrev: TLabel;
     BModeHl, BModeSp: TTvaButton;
     PHl, PSp: TPanel;
@@ -516,6 +543,7 @@ begin
 
   // ---- chân: Xử lý thêm + Xuất / Xuất & đăng / Đóng
   foot := TPanel.Create(Self);
+  foot.Name := 'PFoot';
   foot.Parent := Self;
   foot.Align := alBottom;
   foot.Height := S(58);
@@ -780,6 +808,8 @@ end;
 
 function THlForm.ExtraSpec: string;
 begin
+  if FEmbedded then
+    Exit(FSpecOverride);
   Result := '';
   if (CExtra.ItemIndex >= 0) and (CExtra.ItemIndex < FPresets.Count) then
     Result := FPresets[CExtra.ItemIndex];
@@ -940,6 +970,8 @@ end;
 
 procedure THlForm.LVCheck(Sender: TObject; Item: TListItem);
 begin
+  if not FFilling then
+    FEdited := True;
   if FFilling or (Item = nil) or (Item.Index > High(FSegs)) then
     Exit;
   FSegs[Item.Index].On_ := Item.Checked;
@@ -1017,6 +1049,8 @@ procedure THlForm.SetEdge(I: Integer; IsEnd: Boolean; T: Double);
 var
   lo, hi: Double;
 begin
+  if not FFilling then
+    FEdited := True;
   if (I < 0) or (I > High(FSegs)) then
     Exit;
   if FMode = 1 then
@@ -1056,11 +1090,15 @@ end;
 
 procedure THlForm.SetStartClick(Sender: TObject);
 begin
+  if not FFilling then
+    FEdited := True;
   SetEdge(FSel, False, FPos);
 end;
 
 procedure THlForm.SetEndClick(Sender: TObject);
 begin
+  if not FFilling then
+    FEdited := True;
   SetEdge(FSel, True, FPos);
 end;
 
@@ -1069,6 +1107,8 @@ var
   i: Integer;
   sg: TSeg;
 begin
+  if not FFilling then
+    FEdited := True;
   for i := 0 to High(FSegs) do
     if (T > FSegs[i].A + MIN_SEG / 2) and (T < FSegs[i].B - MIN_SEG / 2) then
     begin
@@ -1087,6 +1127,8 @@ var
   sg: TSeg;
   i: Integer;
 begin
+  if not FFilling then
+    FEdited := True;
   if FDur <= 0 then
     Exit;
   if FMode = 1 then
@@ -1111,6 +1153,8 @@ end;
 
 procedure THlForm.DelClick(Sender: TObject);
 begin
+  if not FFilling then
+    FEdited := True;
   if (FSel < 0) or (FSel > High(FSegs)) then
     Exit;
   if FMode = 1 then
@@ -1135,6 +1179,8 @@ var
   t, every: Double;
   sg: TSeg;
 begin
+  if not FFilling then
+    FEdited := True;
   if FDur <= 0 then
     Exit;
   every := SEvery.Value;
@@ -1161,6 +1207,8 @@ end;
 
 procedure THlForm.ClearClick(Sender: TObject);
 begin
+  if not FFilling then
+    FEdited := True;
   FSplit := nil;
   FSegs := nil;
   FMode := -1;
@@ -1275,6 +1323,8 @@ var
   it: THighlights;
   i: Integer;
 begin
+  if Sender <> nil then
+    FEdited := True;   // đổi số clip / độ dài
   if (FMode <> 0) or (FTh = nil) or not FTh.Done or not FTh.Ok then
     Exit;
   it := HlPick(FTh.Score, FTh.Loud, FTh.Scene, SCount.Value, SSec.Value);
@@ -1357,6 +1407,153 @@ begin
   finally
     f.Free;
   end;
+end;
+
+{ ---- trình cắt nhúng ---- }
+
+function SegsText(const A: TSegs): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 0 to High(A) do
+    Result := Result + IfThen(Result <> '', '|', '') + FloatToStr(A[i].A, DotFmt) + '~' + FloatToStr(A[i].B, DotFmt) + '~' +
+      IfThen(A[i].On_, '1', '0') + '~' + IntToStr(A[i].Score);
+end;
+
+function TextSegs(const T: string): TSegs;
+var
+  p, f: TStringArray;
+  i: Integer;
+begin
+  Result := nil;
+  if Trim(T) = '' then
+    Exit;
+  p := T.Split(['|']);
+  for i := 0 to High(p) do
+  begin
+    f := p[i].Split(['~']);
+    if Length(f) < 4 then
+      Continue;
+    SetLength(Result, Length(Result) + 1);
+    with Result[High(Result)] do
+    begin
+      A := StrToFloatDef(f[0], 0, DotFmt);
+      B := StrToFloatDef(f[1], 0, DotFmt);
+      On_ := f[2] = '1';
+      Score := StrToIntDef(f[3], -1);
+      Why := '';
+    end;
+  end;
+end;
+
+function CutStateDefault: TCutState;
+begin
+  Result := Default(TCutState);
+  Result.Mode := 0;
+  Result.Count := 3;
+  Result.Sec := 30;
+end;
+
+function CutStateText(const St: TCutState): string;
+begin
+  Result := Format('%d/%d/%d/%s/%s', [St.Mode, St.Count, St.Sec, St.Hl, St.Sp]);
+end;
+
+function CutEditorNew(AOwner: TComponent; AParent: TWinControl; const AFile: string; const St: TCutState): TForm;
+var
+  f: THlForm;
+  c: TComponent;
+begin
+  f := THlForm.CreateHl(AOwner, AFile, ExtractFileName(AFile), St.Mode);
+  f.FEmbedded := True;
+  f.FFilling := True;
+  try
+    f.SCount.Value := EnsureRange(St.Count, 1, HL_MAX_COUNT);
+    f.SSec.Value := EnsureRange(St.Sec, HL_MIN_SEC, HL_MAX_SEC);
+  finally
+    f.FFilling := False;
+  end;
+  f.FHlSegs := TextSegs(St.Hl);
+  f.FSplit := TextSegs(St.Sp);
+  f.FMode := -1;
+  f.SetMode(St.Mode);
+  f.FEdited := False;
+  // nhúng: bỏ khung cửa sổ, nút chế độ (thẻ chọn ở trên lo), chân Xuất / Đóng (bước Xuất lo)
+  c := f.FindComponent('PFoot');
+  if c <> nil then
+    TControl(c).Visible := False;
+  f.BModeHl.Visible := False;
+  f.BModeSp.Visible := False;
+  f.PHl.Left := S(16);
+  f.PSp.Left := S(16);
+  f.BorderStyle := bsNone;
+  f.Parent := AParent;
+  f.Align := alClient;
+  f.Visible := True;
+  Result := f;
+end;
+
+procedure CutEditorSetMode(F: TForm; M: Integer);
+begin
+  if F is THlForm then
+    THlForm(F).SetMode(M);
+end;
+
+function CutEditorGet(F: TForm): TCutState;
+var
+  h: THlForm;
+begin
+  Result := CutStateDefault;
+  if not (F is THlForm) then
+    Exit;
+  h := THlForm(F);
+  Result.Mode := Max(0, h.FMode);
+  Result.Count := h.SCount.Value;
+  Result.Sec := h.SSec.Value;
+  if h.FMode = 0 then
+  begin
+    Result.Hl := SegsText(h.FSegs);
+    Result.Sp := SegsText(h.FSplit);
+  end
+  else
+  begin
+    Result.Hl := SegsText(h.FHlSegs);
+    Result.Sp := SegsText(h.FSegs);
+  end;
+end;
+
+function CutEditorEdited(F: TForm): Boolean;
+begin
+  Result := (F is THlForm) and THlForm(F).FEdited;
+end;
+
+procedure CutEditorSetSpec(F: TForm; const Spec: string);
+begin
+  if (F is THlForm) and (THlForm(F).FSpecOverride <> Spec) then
+  begin
+    THlForm(F).FSpecOverride := Spec;
+    THlForm(F).FShown := -1;
+  end;
+end;
+
+function CutChosen(const St: TCutState): TCutSegs;
+var
+  a: TSegs;
+  i: Integer;
+begin
+  Result := nil;
+  if St.Mode = 0 then
+    a := TextSegs(St.Hl)
+  else
+    a := TextSegs(St.Sp);
+  for i := 0 to High(a) do
+    if a[i].On_ and (a[i].B > a[i].A) then
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)].A := a[i].A;
+      Result[High(Result)].B := a[i].B;
+    end;
 end;
 
 end.
