@@ -7872,7 +7872,11 @@ end;
 { Hướng dẫn sử dụng nhúng trong app (không cần mạng): cửa sổ WebView2 (Windows) hoặc trình duyệt mặc định }
 procedure TMainForm.HelpClick(Sender: TObject);
 begin
-  ShowGuide(gkUser);
+  // Giới thiệu › Hướng dẫn dòng lệnh (Tag 18) → mở thẳng mục 18
+  if (Sender is TComponent) and (TComponent(Sender).Tag = 18) then
+    ShowGuide(gkUser, '18')
+  else
+    ShowGuide(gkUser);
 end;
 
 { F1: mở Hướng dẫn đúng mục của thẻ đang xem (số mục giống nhau ở bản Việt / Anh) }

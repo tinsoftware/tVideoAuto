@@ -2030,6 +2030,8 @@ type
     procedure UpdClick(Sender: TObject);
     procedure GuideClick(Sender: TObject);
     procedure LinkClick(Sender: TObject);
+    procedure DonateClick(Sender: TObject);
+    procedure CliClick(Sender: TObject);
     procedure MailClick(Sender: TObject);
     procedure CloseClick(Sender: TObject);
     procedure ProClick(Sender: TObject);
@@ -2097,7 +2099,9 @@ var
   hd: TTvaHeader;
   sb: TScrollBox;
   ft, ln: TPanel;
-  x, y, w, tw: Integer;
+  x, y, w, tw, y0: Integer;
+  box, bar: TShape;
+  lb: TLabel;
   btn: TTvaButton;
 
   function L(const Cap: string; Bold: Boolean; Clr: TColor; H: Integer): TLabel;
@@ -2151,6 +2155,22 @@ var
   procedure Gap;
   begin
     Inc(y, S(10));
+  end;
+
+  { biểu tượng Lucide 16px đầu dòng, chữ bắt đầu sau đó }
+  procedure Ico(const Name: string; C: Char);
+  var
+    im: TImage;
+    pg: TPortableNetworkGraphic;
+  begin
+    im := TImage.Create(Self);
+    im.Parent := sb;
+    im.SetBounds(x, y + S(3), S(16), S(16));
+    im.Stretch := True;
+    pg := LoadIcon(Name, C, S(16));
+    if pg <> nil then
+      im.Picture.Assign(pg);
+    Inc(x, S(24));
   end;
 
 begin
@@ -2227,16 +2247,52 @@ begin
   LblPro := L(ProStatusText, False, ClrPrimary, S(20));
   L(_('Tải video HD đa nền tảng, tự phát hiện & ghi livestream, theo dõi kênh tự tải video mới, xử lý và tải lên YouTube theo quy tắc.'),
     False, ClrText, S(20));
-  // tác giả: một dòng
-  x := S(24);
+  // khối tác giả + Ủng hộ (Chuẩn tKit 12/2026 – tGKIT mục 7): nền nhạt, vạch màu thương hiệu bên trái (TShape tạo trước để nằm dưới chữ)
+  Inc(y, S(4));
+  box := TShape.Create(Self);
+  box.Parent := sb;
+  box.Shape := stRoundRect;
+  box.Brush.Color := ClrSoft;
+  box.Pen.Color := ClrLine;
+  bar := TShape.Create(Self);
+  bar.Parent := sb;
+  bar.Brush.Color := ClrPrimary;
+  bar.Pen.Style := psClear;
+  y0 := y;
+  Inc(y, S(8));
+  x := S(40);
+  Ico('code-xml', 'B');
   R(_('Phát triển bởi ') + Developer, True, ClrInk, nil);
   Sep;
   R(StringReplace(DeveloperUrl, 'https://', '', []), False, ClrPrimary, @LinkClick);
   Sep;
   R(DeveloperEmail, False, ClrPrimary, @MailClick);
+  Inc(y, S(26));
+  // Ủng hộ: đúng một dòng – không số tài khoản trong app, không nút / hộp nhắc, không liên quan Pro
+  x := S(40);
+  Ico('heart', 'R');
+  R(_('Thấy app hữu ích?'), False, ClrText, nil);
+  R(_('Ủng hộ tinsoftware'), True, ClrPrimary, @DonateClick);
+  lb := R(_('(không bắt buộc – nhưng cà phê giúp code chạy nhanh hơn)'), False, ClrMuted, nil);
+  if lb.Left + lb.Width > S(24) + tw - S(8) then
+  begin
+    // không vừa dòng (chữ to, tiếng Anh…) → xuống dòng, thẳng hàng chữ sau biểu tượng
+    Inc(y, S(22));
+    lb.SetBounds(S(40) + S(24), y, lb.Width, lb.Height);
+  end;
+  Inc(y, S(22) + S(8));
+  box.SetBounds(S(24), y0, tw, y - y0);
+  bar.SetBounds(S(24), y0 + S(6), S(3), y - y0 - S(12));
+  Inc(y, S(10));
+  // Hướng dẫn: tiêu đề riêng, mỗi link một dòng
+  L(_('Hướng dẫn'), True, ClrInk, S(20));
+  x := S(24);
+  Ico('book-open', 'D');
+  R(_('Hướng dẫn sử dụng (F1)'), False, ClrPrimary, @GuideClick);
   Inc(y, S(24));
   x := S(24);
-  R(_('Hướng dẫn sử dụng (F1)'), False, ClrPrimary, @GuideClick);
+  Ico('square-terminal', 'D');
+  R(_('Hướng dẫn dòng lệnh'), False, ClrPrimary, @CliClick).Tag := 18;
   Inc(y, S(24));
   Gap;
   L(_('Quyền riêng tư'), True, ClrInk, S(20));
@@ -2267,6 +2323,19 @@ procedure TAboutForm.GuideClick(Sender: TObject);
 begin
   if Assigned(FOnGuide) then
     FOnGuide(Self);
+end;
+
+{ trang Liên hệ & Ủng hộ chung của tinsoftware – tài khoản soạn ở Quản trị › Giới thiệu, đổi không cần phát hành lại app }
+procedure TAboutForm.DonateClick(Sender: TObject);
+begin
+  OpenURL(IfThen(CurLang = 'en', 'https://tinsoftware.net/en/about#lien-he', 'https://tinsoftware.net/gioi-thieu#lien-he'));  {noi18n}
+end;
+
+{ hướng dẫn dòng lệnh: chép lệnh trợ giúp + mở mục Dòng lệnh trong Hướng dẫn sử dụng }
+procedure TAboutForm.CliClick(Sender: TObject);
+begin
+  if Assigned(FOnGuide) then
+    FOnGuide(TComponent(Sender));   // Tag = 18 → mục 18 Bản dòng lệnh
 end;
 
 procedure TAboutForm.LinkClick(Sender: TObject);
