@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4103] of string = (
+  EMB_EN: array[0..4105] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -3003,6 +3003,8 @@ const
     'Auto (MP4)',
     'Tự động (theo quy tắc – thường là MP4)',
     'Auto (follows the rule – usually MP4)',
+    'Tự động theo video',
+    'Auto (by video)',
     'Tự động: Short (video dọc / vuông ≤ 3 phút) → ảnh dọc 9:16, video dài → ảnh ngang 16:9.',
     'Auto: Shorts (vertical / square video ≤ 3 min) → vertical 9:16, long videos → landscape 16:9.',
     'Tự động: video dọc 3–90 giây → Reels, còn lại → Video',

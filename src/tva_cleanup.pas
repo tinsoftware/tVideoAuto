@@ -31,6 +31,9 @@ type
     OutDir: string;         // thư mục lưu video – chỉ dọn file bên trong
   end;
 
+  { file đang là đầu vào của việc chưa xong (Hàng đợi: chờ đăng, đang xử lý…) – tva_jobs gán; không bao giờ dọn }
+  TCleanBusyFunc = function: TStringArray;
+
   TCleanItem = record
     FileName: string;
     Title: string;
@@ -68,6 +71,9 @@ function CleanLogFile: string;
 function CleanCfgOf(S: TSettings): TCleanCfg;
 { lập kế hoạch + dọn; Summary = câu báo ('' nếu không có gì để dọn) }
 function CleanNow(const Cfg: TCleanCfg; OnLog: TCleanLogFn; out Summary: string): Integer;
+
+var
+  CleanBusyFiles: TCleanBusyFunc = nil;
 
 implementation
 
@@ -191,6 +197,9 @@ begin
     for i := 0 to High(H) do
       if (H[i].FilePath <> '') and ((H[i].RetryAt <> '') or (SchedParse(H[i].SchedAt, st) and (st > ANow))) then
         blocked.Add(H[i].FilePath);
+    if Assigned(CleanBusyFiles) then
+      for key in CleanBusyFiles() do
+        blocked.Add(key);
     all := nil;
     for i := 0 to High(H) do
     begin

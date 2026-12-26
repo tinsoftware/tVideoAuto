@@ -20,7 +20,6 @@ type
 
   TMonitor = class(TThread)
   private
-    FRunning: Integer;     // số luồng kiểm tra đang chạy
     FSpread: Boolean;      // đã rải lần kiểm tra đầu của kênh cả ngày
     procedure PlanLive;
   protected
@@ -47,6 +46,11 @@ implementation
 uses
   DateUtils, Math, tva_model, tva_ytdlp, tva_jobs, tva_i18n, tva_polite;
 
+var
+  // số luồng kiểm tra đang chạy – biến của unit (không nằm trong TMonitor): luồng kiểm tra chạy lâu hơn lúc tắt monitor
+  // vẫn giảm bộ đếm an toàn, không ghi vào đối tượng đã giải phóng
+  ChecksRunning: Integer = 0;
+
 type
   TCheckThread = class(TThread)
   private
@@ -72,12 +76,13 @@ begin
   FId := AId;
   FKind := AKind;
   FreeOnTerminate := True;
-  InterLockedIncrement(AMon.FRunning);
+  InterLockedIncrement(ChecksRunning);
   inherited Create(False);
 end;
 
 procedure TCheckThread.Execute;
 var
+  nj: TJob;
   c: TChannel;
   url, err, name: string;
   plat: TPlatform;
@@ -205,7 +210,10 @@ begin
               c := Store.ChannelById(FId);
               if c <> nil then
               begin
-                JobMgr.AddUrl(items[i].Url, jkVideo, q, c.Rule, c).Title := items[i].Title;
+                nj := JobMgr.AddUrl(items[i].Url, jkVideo, q, c.Rule, c);
+                JobMgr.Lock;   // việc đã hiện ở Hàng đợi / Tick – đổi chuỗi trong khoá
+                nj.Title := items[i].Title;
+                JobMgr.Unlock;
                 Inc(added);
               end;
             finally
@@ -247,7 +255,7 @@ begin
     finally
       Store.Unlock;
     end;
-    InterLockedDecrement(FMon.FRunning);
+    InterLockedDecrement(ChecksRunning);
     JobMgr.Changed;
   end;
 end;
@@ -407,7 +415,7 @@ begin
           todo.Sort;
           for k := 0 to todo.Count - 1 do
           begin
-            if FRunning >= MAX_CHECKS then
+            if ChecksRunning >= MAX_CHECKS then
               Break;
             if todo[k][1] = 'L' then
               c := Store.ChannelById(Copy(todo[k], 3, MaxInt))
@@ -434,7 +442,7 @@ begin
     end;
     // chờ các luồng kiểm tra kết thúc
     i := 0;
-    while (FRunning > 0) and (i < 100) do
+    while (ChecksRunning > 0) and (i < 100) do
     begin
       Sleep(100);
       Inc(i);

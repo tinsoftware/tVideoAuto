@@ -1163,12 +1163,14 @@ begin
         if GetTickCount64 >= qd then
         begin
           JobMgr.QueueDueUploads;
+          // việc lâu (gọi mạng, chép lên nơi lưu trữ, xoay Lịch sử) chạy ở luồng nền như bản giao diện –
+          // vòng lặp vẫn xếp lịch đăng / in sự kiện đúng giờ
           if Store.Settings.TrackViews and (GetTickCount64 >= qv) then
           begin
-            YtViewsCheck(Now, @lg.Log);
+            YtViewsCheckAsync;
             qv := GetTickCount64 + 300000;
           end;
-          if (GetTickCount64 >= qc) or JobMgr.CleanReq then
+          if ((GetTickCount64 >= qc) or JobMgr.CleanReq) and not CleanBusy then
           begin
             JobMgr.CleanReq := False;
             Store.Lock;
@@ -1177,10 +1179,10 @@ begin
             finally
               Store.Unlock;
             end;
-            if (cc.Mode <> CLEAN_OFF) and (CleanNow(cc, @lg.Log, err) >= 0) and (err <> '') then
-              WriteLn(FormatDateTime('hh:nn:ss', Now) + ' » ' + err);
+            if cc.Mode <> CLEAN_OFF then
+              TCleanThread.Create(cc, nil, @JobMgr.Event);   // kết quả → sự kiện (in ở PopEvents)
             qc := GetTickCount64 + 6 * 3600000;
-            HistRotate;   // Lịch sử lớn → chuyển bản ghi cũ sang file lưu trữ (cùng nhịp 6 giờ)
+            HistRotateAsync;   // Lịch sử lớn → chuyển bản ghi cũ sang file lưu trữ (cùng nhịp 6 giờ)
           end;
           qd := GetTickCount64 + 60000;
         end;

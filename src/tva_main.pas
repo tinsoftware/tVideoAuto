@@ -1214,8 +1214,7 @@ begin
   Promo.Visible := (OSName <> 'macos') and Store.Settings.ShowPromo;
   if OSName <> 'macos' then
   begin
-    StatusBar.PopupMenu := TPopupMenu.Create(Self);
-    StatusBar.PopupMenu.Items.Add(NewItem(_('Hiện ô giới thiệu app tinsoftware'), 0, False, True, @PromoShowClick, 0, ''));
+    StatusBar.PopupMenu := MkMenu([_('Hiện ô giới thiệu app tinsoftware')], [@PromoShowClick]);   // menu tự vẽ như mọi menu khác
   end;
   StatusBar.OnResize := @StatusResize;
   // gợi ý tải từ bảng tạm – thẻ nổi góc dưới phải, ngay trên thanh trạng thái
@@ -1435,9 +1434,9 @@ begin
   // thao tác ít dùng gom vào "Khác ▾" – thanh gọn, không còn hàng nút chỉ có biểu tượng
   BtnHMore := MkBtn(bar, _('Thao tác khác'), 'ellipsis', bkLight, @MoreClick);
   BtnHMore.Tag := 1;
-  HMoreMenu := MkMenu([_('Mở link đã đăng'), _('Theo dõi kênh'), _('Xử lý video'), '-', _('Làm mới'), _('Xóa lịch sử')],
-    [@HOpenYt, @HWatch, @HProcess, nil, @HRefresh, @HClear]);
-  MenuIcons(HMoreMenu, ['square-play', 'radio', 'wand-sparkles', '', 'refresh-cw', 'trash-2']);
+  HMoreMenu := MkMenu([_('Mở link đã đăng'), _('Theo dõi kênh'), _('Xử lý video'), _('Ảnh bìa…'), '-', _('Làm mới'), _('Xóa lịch sử')],
+    [@HOpenYt, @HWatch, @HProcess, @HThumb, nil, @HRefresh, @HClear]);
+  MenuIcons(HMoreMenu, ['square-play', 'radio', 'wand-sparkles', 'image', '', 'refresh-cw', 'trash-2']);
   FHistLegend := TPaintBox.Create(Self);
   with FHistLegend do
   begin
@@ -4660,6 +4659,7 @@ end;
 procedure TMainForm.FormDestroy(Sender: TObject);
 var
   i: Integer;
+  sr: TSearchRec;
 begin
   if FPvThumb <> nil then
   begin
@@ -4670,6 +4670,15 @@ begin
   begin
     FPvTrial.WaitFor;
     FreeAndNil(FPvTrial);
+  end;
+  // kết quả Phát thử 6 giây (thư mục tạm, tên có PID) – xoá khi đóng app
+  if FindFirst(IncludeTrailingPathDelimiter(GetTempDir) + Format('tva-trial-%d-*', [GetProcessID]), faAnyFile, sr) = 0 then
+  try
+    repeat
+      DeleteFile(IncludeTrailingPathDelimiter(GetTempDir) + sr.Name);
+    until FindNext(sr) <> 0;
+  finally
+    FindClose(sr);
   end;
   FreeAndNil(FPvEd);
   FreeAndNil(FPvOuts);

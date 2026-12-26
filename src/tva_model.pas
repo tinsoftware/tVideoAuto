@@ -267,6 +267,8 @@ type
     function FindDuplicate(P: TPlatform; const UrlOrHandle: string; const ExceptId: string = ''): TChannel;
     function ChannelById(const Id: string): TChannel;
     function RuleByName(const Name: string): TRule;   // không có → quy tắc đầu tiên
+    { quy tắc đúng tên; nil khi không còn (đã xoá / đổi tên) – không thay bằng quy tắc đầu như RuleByName }
+    function FindRule(const Name: string): TRule;
     function Rule(I: Integer): TRule;
     procedure EnsureDefaultRules;
     procedure EnsureDefaultPresets;
@@ -1871,6 +1873,16 @@ begin
     if SameText(Rule(i).Name, Name) then
       Exit(Rule(i));
   Result := Rule(0);
+end;
+
+function TStore.FindRule(const Name: string): TRule;
+var
+  i: Integer;
+begin
+  Result := nil;
+  for i := 0 to Rules.Count - 1 do
+    if SameText(Rule(i).Name, Name) then
+      Exit(Rule(i));
 end;
 
 function TStore.Profile(I: Integer): TProfile;

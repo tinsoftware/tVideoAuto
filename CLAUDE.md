@@ -207,6 +207,8 @@
   (tinsoftware.net) – dừng ở nguồn đầu tiên trả lời được; chi tiết `docs/gd1-desktop.md`. Kho mã nguồn có thể để private.
 - Phát hành: Actions › Run workflow › tích *Phát hành bản mới* – số tự tăng `VERSION` + `.n` (1.0.0, 1.0.1…), CI tự ghi vào
   `AppVersion` rồi tạo thẻ + Release. **Không** tự đổi `VERSION` (1.0) khi chủ dự án chưa yêu cầu.
+- Quy tắc theo tên đã lưu (Lịch sử `retry`, việc đang chạy): `Store.FindRule` (nil khi đã xoá / đổi tên); `RuleByName` trả quy tắc đầu khi không thấy – chỉ dùng cho chỗ cần mặc định.
+- Việc đăng (`jkUpload`) / xử lý không chịu giãn cách & giới hạn nền tảng nguồn và vẫn chạy khi ổ sắp đầy (chỉ `jkVideo` / `jkPlaylist` chịu); `AddUpload` cùng file đang chờ / đang đăng → trả việc có sẵn. Tự dọn ổ đĩa không đụng file của việc chưa xong (`CleanBusyFiles` ← `tva_jobs`).
 - Tên quy tắc / mẫu xử lý mặc định lưu bằng tiếng Việt (msgid) – hiển thị qua `_()`, ô chọn tra theo **vị trí**, không theo chữ.
 - **Hướng dẫn sử dụng** `docs/huong-dan-su-dung.md` (vi) + `docs/user-guide.md` (en, dùng đúng tên giao diện tiếng Anh trong `lang/en.po`):
   thêm / đổi tính năng người dùng thấy → **sửa cả 2 bản** rồi chạy **`scripts/build-guide.sh`** (md → `assets/guide/*.html` + `*.txt`

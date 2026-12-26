@@ -277,7 +277,7 @@ P	*Rules › Edit › Upload to YouTube* › **Auto thumbnail**: after posting, 
 LI	**Thumbnail text** (optional): e.g. `{title}` (the posted title) or fixed text. Write `*text*` to give that phrase the **accent color** (an accent phrase starts a new line); the font size shrinks to fit (≤ 3 lines), text is never cut. Empty = no text.
 LI	**Thumbnail theme** – color set: *Default* · *Live selling* · *Food* · *Gaming / entertainment* · *Vlog / travel* · *News*.
 LI	**Thumbnail layout**: *Auto* (with text → Big text + frame) · *Full frame, text below* · *Big text + frame* (text column on a color panel, frame on the right – vertical: text on top, frame below) · *Full frame, text on color* · *Color border, text on top*.
-LI	**Thumbnail shape**: *Auto* – **short vertical / square** videos (≤ 3 min – Shorts, Reels, TikTok) → **vertical 1080×1920**, long / landscape videos → **landscape 1280×720**; or force Landscape 16:9 · Vertical 9:16 · Square 1:1.
+LI	**Thumbnail shape**: *Auto (by video)* – **short vertical / square** videos (≤ 3 min – Shorts, Reels, TikTok) → **vertical 1080×1920**, long / landscape videos → **landscape 1280×720**; or force Landscape 16:9 · Vertical 9:16 · Square 1:1.
 LI	**Thumbnail corner label**: e.g. `LIVE`, `NEW`, `PART 2` – top right, on the accent color.
 LI	Everything runs **on your computer with ffmpeg** – no AI, the video is not sent anywhere; bold Chakra Petch font.
 LI	Uses **50 quota units** per video. YouTube only allows custom thumbnails on **phone-verified** channels (youtube.com/verify) – if not verified the video is still posted and the app shows ⚠ *Auto thumbnail failed*.

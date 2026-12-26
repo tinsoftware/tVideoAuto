@@ -41,7 +41,8 @@ type
   THistItems = array of THistItem;
 
 procedure HistAdd(const H: THistItem);
-function HistLoad(MaxItems: Integer = 2000): THistItems;   // mới nhất trước
+function HistLoad(MaxItems: Integer = 2000; const Need: string = ''): THistItems;   // mới nhất trước
+{ Need <> '': chỉ đọc dòng có chuỗi này (lọc trước khi phân tích JSON – VD '"retry"' cho việc hẹn đăng lại) }
 procedure HistClear;
 function HistFile: string;
 { chuyển bản ghi cũ (file đã không còn) sang history-archive-<năm>.jsonl khi Lịch sử quá lớn }
@@ -162,7 +163,7 @@ begin
   end;
 end;
 
-function HistLoad(MaxItems: Integer): THistItems;
+function HistLoad(MaxItems: Integer; const Need: string): THistItems;
 var
   sl: TStringList;
   i, n: Integer;
@@ -187,6 +188,8 @@ begin
     begin
       if n >= MaxItems then
         Break;
+      if (Need <> '') and (Pos(Need, sl[i]) = 0) then
+        Continue;
       try
         d := GetJSON(sl[i]);
       except
@@ -398,6 +401,7 @@ begin
   try
     if FileExists(HistFile) then
       DeleteFile(HistFile);
+    DeleteFile(HistFile + '.tmp');   // bản ghi dở còn sót – không để RecoverTmpFile khôi phục Lịch sử vừa xoá
     if FindFirst(HistThumbDir + '*.png', faAnyFile, sr) = 0 then
     try
       repeat
