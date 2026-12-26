@@ -48,7 +48,9 @@ function InstallWhisper(Log: TSubLog; out Err: string): Boolean;
 function SubsReady(out Err: string): Boolean;
 // nhận dạng giọng nói Video → OutSrt (ngôn ngữ Settings.SubLang: auto / vi / en…); ngôn ngữ tự nhận ra được
 // → OutSrt đổi thành "<tên>.<mã>.srt" (VD video.vi.srt) để biết ngôn ngữ khi tải phụ đề lên YouTube
-function Transcribe(const Video: string; var OutSrt: string; out Err: string): Boolean;
+function Transcribe(const Video: string; var OutSrt: string; out Err: string; Translate: Boolean = False): Boolean;
+// phụ đề tiếng Anh dịch từ tiếng nói (whisper -tr) → "<tên>.en.srt" cạnh video (đã có thì dùng lại)
+function EnsureEnSrt(const Video: string; out Err: string): string;
 // file phụ đề đi kèm video: "<tên>.srt" hoặc "<tên>.<ngôn ngữ>.srt" (yt-dlp) – '' nếu không có
 function SidecarSrt(const Video: string): string;
 // có sẵn phụ đề đi kèm thì dùng, không thì nhận dạng → đường dẫn .srt hoặc '' + Err
@@ -226,11 +228,12 @@ begin
   end;
 end;
 
-function Transcribe(const Video: string; var OutSrt: string; out Err: string): Boolean;
+function Transcribe(const Video: string; var OutSrt: string; out Err: string; Translate: Boolean): Boolean;
 var
   wav, base, o, lang, det: string;
   p: Integer;
   thr: Integer;
+  args: TStringArray;
 begin
   Result := False;
   if not SubsReady(Err) then
@@ -248,8 +251,10 @@ begin
     if lang = '' then
       lang := 'auto';
     thr := Max(2, Min(8, TThread.ProcessorCount));
-    if RunCapture(WhisperExe, ['-m', SubModelPath(Store.Settings.SubModel), '-f', wav, '-l', lang, '-t', IntToStr(thr),
-      '-osrt', '-of', base], o, 0) <> 0 then
+    args := ['-m', SubModelPath(Store.Settings.SubModel), '-f', wav, '-l', lang, '-t', IntToStr(thr), '-osrt', '-of', base];
+    if Translate then
+      args := Concat(args, ['-tr']);   // dịch sang tiếng Anh (mô hình turbo không dịch – dùng base / small)
+    if RunCapture(WhisperExe, args, o, 0) <> 0 then
     begin
       Err := _('whisper.cpp lỗi: ') + RightStr(Trim(o), 300);
       Exit;
@@ -261,7 +266,11 @@ begin
     end;
     // whisper-cli in "auto-detected language: vi (p = 0.97)"
     det := lang;
+    if Translate then
+      det := 'en';   // -tr: whisper dịch sang tiếng Anh
     p := Pos('auto-detected language:', o);
+    if Translate then
+      p := 0;
     if p > 0 then
       det := Trim(ExtractWord(1, Copy(o, p + 23, 20), [' ', '(', #10, #13]));
     if (det <> '') and (det <> 'auto') and (Length(det) <= 5) and SameText(ExtractFileExt(OutSrt), '.srt') and
@@ -275,6 +284,16 @@ begin
     DeleteFile(wav);
     DeleteFile(base + '.srt');
   end;
+end;
+
+function EnsureEnSrt(const Video: string; out Err: string): string;
+begin
+  Err := '';
+  Result := ChangeFileExt(Video, '') + '.en.srt';
+  if FileExists(Result) then
+    Exit;
+  if not Transcribe(Video, Result, Err, True) then
+    Result := '';
 end;
 
 function SidecarSrt(const Video: string): string;

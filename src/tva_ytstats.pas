@@ -29,6 +29,8 @@ const
 type
   TStatsLog = procedure(const S: string) of object;
 function YtViewsCheck(ANow: TDateTime; Log: TStatsLog): Integer;
+{ YtViewsCheck + Tự đổi ảnh bìa khi video kém (Settings.ThumbSwap) và báo kết quả sau 7 ngày }
+function YtViewsCheckAll(ANow: TDateTime; Log: TStatsLog): Integer;
 { GUI: chạy YtViewsCheck ở luồng nền (bỏ qua nếu đang chạy / tắt ở Cài đặt) }
 procedure YtViewsCheckAsync;
 { hiệu quả từng giá trị của biến ngẫu nhiên (Values: mỗi dòng một giá trị) theo Lịch sử H }
@@ -41,7 +43,135 @@ function ViewsText(N: Int64): string;
 implementation
 
 uses
-  tva_sys, tva_model, tva_youtube, tva_i18n;
+  Math, tva_sys, tva_model, tva_youtube, tva_i18n, tva_thumb, tva_jobs;
+
+const
+  AB_POOR = 0.6;         // lượt xem 24 giờ < 60% trung vị kênh → đổi ảnh bìa
+  AB_MIN_VIDEOS = 5;     // cần ≥ 5 video cùng kênh đã đo 24 giờ
+
+function MedianOf(var A: array of Double): Double;
+var
+  i, j: Integer;
+  t: Double;
+begin
+  Result := 0;
+  if Length(A) = 0 then
+    Exit;
+  for i := 1 to High(A) do
+  begin
+    t := A[i];
+    j := i - 1;
+    while (j >= 0) and (A[j] > t) do
+    begin
+      A[j + 1] := A[j];
+      Dec(j);
+    end;
+    A[j + 1] := t;
+  end;
+  if Odd(Length(A)) then
+    Result := A[Length(A) div 2]
+  else
+    Result := (A[Length(A) div 2 - 1] + A[Length(A) div 2]) / 2;
+end;
+
+{ chữ ngắn cho ảnh bìa thay thế: ≤ 6 từ đầu của tiêu đề (bỏ #hashtag) }
+function AbText(const Title: string): string;
+var
+  w: string;
+  n: Integer;
+begin
+  Result := '';
+  n := 0;
+  for w in Title.Split([' '], TStringSplitOptions.ExcludeEmpty) do
+  begin
+    if StartsStr('#', w) then
+      Continue;
+    Result := Result + IfThen(Result <> '', ' ', '') + w;
+    Inc(n);
+    if n >= 6 then
+      Break;
+  end;
+end;
+
+function YtId(const Url: string): string; forward;
+
+{ Tự đổi ảnh bìa (A/B): video có lượt xem 24 giờ kém → ảnh bìa khác; sau 7 ngày so tốc độ lượt xem ngày 2–7 với video khác của kênh }
+procedure ThumbAbCheck(Log: TStatsLog);
+var
+  h: THistItems;
+  i, j, k: Integer;
+  med: array of Double;
+  m, ratio, base: Double;
+  times: TThumbTimes;
+  o: TThumbOpts;
+  jpg, err, vid, nm: string;
+  at: Double;
+  win: Integer;
+begin
+  h := HistLoad(5000, '"yt"');
+  for i := 0 to High(h) do
+  begin
+    if (h[i].YtAcc = '') or (h[i].Views1 < 0) then
+      Continue;
+    vid := YtId(h[i].Upload);
+    if vid = '' then
+      Continue;
+    nm := IfThen(h[i].PostTitle <> '', h[i].PostTitle, h[i].Title);
+    // 1. kết quả sau 7 ngày
+    if (h[i].AbAt <> '') and (h[i].AbAt <> 'fail') and (h[i].AbWin < 0) and (h[i].Views7 >= 0) then
+    begin
+      med := nil;
+      for j := 0 to High(h) do
+        if (j <> i) and (h[j].YtAcc = h[i].YtAcc) and (h[j].AbAt = '') and (h[j].Views1 > 0) and (h[j].Views7 >= h[j].Views1) then
+          Insert((h[j].Views7 - h[j].Views1) / h[j].Views1, med, Length(med));
+      if Length(med) < 3 then
+        Continue;
+      base := MedianOf(med);
+      ratio := (h[i].Views7 - h[i].Views1) / Max(1, h[i].Views1);
+      win := Ord(ratio > base);
+      HistSetAb(h[i].Time, h[i].FilePath, '', win);
+      if Assigned(Log) then
+        Log(Format(_('Ảnh bìa mới của “%s”: lượt xem ngày 2–7 tăng %d%% (video khác của kênh: %d%%) – %s'),
+          [nm, Round(ratio * 100), Round(base * 100), IfThen(win = 1, _('hiệu quả hơn'), _('chưa hơn'))]));
+      Continue;
+    end;
+    // 2. đổi ảnh bìa: đã đo 24 giờ, chưa tới mốc 7 ngày, chưa đổi
+    if not Store.Settings.ThumbSwap or (h[i].AbAt <> '') or (h[i].Views7 <> -1) or not FileExists(h[i].FilePath) then
+      Continue;
+    med := nil;
+    for j := 0 to High(h) do
+      if (j <> i) and (h[j].YtAcc = h[i].YtAcc) and (h[j].Views1 >= 0) then
+        Insert(Double(h[j].Views1), med, Length(med));
+    if Length(med) < AB_MIN_VIDEOS then
+      Continue;
+    m := MedianOf(med);
+    if (m <= 0) or (h[i].Views1 >= AB_POOR * m) then
+      Continue;
+    // khung hình khác (phương án 2–3 – ảnh đầu thường là khung đẹp nhất đã dùng), bố cục / chủ đề khác
+    at := -1;
+    if ThumbTopTimes(h[i].FilePath, 3, times, err) and (Length(times) > 0) then
+      at := times[Min(High(times), 1 + Random(Max(1, High(times))))];
+    jpg := DataDir + 'thumb-ab-' + RandomToken(6) + '.jpg';
+    o := ThumbOptsDefault;
+    o.Theme := Random(THUMB_THEMES);
+    k := Random(THUMB_LAYOUTS);
+    o.Layout := k;
+    if (at >= 0) and ThumbRenderEx(h[i].FilePath, at, AbText(nm), o, jpg, err) and YtSetThumbnail(h[i].YtAcc, vid, jpg, err) then
+    begin
+      HistSetAb(h[i].Time, h[i].FilePath, FormatDateTime('yyyy-mm-dd"T"hh":"nn":"ss', Now), -1);
+      if Assigned(Log) then
+        Log(Format(_('Đã đổi ảnh bìa “%s” (24 giờ: %s lượt xem, kênh thường %s) – sau 7 ngày sẽ báo ảnh mới có hiệu quả hơn không.'),
+          [nm, ViewsText(h[i].Views1), ViewsText(Round(m))]));
+    end
+    else
+    begin
+      HistSetAb(h[i].Time, h[i].FilePath, 'fail', -1);   // không thử lại mãi
+      if Assigned(Log) then
+        Log('⚠ ' + Format(_('Không đổi được ảnh bìa “%s”: '), [nm]) + err);
+    end;
+    DeleteFile(jpg);
+  end;
+end;
 
 var
   GBusy: Boolean;
@@ -226,6 +356,29 @@ begin
   end;
 end;
 
+function YtViewsCheckAll(ANow: TDateTime; Log: TStatsLog): Integer;
+begin
+  Result := YtViewsCheck(ANow, Log);
+  try
+    ThumbAbCheck(Log);   // Tự đổi ảnh bìa (Cài đặt) + kết quả sau 7 ngày
+  except
+  end;
+end;
+
+type
+  TStatsEv = class
+    procedure Log(const S: string);
+  end;
+
+procedure TStatsEv.Log(const S: string);
+begin
+  if Pos(_('Lượt xem'), S) <> 1 then   // dòng lượt xem từng video: không làm phiền
+    JobMgr.Event(S);
+end;
+
+var
+  GEv: TStatsEv;
+
 type
   TStatsThread = class(TThread)
   protected
@@ -235,7 +388,7 @@ type
 procedure TStatsThread.Execute;
 begin
   try
-    YtViewsCheck(Now, nil);
+    YtViewsCheckAll(Now, @GEv.Log);   // đổi ảnh bìa / kết quả → sự kiện (thông báo)
   except
   end;
   GBusy := False;
@@ -336,4 +489,9 @@ begin
     Result := FormatFloat('#,##0', N, fs);
 end;
 
+initialization
+  GEv := TStatsEv.Create;
+
+finalization
+  GEv.Free;
 end.

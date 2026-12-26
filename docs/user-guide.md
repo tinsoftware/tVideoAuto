@@ -446,6 +446,10 @@ no internet or AI needed.
 - **Automatically after recording a live** – *Rules › Edit › Extra processing after download*: **Highlights after a live** (number of
   clips, 0 = off), **Clip length**, **Vertical 9:16 clips**. Clips are saved next to the live file and added to History
   (*Processed*); the live file is still posted as usual.
+- **During the live** – same place: **Clips during the live, every (minutes)** (0 = off): every N minutes the app takes the part just
+  recorded and cuts **its liveliest clip** (length and vertical format as above) into the `live-clips` folder inside the save folder, adding it
+  to History; pick **Post live clips with rule** (a rule that posts to Shorts / Reels / TikTok) so clips **go up while the channel is still
+  live** – when people look for it most. Recording isn't affected (cut on a separate thread, one clip at a time).
 - **Preset** in the Video tools tab: *Vertical highlight clips 9:16 (3 × 45 s)* = `highlights=3x45;crop=9:16;scale=1080`. The `highlights`
   step runs first and the following steps (frame, resolution, subtitles…) apply to each clip; it can't be combined with *Trim* / *Split*.
 
@@ -592,6 +596,12 @@ Each finished video gets the rule's **next free time slot** (at least N hours af
   YouTube scheduled* · *YouTube publishes at …* · *Published*), locked title, destinations, rule, file. **Post now** = post the waiting
   destinations right away (the publish time on YouTube stays – change it in YouTube Studio); **Unschedule** = waiting destinations
   won't be posted automatically any more (the file is kept; post again from History).
+- **Week view** (the default; the **List** / **Week view** button switches): a 7-day grid (today → 6 days ahead) × hours, each video a small
+  card in its posting slot – **blue** = destinations still waiting, **purple** = YouTube has the publish time, **gray** = published; the red line
+  = now. Cell backgrounds are tinted green by **Best time to post** (darker = hours when the channel's videos get watched most). **Drag a
+  card to another cell** to change its posting time (the minutes are kept): waiting destinations are rescheduled; for a video YouTube
+  already holds, the app changes its publish time on YouTube too (50 quota units). The new time must be at least 15 minutes from now.
+  Clicking a card selects that video for *Post now* / *Unschedule* / *Open file*; hover to see the title and destinations.
 
 **Best time to post** (below the list on the Posting schedule tab): an **hour × weekday** map colored by the **first-24-hour views** of
 the YouTube videos posted from the app – each video is compared with **its own channel's** usual level (big and small channels count
@@ -609,6 +619,10 @@ enough data the even grid is used as before.
   *Auto subtitles* step or downloaded with it), the app adds it to the YouTube video after posting (language taken from the file name).
   Costs **400 quota units** per video (an upload costs 1,600). YouTube accounts connected with an older version must **Reconnect** once
   to grant the extra caption permission.
+- **Add English subtitles (bilingual)** (next to the box above): whisper.cpp **translates the speech into English** on this computer → the
+  app uploads an extra *English* subtitle track to YouTube (file `<name>.en.srt` next to the video, 400 quota units) – viewers abroad can
+  follow and YouTube search finds it in English. Skipped when the video is already in English. The *Most accurate* model (turbo) can't
+  translate – pick *Fast* / *Balanced* in *Settings › Tools*.
 - **`{chapters}` variable** in the *Description*: the app builds a **chapter list** from the subtitles – splitting at the longest pause around
   each mark (about one chapter every 2–3 minutes, 3–15 chapters), each titled with the first sentence of its part:
 
@@ -659,6 +673,13 @@ thumbnail is off); *Remove chosen thumbnail* goes back to automatic.
 
 A thumbnail error never fails the post: the video still goes up and the app shows ⚠ *Auto thumbnail failed*.
 
+**Swap the thumbnail when a video underperforms** – *Settings › Upload & publish › Swap the thumbnail when a video underperforms after 24 hours*
+(needs *Track post-upload views*): a YouTube video with **24-hour views below 60% of the channel's usual** (median, needs ≥ 5 measured videos)
+gets a **different thumbnail** (another good frame, theme / layout, text = the first few words of the title) replaced on YouTube (50 quota
+units), with a notification. **7 days** later the app compares its day 2–7 view growth with the channel's other videos and reports whether
+the new thumbnail *did better* or *no better*. Each video is swapped once; the video file must still be on this computer (not with *Delete
+the local file after a successful upload*).
+
 Command line: `tVideoAuto-cli --thumb <video> [--text "text *accent*"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out image.jpg]`;
 add `--variants 8` = 8 options into the `--out` folder.
 
@@ -671,6 +692,39 @@ the same channel**, on by default); to post once anyway: *History › Upload / p
 **Duplicate live recordings: move to Trash** – a live recording that is a duplicate everywhere it would be posted goes to the Trash (restorable) to save disk space.
 Destinations that only copy files (Drive, FTP…) are not checked. This is **your own** check against posting the same video twice by
 mistake – not a way around a platform's copyright system.
+
+### Pre-upload check & loudness
+
+*Rules › Edit* › **Pre-upload check** (on by default): before sending, the app checks the video against **each destination's rules** – a
+destination that would surely reject it is **skipped** with ⚠ the reason (the file is kept; fix it and post again from History) instead of
+uploading hundreds of MB only to be refused:
+
+| Destination | Checked rules |
+|---|---|
+| YouTube | ≤ 12 hours, ≤ 256 GB · a note when > 15 minutes (channels without a verified phone number are refused) |
+| TikTok | 3 seconds – 10 minutes, ≤ 4 GB, video H.264 / H.265 / VP8 / VP9 |
+| Instagram Reels | 3 seconds – 15 minutes, ≤ 1 GB, video H.264 / H.265, audio AAC |
+| Facebook Reels · regular video | Reels 3–90 seconds, ≤ 1 GB · video ≤ 4 hours, ≤ 10 GB |
+| Telegram | ≤ 50 MB per file |
+| Dailymotion | ≤ 4 hours, ≤ 4 GB |
+
+It also **notes** (still posts): a landscape video going to a vertical 9:16 destination (TikTok, Reels – add a *Vertical 9:16* step), a video without audio.
+
+**Normalize loudness before posting (-14 LUFS)** (off by default): the app measures the video's **loudness** (EBU R128); more than 1.5 LU
+away from -14 LUFS (the level YouTube, TikTok and Spotify use – too quiet makes viewers turn up the volume, too loud gets turned down by the
+platform) → it posts an **adjusted copy** (picture untouched, only the AAC audio is redone) – the original on disk is unchanged, the
+temporary copy is deleted after posting.
+
+Command line: `tVideoAuto-cli --preflight <video> [--loudness]` – prints the result per destination (✅ / ⚠ / ❌) and the loudness; exit
+code 1 when a destination would refuse it.
+
+### Hot folder
+
+*Settings › Upload & publish › Hot folder*: pick a folder + a **rule** → every video **dropped into that folder** gets the rule's *Extra
+processing after download*, then is **posted to the rule's destinations** – great with your **phone's Google Drive / OneDrive / iCloud sync
+folder**: shoot, the video syncs to the computer and posts itself. The app checks every 30 seconds (the app in the tray or `--watch` must be
+running); only video files directly in the folder (not subfolders), once **fully copied** (size stable); each file is picked up **once**
+(remembered in `hotfolder-done.txt`), the original stays as is. Leave the folder box empty = off.
 
 ### Views after posting
 
@@ -876,6 +930,7 @@ tVideoAuto-cli --yt-quota                             # today's YouTube quota (G
 tVideoAuto-cli --upload <file> --rule <name> [--title ".."] [--allow-dup]   # post an existing file with a rule (follows its Posting schedule)
 tVideoAuto-cli --yt-views                             # measure due 24-hour / 7-day views + how each random-variable value performs
 tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # suggest highlights (to cut: --process "highlights=3x45;crop=9:16")
+tVideoAuto-cli --preflight <file> [--loudness]                # pre-upload check: each destination's rules (+ LUFS loudness); exit 1 = refused somewhere
 tVideoAuto-cli --thumb <file> [--text "text"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--variants 8] [--out …]   # Thumbnail: best frame, several layouts
 tVideoAuto-cli --cleanup [--dry-run]                  # Auto disk cleanup per Settings (--dry-run: list only)
 tVideoAuto-cli --diag [file.zip] [--no-links]         # Diagnostics file for support (no tokens, cookies or passwords)

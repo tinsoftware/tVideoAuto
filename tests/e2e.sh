@@ -190,14 +190,16 @@ mkdir -p "$LOUT"
   mv index.m3u8 off2.m3u8
 ) &
 sleep 2
-"$CLI" --watch --out "$LOUT" > "$W/watch.log" 2>&1 &
+# clip nổi bật trong lúc live: nhịp 15 giây (thật: TRule.HlLiveEvery phút)
+TVA_TEST_LIVECLIP_SEC=15 "$CLI" --watch --out "$LOUT" > "$W/watch.log" 2>&1 &
 WP=$!
 for i in $(seq 1 60); do
   sleep 5
-  F=$(find "$LOUT" -name '*.mp4' -not -path '*/.tva-work/*' | head -1)
+  F=$(find "$LOUT" -name '*.mp4' -not -path '*/.tva-work/*' -not -path '*/live-clips/*' | head -1)
   [ -n "$F" ] && break
 done
 sleep 2
+for i in $(seq 1 30); do grep -q 'Clip nổi bật trong lúc live' "$W/watch.log" && break; sleep 1; done
 kill $WP 2>/dev/null || true
 cat "$W/watch.log"
 [ -n "${F:-}" ] || fail "không có file live"
@@ -208,6 +210,9 @@ case "$F" in *"kenh-rieng/Nhóm A/Kênh Thử/Kênh Thử live 20"*) ;; *) fail 
 echo "✅ Ghi live + nối phần OK"
 grep -q '"lastOk"' "$TVA_DATA/channels.json" || fail "kênh chưa ghi lần tải thành công gần nhất (lastOk)"
 echo "✅ Lưu lần tải thành công gần nhất của kênh"
+grep -q 'Clip nổi bật trong lúc live' "$W/watch.log" || fail "không cắt clip nổi bật trong lúc live"
+ls "$LOUT/live-clips/"*clip*.mp4 > /dev/null 2>&1 || fail "không thấy file clip trong lúc live (live-clips/)"
+echo "✅ Clip nổi bật ngay trong lúc live OK"
 
 echo "== 2b. Cắt (ghi tiếp sang file mới) + Dừng → tạm hoãn ghi live kênh, hết live thì theo dõi lại =="
 LOUT2=$W/live-out2
@@ -789,3 +794,22 @@ HOME=$NM/home XDG_CONFIG_HOME= TVA_DATA=$NM/data "$CLI" --browser-status | grep 
 HOME=$NM/home XDG_CONFIG_HOME= TVA_DATA=$NM/data "$CLI" --browser-uninstall chromium > /dev/null 2>&1
 [ ! -f $F ] || fail "--browser-uninstall còn tệp khai báo"
 echo "✅ Extension trình duyệt OK"
+
+echo "== 11. Kiểm tra trước khi đăng (luật từng nơi đăng) + thư mục nóng =="
+PF=$W/preflight
+mkdir -p $PF/hot $PF/data
+ffmpeg -loglevel error -y -f lavfi -i testsrc=size=1280x720:rate=30 -f lavfi -i sine=frequency=440 -t 2 -c:v libvpx-vp9 -c:a libopus $PF/short.webm
+set +e
+"$CLI" --preflight $PF/short.webm > $PF/o.txt 2>&1; rc=$?
+set -e
+[ $rc = 1 ] || { cat $PF/o.txt; fail "--preflight phải trả mã 1 khi có nơi từ chối"; }
+grep -q '❌ Instagram: .*ngắn hơn mức tối thiểu.*vp9 không được nhận' $PF/o.txt || { cat $PF/o.txt; fail "--preflight: Instagram phải chặn video 2 giây VP9"; }
+grep -q '✅ YouTube' $PF/o.txt || { cat $PF/o.txt; fail "--preflight: YouTube nhận video này"; }
+# thư mục nóng: file video đứng yên → vào Hàng đợi một lần; file không phải video bỏ qua
+cp $PF/short.webm $PF/hot/a.webm; touch -d '1 minute ago' $PF/hot/a.webm; echo x > $PF/hot/note.txt
+echo "{\"hotDir\":\"$PF/hot\",\"monitorOn\":false,\"trackViews\":false}" > $PF/data/settings.json
+TVA_DATA=$PF/data timeout 75 "$CLI" --watch > $PF/w.log 2>&1 || true
+grep -q 'Thư mục nóng: nhận "a.webm"' $PF/w.log || { cat $PF/w.log; fail "thư mục nóng không nhận file"; }
+[ "$(grep -c 'Thư mục nóng' $PF/w.log)" = 1 ] || { cat $PF/w.log; fail "thư mục nóng chỉ nhận mỗi file một lần"; }
+grep -q 'a.webm|' $PF/data/hotfolder-done.txt || fail "hotfolder-done.txt phải ghi file đã nhận"
+echo "✅ Kiểm tra trước khi đăng + thư mục nóng OK"

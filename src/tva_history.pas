@@ -35,6 +35,8 @@ type
       lượt xem sau 24 giờ / 7 ngày (-1 = chưa đo, -2 = lỡ mốc – app tắt quá lâu) }
     YtAt, YtAcc: string;
     Views1, Views7: Int64;
+    AbAt: string;           // Tự đổi ảnh bìa: lúc đã đổi ('' = chưa) – yt.ab
+    AbWin: Integer;         // -1 chưa biết · 0 không hơn · 1 ảnh mới hiệu quả hơn – yt.abw
     { Lịch đăng (JSON "sched"): khung giờ đăng đã giao (giờ máy ISO) + quy tắc – giao một lần, đăng lại dùng đúng giờ này }
     SchedAt, SchedRule: string;
   end;
@@ -65,6 +67,8 @@ function HistSetSched(const ATime, AFile, AAt, ARule: string): Boolean;
 { ghi lượt xem 24 giờ / 7 ngày (giá trị < -2 = giữ nguyên) }
 function HistSetViews(const ATime, AFile: string; D1, D7: Int64): Boolean;
 function HistRenameFiles(const Olds, News: array of string): Integer;
+{ Tự đổi ảnh bìa: ghi lúc đã đổi (AAt <> '') và / hoặc kết quả AWin (≥ 0) vào "yt" }
+function HistSetAb(const ATime, AFile, AAt: string; AWin: Integer): Boolean;
 { gộp danh sách link "Tên|link" (cùng tên → thay link mới) }
 function HistMergeLinks(const Old, New_: string): string;
 
@@ -236,12 +240,16 @@ begin
           YtAcc := '';
           Views1 := -1;
           Views7 := -1;
+          AbAt := '';
+          AbWin := -1;
           if o.Find('yt') is TJSONObject then
           begin
             YtAt := TJSONObject(o.Find('yt')).Get('at', '');
             YtAcc := TJSONObject(o.Find('yt')).Get('acc', '');
             Views1 := TJSONObject(o.Find('yt')).Get('d1', Int64(-1));
             Views7 := TJSONObject(o.Find('yt')).Get('d7', Int64(-1));
+            AbAt := TJSONObject(o.Find('yt')).Get('ab', '');
+            AbWin := TJSONObject(o.Find('yt')).Get('abw', -1);
           end;
           SchedAt := '';
           SchedRule := '';
@@ -718,6 +726,31 @@ function HistSetViews(const ATime, AFile: string; D1, D7: Int64): Boolean;
       if y.Find('d7') <> nil then
         y.Delete('d7');
       y.Add('d7', D7);
+    end;
+  end;
+begin
+  Result := HistEdit(ATime, AFile, @Ed);
+end;
+
+function HistSetAb(const ATime, AFile, AAt: string; AWin: Integer): Boolean;
+  procedure Ed(O: TJSONObject);
+  var
+    y: TJSONObject;
+  begin
+    if not (O.Find('yt') is TJSONObject) then
+      Exit;
+    y := TJSONObject(O.Find('yt'));
+    if AAt <> '' then
+    begin
+      if y.Find('ab') <> nil then
+        y.Delete('ab');
+      y.Add('ab', AAt);
+    end;
+    if AWin >= 0 then
+    begin
+      if y.Find('abw') <> nil then
+        y.Delete('abw');
+      y.Add('abw', AWin);
     end;
   end;
 begin

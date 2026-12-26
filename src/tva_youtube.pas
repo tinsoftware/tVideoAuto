@@ -62,6 +62,8 @@ function YtScheduleText(const Sched: string): string;
 function YtUploadCaption(const AccountId, VideoId, SrtFile, Lang: string; out Err: string): Boolean;
 { đặt ảnh bìa tùy chỉnh (thumbnails.set, JPG/PNG < 2 MB) – kênh phải đã xác minh số điện thoại }
 function YtSetThumbnail(const AccountId, VideoId, ImgFile: string; out Err: string): Boolean;
+{ đổi giờ tự công khai của video đang Riêng tư (videos.update part=status, 50 đơn vị) – Lịch đăng kéo thả }
+function YtSetPublishAt(const AccountId, VideoId: string; At: TDateTime; out Err: string): Boolean;
 
 { dùng chung cho các nền tảng khác (tva_uploaders) }
 function Curl: string;
@@ -672,6 +674,39 @@ begin
         if (code = 403) and (Pos('forbidden', LowerCase(outp)) > 0) then
           Err := _('Kênh chưa được đặt ảnh bìa tùy chỉnh – xác minh số điện thoại ở youtube.com/verify rồi thử lại.') + ' (' + Err + ')';
       end;
+    finally
+      d.Free;
+    end;
+  finally
+    DeleteFile(hdr);
+  end;
+end;
+
+function YtSetPublishAt(const AccountId, VideoId: string; At: TDateTime; out Err: string): Boolean;
+var
+  at_, hdr, outp, base, js: string;
+  code: Integer;
+  d: TJSONData;
+begin
+  Result := False;
+  Err := '';
+  at_ := AccessToken(AccountId, Err);
+  if at_ = '' then
+    Exit;
+  base := GetEnvironmentVariable('TVA_YT_API');
+  if base = '' then
+    base := 'https://www.googleapis.com/youtube/v3';
+  js := '{"id":"' + VideoId + '","status":{"privacyStatus":"private","publishAt":"' +
+    FormatDateTime('yyyy-mm-dd"T"hh:nn:ss".000Z"', LocalTimeToUniversal(At)) + '"}}';   {noi18n}
+  hdr := DataDir + 'yt-hdr-' + RandomToken(6) + '.txt';
+  WriteSecretFile(hdr, 'Authorization: Bearer ' + at_);
+  try
+    d := CurlJson(['-X', 'PUT', '-H', '@' + hdr, '-H', 'Content-Type: application/json', '--data-binary', js,
+      base + '/videos?part=status'], code, outp);
+    try
+      Result := code = 200;
+      if not Result then
+        Err := ApiError(d, code);
     finally
       d.Free;
     end;

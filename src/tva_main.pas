@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, Types, StrUtils, Math, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls, Menus, Spin,
-  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform, tva_subnav, tva_library, tva_postsched, tva_hldlg, tva_youtube, tva_cleanup;
+  LCLType, LCLIntf, Clipbrd, tva_ui, tva_model, tva_jobs, tva_proc, tva_history, tva_update, tva_joblist, tva_combo, tva_field, tva_menu, tva_pagesrc, tva_pagedlg, tva_browser, tva_clipnote, tva_procview, tva_guideform, tva_subnav, tva_library, tva_postsched, tva_hldlg, tva_youtube, tva_cleanup, tva_hotdir;
 
 const
   { cột thêm của hàng đợi (ẩn / hiện ở menu Kiểu xem) – khóa lưu trong Settings.QueueCols, cột thứ 9.. }
@@ -126,6 +126,11 @@ type
     LblSched: TLabel;
     FSched: TSchedItems;
     BestPb: TPaintBox;
+    WeekPb: TPaintBox;                     // Lịch đăng › Lịch tuần (tva_main_week.inc)
+    BtnSchView: TTvaButton;
+    FSchWeek: Boolean;
+    FSchedSel, FWkDrag, FWkHover, FWkDropD, FWkDropH: Integer;
+    FWkDown: TPoint;
     BestCombo: TTvaCombo;
     FBest: TBestGrid;
     FBestAccs: TYtAccounts;
@@ -259,7 +264,9 @@ type
     LblGc: TLabel;                  // trạng thái kết nối Google Cloud (đọc hạn mức thật)
     BtnGcConn: TTvaButton;
     XYtSync: TCheckBox;
-    XTrackViews: TCheckBox;
+    XTrackViews, XThumbSwap: TCheckBox;
+    EHotDir: TEdit;                        // Cài đặt › Tải lên & đăng › Thư mục nóng (tva_hotdir)
+    CHotRule: TTvaCombo;
     CSubModel, CSubLang: TTvaCombo;
     LblSubs: TLabel;
     FYtqVer: Integer;
@@ -631,6 +638,7 @@ type
     procedure RDelete(Sender: TObject);
     procedure SSave(Sender: TObject);
     procedure SBrowseOut(Sender: TObject);
+    procedure SBrowseHot(Sender: TObject);
     procedure FillCleanArc(const SelId: string);
     function CleanCfgUI: TCleanCfg;
     procedure SCleanNow(Sender: TObject);
@@ -662,6 +670,25 @@ type
     procedure BestAccChange(Sender: TObject);
     function BestCellRect(D, Hr: Integer): TRect;
     procedure BestPaint(Sender: TObject);
+    function WeekX0: Integer;
+    function WeekY0: Integer;
+    function WeekColW: Integer;
+    function WeekRowH: Integer;
+    function WeekH0: Integer;
+    function WeekCell(D, Hr: Integer): TRect;
+    function WeekHit(X, Y: Integer; out D, Hr: Integer): Boolean;
+    function WeekCanMove(K: Integer): Boolean;
+    function WeekSlotOf(K: Integer; out D, Hr: Integer): Boolean;
+    function WeekChipRect(K: Integer): TRect;
+    function WeekChipAt(X, Y: Integer): Integer;
+    procedure WeekPaint(Sender: TObject);
+    procedure WeekSelect(K: Integer);
+    procedure WeekDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure WeekMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    procedure WeekUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure SchMoveTo(K: Integer; At: TDateTime);
+    procedure SchViewClick(Sender: TObject);
+    procedure ApplySchView;
     procedure BestMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
     procedure HistLegendUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     procedure HistLegendMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
@@ -1503,6 +1530,7 @@ begin
   end;
   MkBtn(bar, _('Bỏ khỏi lịch'), 'calendar-x', bkLight, @SchRemove);
   MkBtn(bar, _('Mở file'), 'play', bkLight, @SchOpenFile);
+  BtnSchView := MkBtn(bar, _('Danh sách'), 'layout-list', bkLight, @SchViewClick);
   LblSched := TLabel.Create(Self);
   LblSched.Parent := TsSched;
   LblSched.Align := alTop;
@@ -1548,6 +1576,23 @@ begin
     [130, 260, 320, 200, 140, 400]);
   LvSched.MultiSelect := True;
   LvSched.OnDblClick := @SchOpenFile;
+  // lịch tuần (mặc định) – cùng chỗ với danh sách, bật / tắt bằng nút Lịch tuần / Danh sách
+  WeekPb := TPaintBox.Create(Self);
+  WeekPb.Parent := TsSched;
+  WeekPb.Align := alClient;
+  WeekPb.BorderSpacing.Left := S(10);
+  WeekPb.BorderSpacing.Right := S(10);
+  WeekPb.OnPaint := @WeekPaint;
+  WeekPb.OnMouseDown := @WeekDown;
+  WeekPb.OnMouseMove := @WeekMove;
+  WeekPb.OnMouseUp := @WeekUp;
+  WeekPb.ShowHint := True;
+  FSchedSel := -1;
+  FWkDrag := -1;
+  FWkHover := -1;
+  FWkDropD := -1;
+  FSchWeek := GetEnvironmentVariable('TVA_SCHED_LIST') <> '1';
+  ApplySchView;
 
   // ---- Thư viện: video có trên máy (sau Lịch sử)
   TsLibrary := Pages.AddTabSheet;
@@ -2115,6 +2160,9 @@ begin
   XTrackViews := Cb(_('Theo dõi lượt xem sau khi đăng (24 giờ, 7 ngày)'),
     _('Hỏi YouTube lượt xem của video đã đăng sau 24 giờ và 7 ngày (1 đơn vị hạn mức / 50 video), hiện ở Lịch sử.') + ' ' +
     _('Quy tắc › Biến ngẫu nhiên cho biết giá trị nào kéo nhiều lượt xem để bỏ giá trị kém.'));
+  XThumbSwap := Cb(_('Tự đổi ảnh bìa khi video kém sau 24 giờ'),
+    _('Lượt xem 24 giờ dưới 60% mức thường của kênh → dựng ảnh bìa khác (khung hình khác, bố cục khác) và thay trên YouTube (50 đơn vị hạn mức).') + ' ' +
+    _('Sau 7 ngày so tốc độ lượt xem với các video khác để biết ảnh mới có hiệu quả hơn không. Cần file video còn trên máy và ≥ 5 video đã đo.'));
   Note(_('Một khóa kết nối được nhiều kênh / tài khoản – bấm "Kết nối tài khoản" cho từng kênh. Hạn mức tải lên tính chung theo dự án Google;') + ' ' +
     _('dự án chưa được YouTube duyệt (audit) chỉ đăng được ở chế độ Riêng tư.'));
 
@@ -2136,6 +2184,13 @@ begin
   for i := 0 to UpKindMenu.Items.Count - 1 do
     UpKindMenu.Items[i].Tag := IfThen(i < 7, i, i - 1);
 
+  Sec(_('Thư mục nóng'));
+  EHotDir := Ed(_('Thư mục nóng'), _('Thả video vào thư mục này (VD thư mục đồng bộ Google Drive / OneDrive của điện thoại) – app tự xử lý rồi đăng. Trống = tắt.'));
+  b := Bt(_('Chọn…'), 'folder-open', bkLight, @SBrowseHot, fx + fw + S(8));
+  b.Top := EHotDir.OuterRect.Top;
+  CHotRule := Co(_('Quy tắc cho thư mục nóng'), [],
+    _('Video mới được xử lý theo "Xử lý thêm sau khi tải" của quy tắc rồi đăng lên các nơi đã chọn trong quy tắc.'));
+  Note(_('Chỉ nhận file video nằm ngay trong thư mục, khi đã chép xong (cỡ không đổi). Mỗi file nhận một lần – file gốc giữ nguyên.'));
 
   Page(_('Telegram'), 'send');
   Sec(_('Telegram – gửi link từ điện thoại'));
@@ -2746,6 +2801,18 @@ begin
   SpYtMax.Value := s.YtDailyMax;
   XYtSync.Checked := s.YtQuotaSync;
   XTrackViews.Checked := s.TrackViews;
+  XThumbSwap.Checked := s.ThumbSwap;
+  EHotDir.Text := s.HotDir;
+  CHotRule.Items.Clear;
+  CHotRule.ItemIndex := -1;
+  for i := 0 to Store.Rules.Count - 1 do
+  begin
+    CHotRule.Items.Add(_(Store.Rule(i).Name));
+    if SameText(Store.Rule(i).Name, s.HotRule) then
+      CHotRule.ItemIndex := i;
+  end;
+  if (CHotRule.ItemIndex < 0) and (CHotRule.Items.Count > 0) then
+    CHotRule.ItemIndex := 0;
   CSubModel.ItemIndex := SubModelIndex(s.SubModel);
   CSubLang.ItemIndex := Max(0, AnsiIndexText(s.SubLang, SUB_LANG_KEYS));
   ShowSubs;
@@ -3539,7 +3606,7 @@ begin
           r.State := jsWaiting;
           r.StateText := Format(_('Chờ tải lên lại lúc %s'),
             [Copy(h[i].RetryAt, 12, 5) + ' ' + Copy(h[i].RetryAt, 9, 2) + '/' + Copy(h[i].RetryAt, 6, 2)]);
-          r.Err := FriendlyErr(h[i].Error);
+          r.Err := UpErrText(h[i].Error);
           r.ErrHint := h[i].Error;
         end
         else if (h[i].Upload <> '') or (h[i].Links <> '') then
@@ -3548,7 +3615,7 @@ begin
           r.StateText := Format(_('Đã lên %s'), [HistDestNames(h[i], True)]);
           if h[i].Error <> '' then
           begin
-            r.Err := FriendlyErr(h[i].Error);   // đăng được một phần
+            r.Err := UpErrText(h[i].Error);   // đăng được một phần
             r.ErrHint := h[i].Error;
           end;
         end
@@ -3558,7 +3625,7 @@ begin
           r.StateText := IfThen(r.Kind = jkProcess, _('Đã xử lý'), _('Đã tải'));
           if (h[i].Error <> '') and (r.Err = '') then
           begin
-            r.Err := FriendlyErr(h[i].Error);   // VD tải lên YouTube lỗi
+            r.Err := UpErrText(h[i].Error);   // VD tải lên YouTube lỗi
             r.ErrHint := h[i].Error;
           end;
         end;
@@ -4430,6 +4497,9 @@ begin
     YtqRefreshAsync;
   if FTick mod 3600 = 60 then
     YtViewsCheckAsync;
+  // Thư mục nóng: mỗi 30 giây (file phải đứng yên qua 2 lần quét mới nhận)
+  if (FTick mod 60 = 30) and (Store.Settings.HotDir <> '') and (HotScan > 0) then
+    RefreshQueue;
   // Lịch sử lớn: chuyển bản ghi cũ (file đã không còn) sang file lưu trữ – 10 phút sau khi mở rồi mỗi ngày
   if FTick mod 172800 = 1200 then
     HistRotateAsync;
@@ -6859,7 +6929,7 @@ begin
       else if (x.H.Upload <> '') or (x.H.Links <> '') then
         st := _('Đã đăng')
       else if x.H.Error <> '' then
-        st := FriendlyErr(x.H.Error)
+        st := UpErrText(x.H.Error)
       else
         st := _('Chưa đăng');
       dests := HistDestNames(x.H, True);
@@ -6877,6 +6947,8 @@ begin
     end;
   finally
     LvSched.Items.EndUpdate;
+    if WeekPb <> nil then
+      WeekPb.Invalidate;
   end;
 end;
 
@@ -7702,6 +7774,10 @@ begin
     s.YtDailyMax := SpYtMax.Value;
     s.YtQuotaSync := XYtSync.Checked;
     s.TrackViews := XTrackViews.Checked;
+    s.ThumbSwap := XThumbSwap.Checked;
+    s.HotDir := Trim(EHotDir.Text);
+    if (CHotRule.ItemIndex >= 0) and (CHotRule.ItemIndex < Store.Rules.Count) then
+      s.HotRule := Store.Rule(CHotRule.ItemIndex).Name;
     s.SubModel := SUB_MODELS[Max(0, CSubModel.ItemIndex)];
     s.SubLang := SUB_LANG_KEYS[Max(0, CSubLang.ItemIndex)];
     s.MonitorOn := XMonitor.Checked;
@@ -7776,6 +7852,20 @@ begin
     d.InitialDir := EOut.Text;
     if d.Execute then
       EOut.Text := d.FileName;
+  finally
+    d.Free;
+  end;
+end;
+
+procedure TMainForm.SBrowseHot(Sender: TObject);
+var
+  d: TSelectDirectoryDialog;
+begin
+  d := TSelectDirectoryDialog.Create(Self);
+  try
+    d.InitialDir := EHotDir.Text;
+    if d.Execute then
+      EHotDir.Text := d.FileName;
   finally
     d.Free;
   end;
@@ -9309,6 +9399,8 @@ begin
     Result := _('CN');
   end;
 end;
+
+{$I tva_main_week.inc}
 
 procedure TMainForm.BestRefresh(const H: THistItems);
 var

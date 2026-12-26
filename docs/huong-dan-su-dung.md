@@ -423,6 +423,10 @@ mức thường của chính video, kèm độ "bùng lên" so với vài giây 
   - Mỗi đoạn tích chạy tiếp bước **Định dạng** của video (dọc 9:16, 1080p, phụ đề…) và ra `<tên> - clip N.mp4`; **Xuất** › *Đăng luôn theo quy tắc* = xong tự đăng từng đoạn.
 - **Tự động sau khi ghi live** – *Quy tắc › Sửa › Xử lý thêm sau khi tải*: **Clip nổi bật sau khi ghi live** (số clip, 0 = tắt),
   **Độ dài mỗi clip**, **Cắt clip dọc 9:16**. Clip lưu cạnh file live và ghi vào Lịch sử (*Đã xử lý*); file live vẫn đăng như thường.
+- **Ngay trong lúc live** – cùng chỗ: **Clip trong lúc live, mỗi (phút)** (0 = tắt): cứ N phút app lấy đoạn vừa ghi, cắt
+  **1 clip sôi động nhất** (độ dài, khổ dọc như trên) vào thư mục `live-clips` trong thư mục lưu, ghi Lịch sử; chọn **Đăng clip live theo
+  quy tắc** (quy tắc có nơi đăng Shorts / Reels / TikTok) để clip **lên ngay khi kênh đang live** – lúc người xem tìm kênh nhiều nhất.
+  Việc ghi live không bị ảnh hưởng (cắt ở luồng riêng, mỗi lúc một clip).
 - **Mẫu** ở thẻ Xử lý video: *Clip nổi bật dọc 9:16 (3 × 45 giây)* = `highlights=3x45;crop=9:16;scale=1080`. Bước `highlights` chạy
   trước, các bước sau (khung, độ phân giải, phụ đề…) áp cho từng clip; không dùng chung với *Cắt đoạn* / *Chia phần*.
 
@@ -559,6 +563,11 @@ tiếp** của quy tắc (cách video trước ít nhất N giờ, sớm nhất 
   YouTube đã hẹn* · *YouTube tự công khai lúc …* · *Đã đăng*), tiêu đề đã chốt, nơi đăng, quy tắc, file. **Đăng ngay** = đăng luôn các
   nơi còn chờ (giờ công khai trên YouTube giữ nguyên – đổi ở YouTube Studio); **Bỏ khỏi lịch** = nơi còn chờ không tự đăng nữa
   (file vẫn giữ, đăng lại từ Lịch sử).
+- **Lịch tuần** (kiểu xem mặc định; nút **Danh sách** / **Lịch tuần** để đổi): lưới 7 ngày (hôm nay → 6 ngày tới) × giờ, mỗi video là một thẻ
+  nhỏ ở ô giờ đăng – **xanh** = còn nơi chờ tới giờ, **tím** = YouTube đã hẹn giờ công khai, **xám** = đã đăng; vạch đỏ = bây giờ. Nền ô tô
+  xanh lá theo **Giờ đăng tốt nhất** (ô đậm = giờ video kênh hay được xem). **Kéo thẻ sang ô khác** để đổi giờ đăng (giữ phút): nơi còn chờ
+  hẹn lại theo giờ mới; video YouTube đã hẹn thì app đổi luôn giờ công khai trên YouTube (50 đơn vị hạn mức). Giờ mới phải sau bây giờ
+  ít nhất 15 phút. Bấm thẻ = chọn video đó cho các nút *Đăng ngay* / *Bỏ khỏi lịch* / *Mở file*; rê chuột xem tiêu đề, nơi đăng.
 
 **Giờ đăng tốt nhất** (dưới danh sách ở thẻ Lịch đăng): bản đồ **giờ × thứ** tô màu theo **lượt xem 24 giờ đầu** của các video YouTube
 đã đăng qua app – mỗi video so với mức thường của **chính kênh đó** (kênh lớn, kênh nhỏ ngang nhau), ô càng đậm càng nhiều người xem;
@@ -575,6 +584,9 @@ lưới cách đều như cũ.
 - *Quy tắc › Sửa › Tải lên YouTube* › **Tải phụ đề lên YouTube**: video có file `.srt` cùng tên (từ bước *Phụ đề tự động* hoặc tải kèm) →
   sau khi đăng, app thêm phụ đề vào video trên YouTube (đúng ngôn ngữ trong tên file). Tốn **400 đơn vị hạn mức** / lần (một video tải
   lên tốn 1.600). Tài khoản YouTube kết nối từ bản cũ phải **Kết nối lại** một lần để cấp thêm quyền quản lý phụ đề.
+- **Thêm phụ đề tiếng Anh (song ngữ)** (cạnh ô trên): whisper.cpp **dịch tiếng nói sang tiếng Anh** ngay trên máy → app tải lên YouTube
+  thêm một bản phụ đề *English* (file `<tên>.en.srt` cạnh video, 400 đơn vị hạn mức) – người xem nước ngoài hiểu video, YouTube tìm kiếm
+  được bằng tiếng Anh. Video vốn tiếng Anh thì bỏ qua. Mô hình *Chính xác nhất* (turbo) không dịch được – chọn *Nhanh* / *Cân bằng* ở *Cài đặt › Công cụ*.
 - **Biến `{chapters}`** trong *Mô tả*: app dựng **mục lục chương** từ phụ đề – chia theo chỗ ngắt lời dài nhất quanh mỗi mốc (khoảng
   2–3 phút một chương, 3–15 chương), tên chương là câu đầu của đoạn:
 
@@ -623,6 +635,12 @@ chuyển thư mục). Khi đăng YouTube, app dùng ảnh đã chọn này thay 
 
 Ảnh bìa lỗi không làm hỏng việc đăng: video vẫn lên, app báo ⚠ *Ảnh bìa tự động lỗi*.
 
+**Tự đổi ảnh bìa khi video kém** – *Cài đặt › Tải lên & đăng › Tự đổi ảnh bìa khi video kém sau 24 giờ* (cần bật *Theo dõi lượt xem*):
+video YouTube có **lượt xem 24 giờ dưới 60% mức thường của kênh** (trung vị, cần ≥ 5 video đã đo) → app dựng **ảnh bìa khác** (khung hình
+đẹp khác, chủ đề / bố cục khác, chữ = vài từ đầu của tiêu đề) và thay trên YouTube (50 đơn vị hạn mức), báo ở thông báo. **7 ngày** sau app
+so mức tăng lượt xem ngày 2–7 với các video khác của kênh và báo ảnh mới *hiệu quả hơn* hay *chưa hơn*. Mỗi video chỉ đổi một lần; file
+video phải còn trên máy (đã bật *Xóa file sau khi tải lên* thì không đổi được).
+
 Dòng lệnh: `tVideoAuto-cli --thumb <video> [--text "chữ *nhấn*"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out ảnh.jpg]`;
 thêm `--variants 8` = 8 phương án vào thư mục `--out`.
 
@@ -634,6 +652,36 @@ Bật / tắt ở *Quy tắc › Sửa* (**Không đăng video trùng nội dung
 tích **Vẫn đăng dù trùng nội dung**. Kênh phát lại video quay sẵn (mỗi lần ghi live đều trùng): tích thêm
 **Bản ghi live trùng nội dung: chuyển vào Thùng rác** – bản ghi live trùng ở mọi nơi đăng được bỏ vào Thùng rác (khôi phục được) cho đỡ đầy ổ. Nơi chỉ chép file (Drive, FTP…) không kiểm tra. Đây là kiểm tra **của riêng bạn** để tránh đăng nhầm
 hai lần – không phải công cụ né hệ thống bản quyền của nền tảng.
+
+### Kiểm tra trước khi đăng & chuẩn âm lượng
+
+*Quy tắc › Sửa* › **Kiểm tra trước khi đăng** (mặc định bật): trước khi gửi, app so video với **luật của từng nơi đăng** – nơi chắc chắn
+từ chối thì **bỏ qua nơi đó** và báo ⚠ lý do (file giữ nguyên, sửa rồi đăng lại từ Lịch sử) thay vì tải lên cả trăm MB rồi mới bị trả về:
+
+| Nơi đăng | Luật kiểm tra |
+|---|---|
+| YouTube | ≤ 12 giờ, ≤ 256 GB · nhắc khi > 15 phút (kênh chưa xác minh số điện thoại bị từ chối) |
+| TikTok | 3 giây – 10 phút, ≤ 4 GB, hình H.264 / H.265 / VP8 / VP9 |
+| Instagram Reels | 3 giây – 15 phút, ≤ 1 GB, hình H.264 / H.265, tiếng AAC |
+| Facebook Reels · video thường | Reels 3–90 giây, ≤ 1 GB · video ≤ 4 giờ, ≤ 10 GB |
+| Telegram | ≤ 50 MB / file |
+| Dailymotion | ≤ 4 giờ, ≤ 4 GB |
+
+Ngoài ra **nhắc** (vẫn đăng): video ngang đăng nơi dọc 9:16 (TikTok, Reels – thêm bước *Dọc 9:16*), video không có tiếng.
+
+**Chuẩn âm lượng trước khi đăng (-14 LUFS)** (tắt sẵn): app đo **độ to** của video (chuẩn EBU R128); lệch quá 1,5 LU so với -14 LUFS
+(mức YouTube, TikTok, Spotify dùng – video quá nhỏ người xem phải tăng loa, quá to bị nền tảng hạ xuống) thì đăng **bản đã chỉnh âm lượng**
+(hình giữ nguyên, chỉ làm lại tiếng AAC) – file gốc trên máy không đổi, bản tạm tự xoá sau khi đăng.
+
+Dòng lệnh: `tVideoAuto-cli --preflight <video> [--loudness]` – in kết quả từng nơi (✅ / ⚠ / ❌) và độ to; mã thoát 1 khi có nơi từ chối.
+
+### Thư mục nóng
+
+*Cài đặt › Tải lên & đăng › Thư mục nóng*: chọn một thư mục + **quy tắc** → mọi video **thả vào thư mục đó** được app tự xử lý theo
+*Xử lý thêm sau khi tải* của quy tắc rồi **đăng lên các nơi trong quy tắc** – hợp với thư mục **đồng bộ Google Drive / OneDrive / iCloud của
+điện thoại**: quay xong, video tự lên máy tính rồi tự đăng. App quét mỗi 30 giây (app ở khay hoặc `--watch` phải đang chạy); chỉ nhận file
+video nằm ngay trong thư mục (không vào thư mục con) khi đã **chép xong** (cỡ không đổi); mỗi file nhận **một lần** (nhớ ở
+`hotfolder-done.txt`), file gốc giữ nguyên. Để trống ô thư mục = tắt.
 
 ### Lượt xem sau khi đăng
 
@@ -828,6 +876,7 @@ tVideoAuto-cli --yt-quota                             # hạn mức YouTube hôm
 tVideoAuto-cli --upload <file> --rule <tên> [--title ".."] [--allow-dup]   # đăng file có sẵn theo quy tắc (theo Lịch đăng nếu có)
 tVideoAuto-cli --yt-views                             # đo lượt xem 24 giờ / 7 ngày tới hạn + hiệu quả từng giá trị biến ngẫu nhiên
 tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # gợi ý đoạn nổi bật (cắt: --process "highlights=3x45;crop=9:16")
+tVideoAuto-cli --preflight <file> [--loudness]                # kiểm tra trước khi đăng: luật từng nơi đăng (+ độ to LUFS); mã 1 = có nơi từ chối
 tVideoAuto-cli --thumb <file> [--text "chữ"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--variants 8] [--out …]   # Ảnh bìa: khung hình đẹp nhất, nhiều bố cục
 tVideoAuto-cli --cleanup [--dry-run]                  # Tự dọn ổ đĩa theo Cài đặt (--dry-run: chỉ liệt kê)
 tVideoAuto-cli --diag [file.zip] [--no-links]         # File chẩn đoán gửi hỗ trợ (không chứa token, cookie, mật khẩu)

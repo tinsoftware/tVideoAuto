@@ -12,7 +12,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library,
-  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients, tva_history, tva_ytstats, tva_highlight, tva_thumb, tva_cleanup, tva_diag, tkit_browser, tva_nativehost;
+  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients, tva_history, tva_ytstats, tva_highlight, tva_thumb, tva_cleanup, tva_diag, tva_preflight, tva_hotdir, tkit_browser, tva_nativehost;
 
 type
   TCliLog = class
@@ -150,11 +150,56 @@ begin
   Result := Def;
 end;
 
+function CliPreflight(const FN: string; Loud: Boolean): Integer;
+const
+  KINDS: array[0..6] of string = ('yt', 'tiktok', 'instagram', 'facebook', 'facebook', 'telegram', 'dailymotion');
+  EXTRAS: array[0..6] of string = ('', '', '', 'video', 'reels', '', '');
+var
+  mi: TMediaInfo;
+  i, lv: Integer;
+  m, nm: string;
+  lufs: Double;
+begin
+  Result := 0;
+  if not FileExists(FN) then
+  begin
+    WriteLn(_('Không tìm thấy file: ') + FN);
+    Exit(2);
+  end;
+  mi := ProbeMedia(FN);
+  if not mi.Ok then
+  begin
+    WriteLn(_('Không đọc được thông tin video: ') + mi.Err);
+    Exit(2);
+  end;
+  WriteLn(Format('%s · %dx%d · %s · %s · %s/%s', [ExtractFileName(FN), mi.W, mi.H, HumanDuration(Round(mi.Dur)),
+    HumanBytes(mi.Size), mi.VCodec, mi.ACodec]));   {noi18n}
+  for i := 0 to High(KINDS) do
+  begin
+    lv := PfCheck(mi, KINDS[i], EXTRAS[i], m);
+    nm := PfDestName(KINDS[i]);
+    if EXTRAS[i] = 'reels' then
+      nm := nm + ' Reels';
+    case lv of
+      PF_OK: WriteLn('  ✅ ' + nm);
+      PF_WARN: WriteLn('  ⚠ ' + nm + ': ' + m);
+    else
+      WriteLn('  ❌ ' + nm + ': ' + m);
+      Result := 1;
+    end;
+  end;
+  if Loud then
+    if PfMeasureLufs(FN, lufs) then
+      WriteLn(Format(_('Âm lượng: %.1f LUFS'), [lufs]) + IfThen(PfNeedsNormalize(lufs), ' → ' + _('nên chuẩn về -14 LUFS'), ' ✅'))
+    else
+      WriteLn(_('Âm lượng: không đo được (không có tiếng?)'));
+end;
+
 function IsCliMode: Boolean;
 begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or HasOpt('--yt-quota') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
-    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--upload') or HasOpt('--highlights') or HasOpt('--thumb') or HasOpt('--cleanup') or HasOpt('--diag') or HasOpt('--yt-views') or HasOpt('--presets') or HasOpt('--startup') or
+    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--upload') or HasOpt('--highlights') or HasOpt('--thumb') or HasOpt('--preflight') or HasOpt('--cleanup') or HasOpt('--diag') or HasOpt('--yt-views') or HasOpt('--presets') or HasOpt('--startup') or
     HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or HasOpt('--mcp-uninstall') or HasOpt('--mcp-remote-url') or
     HasOpt('--capabilities') or HasOpt('--find-app') or HasOpt('--browser-status') or HasOpt('--browser-install') or HasOpt('--browser-uninstall');
 end;
@@ -951,7 +996,7 @@ begin
     else if HasOpt('--yt-views') then
     begin
       // đo các video tới mốc rồi in hiệu quả từng giá trị biến ngẫu nhiên (lượt xem 24 giờ trung bình)
-      a := YtViewsCheck(Now, @lg.Log);
+      a := YtViewsCheckAll(Now, @lg.Log);
       WriteLn(Format(_('Đã ghi lượt xem cho %d video.'), [a]));
       hh := HistLoad(5000);
       for i := 0 to High(Store.Settings.RandomVars) do
@@ -1009,6 +1054,12 @@ begin
         Exit(1);
       end;
       Exit(0);
+    end
+    else if HasOpt('--preflight') then
+    begin
+      // --preflight <file> [--loudness]: Kiểm tra trước khi đăng – luật từng nơi đăng (+ đo âm lượng)
+      Result := CliPreflight(ExpandFileName(OptVal('--preflight')), HasOpt('--loudness'));
+      Exit;
     end
     else if HasOpt('--thumb') then
     begin
@@ -1163,6 +1214,7 @@ begin
         if GetTickCount64 >= qd then
         begin
           JobMgr.QueueDueUploads;
+          HotScan;   // Thư mục nóng (Cài đặt › Tải lên & đăng)
           // việc lâu (gọi mạng, chép lên nơi lưu trữ, xoay Lịch sử) chạy ở luồng nền như bản giao diện –
           // vòng lặp vẫn xếp lịch đăng / in sự kiện đúng giờ
           if Store.Settings.TrackViews and (GetTickCount64 >= qv) then

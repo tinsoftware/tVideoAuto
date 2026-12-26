@@ -123,7 +123,10 @@ type
     ProcKeep: Boolean;      // giữ cả file gốc bên cạnh file đã xử lý
     DupTrash: Boolean;      // bản ghi live trùng nội dung đã đăng (mọi nơi) → chuyển file vào Thùng rác
     NoDupPost: Boolean;     // không đăng video trùng nội dung đã đăng lên cùng kênh (tva_dupcheck) – mặc định bật
+    SubsEn: Boolean;        // thêm phụ đề tiếng Anh dịch từ tiếng nói (whisper -tr) – song ngữ trên YouTube
     UploadSubs: Boolean;    // tải file phụ đề (.srt cùng tên – bước subs=srt / Phụ đề tự động) lên YouTube
+    Preflight: Boolean;     // Kiểm tra trước khi đăng (tva_preflight): nơi đăng sẽ từ chối → không gửi – mặc định bật
+    Loudnorm: Boolean;      // chuẩn âm lượng -14 LUFS trước khi đăng (bản tạm, hình giữ nguyên)
     AutoThumb: Boolean;     // Ảnh bìa tự động cho YouTube (tva_thumb: khung hình đẹp nhất + chữ ThumbText)
     ThumbText: string;      // chữ trên ảnh bìa ({title} = tiêu đề đăng; trống = không chữ; *chữ* = tô màu nhấn)
     ThumbTheme: Integer;    // tva_thumb: 0 Mặc định · 1 Bán hàng live · 2 Ẩm thực · 3 Game · 4 Vlog · 5 Tin tức
@@ -132,6 +135,8 @@ type
     ThumbBadge: string;     // nhãn góc ("LIVE", "MỚI"…) – trống = không
     Highlights: Integer;    // tự cắt N clip nổi bật sau khi ghi live (0 = tắt) – tva_highlight
     HlSec: Integer;         // độ dài mỗi clip nổi bật (giây)
+    HlLiveEvery: Integer;   // clip nổi bật NGAY trong lúc live: mỗi N phút cắt đoạn sôi động nhất (0 = tắt)
+    HlLiveRule: string;     // quy tắc đăng clip trong lúc live ('' = chỉ lưu, xem ở Lịch sử)
     HlVertical: Boolean;    // clip nổi bật cắt dọc 9:16
     PostEvery: Integer;     // Lịch đăng: đăng mỗi N giờ (0 = đăng ngay khi xong)
     PostFrom, PostTo: string;   // khung giờ đăng 'HH:MM' (giờ máy)
@@ -183,6 +188,9 @@ type
     YtDailyMax: Integer;       // hạn mức "Video Uploads per day" của dự án Google (mặc định 100 – cảnh báo, tva_ytquota)
     SubModel: string;          // mô hình nhận dạng giọng nói (tva_subs.SUB_MODELS): base / small / turbo
     SubLang: string;           // ngôn ngữ nói: auto / vi / en…
+    HotDir: string;            // Thư mục nóng (tva_hotdir): thả video vào → xử lý & đăng theo HotRule – '' = tắt
+    HotRule: string;           // tên quy tắc của thư mục nóng
+    ThumbSwap: Boolean;        // Tự đổi ảnh bìa khi video kém sau 24 giờ (tva_ytstats → ThumbAbCheck) – mặc định tắt
     TrackViews: Boolean;       // đo lượt xem YouTube sau 24 giờ / 7 ngày (tva_ytstats) – hiện ở Lịch sử + hiệu quả biến ngẫu nhiên
     YtQuotaSync: Boolean;      // đếm chung giữa các máy dùng cùng khoá Google (bộ đếm trên tvideoauto.tinsoftware.net)
     ProcCommon: string;        // Xử lý video › Cài đặt chung: "cắt|số|giây|chuỗi|quy tắc đăng" (tva_main_proc.inc)
@@ -1287,6 +1295,7 @@ begin
   UploadPrivacy := 'private';
   UploadTags := '';
   NoDupPost := True;
+  Preflight := True;
   ThumbLayout := -1;
   HlSec := 45;
   HlVertical := True;
@@ -1323,7 +1332,10 @@ begin
   NoDupPost := Src.NoDupPost;
   DupTrash := Src.DupTrash;
   UploadSubs := Src.UploadSubs;
+  SubsEn := Src.SubsEn;
   AutoThumb := Src.AutoThumb;
+  Preflight := Src.Preflight;
+  Loudnorm := Src.Loudnorm;
   ThumbText := Src.ThumbText;
   ThumbTheme := Src.ThumbTheme;
   ThumbLayout := Src.ThumbLayout;
@@ -1331,6 +1343,8 @@ begin
   ThumbBadge := Src.ThumbBadge;
   Highlights := Src.Highlights;
   HlSec := Src.HlSec;
+  HlLiveEvery := Src.HlLiveEvery;
+  HlLiveRule := Src.HlLiveRule;
   HlVertical := Src.HlVertical;
   PostEvery := Src.PostEvery;
   PostFrom := Src.PostFrom;
@@ -1364,10 +1378,16 @@ begin
   Result.Add('processKeep', ProcKeep);
   Result.Add('noDupPost', NoDupPost);
   Result.Add('dupTrash', DupTrash);
+  if SubsEn then
+    Result.Add('subsEn', True);
   if UploadSubs then
     Result.Add('uploadSubs', True);
   if AutoThumb then
     Result.Add('autoThumb', True);
+  if not Preflight then
+    Result.Add('preflight', False);
+  if Loudnorm then
+    Result.Add('loudnorm', True);
   if ThumbText <> '' then
     Result.Add('thumbText', ThumbText);
   if ThumbTheme <> 0 then
@@ -1382,6 +1402,10 @@ begin
   begin
     Result.Add('highlights', Highlights);
     Result.Add('highlightSec', HlSec);
+    if HlLiveEvery > 0 then
+      Result.Add('hlLiveEvery', HlLiveEvery);
+    if HlLiveRule <> '' then
+      Result.Add('hlLiveRule', HlLiveRule);
     Result.Add('highlightVertical', HlVertical);
   end;
   if PostEvery > 0 then
@@ -1418,7 +1442,10 @@ begin
   NoDupPost := JBool(O, 'noDupPost', True);
   DupTrash := JBool(O, 'dupTrash', False);
   UploadSubs := JBool(O, 'uploadSubs', False);
+  SubsEn := JBool(O, 'subsEn', False);
   AutoThumb := JBool(O, 'autoThumb', False);
+  Preflight := JBool(O, 'preflight', True);
+  Loudnorm := JBool(O, 'loudnorm', False);
   ThumbText := JStr(O, 'thumbText', '');
   ThumbTheme := JInt(O, 'thumbTheme', 0);
   ThumbLayout := JInt(O, 'thumbLayout', -1);
@@ -1426,6 +1453,8 @@ begin
   ThumbBadge := JStr(O, 'thumbBadge', '');
   Highlights := JInt(O, 'highlights', 0);
   HlSec := JInt(O, 'highlightSec', 45);
+  HlLiveEvery := JInt(O, 'hlLiveEvery', 0);
+  HlLiveRule := JStr(O, 'hlLiveRule', '');
   HlVertical := JBool(O, 'highlightVertical', True);
   PostEvery := JInt(O, 'postEvery', 0);
   PostFrom := JStr(O, 'postFrom', '07:00');
@@ -1596,6 +1625,12 @@ begin
   Result.Add('ytDailyMax', YtDailyMax);
   Result.Add('ytQuotaSync', YtQuotaSync);
   Result.Add('trackViews', TrackViews);
+  if ThumbSwap then
+    Result.Add('thumbSwap', True);
+  if HotDir <> '' then
+    Result.Add('hotDir', HotDir);
+  if HotRule <> '' then
+    Result.Add('hotRule', HotRule);
   Result.Add('subModel', SubModel);
   Result.Add('subLang', SubLang);
   Result.Add('procOutDir', ProcOutDir);
@@ -1709,6 +1744,9 @@ begin
     YtDailyMax := 100;   // 6 = mặc định cũ (ước tính theo đơn vị) – Google tính riêng "Video Uploads per day" = 100
   YtQuotaSync := JBool(O, 'ytQuotaSync', True);
   TrackViews := JBool(O, 'trackViews', True);
+  ThumbSwap := JBool(O, 'thumbSwap', False);
+  HotDir := JStr(O, 'hotDir', '');
+  HotRule := JStr(O, 'hotRule', '');
   SubModel := JStr(O, 'subModel', 'small');
   SubLang := JStr(O, 'subLang', 'auto');
   ProcOutDir := JStr(O, 'procOutDir', '');
