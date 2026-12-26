@@ -15,6 +15,7 @@ const
   UpdateRepo   = 'tinsoftware/tVideoAuto-releases';
   UpdateRepo2  = 'tinsoftware/tVideoAuto';
   UpdateJsonUrl = 'https://www.tinsoftware.net/tVideoAuto-update.json';
+  AppUrl       = 'https://tinsoftware.net/app/tvideoauto';   // trang giới thiệu chính (tải bản máy tính, Mua Pro)
   { app cùng hệ sinh thái giới thiệu ở thanh trạng thái (đổi link tại đây khi có trang tải riêng) }
   TfaUrl       = 'https://tinsoftware.net/app/tfolderaudit';
   TnkUrl       = 'https://tinsoftware.net/app/tnetkit';

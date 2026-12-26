@@ -514,6 +514,22 @@ the link form (youtu.be ↔ youtube.com/watch, fxtwitter ↔ x.com…). **Share 
 facebook.com/share/…, instagram.com/share/…, instagr.am, pin.it, b23.tv…; generic short links (bit.ly, t.co, tinyurl…) are opened (redirects only,
 the page is not downloaded) and suggested only when they lead to a video platform.
 
+### Sending links from your browser – tKit tinsoftware extension
+
+The **tKit tinsoftware** extension (Chrome, Edge, Brave, Cốc Cốc, Chromium, Firefox – shared by every tKit app) sends links straight to tVideoAuto:
+
+1. *Settings › Linked apps* › bottom of the page, **Browser – tKit tinsoftware extension** › click **CONNECT BROWSERS**
+   (registers every browser on this computer, for the current user only – no admin rights needed). The status line shows which browsers are
+   connected; **Disconnect** removes it.
+2. Install the tKit tinsoftware extension, then click **Refresh** in the extension.
+3. **Right-click a link / video / the current page › Download with tVideoAuto** – the link goes to the **Queue** with the quality & rule selected in
+   the quick bar. If tVideoAuto is running (even hidden in the tray, or `--watch`) it picks the link up at once; otherwise the extension opens the app and adds it.
+4. The **Download queue** button in the extension: what is downloading, how many %, done / failed (last 20 items); **Open Queue** opens the app on the Queue tab.
+
+Only http(s) links are accepted. The extension does not read your browsing history and opens no network port; tVideoAuto never sends cookies /
+passwords / tokens to the extension. Links waiting more than 24 hours without the app running are dropped (no surprise downloads). Command line:
+`--browser-status` · `--browser-install [chrome,edge,…]` · `--browser-uninstall [list]` ([section 18](#18-command-line-servers)).
+
 ## 14. Uploading to YouTube & other platforms
 
 Everyone creates **their own Google key** (free, done once) and can then connect as many channels as they like. Step-by-step
@@ -773,7 +789,7 @@ The left column picks a settings group; each group has its own page (long pages 
 | **Upload & publish** | Track post-upload views · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – see [section 14](#14-uploading-to-youtube--other-platforms) |
 | **Telegram** | Sending links from your phone – see [section 12](#12-sending-links-from-your-phone-via-telegram) |
 | **AI assistant (MCP)** | PRO – let Claude, VS Code Copilot, Cursor… control tVideoAuto: allow connections · allow actions · allow uploads / posts · config snippets (Copy buttons) · remote MCP – see [section 18](#18-command-line-servers), *AI assistants* |
-| **Linked apps** | tinsoftware desktop apps (tFolderAudit, tNetKit, tCleanKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **Move…** (only when the app is installed – copies it to a new folder, checks every file, deletes the old one, fixes shortcuts) · **About**. Download & install: choose a folder – the app installs **straight into it** (a folder with other files asks to use a subfolder) |
+| **Linked apps** | tinsoftware desktop apps (tFolderAudit, tNetKit, tCleanKit) find each other on this computer (each app registers itself when opened – no admin rights needed): status (version, path) · **Open** · **Install / reinstall…** (latest version from the official release page, SHA-256 checked – Linux: install the package from the download page) · **Choose path…** (app stored elsewhere) · **Move…** (only when the app is installed – copies it to a new folder, checks every file, deletes the old one, fixes shortcuts) · **About**. Download & install: choose a folder – the app installs **straight into it** (a folder with other files asks to use a subfolder) · bottom of the page: **Browser – tKit tinsoftware extension** – **CONNECT BROWSERS** / **Disconnect** ([section 13](#13-clipboard-download-suggestions), *Sending links from your browser*) |
 | **Tools** | yt-dlp, ffmpeg: **Install / reinstall** · **Speech recognition model** (auto subtitles – model, spoken language, **Get model / install whisper.cpp**) · **Update yt-dlp** |
 | **License & updates** | **Pro license**: status (trial / Pro) · **Activate Pro…** · **Buy a license** – [Activate Pro](#activate-pro) · **tVideoAuto updates**: Check for updates on startup · **Check for updates** · **Clean up old versions** (old update files & temp files) · **Support › Save diagnostics file…**: a .zip to send to support when something goes wrong (version, disk space, tools, settings, recent errors & logs – no tokens, passwords or cookies; your user name → `<user>`; asks whether to include links & titles of failed videos) · **Install folder**: path · **Open folder** · **Move…** (copies the whole install folder to a new place, reopens the app there and deletes the old folder; fixes shortcuts, start with the computer, AI assistants – running jobs stop) |
 
@@ -868,6 +884,10 @@ tVideoAuto-cli --process "<chain | preset name>" <file> [file…] [--out <folder
 tVideoAuto-cli --find-videos [<folder>] [--csv <file.csv>]   # Library: list videos on this computer (default: scan folders)
 tVideoAuto-cli --capabilities                          # JSON: version & options accepted when another tinsoftware app calls (tKit Link)
 tVideoAuto-cli --find-app tfa|tnk|tva                  # find a tinsoftware app on this computer (exit 0 found · 1 missing · 2 bad name)
+tVideoAuto-cli --browser-status                        # tKit tinsoftware browser extension: which browsers are connected
+tVideoAuto-cli --browser-install [chrome,edge,brave,chromium,firefox,cốc cốc]   # connect (default: every browser on this computer)
+tVideoAuto-cli --browser-uninstall [list]              # disconnect
+tVideoAuto --page queue|history|library|channels|rules|process|schedule|settings   # open the window on that tab (already running → show it)
 tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help
 ```
 

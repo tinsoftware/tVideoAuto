@@ -12,8 +12,16 @@ uses
 
 const
   // khả năng tVA nhận khi được app khác gọi (ghi danh + --capabilities) – thêm tham số mới thì thêm ở đây & skill tkit-link (bản gốc tFA)
-  TVA_CAPS = 'download,find-videos,process,mcp,capabilities';
+  TVA_CAPS = 'download,find-videos,process,mcp,capabilities,page';
+  // tVideoAuto --page <trang> (app khác / extension tKit tinsoftware mở thẳng thẻ) – vị trí = thứ tự thẻ (Pages) của cửa sổ chính
+  TVA_PAGES: array[0..7] of string = ('queue', 'history', 'library', 'channels', 'rules', 'process', 'schedule', 'settings');   {noi18n}
 
+{ tên thẻ theo TVA_PAGES (đã dịch) }
+function TvaPageLabel(I: Integer): string;
+{ vị trí trong TVA_PAGES, -1 = không có }
+function TvaPageIndex(const Id: string): Integer;
+{ giá trị của tham số --page <trang> / --page=<trang> ('' = không có) }
+function TvaPageArg: string;
 { gọi sớm lúc khởi động (giao diện & dòng lệnh) }
 procedure KitLinkInit;
 { mở app Key với tham số; chưa có → hộp thoại cài. Purpose: câu ngắn "để làm gì" hiện trong hộp thoại. }
@@ -70,6 +78,44 @@ end;
 function Sha(const FileName: string): string;
 begin
   Result := LowerCase(Sha256File(FileName));
+end;
+
+function TvaPageLabel(I: Integer): string;
+begin
+  case I of
+    0: Result := _('Hàng đợi');
+    1: Result := _('Lịch sử');
+    2: Result := _('Thư viện');
+    3: Result := _('Kênh theo dõi');
+    4: Result := _('Quy tắc');
+    5: Result := _('Xử lý video');
+    6: Result := _('Lịch đăng');
+    7: Result := _('Cài đặt');
+  else
+    Result := '';
+  end;
+end;
+
+function TvaPageIndex(const Id: string): Integer;
+var
+  i: Integer;
+begin
+  for i := 0 to High(TVA_PAGES) do
+    if SameText(TVA_PAGES[i], Trim(Id)) then
+      Exit(i);
+  Result := -1;
+end;
+
+function TvaPageArg: string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 1 to ParamCount do
+    if (ParamStr(i) = '--page') and (i < ParamCount) then
+      Exit(ParamStr(i + 1))
+    else if StartsText('--page=', ParamStr(i)) then
+      Exit(Copy(ParamStr(i), 8, MaxInt));
 end;
 
 procedure KitLinkInit;

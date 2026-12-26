@@ -487,6 +487,22 @@ Reddit, Pinterest, SoundCloud, Bluesky, Telegram…) – link trang web thườn
 **Link chia sẻ / rút gọn** cũng được nhận: vt.tiktok.com, tiktok.com/t/…, fb.watch, facebook.com/share/…, instagram.com/share/…, instagr.am, pin.it,
 b23.tv…; link rút gọn chung (bit.ly, t.co, tinyurl…) được mở ra (chỉ đọc chuyển hướng, không tải trang) và chỉ gợi ý khi đích là nền tảng video.
 
+### Gửi link từ trình duyệt – extension tKit tinsoftware
+
+Extension **tKit tinsoftware** (Chrome, Edge, Brave, Cốc Cốc, Chromium, Firefox – dùng chung cho mọi app tKit) gửi link thẳng sang tVideoAuto:
+
+1. *Cài đặt › Ứng dụng liên kết* › cuối trang, khối **Trình duyệt – extension tKit tinsoftware** › bấm **KẾT NỐI TRÌNH DUYỆT**
+   (đăng ký cho mọi trình duyệt có trên máy, chỉ cho tài khoản Windows / người dùng hiện tại – không cần quyền quản trị). Dòng trạng thái cho biết
+   trình duyệt nào đã kết nối; **Gỡ kết nối** để bỏ.
+2. Cài extension tKit tinsoftware rồi bấm **Làm mới** trong extension.
+3. **Chuột phải lên link / video / trang đang xem › Tải bằng tVideoAuto** – link vào **Hàng đợi** với chất lượng & quy tắc đang chọn ở thanh tải
+   nhanh. tVideoAuto đang chạy (cả khi ẩn ở khay, hoặc `--watch`) thì nhận ngay; chưa chạy thì extension mở app rồi thêm link.
+4. Nút **Hàng đợi tải** trong extension: đang tải gì, bao nhiêu %, xong / lỗi (20 mục gần nhất); **Mở Hàng đợi** mở cửa sổ app ở thẻ Hàng đợi.
+
+Chỉ nhận link http(s). Extension không đọc lịch sử duyệt web, không mở cổng mạng; tVideoAuto không gửi cookie / mật khẩu / token cho extension.
+Link chờ quá 24 giờ mà app không chạy thì bị bỏ (không tự tải bất ngờ). Dòng lệnh: `--browser-status` · `--browser-install [chrome,edge,…]` ·
+`--browser-uninstall [ds]` ([mục 18](#18-bản-dòng-lệnh-máy-chủ)).
+
 ## 14. Tải lên YouTube & nền tảng khác
 
 Mỗi người tự tạo **khóa Google riêng** (miễn phí, làm một lần) rồi kết nối bao nhiêu kênh cũng được. Hướng dẫn từng bước: [`huong-dan-youtube.md`](huong-dan-youtube.md), trong app: *Cài đặt › Tải lên & đăng › Hướng dẫn*.
@@ -731,7 +747,7 @@ Cột trái chọn nhóm cài đặt, mỗi nhóm một trang riêng (dài thì 
 | **Tải lên & đăng** | Theo dõi lượt xem sau khi đăng · YouTube, Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page / Instagram Reels / TikTok, Google Drive / OneDrive / Dropbox / FTP / SFTP – xem [mục 14](#14-tải-lên-youtube--nền-tảng-khác) |
 | **Telegram** | Gửi link từ điện thoại – xem [mục 12](#12-gửi-link-từ-điện-thoại-qua-telegram) |
 | **Trợ lý AI (MCP)** | PRO – cho Claude, VS Code Copilot, Cursor… điều khiển tVideoAuto: cho phép kết nối · cho thao tác · cho tải lên / đăng · đoạn cấu hình (nút Sao chép) · MCP từ xa – xem [mục 18](#18-bản-dòng-lệnh-máy-chủ), phần *Trợ lý AI* |
-| **Ứng dụng liên kết** | Các app máy tính tinsoftware (tFolderAudit, tNetKit, tCleanKit) tự tìm thấy nhau trên máy (mỗi app tự ghi danh khi mở – không cần quyền quản trị): trạng thái (phiên bản, đường dẫn) · **Mở** · **Cài / cài lại…** (tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256 – Linux: cài gói ở trang tải) · **Chọn đường dẫn…** (app đặt ở chỗ khác) · **Di chuyển…** (chỉ hiện khi app đã có – chép sang thư mục mới, kiểm tra đủ tệp rồi xoá chỗ cũ, sửa lối tắt) · **Giới thiệu**. Tải & cài: chọn thư mục – cài **thẳng vào thư mục đó** (thư mục đã có tệp khác thì hỏi cài vào thư mục con) |
+| **Ứng dụng liên kết** | Các app máy tính tinsoftware (tFolderAudit, tNetKit, tCleanKit) tự tìm thấy nhau trên máy (mỗi app tự ghi danh khi mở – không cần quyền quản trị): trạng thái (phiên bản, đường dẫn) · **Mở** · **Cài / cài lại…** (tải bản mới nhất từ trang phát hành chính thức, kiểm tra SHA-256 – Linux: cài gói ở trang tải) · **Chọn đường dẫn…** (app đặt ở chỗ khác) · **Di chuyển…** (chỉ hiện khi app đã có – chép sang thư mục mới, kiểm tra đủ tệp rồi xoá chỗ cũ, sửa lối tắt) · **Giới thiệu**. Tải & cài: chọn thư mục – cài **thẳng vào thư mục đó** (thư mục đã có tệp khác thì hỏi cài vào thư mục con) · cuối trang: **Trình duyệt – extension tKit tinsoftware** – **KẾT NỐI TRÌNH DUYỆT** / **Gỡ kết nối** ([mục 13](#13-gợi-ý-tải-từ-bảng-tạm), phần *Gửi link từ trình duyệt*) |
 | **Công cụ** | yt-dlp, ffmpeg: **Cài / cài lại** · **Mô hình nhận dạng giọng nói** (phụ đề tự động – mô hình, ngôn ngữ nói, **Tải mô hình / cài whisper.cpp**) · **Cập nhật yt-dlp** |
 | **Bản quyền & cập nhật** | **Bản quyền Pro**: trạng thái (dùng thử / Pro) · **Kích hoạt Pro…** · **Mua bản quyền** – [Kích hoạt Pro](#kích-hoạt-pro) · **Cập nhật tVideoAuto**: Tự kiểm tra bản mới khi mở app · **Kiểm tra bản mới** · **Dọn dẹp bản cũ** (bản cập nhật cũ & file tạm) · **Hỗ trợ › Lưu file chẩn đoán…**: file .zip gửi hỗ trợ khi gặp lỗi (phiên bản, dung lượng ổ, công cụ, cài đặt, lỗi & nhật ký gần đây – không chứa token, mật khẩu, cookie; tên người dùng máy → `<user>`; hỏi có kèm link & tiêu đề video lỗi không) · **Thư mục cài**: đường dẫn · **Mở thư mục** · **Di chuyển…** (chép cả thư mục cài sang chỗ mới, mở lại app ở đó rồi xoá chỗ cũ; tự sửa lối tắt, khởi động cùng máy, trợ lý AI – việc đang chạy sẽ dừng) |
 
@@ -820,6 +836,10 @@ tVideoAuto-cli --process "<chuỗi | tên mẫu>" <file> [file…] [--out <thư 
 tVideoAuto-cli --find-videos [<thư mục>] [--csv <file.csv>]   # Thư viện: liệt kê video trên máy (mặc định thư mục quét)
 tVideoAuto-cli --capabilities                          # JSON: phiên bản & tham số nhận khi app tinsoftware khác gọi (tKit Link)
 tVideoAuto-cli --find-app tfa|tnk|tva                  # tìm app tinsoftware trên máy (mã thoát 0 có · 1 chưa có · 2 sai tên)
+tVideoAuto-cli --browser-status                        # extension trình duyệt tKit tinsoftware: trình duyệt nào đã kết nối
+tVideoAuto-cli --browser-install [chrome,edge,brave,chromium,firefox,cốc cốc]   # kết nối (mặc định mọi trình duyệt có trên máy)
+tVideoAuto-cli --browser-uninstall [ds]                # gỡ kết nối
+tVideoAuto --page queue|history|library|channels|rules|process|schedule|settings   # mở cửa sổ ở thẻ đó (đang chạy → hiện cửa sổ đang mở)
 tVideoAuto-cli --profiles | --presets | --startup on|off|status | --install-tools | --version | --help
 ```
 

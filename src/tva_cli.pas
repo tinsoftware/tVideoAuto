@@ -12,7 +12,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library,
-  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients, tva_history, tva_ytstats, tva_highlight, tva_thumb, tva_cleanup, tva_diag;
+  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients, tva_history, tva_ytstats, tva_highlight, tva_thumb, tva_cleanup, tva_diag, tkit_browser, tva_nativehost;
 
 type
   TCliLog = class
@@ -94,6 +94,52 @@ begin
     WriteLn(McpLockedMsg);
 end;
 
+{ extension trình duyệt tKit tinsoftware (skill tkit-link mục 7d, giống tNetKit): --browser-status · --browser-install [chrome,edge,…] ·
+  --browser-uninstall [ds] }
+function CmdBrowser: Integer;
+var
+  b: TKitBrowser;
+  st: TKitBrowserState;
+  lst, m: string;
+  ok: Boolean;
+begin
+  Result := 0;
+  if HasOpt('--browser-install') then
+    lst := LowerCase(OptVal('--browser-install'))
+  else if HasOpt('--browser-uninstall') then
+    lst := LowerCase(OptVal('--browser-uninstall'))
+  else
+    lst := '';
+  if (lst <> '') and (lst[1] = '-') then
+    lst := '';
+  for b := Low(TKitBrowser) to High(TKitBrowser) do
+  begin
+    st := KitBrowserState('tva', b);   {noi18n}
+    if HasOpt('--browser-status') then
+    begin
+      WriteLn(Format('%-15s %s', [KIT_BROWSER_NAMES[b], IfThen(not st.Present, _('không có'), IfThen(st.Registered, _('đã kết nối'), _('chưa kết nối')))]));   {noi18n}
+      if st.Registered then
+        WriteLn('                ' + st.Detail);   {noi18n}
+      Continue;
+    end;
+    // không ghi danh sách → mọi trình duyệt có trên máy; có danh sách → đúng các trình duyệt đó (kể cả chưa thấy thư mục)
+    if lst = '' then
+    begin
+      if not st.Present then
+        Continue;
+    end
+    else if Pos(LowerCase(StringReplace(StringReplace(KIT_BROWSER_NAMES[b], 'Google ', '', []), 'Microsoft ', '', [])), lst) = 0 then   {noi18n}
+      Continue;
+    if HasOpt('--browser-install') then
+      ok := KitBrowserInstall('tva', McpCliPath, b, m)   {noi18n}
+    else
+      ok := KitBrowserUninstall('tva', b, m);   {noi18n}
+    WriteLn(m);
+    if not ok then
+      Result := 1;
+  end;
+end;
+
 function OptVal(const Name: string; const Def: string = ''): string;
 var
   i: Integer;
@@ -110,7 +156,7 @@ begin
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
     HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--upload') or HasOpt('--highlights') or HasOpt('--thumb') or HasOpt('--cleanup') or HasOpt('--diag') or HasOpt('--yt-views') or HasOpt('--presets') or HasOpt('--startup') or
     HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or HasOpt('--mcp-uninstall') or HasOpt('--mcp-remote-url') or
-    HasOpt('--capabilities') or HasOpt('--find-app');
+    HasOpt('--capabilities') or HasOpt('--find-app') or HasOpt('--browser-status') or HasOpt('--browser-install') or HasOpt('--browser-uninstall');
 end;
 
 { --process … --dry-run: in kết quả dự kiến của chuỗi xử lý }
@@ -235,6 +281,10 @@ begin
   WriteLn(_('Liên kết app tinsoftware (tKit Link):'));
   WriteLn('  tVideoAuto --capabilities                  ' + _('in JSON: phiên bản & các tham số tVideoAuto nhận khi app khác gọi sang'));
   WriteLn('  tVideoAuto --find-app <tfa|tnk|tva>        ' + _('tìm app tinsoftware khác trên máy (đường dẫn, phiên bản, nguồn tìm thấy)'));
+  WriteLn('  tVideoAuto --browser-status                ' + _('extension trình duyệt tKit tinsoftware: trình duyệt nào đã kết nối'));
+  WriteLn('  tVideoAuto --browser-install [chrome,edge…] ' + _('kết nối trình duyệt (mặc định mọi trình duyệt có trên máy) – extension gửi link sang tVideoAuto'));
+  WriteLn('  tVideoAuto --browser-uninstall [ds]        ' + _('gỡ kết nối trình duyệt'));
+  WriteLn('  tVideoAuto --page <queue|history|library|channels|rules|process|schedule|settings>  ' + _('mở cửa sổ ở thẻ đó (đang chạy → hiện cửa sổ đang mở)'));
   WriteLn('  tVideoAuto --watch --mcp-serve             ' + _('máy chủ không giao diện: bật máy chủ MCP 127.0.0.1 dù cài đặt đang tắt'));
   WriteLn('  tVideoAuto --startup on|off|status         ' + _('khởi động cùng máy (chạy ẩn ở khay, tự theo dõi kênh)'));
   WriteLn(_('  Chuỗi xử lý: trim=0:10-1:30 · crop=9:16 · scale=1080 · rotate=90 · flip=h|v · speed=2 · mute · audio=mp3 · split=10 | 3x · join'));
@@ -618,6 +668,7 @@ var
   files: TStringList;
   v: string;
   qd, qv, qc: QWord;
+  it: TInboxItem;
   ci: TCleanItems;
   cc: TCleanCfg;
   cfreed: Int64;
@@ -677,6 +728,8 @@ begin
       WriteLn(McpLockedMsg);
     Exit;
   end;
+  if HasOpt('--browser-status') or HasOpt('--browser-install') or HasOpt('--browser-uninstall') then
+    Exit(CmdBrowser);
   if HasOpt('--mcp-clients') or HasOpt('--mcp-install') or HasOpt('--mcp-uninstall') then
     Exit(RunMcpClientsCli);
   if HasOpt('--mcp-config') then
@@ -1131,6 +1184,11 @@ begin
           end;
           qd := GetTickCount64 + 60000;
         end;
+        // link gửi từ extension trình duyệt (hộp thư inbox) – mỗi lượt ~0,5 giây; trạng thái cho popup extension
+        for it in InboxTake(True) do
+          if InboxAddJob(it, Ord(Store.Settings.DefQuality), '') then
+            WriteLn(FormatDateTime('hh:nn:ss', Now) + ' » ' + _('Nhận link từ trình duyệt: ') + it.Url);
+        QueueStatusSave;
         for err in JobMgr.PopEvents do
           WriteLn(FormatDateTime('hh:nn:ss', Now) + ' » ' + err);
         PrintJobs(url);
