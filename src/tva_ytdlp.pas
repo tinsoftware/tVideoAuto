@@ -891,7 +891,9 @@ var
 begin
   if Assigned(Log) then
     Log(Format(_('Đang tải %s …'), [Url]));
-  Result := (RunCapture(Curl, ['-L', '--fail', '--retry', '3', '-sS', '-o', Dest, Url], o, 0) = 0) and
+  // kết nối đứng yên 2 phút → dừng (trước đây treo hộp Cài công cụ không thời hạn khi mạng rớt giữa chừng)
+  Result := (RunCapture(Curl, ['-L', '--fail', '--retry', '3', '-sS', '--connect-timeout', '30',
+    '--speed-limit', '1', '--speed-time', '120', '-o', Dest, Url], o, 0) = 0) and
     (FileSizeOf(Dest) > 0);
   if (not Result) and Assigned(Log) then
     Log(_('Lỗi tải: ') + Trim(o));

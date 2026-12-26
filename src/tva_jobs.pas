@@ -1743,7 +1743,8 @@ begin
     pubAt := YtPublishAt(FRule.UploadSchedule, Now);
     if FSlot > IncMinute(Now, 15) then
       pubAt := FSlot;   // Lịch đăng: lên ngay ở Riêng tư, YouTube tự công khai đúng giờ
-    if YtUpload(FRule.UploadAccount, F, Title, Desc, Tags, FRule.UploadPrivacy, FRule.UploadPlaylist, pubAt, @UploadPct, vid, err) then
+    if YtUpload(FRule.UploadAccount, F, Title, Desc, Tags, FRule.UploadPrivacy, FRule.UploadPlaylist, pubAt, @UploadPct, vid, err,
+      @UpAbort) then
     begin
       Inc(ok);
       YtUrl := 'https://youtu.be/' + vid;
@@ -3267,6 +3268,22 @@ begin
   begin
     SetState(FJob, jsFailed, _('Không tìm thấy file: ') + f);
     Exit;
+  end;
+  // quy tắc đã bị xoá sau khi thêm việc: không đăng theo quy tắc đầu tiên (nơi đăng / tài khoản khác hẳn)
+  if FJob.RuleName <> '' then
+  begin
+    Store.Lock;
+    try
+      ok := Store.FindRule(FJob.RuleName) <> nil;
+    finally
+      Store.Unlock;
+    end;
+    if not ok then
+    begin
+      SetState(FJob, jsFailed, Format(_('Quy tắc "%s" đã bị xoá – video chưa tải lên vẫn giữ ở %s (tải lên lại từ Lịch sử).'),
+        [FJob.RuleName, f]));
+      Exit;
+    end;
   end;
   if not FRule.HasUpload then
   begin

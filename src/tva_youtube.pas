@@ -22,6 +22,7 @@ type
   TYtAccounts = array of TYtAccount;
 
   TPctEvent = procedure(Pct: Double) of object;
+  TYtAbort = function: Boolean of object;   // True = dừng việc đang gửi (bấm Dừng / thoát app)
 
 { mã hóa bí mật lưu trên máy (Windows: DPAPI – chỉ tài khoản Windows này mở được; nơi khác: base64) }
 function Protect(const S: string): string;
@@ -50,7 +51,7 @@ function YtUploadQuotaHit: Boolean;
 { tiêu đề YouTube: ≤ 100 ký tự (không byte), không cắt đôi emoji / chữ }
 function CleanTitle(const S: string): string;
 function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string; PublishAt: TDateTime;
-  OnPct: TPctEvent; out VideoId, Err: string): Boolean;
+  OnPct: TPctEvent; out VideoId, Err: string; Abort: TYtAbort = nil): Boolean;
 { giờ công khai theo lịch của quy tắc (TRule.UploadSchedule) tính từ ANow; 0 = không lên lịch / sai cú pháp }
 function YtPublishAt(const Sched: string; ANow: TDateTime): TDateTime;
 { chuẩn hóa lịch người dùng nhập: Mode 1 = sau N giờ, 2 = lúc HH:MM; '' nếu sai }
@@ -1035,7 +1036,7 @@ begin
 end;
 
 function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string; PublishAt: TDateTime;
-  OnPct: TPctEvent; out VideoId, Err: string): Boolean;
+  OnPct: TPctEvent; out VideoId, Err: string; Abort: TYtAbort): Boolean;
 var
   at, hdr, meta, hdrsOut, loc, outp, body, t: string;
   o, sn, st: TJSONObject;
@@ -1126,13 +1127,26 @@ begin
     prog := TUpProg.Create;
     try
       prog.OnPct := OnPct;
-      args.AddStrings(['-#', '-X', 'PUT', '-H', '@' + hdr, '-H', 'Content-Type: video/*', '-T', FileName, '-o', body, loc]);
+      // kết nối đứng yên 5 phút (kể cả lúc chờ máy chủ trả lời sau byte cuối) → curl tự dừng:
+      // trước đây treo "Đang tải lên" không thời hạn khi mạng rớt giữa chừng
+      args.AddStrings(['-#', '--speed-limit', '1', '--speed-time', '300', '-X', 'PUT', '-H', '@' + hdr,
+        '-H', 'Content-Type: video/*', '-T', FileName, '-o', body, loc]);
       lp := TLineProcess.Create(Curl, args);
       try
         lp.OnLine := @prog.Line;
         lp.Start;
         while lp.Pump do
+        begin
+          // bấm Dừng / thoát app trong lúc gửi file: dừng curl ngay (trước đây phải chờ gửi hết file)
+          if Assigned(Abort) and Abort() then
+          begin
+            lp.Stop(500);
+            DeleteFile(body);
+            Err := _('Đã dừng.');
+            Exit;
+          end;
           Sleep(200);
+        end;
       finally
         lp.Free;
       end;
