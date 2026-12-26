@@ -1229,7 +1229,10 @@ begin
       args.Add(norm);
       d := FFDuration(Inputs[i]);
       if not RunFF(args, d, Format(_('Chuẩn hóa file %d/%d…'), [i + 1, Inputs.Count]), OnProg, ShouldStop, Err) then
+      begin
+        DeleteFile(norm);   // bản chuẩn hóa dở (dừng / lỗi) chưa vào tmpList – không để sót cạnh file kết quả
         Exit;
+      end;
       tmpList.Add(norm);
     end;
     if Assigned(OnProg) then
