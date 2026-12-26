@@ -939,6 +939,7 @@ begin
       'scale=''if(gt(iw,ih),320,-2)'':''if(gt(iw,ih),-2,320)''', '-q:v', '5', '-y', small], body, 60000) <> 0) or not FileExists(small) then   {noi18n}
     begin
       TvCoverNote := 'Telegram: ffmpeg';
+      DeleteFile(small);   // file dựng dở
       small := '';
     end;
   end;

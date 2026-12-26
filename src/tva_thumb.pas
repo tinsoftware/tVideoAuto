@@ -67,7 +67,7 @@ function WrapThumbText(const Text: string; Width, MaxLines: Integer): string;
 implementation
 
 uses
-  Math, StrUtils, tva_sys, tva_i18n, tva_ffmpeg, tva_highlight, tva_assets;
+  Math, StrUtils, tva_sys, tva_i18n, tva_ffmpeg, tva_highlight, tva_assets, tva_proc;
 
 type
   TThumbBools = array of Boolean;
@@ -278,7 +278,8 @@ function FilterEsc(const FN: string): string;
 begin
   Result := StringReplace(FN, '\', '/', [rfReplaceAll]);
   Result := StringReplace(Result, ':', '\:', [rfReplaceAll]);
-  Result := StringReplace(Result, '''', '\''', [rfReplaceAll]);
+  // trong '…' của filtergraph dấu \ không có tác dụng: đóng nháy, dấu ' thoát 2 lớp, mở lại (VD C:/Users/O'Neil/…)
+  Result := StringReplace(Result, '''', '''\\\''''', [rfReplaceAll]);
 end;
 
 function ThumbRender(const Video: string; At: Double; const Text, OutJpg: string; out Err: string): Boolean;
@@ -311,7 +312,7 @@ begin
       sl.Free;
     end;
     font := AssetFile(ResFontBodyBold, 'Exo2-Bold.ttf');   // bản dòng lệnh không có tài nguyên → phông hệ thống (fontconfig)
-    vf := vf + ',drawtext=textfile=''' + FilterEsc(txt) + '''' +
+    vf := vf + ',drawtext=expansion=none:textfile=''' + FilterEsc(txt) + '''' +
       IfThen(font <> '', ':fontfile=''' + FilterEsc(font) + '''', '') +
       ':fontsize=76:fontcolor=white:borderw=6:bordercolor=black@0.85:line_spacing=12:x=56:y=h-th-56';   {noi18n}
   end;
@@ -396,7 +397,7 @@ begin
     THUMB_SHAPE_TALL: Result := _('Dọc 9:16');
     THUMB_SHAPE_SQUARE: Result := _('Vuông 1:1');
   else
-    Result := _('Tự động');
+    Result := _('Tự động theo video');
   end;
 end;
 
@@ -430,13 +431,22 @@ end;
 function ThumbResolveShape(const Video: string; Shape: Integer): Integer;
 var
   w, h: Integer;
+  mi: TMediaInfo;
 begin
   Result := Shape;
   if Result <> THUMB_SHAPE_AUTO then
     Exit;
   // video dài → ảnh ngang (YouTube / Facebook); Short = video DỌC hoặc VUÔNG và NGẮN (≤ 3 phút – như YouTube Shorts / Reels / TikTok) → ảnh dọc
   Result := THUMB_SHAPE_WIDE;
-  if VideoWH(Video, w, h) and (h >= w) and (FFDuration(Video) <= 180) then
+  mi := ProbeMedia(Video);   // kích thước hiển thị – đã tính xoay (video quay dọc bằng điện thoại lưu 1920×1080 + rotate 90)
+  if mi.Ok and mi.HasV then
+  begin
+    w := mi.W;
+    h := mi.H;
+  end
+  else if not VideoWH(Video, w, h) then
+    Exit;
+  if (h >= w) and (FFDuration(Video) <= 180) then
     Result := THUMB_SHAPE_TALL;
 end;
 
@@ -448,9 +458,11 @@ var
   i, k, b: Integer;
   used: array of Boolean;
   ok: Boolean;
+  gap, t: Double;
 begin
   Times := nil;
   Result := ThumbScoreAll(Video, cand, sc, mom, dur, Err);
+  gap := dur / 12;   // một lần – không gọi ffprobe trong vòng lặp
   if not Result then
     Exit;
   SetLength(used, Length(cand));
@@ -462,8 +474,8 @@ begin
       if used[i] or (sc[i] <= 0) then
         Continue;
       ok := True;
-      for dur in Times do
-        if Abs(dur - cand[i]) < FFDuration(Video) / 12 then
+      for t in Times do
+        if Abs(t - cand[i]) < gap then
           ok := False;
       if ok and ((b < 0) or (sc[i] > sc[b])) then
         b := i;
@@ -501,18 +513,20 @@ const
 var
   ff, o, vf, font, fontB, t, ln, tx: string;
   th: TThumbTheme;
-  w, h, lay, shape, rx, rw, fs, maxc, maxl, i, n, lh, y0, mg: Integer;
+  w, h, lay, shape, rx, rw, fs, maxc, maxl, i, n, lh, y0, mg, bandH: Integer;
   lines, tmps: TStringList;
   acc, accL: array of Boolean;
   center: Boolean;
   k: Integer;
 
   { xuống dòng ≤ 3 dòng, mỗi dòng ≤ Chars ký tự (không tính *); cụm *nhấn* bắt đầu dòng mới; từ dài hơn dòng → không vừa }
-  function Fit(Chars: Integer): Boolean;
+  { Force: từ dài hơn dòng (link, hashtag dài) bẻ thành nhiều đoạn thay vì báo không vừa }
+  function Fit(Chars: Integer; Force: Boolean = False): Boolean;
   var
     ws: TStringArray;
     w0, wd, cur: string;
     st, wa, ca: Boolean;
+    u: UnicodeString;
   begin
     lines.Clear;
     accL := nil;
@@ -529,7 +543,28 @@ var
       if wd = '' then
         Continue;
       if Length(UTF8Decode(wd)) > Chars then
-        Exit(False);
+      begin
+        if not Force then
+          Exit(False);
+        u := UTF8Decode(wd);
+        while Length(u) > Chars do
+        begin
+          if cur <> '' then
+          begin
+            lines.Add(cur);
+            accL := Concat(accL, [ca]);
+          end;
+          cur := UTF8Encode(Copy(u, 1, Chars));
+          ca := wa;
+          Delete(u, 1, Chars);
+        end;
+        lines.Add(cur);
+        accL := Concat(accL, [ca]);
+        cur := '';
+        wd := UTF8Encode(u);
+        if wd = '' then
+          Continue;
+      end;
       if (cur <> '') and ((wa <> ca) or (Length(UTF8Decode(cur + ' ' + wd)) > Chars)) then
       begin
         lines.Add(cur);
@@ -630,19 +665,30 @@ begin
     begin
       // cột chữ bên trái (bố cục 1 khổ ngang) cao – cho 4 dòng chữ to; còn lại ≤ 3 dòng
       maxl := IfThen((lay = 1) and (shape = THUMB_SHAPE_WIDE), 4, 3);
+      // bề cao vùng chữ: bố cục 1 dọc / vuông = dải màu phía trên khung hình; còn lại ~ 60% ảnh
+      if (lay = 1) and (shape <> THUMB_SHAPE_WIDE) then
+        bandH := h - h * 64 div 100 - 10 - 2 * mg div 2
+      else
+        bandH := h * 60 div 100;
       fs := FSIZES[High(FSIZES)];
       for i := 0 to High(FSIZES) do
       begin
         k := FSIZES[i] * IfThen(shape = THUMB_SHAPE_WIDE, 1, 3) div IfThen(shape = THUMB_SHAPE_WIDE, 1, 2);   // dọc / vuông: chữ to hơn
         maxc := Max(6, Trunc(rw / (k * 0.53)));
-        if Fit(maxc) then
+        // vừa bề ngang VÀ bề cao vùng chữ (ảnh vuông bố cục 1: dải chữ chỉ ~1/3 ảnh)
+        if Fit(maxc) and (lines.Count * Round(k * 1.14) <= bandH) then
         begin
           fs := k;
           Break;
         end;
       end;
-      if lines.Count = 0 then
-        Fit(Max(12, Trunc(rw / (fs * 0.53))));
+      if (lines.Count = 0) or (fs = FSIZES[High(FSIZES)]) and not Fit(Max(6, Trunc(rw / (fs * 0.53)))) then
+        Fit(Max(6, Trunc(rw / (fs * 0.53))), True);   // cỡ nhỏ nhất vẫn không vừa: bẻ từ dài, cắt dòng thừa
+      while lines.Count > maxl do
+      begin
+        lines.Delete(lines.Count - 1);
+        SetLength(accL, lines.Count);
+      end;
       n := lines.Count;
       lh := Round(fs * 1.14);
       acc := accL;
@@ -666,7 +712,7 @@ begin
           tx := '(w-text_w)/2'
         else
           tx := IntToStr(rx);
-        vf := vf + ',drawtext=textfile=''' + FilterEsc(ln) + '''' + IfThen(font <> '', ':fontfile=''' + FilterEsc(font) + '''', '') +
+        vf := vf + ',drawtext=expansion=none:textfile=''' + FilterEsc(ln) + '''' + IfThen(font <> '', ':fontfile=''' + FilterEsc(font) + '''', '') +
           Format(':fontsize=%d:fontcolor=%s:x=%s:y=%d', [fs, IfThen(acc[i], th.Acc, th.Txt), tx, y0 + i * lh]);   {noi18n}
         if lay = 2 then
           vf := vf + Format(':box=1:boxcolor=%s@0.88:boxborderw=%d', [th.Panel, fs div 6])   {noi18n}
@@ -679,7 +725,7 @@ begin
     begin
       ln := TextTmp(UpperCase(Trim(Opts.Badge)), tmps);
       k := IfThen(shape = THUMB_SHAPE_WIDE, 44, 60);
-      vf := vf + ',drawtext=textfile=''' + FilterEsc(ln) + '''' + IfThen(font <> '', ':fontfile=''' + FilterEsc(font) + '''', '') +
+      vf := vf + ',drawtext=expansion=none:textfile=''' + FilterEsc(ln) + '''' + IfThen(font <> '', ':fontfile=''' + FilterEsc(font) + '''', '') +
         Format(':fontsize=%d:fontcolor=%s:box=1:boxcolor=%s:boxborderw=%d:x=w-text_w-%d:y=%d',
         [k, th.AccTxt, th.Acc, k div 3, mg + k div 3, mg div 2 + k div 3]);   {noi18n}
     end;

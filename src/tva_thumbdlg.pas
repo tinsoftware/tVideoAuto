@@ -26,6 +26,7 @@ type
     Opts: TThumbOpts;
     Files: TStringArray;
     Ok: Boolean;
+    Abandoned: Boolean;   // hộp đã đóng khi đang chạy: luồng tự dọn ảnh + thư mục rồi tự giải phóng
   protected
     procedure Execute; override;
   end;
@@ -42,8 +43,9 @@ type
     Sel: Integer;
     Job: TThumbJob;
     Timer: TTimer;
-    Dir: string;
+    Dir, CurDir: string;   // CurDir = thư mục của các ảnh đang hiện
     Saved: Boolean;
+    procedure DropFiles;
     procedure MakeClick(Sender: TObject);
     procedure TileClick(Sender: TObject);
     procedure ClearClick(Sender: TObject);
@@ -53,35 +55,66 @@ type
     destructor Destroy; override;
   end;
 
+{ xoá mọi file trong thư mục phương án (cả ảnh ffmpeg dựng dở) rồi xoá thư mục }
+procedure WipeDir(const D: string);
+var
+  sr: TSearchRec;
+begin
+  if (D = '') or not DirectoryExists(D) then
+    Exit;
+  if FindFirst(IncludeTrailingPathDelimiter(D) + '*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Attr and faDirectory) = 0 then
+        DeleteFile(IncludeTrailingPathDelimiter(D) + sr.Name);
+    until FindNext(sr) <> 0;
+  finally
+    FindClose(sr);
+  end;
+  RemoveDir(D);
+end;
+
 procedure TThumbJob.Execute;
 begin
   Ok := ThumbVariants(Video, Text, Opts, Dir, 8, Files, Err);
+  if Abandoned then
+    WipeDir(Dir);
+end;
+
+procedure TThumbForm.DropFiles;
+begin
+  WipeDir(CurDir);
+  CurDir := '';
+  Files := nil;
 end;
 
 destructor TThumbForm.Destroy;
-var
-  f: string;
 begin
   if Job <> nil then
   begin
-    Job.WaitFor;
-    FreeAndNil(Job);
+    if Job.Finished then
+    begin
+      WipeDir(Job.Dir);
+      FreeAndNil(Job);
+    end
+    else
+    begin
+      // không chờ (phân tích video dài mất cả phút – không đơ cửa sổ): luồng tự dọn và tự giải phóng khi xong
+      Job.Abandoned := True;
+      Job.FreeOnTerminate := True;
+      Job := nil;
+    end;
   end;
-  for f in Files do
-    DeleteFile(f);
+  DropFiles;
   RemoveDir(Dir);
   inherited Destroy;
 end;
 
 procedure TThumbForm.MakeClick(Sender: TObject);
-var
-  f: string;
 begin
   if Job <> nil then
     Exit;
-  for f in Files do
-    DeleteFile(f);
-  Files := nil;
+  DropFiles;
   Sel := -1;
   ShowTiles;
   Job := TThumbJob.Create(True);
@@ -105,6 +138,7 @@ begin
     Exit;
   Timer.Enabled := False;
   Files := Job.Files;
+  CurDir := Job.Dir;
   if Job.Ok then
   begin
     LblState.Caption := Format(_('%d phương án – bấm chọn một ảnh rồi bấm Lưu ảnh bìa.'), [Length(Files)]);
@@ -130,11 +164,11 @@ begin
   for i := 0 to High(Tiles) do
     Tiles[i].Free;
   Tiles := nil;
-  tall := CShape.ItemIndex = THUMB_SHAPE_TALL;
-  cols := IfThen(tall, 4, 3);
+  // khổ ô theo ảnh đã dựng (không theo ô Khổ ảnh – có thể đã đổi mà chưa bấm Tạo phương án)
+  tall := False;
+  cols := 3;
   tw := (Grid.Width - (cols - 1) * S(12)) div cols;
-  th := IfThen(tall, tw * 16 div 9, IfThen(CShape.ItemIndex = THUMB_SHAPE_SQUARE, tw, tw * 9 div 16));
-  // khổ tự động: theo ảnh đầu tiên (dọc / ngang)
+  th := tw * 9 div 16;
   SetLength(Tiles, Length(Files));
   for i := 0 to High(Files) do
   begin
@@ -157,13 +191,15 @@ begin
     img.OnClick := @TileClick;
     try
       img.Picture.LoadFromFile(Files[i]);
-      if (i = 0) and (CShape.ItemIndex = THUMB_SHAPE_AUTO) and (img.Picture.Height > img.Picture.Width) then
+      if (i = 0) and (img.Picture.Height > img.Picture.Width) then
       begin
         tall := True;
         cols := 4;
         tw := (Grid.Width - (cols - 1) * S(12)) div cols;
         th := tw * 16 div 9;
-      end;
+      end
+      else if (i = 0) and (img.Picture.Height = img.Picture.Width) then
+        th := tw;
     except
     end;
     x := (i mod cols) * (tw + S(12));
@@ -175,9 +211,17 @@ begin
 end;
 
 procedure TThumbForm.TileClick(Sender: TObject);
+var
+  i: Integer;
 begin
+  // chỉ đổi viền – KHÔNG dựng lại ô (ô đang xử lý cú bấm sẽ bị giải phóng giữa chừng)
   Sel := TComponent(Sender).Tag;
-  ShowTiles;
+  for i := 0 to High(Tiles) do
+  begin
+    Tiles[i].Color := IfThen(i = Sel, ClrPrimary, ClrLine);
+    if Tiles[i].ControlCount > 0 then
+      Tiles[i].Controls[0].BorderSpacing.Around := IfThen(i = Sel, S(4), S(1));
+  end;
 end;
 
 procedure TThumbForm.ClearClick(Sender: TObject);
@@ -276,7 +320,8 @@ begin
     f.Grid.BevelOuter := bvNone;
     f.Grid.Color := clWhite;
     f.Grid.SetBounds(S(20), f.CurY, w, S(60));
-    f.CurY := f.CurY + S(560);
+    // chỗ cho lưới: tối đa 2 hàng ảnh dọc (4 cột × 16:9) – ghi chú bên dưới không bị lưới che
+    f.CurY := f.CurY + Max(S(560), 2 * (((w - 3 * S(12)) div 4) * 16 div 9 + S(12)));
     f.AddNote(_('Ảnh lưu thành “<tên video>.thumb.jpg” cạnh video (đi theo khi đổi tên / chuyển thư mục).') + ' ' +
       _('Khi đăng YouTube app dùng ảnh này thay ảnh bìa tự động; kênh phải đã xác minh số điện thoại.'), ClrMuted);
     f.Finish;
