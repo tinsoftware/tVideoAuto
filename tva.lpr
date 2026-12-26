@@ -9,7 +9,7 @@ program tva;
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Interfaces, Forms, Dialogs, SysUtils, tva_sys,
-  tva_brand, tva_cli, tva_startup, tva_ui, tva_i18n, tva_model, tva_update, tva_license, tva_kitlink, tva_main;
+  tva_brand, tva_cli, tva_startup, tva_ui, tva_i18n, tva_model, tva_update, tva_license, tva_kitlink, tva_nativehost, tva_main;
 
 {$R *.res}
 
@@ -33,6 +33,28 @@ begin
   end;
 end;
 
+{ ghi yêu cầu "hiện cửa sổ" vào hộp thư rồi chờ phiên đang chạy nhận (xoá tệp) }
+function ForwardToRunning: Boolean;
+var
+  f, pg: string;
+  i: Integer;
+begin
+  Result := False;
+  if StartedFromTray then
+    Exit;   // khởi động cùng máy (--tray) khi đã có phiên: không bật cửa sổ lên
+  pg := TvaPageArg;
+  f := InboxPut('', '', True, pg);
+  if f = '' then
+    Exit;
+  for i := 1 to 40 do
+  begin
+    Sleep(100);
+    if not FileExists(f) then
+      Exit(True);
+  end;
+  DeleteFile(f);
+end;
+
 begin
   if IsCliMode then
   begin
@@ -47,6 +69,10 @@ begin
   KitLinkInit;   // tKit Link: ghi danh tVideoAuto để app tinsoftware khác tìm thấy
   if not RelaunchLock then
   begin
+    // đã có phiên giao diện: nhờ phiên đó hiện cửa sổ (+ thẻ --page) qua hộp thư inbox; phiên đang chạy là --watch (không cửa sổ)
+    // hoặc không trả lời trong 4 giây → báo như cũ
+    if ForwardToRunning then
+      Halt(0);
     Application.Initialize;
     MessageDlg(AppName, _('tVideoAuto đang chạy (xem biểu tượng ở khay hệ thống).'), mtInformation, [mbOK], 0);
     Halt(0);

@@ -9,6 +9,7 @@
 #  7. Tự thêm vào cấu hình trợ lý AI (--mcp-install / --mcp-clients / --mcp-uninstall, HOME giả).
 #  6f. Live TikTok: link luồng H.264 / H.265 (tests/fake_tiktok.py + tests/tiktest.lpr).
 #  5c. Kiểm tra trùng nội dung: bản mã hoá lại bị chặn, video khác vẫn đăng, --allow-dup đăng được.
+#  10. Extension trình duyệt tKit tinsoftware: khung tin Native Messaging (hello, tva.download → inbox → --watch tải, tva.queue), --browser-install HOME giả.
 #  5. Đăng video lên Vimeo / Dailymotion / PeerTube / Telegram / Facebook Page, chép lên Drive / FTP (tests/fake_upload.py, tests/fake_rclone.py + tests/uptest.lpr).
 # Cần: bin/tvacli, fpc, ffmpeg, ffprobe, yt-dlp, python3.
 set -euo pipefail
@@ -736,3 +737,55 @@ find $TH/out -name '*nguồn source*.mp4' | grep -q . || { cat $TH/d4.log; fail 
 TVA_DATA=$TH/data TVA_THREADS_BASE=http://127.0.0.1:$THP "$CLI" --download "https://www.threads.com/@kenh.th/post/THimg0001" --out $TH/out > $TH/d3.log 2>&1 || true
 grep -qi 'không có video\|no video' $TH/d3.log || { cat $TH/d3.log; fail "Threads: bài chỉ có ảnh phải báo rõ"; }
 echo "✅ Threads OK"
+
+echo "== 10. Extension trình duyệt tKit tinsoftware (Native Messaging) – tva.download → hộp thư inbox → Hàng đợi; tva.queue; --browser-install =="
+NM=$W/nm; mkdir -p $NM/data/tools $NM/out $NM/home
+for t in yt-dlp ffmpeg ffprobe; do ln -sf "$(command -v $t)" $NM/data/tools/$t; done
+python3 -c "import json,sys; json.dump({'outputDir': sys.argv[1], 'telegramOn': False}, open(sys.argv[2], 'w'))" $NM/out $NM/data/settings.json
+# trình duyệt chạy bản dòng lệnh với tham số chrome-extension://<id>/ (Firefox: <tệp khai báo> tkit@tinsoftware.net) – khung tin 4 byte độ dài + JSON
+cat > $NM/nm.py <<'PY'
+import json, struct, subprocess, sys
+def enc(o):
+    b = json.dumps(o).encode(); return struct.pack('<I', len(b)) + b
+msgs = [dict(m, lang='vi') for m in json.loads(sys.argv[2])]
+args = [sys.argv[1], 'chrome-extension://nijjajgpikhdjfnophlofihfamkgcmfd/'] if len(sys.argv) < 4 else [sys.argv[1], '/x/net.tinsoftware.tva.json', 'tkit@tinsoftware.net']
+p = subprocess.run(args, input=b''.join(enc(m) for m in msgs), capture_output=True, timeout=60)
+d = p.stdout; i = 0
+while i < len(d):
+    n = struct.unpack('<I', d[i:i + 4])[0]; print(d[i + 4:i + 4 + n].decode()); i += 4 + n
+PY
+export TVA_TEST_NOLAUNCH=1
+TVA_DATA=$NM/data python3 $NM/nm.py "$CLI" '[{"id":1,"method":"tkit.hello"},
+ {"id":2,"method":"tva.download","params":{"value":"http://127.0.0.1:'$PORT'/clip.mp4"}},
+ {"id":3,"method":"tva.download","params":{"value":"file:///etc/passwd"}},
+ {"id":4,"method":"tva.download","params":{"value":"https://example.com/v","rule":"Không có quy tắc này"}},
+ {"id":5,"method":"tkit.status"},{"id":6,"method":"tkit.open","params":{"page":"khong-co"}},{"id":7,"method":"khong.co"}]' > $NM/o1.txt 2>&1
+grep -q '"key" : "tva"' $NM/o1.txt && grep -q '"tva.download"' $NM/o1.txt && grep -q '"id" : "queue"' $NM/o1.txt || { cat $NM/o1.txt; fail "native host: tkit.hello thiếu key / actions / pages"; }
+grep -q '"id" : 2, "result" : { "title" : "Đã gửi sang tVideoAuto"' $NM/o1.txt || { cat $NM/o1.txt; fail "native host: tva.download không trả kết quả"; }
+grep -q '"id" : 3, "error" : { "code" : "bad_params"' $NM/o1.txt || { cat $NM/o1.txt; fail "native host: link không phải http(s) phải bị từ chối"; }
+grep -q '"id" : 4, "error" : { "code" : "bad_params"' $NM/o1.txt || { cat $NM/o1.txt; fail "native host: quy tắc không có phải bị từ chối"; }
+grep -q 'tVideoAuto chưa chạy' $NM/o1.txt || { cat $NM/o1.txt; fail "native host: tkit.status khi app chưa chạy"; }
+grep -q '"id" : 6, "error" : { "code" : "bad_params"' $NM/o1.txt && grep -q '"code" : "unknown_method"' $NM/o1.txt || { cat $NM/o1.txt; fail "native host: trang / lệnh lạ"; }
+[ "$(ls $NM/data/inbox/*.json | wc -l)" = 1 ] && grep -q "127.0.0.1:$PORT/clip.mp4" $NM/data/inbox/*.json || fail "tva.download phải ghi đúng 1 tệp inbox"
+# --watch (giữ khoá một phiên như app giao diện) nhận link trong inbox → Hàng đợi → tải xong; trạng thái cho popup extension
+TVA_DATA=$NM/data "$CLI" --watch > $NM/w.log 2>&1 & WP=$!
+for i in $(seq 1 40); do sleep 0.5; find $NM/out -name '*.mp4' | grep -q . && break; done
+TVA_DATA=$NM/data python3 $NM/nm.py "$CLI" '[{"id":8,"method":"tva.download","params":{"value":"http://127.0.0.1:'$PORT'/clip2.mp4"}},{"id":9,"method":"tva.queue"},{"id":10,"method":"tkit.status"}]' firefox > $NM/o2.txt 2>&1
+for i in $(seq 1 40); do sleep 0.5; [ "$(find $NM/out -name '*.mp4' | wc -l)" -ge 2 ] && break; done
+sleep 1
+kill $WP 2>/dev/null; wait $WP 2>/dev/null || true
+grep -q 'Nhận link từ trình duyệt' $NM/w.log || { cat $NM/w.log; fail "--watch không nhận link từ inbox"; }
+[ "$(find $NM/out -name '*.mp4' | wc -l)" -ge 2 ] || { cat $NM/w.log; fail "link gửi từ extension không được tải"; }
+[ -z "$(ls -A $NM/data/inbox)" ] || fail "inbox phải trống sau khi app nhận"
+grep -q 'đang chạy – link vào Hàng đợi' $NM/o2.txt || { cat $NM/o2.txt; fail "native host (Firefox): app đang chạy phải báo đã gửi vào Hàng đợi"; }
+grep -q '"id" : 9, "result" : { "title" : "Hàng đợi tVideoAuto"' $NM/o2.txt && grep -q '"rows"' $NM/o2.txt || { cat $NM/o2.txt; fail "tva.queue phải trả bảng rows"; }
+python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert len(d['jobs'])>=2 and all('title' in j and 'state' in j and 'pct' in j for j in d['jobs']), d" $NM/data/queue-status.json || fail "queue-status.json sai"
+! grep -qi 'cookie\|token\|password' $NM/o1.txt $NM/o2.txt || fail "native host không được trả cookie / token / mật khẩu"
+unset TVA_TEST_NOLAUNCH
+HOME=$NM/home XDG_CONFIG_HOME= TVA_DATA=$NM/data "$CLI" --browser-install chromium > $NM/bi.txt 2>&1 || { cat $NM/bi.txt; fail "--browser-install lỗi"; }
+F=$NM/home/.config/chromium/NativeMessagingHosts/net.tinsoftware.tva.json
+python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d['name']=='net.tinsoftware.tva' and d['type']=='stdio' and d['allowed_origins']==['chrome-extension://nijjajgpikhdjfnophlofihfamkgcmfd/'] and d['path'].endswith('cli'), d" $F || fail "tệp khai báo Native Messaging sai"
+HOME=$NM/home XDG_CONFIG_HOME= TVA_DATA=$NM/data "$CLI" --browser-status | grep -q 'Chromium *đã kết nối' || fail "--browser-status phải báo Chromium đã kết nối"
+HOME=$NM/home XDG_CONFIG_HOME= TVA_DATA=$NM/data "$CLI" --browser-uninstall chromium > /dev/null 2>&1
+[ ! -f $F ] || fail "--browser-uninstall còn tệp khai báo"
+echo "✅ Extension trình duyệt OK"

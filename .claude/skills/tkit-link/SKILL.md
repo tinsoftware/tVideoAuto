@@ -341,6 +341,17 @@ Mỗi app làm xong: đánh ✔ + số phiên bản ở bảng này **trong bả
   ShellExecute `runas`); cmd dùng `pushd` để vào được `\\máy\chia sẻ`; "C:\" → Windows Terminal `-d "C:\."`. Mỗi app tKit cần thì dùng
   chung cách này (một nơi trong menu của app, không lặp ở app khác).
 
+## 7d. Extension trình duyệt **tKit tinsoftware** – QUY TẮC CHUNG mọi app tKit
+- Phương án: `docs/tkit-extension.md` (tFolderAudit) · mã extension + hợp đồng giao thức: repo `tinsoftware/tKit-extension` (`PROTOCOL.md`).
+- Unit chung **`tkit_browser.pas`** (bản gốc tFolderAudit, chép y nguyên): đăng ký chương trình nhận `net.tinsoftware.<key>` (Native Messaging –
+  Chrome / Edge / Chromium / Brave / Cốc Cốc / Firefox, HKCU / home, không cần quyền quản trị), khung tin, vòng phục vụ có sẵn `tkit.hello` ·
+  `tkit.open` (chỉ trang app cho phép) · `tkit.status`. Thêm ID cửa hàng vào `TKIT_EXT_IDS` ở bản gốc rồi chép.
+- Mỗi app: bản dòng lệnh gọi `KitNativeHostRun` khi `KitIsNativeHostLaunch` (tham số `chrome-extension://…` / `tkit@tinsoftware.net`); lệnh riêng
+  `<key>.*` theo luật của app (phạm vi, nhật ký, Pro) – không trả mật khẩu / khoá; `Hello` khai `pages` + `actions` (`KitAction`).
+- Giao diện: cuối trang Cài đặt › Ứng dụng liên kết – khối **Trình duyệt – extension tKit tinsoftware**: dòng trạng thái `KitBrowserSummary`,
+  nút **KẾT NỐI TRÌNH DUYỆT** (`KitBrowserInstallAll`) · **Gỡ kết nối**; dòng lệnh `--browser-status` / `--browser-install [ds]` / `--browser-uninstall [ds]`;
+  sau Di chuyển… gọi `KitBrowserRefresh`. Chỉ đăng ký khi người dùng bấm. Bản đầu tiên: tNetKit (`tnk.ping/ports/vendor/whois/dns/device`).
+
 ## 8. Kiểm tra trước khi commit
 
 - [ ] Bản giao diện **và** dòng lệnh gọi `KitRegisterSelf` với `Caps` đúng bảng mục 5.

@@ -228,6 +228,7 @@ type
     LblMcpCli: array of TLabel;   // Thêm nhanh vào trợ lý AI: một dòng mỗi trợ lý (tva_mcpclients)
     LblMcp, LblMcpRemote, LblMcpUrl: TLabel;
     LblLink: array of TLabel;
+    LblExtBrowser: TLabel;                 // Ứng dụng liên kết › Trình duyệt (extension tKit tinsoftware – tkit_browser)
     LnkMove, LnkAbout: array of TTvaButton;   // Ứng dụng liên kết: nút Di chuyển… (chỉ hiện khi app đã có) · Giới thiệu
     LblInstDir: TLabel;
     FMoveExe, FMoveOld: string;   // Di chuyển… chính app: mở exe ở chỗ mới (--moved-from) sau khi đóng hẳn
@@ -648,6 +649,11 @@ type
     procedure FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure OpenOutClick(Sender: TObject);
     procedure TrayShow(Sender: TObject);
+    procedure ExtBrowserConnectClick(Sender: TObject);
+    procedure ExtBrowserRemoveClick(Sender: TObject);
+    procedure RefreshExtBrowser;
+    procedure ShowPage(const Id: string);
+    procedure InboxPoll;
     procedure TrayQuit(Sender: TObject);
     procedure QueueCustomDraw(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
@@ -677,7 +683,7 @@ implementation
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_diag, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
-  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients, tva_thumbdlg;
+  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients, tva_thumbdlg, tkit_browser, tva_nativehost;
 
 {$IFDEF WINDOWS}
 function GetClipboardSequenceNumber: LongWord; stdcall; external 'user32.dll';
@@ -1618,6 +1624,9 @@ begin
     if Pages.ActivePage = TsLibrary then
       LibScan(nil);
   end;
+  // tVideoAuto --page <trang> (app khác / extension tKit tinsoftware mở thẳng thẻ – TVA_PAGES)
+  if TvaPageArg <> '' then
+    ShowPage(TvaPageArg);
   // TVA_SETPAGE=0..8: trang trong thẻ Cài đặt (0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI · 7 Ứng dụng liên kết · 8 Công cụ)
   if GetEnvironmentVariable('TVA_SETPAGE') <> '' then
     SetNav.ActivePage := TPanel(SetPages[EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_SETPAGE'), 0), 0, High(SetPages))].Parent);
@@ -2305,6 +2314,17 @@ begin
     end;
     Inc(y, S(48));
   end;
+  { extension trình duyệt tKit tinsoftware (Native Messaging – tkit_browser, giống hệt mọi app tKit – skill tkit-link mục 7d) }
+  Sec(_('Trình duyệt – extension tKit tinsoftware'));
+  LinkNote(_('Kết nối để extension tKit tinsoftware (Chrome, Edge, Brave, Cốc Cốc, Firefox) gọi được tVideoAuto trên máy này.') + ' ' +
+    _('Chuột phải lên link / video / trang › Tải bằng tVideoAuto (vào Hàng đợi), xem hàng đợi ngay trong extension. Không mở cổng mạng; extension không đọc lịch sử duyệt web.'), 60);
+  LblExtBrowser := LinkNote('', 22);
+  b := Bt(_('Kết nối trình duyệt'), 'link', bkPrimary, @ExtBrowserConnectClick, lx);
+  b.Upper := True;
+  b.FitWidth;
+  Bt(_('Gỡ kết nối'), 'unlink', bkLight, @ExtBrowserRemoveClick, b.Left + b.Width + S(10));
+  Inc(y, S(48));
+  RefreshExtBrowser;
 
 
   Page(_('Công cụ'), 'wrench');
@@ -4440,6 +4460,11 @@ begin
     if ClipNotes.Count > 0 then
       ClipNotes.Prune(@ClipIsDone);   // link đã vào Hàng đợi / đã tải, hoặc quá 1 giờ → ẩn thẻ
   end;
+  // hộp thư inbox (link từ extension trình duyệt, mở app lần 2) – mỗi giây; trạng thái Hàng đợi cho popup extension – mỗi 2 giây
+  if FTick mod 2 = 1 then
+    InboxPoll;
+  if FTick mod 4 = 3 then
+    QueueStatusSave;
   v := JobMgr.Version;
   if v <> FLastVer then
   begin
@@ -8458,7 +8483,8 @@ begin
       Inc(nm);
   if StartupEnabled then
     SetStartup(True, err);
-  GAfterMoveMsg := Format(_('Đã sửa: lối tắt Desktop / Start menu, khởi động cùng máy, %d trợ lý AI.'), [nm]);
+  KitBrowserRefresh('tva', McpCliPath);   // extension trình duyệt: ghi lại đường dẫn bản dòng lệnh mới   {noi18n}
+  GAfterMoveMsg := Format(_('Đã sửa: lối tắt Desktop / Start menu, khởi động cùng máy, %d trợ lý AI, extension trình duyệt.'), [nm]);
 end;
 
 procedure TMainForm.SCautionClick(Sender: TObject);
@@ -9090,6 +9116,87 @@ begin
   Show;
   WindowState := wsNormal;
   BringToFront;
+end;
+
+{ --page <trang> (TVA_PAGES – cùng thứ tự thẻ) }
+procedure TMainForm.ShowPage(const Id: string);
+var
+  i: Integer;
+begin
+  i := TvaPageIndex(Id);
+  if (i < 0) or (i >= Pages.PageCount) then
+    Exit;
+  Pages.ActivePageIndex := i;
+  if Pages.ActivePage = TsLibrary then
+    LibScan(nil);
+end;
+
+{ hộp thư inbox (tva_nativehost): link từ extension trình duyệt → Hàng đợi; mở app lần 2 → hiện cửa sổ }
+procedure TMainForm.InboxPoll;
+var
+  it: TInboxItem;
+  n: Integer;
+  last: string;
+begin
+  n := 0;
+  last := '';
+  for it in InboxTake(False) do
+    if it.Show then
+    begin
+      TrayShow(nil);
+      Application.BringToFront;
+      if it.Page <> '' then
+        ShowPage(it.Page);
+    end
+    else if InboxAddJob(it, Ord(CurQuality), CurRuleName) then
+    begin
+      Inc(n);
+      last := it.Url;
+    end;
+  if n > 0 then
+  begin
+    RefreshQueue;
+    if n = 1 then
+      Notify(AppName, _('Nhận link từ trình duyệt: ') + last)
+    else
+      Notify(AppName, Format(_('Nhận %d link từ trình duyệt'), [n]));
+  end;
+end;
+
+procedure TMainForm.RefreshExtBrowser;
+begin
+  if LblExtBrowser <> nil then
+    LblExtBrowser.Caption := KitBrowserSummary('tva');   {noi18n}
+end;
+
+procedure TMainForm.ExtBrowserConnectClick(Sender: TObject);
+var
+  msg: string;
+  n: Integer;
+begin
+  n := KitBrowserInstallAll('tva', McpCliPath, msg);   {noi18n}
+  RefreshExtBrowser;
+  if n > 0 then
+    MessageDlg(AppName, Format(_('Đã kết nối %d trình duyệt. Cài extension tKit tinsoftware rồi bấm Làm mới trong extension.'), [n]) +
+      LineEnding + LineEnding + Trim(msg), mtInformation, [mbOK], 0)
+  else
+    MessageDlg(AppName, Trim(msg), mtWarning, [mbOK], 0);
+end;
+
+procedure TMainForm.ExtBrowserRemoveClick(Sender: TObject);
+var
+  b: TKitBrowser;
+  m, all: string;
+begin
+  all := '';
+  for b := Low(TKitBrowser) to High(TKitBrowser) do
+    if KitBrowserState('tva', b).Registered then   {noi18n}
+    begin
+      KitBrowserUninstall('tva', b, m);   {noi18n}
+      all := all + m + LineEnding;
+    end;
+  RefreshExtBrowser;
+  MessageDlg(AppName, IfThen(all <> '', Trim(all), _('Chưa kết nối trình duyệt nào.')), mtInformation, [mbOK], 0);
 end;
 
 procedure TMainForm.TrayQuit(Sender: TObject);

@@ -6,7 +6,7 @@ program tvacli;
 uses
   {$IFDEF UNIX}cthreads, cwstring,{$ENDIF}
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  SysUtils, tva_cli;
+  SysUtils, tva_cli, tkit_browser, tva_nativehost;
 
 begin
   // mọi chuỗi trong chương trình là UTF-8 (tên kênh, tiêu đề, đường dẫn tiếng Việt)
@@ -15,5 +15,10 @@ begin
   {$IFDEF WINDOWS}
   SetConsoleOutputCP(CP_UTF8);
   {$ENDIF}
-  ExitCode := RunCli;
+  // trình duyệt gọi (extension tKit tinsoftware – Native Messaging): tham số chrome-extension://… / tkit@tinsoftware.net
+  // – trước mọi xử lý tham số khác (stdout chỉ dành cho khung tin)
+  if KitIsNativeHostLaunch then
+    NativeHostRun
+  else
+    ExitCode := RunCli;
 end.
