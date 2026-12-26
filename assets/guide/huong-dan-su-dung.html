@@ -390,6 +390,14 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:v
 <li>Tốn <strong>50 đơn vị hạn mức</strong> / video. YouTube chỉ cho đặt ảnh bìa tùy chỉnh khi kênh đã <strong>xác minh số điện thoại</strong> (youtube.com/verify) – chưa xác minh thì video vẫn đăng, app báo ⚠ <em>Ảnh bìa tự động lỗi</em>.</li>
 </ul>
 <p><strong>Tự chọn ảnh bìa</strong> – <em>Lịch sử</em> hoặc <em>Thư viện › chuột phải › Ảnh bìa…</em>: app dựng <strong>8 phương án</strong> (3 khung hình đẹp nhất × các bố cục) theo chữ / chủ đề / khổ / nhãn đã nhập → bấm chọn một ảnh → <strong>LƯU ẢNH BÌA</strong> = file <code>&lt;tên video&gt;.thumb.jpg</code> cạnh video (đi theo khi đổi tên / chuyển thư mục). Khi đăng YouTube, app dùng ảnh đã chọn này thay ảnh bìa tự động (cả khi quy tắc không bật Ảnh bìa tự động); <em>Bỏ ảnh bìa đã chọn</em> để quay lại tự động.</p>
+<p><strong>Ảnh bìa ở nền tảng khác</strong> – cùng ảnh (đã chọn tay, không có thì tự tạo khi bật <em>Ảnh bìa tự động</em>) được gửi kèm khi đăng:</p>
+<div class="tbl"><table><thead><tr><th>Nơi đăng</th><th>Ảnh bìa</th></tr></thead><tbody>
+<tr><td>Vimeo · PeerTube · Facebook Page (video thường)</td><td>gửi đúng ảnh</td></tr>
+<tr><td>Telegram</td><td>ảnh thu nhỏ (cạnh dài 320 px – Telegram chỉ nhận ảnh nhỏ)</td></tr>
+<tr><td>TikTok (đăng thẳng) · Instagram Reels</td><td>nền tảng không nhận ảnh – app đặt <strong>khung hình đẹp nhất</strong> của video làm ảnh bìa (mốc thời gian)</td></tr>
+<tr><td>Dailymotion · Facebook Reels · TikTok Hộp thư (nháp)</td><td>chưa đặt được – nền tảng tự chọn</td></tr>
+</tbody></table></div>
+<p>Ảnh bìa lỗi không làm hỏng việc đăng: video vẫn lên, app báo ⚠ <em>Ảnh bìa tự động lỗi</em>.</p>
 <p>Dòng lệnh: <code>tVideoAuto-cli --thumb &lt;video&gt; [--text &quot;chữ *nhấn*&quot;] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out ảnh.jpg]</code>; thêm <code>--variants 8</code> = 8 phương án vào thư mục <code>--out</code>.</p>
 <h3 id="kiểm-tra-trùng-nội-dung">Kiểm tra trùng nội dung</h3>
 <p>Trước khi đăng, app so <strong>dấu vân tay video</strong> (16 khung hình rải đều) với các video <strong>đã đăng lên cùng kênh / tài khoản</strong> – nhận ra cả bản cắt bớt, đổi độ phân giải, nén lại. Trùng → <strong>không đăng nơi đó</strong>, giữ file, báo ⚠ <em>Trùng nội dung với “…” đã đăng lúc …</em>. Bật / tắt ở <em>Quy tắc › Sửa</em> (<strong>Không đăng video trùng nội dung đã đăng lên cùng kênh</strong>, mặc định bật); đăng lần này dù trùng: <em>Lịch sử › Tải lên / đăng</em> › tích <strong>Vẫn đăng dù trùng nội dung</strong>. Kênh phát lại video quay sẵn (mỗi lần ghi live đều trùng): tích thêm <strong>Bản ghi live trùng nội dung: chuyển vào Thùng rác</strong> – bản ghi live trùng ở mọi nơi đăng được bỏ vào Thùng rác (khôi phục được) cho đỡ đầy ổ. Nơi chỉ chép file (Drive, FTP…) không kiểm tra. Đây là kiểm tra <strong>của riêng bạn</strong> để tránh đăng nhầm hai lần – không phải công cụ né hệ thống bản quyền của nền tảng.</p>

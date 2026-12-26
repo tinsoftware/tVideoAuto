@@ -275,6 +275,14 @@ LI	**Thumbnail corner label**: e.g. `LIVE`, `NEW`, `PART 2` – top right, on th
 LI	Everything runs **on your computer with ffmpeg** – no AI, the video is not sent anywhere; bold Chakra Petch font.
 LI	Uses **50 quota units** per video. YouTube only allows custom thumbnails on **phone-verified** channels (youtube.com/verify) – if not verified the video is still posted and the app shows ⚠ *Auto thumbnail failed*.
 P	**Choose a thumbnail** – *History* or *Library › right-click › Thumbnail…*: the app builds **8 options** (the 3 best frames × layouts) from the text / theme / shape / label you enter → click one → **SAVE THUMBNAIL** = file `<video name>.thumb.jpg` next to the video (it follows renames / moves). When posting to YouTube the app uses this chosen picture instead of the auto thumbnail (even if the rule's Auto thumbnail is off); *Remove chosen thumbnail* goes back to automatic.
+P	**Thumbnails on other platforms** – the same picture (the chosen one, otherwise auto-made when *Auto thumbnail* is on) is sent when posting:
+TR	Destination	Thumbnail
+TR	Vimeo · PeerTube · Facebook Page (regular video)	the picture itself
+TR	Telegram	a small copy (long side 320 px – Telegram only takes small thumbnails)
+TR	TikTok (direct post) · Instagram Reels	these don't take a picture – the app sets the video's **best frame** as the cover (a timestamp)
+TR	Dailymotion · Facebook Reels · TikTok Inbox (draft)	not set yet – the platform picks
+/T
+P	A thumbnail error never fails the post: the video still goes up and the app shows ⚠ *Auto thumbnail failed*.
 P	Command line: `tVideoAuto-cli --thumb <video> [--text "text *accent*"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out image.jpg]`; add `--variants 8` = 8 options into the `--out` folder.
 H3	duplicate-content-check	Duplicate content check
 P	Before posting, the app compares the **video fingerprint** (16 evenly spread frames) with the videos **already posted to the same channel / account** – it also recognises trimmed, resized or re-encoded copies. A duplicate → **not posted there**, the file is kept, and ⚠ *Duplicate of “…” posted at …* is shown. Turn it on / off in *Rules › Edit* (**Don't post videos that duplicate content already posted to the same channel**, on by default); to post once anyway: *History › Upload / publish* › tick **Post even if duplicate content**. For a channel that replays a pre-recorded video (every live recording is a duplicate), also tick **Duplicate live recordings: move to Trash** – a live recording that is a duplicate everywhere it would be posted goes to the Trash (restorable) to save disk space. Destinations that only copy files (Drive, FTP…) are not checked. This is **your own** check against posting the same video twice by mistake – not a way around a platform's copyright system.

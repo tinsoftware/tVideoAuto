@@ -596,6 +596,17 @@ theo chữ / chủ đề / khổ / nhãn đã nhập → bấm chọn một ản
 chuyển thư mục). Khi đăng YouTube, app dùng ảnh đã chọn này thay ảnh bìa tự động (cả khi quy tắc không bật Ảnh bìa tự động);
 *Bỏ ảnh bìa đã chọn* để quay lại tự động.
 
+**Ảnh bìa ở nền tảng khác** – cùng ảnh (đã chọn tay, không có thì tự tạo khi bật *Ảnh bìa tự động*) được gửi kèm khi đăng:
+
+| Nơi đăng | Ảnh bìa |
+|---|---|
+| Vimeo · PeerTube · Facebook Page (video thường) | gửi đúng ảnh |
+| Telegram | ảnh thu nhỏ (cạnh dài 320 px – Telegram chỉ nhận ảnh nhỏ) |
+| TikTok (đăng thẳng) · Instagram Reels | nền tảng không nhận ảnh – app đặt **khung hình đẹp nhất** của video làm ảnh bìa (mốc thời gian) |
+| Dailymotion · Facebook Reels · TikTok Hộp thư (nháp) | chưa đặt được – nền tảng tự chọn |
+
+Ảnh bìa lỗi không làm hỏng việc đăng: video vẫn lên, app báo ⚠ *Ảnh bìa tự động lỗi*.
+
 Dòng lệnh: `tVideoAuto-cli --thumb <video> [--text "chữ *nhấn*"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out ảnh.jpg]`;
 thêm `--variants 8` = 8 phương án vào thư mục `--out`.
 

@@ -632,6 +632,17 @@ from the text / theme / shape / label you enter → click one → **SAVE THUMBNA
 renames / moves). When posting to YouTube the app uses this chosen picture instead of the auto thumbnail (even if the rule's Auto
 thumbnail is off); *Remove chosen thumbnail* goes back to automatic.
 
+**Thumbnails on other platforms** – the same picture (the chosen one, otherwise auto-made when *Auto thumbnail* is on) is sent when posting:
+
+| Destination | Thumbnail |
+|---|---|
+| Vimeo · PeerTube · Facebook Page (regular video) | the picture itself |
+| Telegram | a small copy (long side 320 px – Telegram only takes small thumbnails) |
+| TikTok (direct post) · Instagram Reels | these don't take a picture – the app sets the video's **best frame** as the cover (a timestamp) |
+| Dailymotion · Facebook Reels · TikTok Inbox (draft) | not set yet – the platform picks |
+
+A thumbnail error never fails the post: the video still goes up and the app shows ⚠ *Auto thumbnail failed*.
+
 Command line: `tVideoAuto-cli --thumb <video> [--text "text *accent*"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out image.jpg]`;
 add `--variants 8` = 8 options into the `--out` folder.
 

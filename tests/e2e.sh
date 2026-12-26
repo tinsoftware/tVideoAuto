@@ -364,9 +364,17 @@ python3 "$ROOT/tests/fake_upload.py" "$UPP" "$W/ut/log.jsonl" &
 sleep 1
 ffmpeg -loglevel error -f lavfi -i testsrc=size=360x640:rate=25 -f lavfi -i sine=frequency=330 -t 5 \
   -c:v libx264 -c:a aac "$W/ut/reel.mp4"
+ffmpeg -loglevel error -f lavfi -i testsrc=size=1280x720 -frames:v 1 "$W/ut/cover.jpg"
 TVA_DATA=$W/ut/data TVA_VIMEO_API=http://127.0.0.1:$UPP/vimeo TVA_DM_API=http://127.0.0.1:$UPP/dm TVA_TG_API=http://127.0.0.1:$UPP \
   TVA_FB_API=http://127.0.0.1:$UPP/fb TVA_TIKTOK_API=http://127.0.0.1:$UPP/tk TVA_TIKTOK_CODE=tkcode TVA_RCLONE="$ROOT/tests/fake_rclone.py" FAKE_RCLONE_ROOT=$W/ut/remote \
-  FAKE_RCLONE_LOG=$W/ut/rclone.jsonl "$W/ut/uptest" "$UPP" "$W/srv/clip.mp4" "$W/ut/reel.mp4" || fail "đăng video lên nền tảng khác"
+  FAKE_RCLONE_LOG=$W/ut/rclone.jsonl "$W/ut/uptest" "$UPP" "$W/srv/clip.mp4" "$W/ut/reel.mp4" "$W/ut/cover.jpg" || fail "đăng video lên nền tảng khác"
+# ảnh bìa kèm khi đăng: Vimeo (pictures → PUT), PeerTube (thumbnailfile), Facebook (/thumbnails), Telegram (attach://), mốc giây TikTok / Reels
+grep -q '"svc": "vimeo", "step": "picture", "jpeg": true' "$W/ut/log.jsonl" || fail "Vimeo chưa nhận ảnh bìa"
+grep -q '"svc": "peertube", "step": "upload".*"thumb": true' "$W/ut/log.jsonl" || fail "PeerTube chưa nhận ảnh bìa"
+grep -q '"svc": "facebook", "step": "thumb", "ok": true, "preferred": "true"' "$W/ut/log.jsonl" || fail "Facebook chưa nhận ảnh bìa"
+grep -q '"svc": "telegram", "step": "video".*"thumb": true' "$W/ut/log.jsonl" || fail "Telegram chưa nhận ảnh bìa"
+grep -q '"thumb_offset": "1500"' "$W/ut/log.jsonl" || fail "Instagram Reels chưa có thumb_offset"
+grep -q '"cover_ms": 1500' "$W/ut/log.jsonl" || fail "TikTok chưa có video_cover_timestamp_ms"
 grep -q '"svc": "vimeo", "step": "patch"' "$W/ut/log.jsonl" || fail "Vimeo chưa nhận file"
 grep -q '"step": "finish", "complete": true, "published": "false"' "$W/ut/log.jsonl" || fail "Facebook video chưa nhận đủ / sai chế độ"
 grep -q '"step": "reel-upload", "ok": true' "$W/ut/log.jsonl" || fail "Facebook Reels chưa nhận file"

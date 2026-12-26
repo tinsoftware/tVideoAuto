@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4019] of string = (
+  EMB_EN: array[0..4021] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -490,6 +490,8 @@ const
     'Move to Trash',
     'Chuyển vào thư mục…',
     'Move to folder…',
+    'Chuẩn bị ảnh bìa…',
+    'Preparing thumbnail…',
     'Chuẩn hóa file %d/%d…',
     'Normalizing file %d/%d…',
     'Chuỗi xử lý',

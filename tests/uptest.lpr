@@ -31,8 +31,10 @@ begin
   Check(A.Kind + ' connect', UpConnect(A, User, Pass, err), A.Title + ' ' + err);
   UpSaveAccount(A);
   Check(A.Kind + ' saved', UpAccountById(A.Id, b) and (b.Secret = A.Secret), b.Title);
-  Check(A.Kind + ' upload', UpUpload(b, ParamStr(2), 'Video thử – tVideoAuto', 'Mô tả', 'a, bb, ccc', 'private', nil, nil, url, err)
-    and (url = Expect), url + ' ' + err);
+  // kèm ảnh bìa (ParamStr(4)) + mốc khung đẹp nhất 1,5 giây – nơi không nhận thì bỏ qua; ảnh bìa lỗi → UpCoverNote
+  Check(A.Kind + ' upload', UpUpload(b, ParamStr(2), 'Video thử – tVideoAuto', 'Mô tả', 'a, bb, ccc', 'private', nil, nil, url, err,
+    ParamStr(4), 1500) and (url = Expect), url + ' ' + err);
+  Check(A.Kind + ' cover', UpCoverNote = '', UpCoverNote);
 end;
 
 var
@@ -103,7 +105,7 @@ begin
     (a.Secret = 'fb-page') and (a.Extra = '555'), a.Title + ' ' + err);
   UpSaveAccount(a);
   Check('instagram private refused', not UpUpload(a, ParamStr(3), 'x', '', '', 'private', nil, nil, url, err) and (err <> ''), err);
-  Check('instagram reels', UpUpload(a, ParamStr(3), 'Reel thử', 'Mô tả #abc', 'abc, hai tu', 'public', nil, nil, url, err) and
+  Check('instagram reels', UpUpload(a, ParamStr(3), 'Reel thử', 'Mô tả #abc', 'abc, hai tu', 'public', nil, nil, url, err, '', 1500) and
     (url = 'https://www.instagram.com/reel/ABC/'), url + ' ' + err);
   // TikTok: mã ủy quyền giả (TVA_TIKTOK_CODE) → Hộp thư (inbox) / đăng thẳng (direct – chưa duyệt chỉ SELF_ONLY); mã làm mới mới được lưu
   a := Default(TUpAccount);
@@ -116,7 +118,7 @@ begin
     (url = 'https://www.tiktok.com/tiktokstudio/upload'), url + ' ' + err);
   Check('tiktok refresh saved', UpAccountById(a.Id, b) and (b.Secret = 'tkkey|tksec|tk-rt2'), b.Secret);
   b.Extra := 'direct';
-  Check('tiktok direct', UpUpload(b, ParamStr(3), 'Clip thử', '', '', 'public', nil, nil, url, err) and
+  Check('tiktok direct', UpUpload(b, ParamStr(3), 'Clip thử', '', '', 'public', nil, nil, url, err, '', 1500) and
     (url = 'https://www.tiktok.com/@/video/7123'), url + ' ' + err);
   b := Default(TUpAccount);
   b.Kind := 'tiktok';

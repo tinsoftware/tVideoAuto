@@ -105,6 +105,9 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/vimeo/videos/123/tags":
             log(svc="vimeo", step="tags", tags=[t["name"] for t in json.loads(b)])
             return self.send(200, [])
+        if self.path == "/vpic/9":
+            log(svc="vimeo", step="picture", jpeg=b[:2] == b"\xff\xd8", ctype=self.headers.get("Content-Type"))
+            return self.send(200, {})
         if self.path == "/tkup/p1":
             rng = self.headers.get("Content-Range", "")
             m = re.match(r"bytes (\d+)-(\d+)/(\d+)", rng)
@@ -124,6 +127,15 @@ class H(BaseHTTPRequestHandler):
             log(svc="vimeo", step="create", name=j["name"], desc=j.get("description", ""), view=j["privacy"]["view"], size=j["upload"]["size"])
             return self.send(201, {"uri": "/videos/123", "link": "https://vimeo.com/123",
                                    "upload": {"approach": "tus", "upload_link": BASE + "/tus/v1"}})
+        if p == "/vimeo/videos/123/pictures":
+            ok = self.auth().lower() == "bearer vtok" and json.loads(b or b"{}").get("active") is True
+            log(svc="vimeo", step="pictures", ok=ok)
+            return self.send(201 if ok else 400, {"uri": "/videos/123/pictures/9", "link": BASE + "/vpic/9", "active": True})
+        if p == "/fb/v99/thumbnails":
+            t = b.decode("latin-1")
+            log(svc="facebook", step="thumb", ok=self.auth() == "OAuth fb-page" and "\xff\xd8" in t,
+                preferred=field(t, "is_preferred"))
+            return self.send(200, {"success": True})
         if p == "/dm/oauth/v1/token":
             f = b.decode()
             if "client_id=dkey" not in f or "client_secret=dsec" not in f or "grant_type=client_credentials" not in f:
@@ -151,7 +163,8 @@ class H(BaseHTTPRequestHandler):
                 return self.send(401, {"detail": "no"})
             t = b.decode(errors="replace")
             log(svc="peertube", step="upload", channel="name=\"channelId\"\r\n\r\n7" in t,
-                privacy3="name=\"privacy\"\r\n\r\n3" in t, bytes=len(b))
+                privacy3="name=\"privacy\"\r\n\r\n3" in t, bytes=len(b),
+                thumb='name="thumbnailfile"' in t and 'name="previewfile"' in t)
             return self.send(200, {"video": {"id": 5, "uuid": "u-u-i-d", "shortUUID": "abc123"}})
         if p == "/fb/oauth/access_token":
             f = b.decode()
@@ -204,7 +217,7 @@ class H(BaseHTTPRequestHandler):
             if self.auth() != "OAuth fb-page":
                 return self.send(400, {"error": {"message": "Invalid OAuth access token", "code": 190}})
             log(svc="instagram", step="container", reels=field(t, "media_type") == "REELS",
-                resumable=field(t, "upload_type") == "resumable", caption=field(t, "caption"))
+                resumable=field(t, "upload_type") == "resumable", caption=field(t, "caption"), thumb_offset=field(t, "thumb_offset"))
             IGPOLL["n"] = 0
             return self.send(200, {"id": "c1", "uri": BASE + "/igup/c1"})
         if p == "/igup/c1":
@@ -237,7 +250,8 @@ class H(BaseHTTPRequestHandler):
                 ok = si.get("source") == "FILE_UPLOAD" and si.get("total_chunk_count") == 1 and si.get("chunk_size") == si.get("video_size")
                 pi = j.get("post_info")
                 log(svc="tiktok", step="init", inbox="/inbox/" in p, ok=ok,
-                    privacy=pi.get("privacy_level") if pi else None, title=pi.get("title") if pi else None)
+                    privacy=pi.get("privacy_level") if pi else None, title=pi.get("title") if pi else None,
+                    cover_ms=pi.get("video_cover_timestamp_ms") if pi else None)
                 TUS["tkmode"] = "inbox" if "/inbox/" in p else "direct"
                 return self.send(200, {"data": {"publish_id": "p1", "upload_url": BASE + "/tkup/p1"}, "error": {"code": "ok"}})
             if p.endswith("/status/fetch/"):
@@ -254,7 +268,8 @@ class H(BaseHTTPRequestHandler):
             if meth == "getChat":
                 return self.send(200, {"ok": True, "result": {"id": -1001234, "title": "Kênh Mẫu", "username": "kenhmau"}})
             if meth == "sendVideo":
-                log(svc="telegram", step="video", chat="-1001234" in t, bytes=len(b))
+                log(svc="telegram", step="video", chat="-1001234" in t, bytes=len(b),
+                    thumb="attach://cover" in t and 'name="cover"' in t)
                 return self.send(200, {"ok": True, "result": {"message_id": 42, "chat": {"id": -1001234, "username": "kenhmau"}}})
         self.send(404, {"error": "not found " + p})
 

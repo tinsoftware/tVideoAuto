@@ -1662,6 +1662,10 @@ function TJobThread.UploadAll(const F, Title, Desc, Tags: string; DelAfter: Bool
 var
   vid, err, url, id, ln, w, failed, pt, fp, thumb: string;
   tho: TThumbOpts;
+  coverJpg, coverTmp, ce: string;
+  coverMs: Int64;
+  coverDone: Boolean;
+  cpick: TThumbPick;
   acc: TUpAccount;
   n, ok, nDup: Integer;
   pubAt: TDateTime;
@@ -1700,6 +1704,10 @@ var
   end;
 
 begin
+  coverDone := False;
+  coverMs := -1;
+  coverJpg := '';
+  coverTmp := '';
   fp := '';
   fpDone := False;
   FYtAt := '';
@@ -1813,11 +1821,40 @@ begin
     if FpDestChecks(acc.Kind) and Dup('up:' + acc.Id, UpKindName(acc.Kind)) then
       Continue;   // trùng: không hẹn đăng lại, file vẫn giữ (ok < n)
     pt := UpPostedTitle(acc.Kind, Title);
+    // ảnh bìa cho nơi nhận ảnh (Vimeo, PeerTube, Facebook, Telegram) / mốc khung đẹp nhất (TikTok, Reels) – chuẩn bị một lần:
+    // ảnh đã chọn tay (<video>.thumb.jpg) trước, không có thì tự tạo theo quy tắc khi bật Ảnh bìa tự động
+    if not coverDone and (UpTakesCoverFile(acc.Kind) or UpTakesCoverTime(acc.Kind)) and
+      (FileExists(ThumbSidecar(F)) or FRule.AutoThumb) then
+    begin
+      coverDone := True;
+      SetMsg(FJob, _('Chuẩn bị ảnh bìa…'));
+      if ThumbBestTime(F, cpick, ce) then
+        coverMs := Round(cpick.At * 1000);
+      if FileExists(ThumbSidecar(F)) then
+        coverJpg := ThumbSidecar(F)
+      else if coverMs >= 0 then
+      begin
+        tho := ThumbOptsDefault;
+        tho.Theme := FRule.ThumbTheme;
+        tho.Layout := FRule.ThumbLayout;
+        tho.Shape := FRule.ThumbShape;
+        tho.Badge := FRule.ThumbBadge;
+        coverTmp := DataDir + 'up-thumb-' + IntToStr(FJob.Id) + '.jpg';
+        if ThumbRenderEx(F, cpick.At, StringReplace(FRule.ThumbText, '{title}', CleanTitle(Title), [rfReplaceAll, rfIgnoreCase]), tho,
+          coverTmp, ce) then
+          coverJpg := coverTmp
+        else
+          JobMgr.Event('⚠ ' + _('Ảnh bìa tự động lỗi: ') + ce);
+      end;
+    end;
     SetMsg(FJob, UpKindName(acc.Kind) + ': ' + IfThen(pt <> '', '“' + pt + '”', ExtractFileName(F)));
     UploadPct(0);
-    if UpUpload(acc, F, Title, Desc, Tags, FRule.UploadPrivacy, @UploadPct, @UpAbort, url, err) then
+    if UpUpload(acc, F, Title, Desc, Tags, FRule.UploadPrivacy, @UploadPct, @UpAbort, url, err,
+      IfThen(UpTakesCoverFile(acc.Kind), coverJpg, ''), IfThen(UpTakesCoverTime(acc.Kind), coverMs, -1)) then
     begin
       Inc(ok);
+      if UpCoverNote <> '' then   // video đã lên – ảnh bìa lỗi chỉ báo
+        JobMgr.Event('⚠ ' + _('Ảnh bìa tự động lỗi: ') + UpCoverNote);
       if FJob.Kind = jkUpload then
         FJob.DoneDests := FJob.DoneDests + ',' + Trim(id) + ',';
       Links := Links + IfThen(Links <> '', #10, '') + UpKindName(acc.Kind) + '|' + url;
@@ -1835,6 +1872,8 @@ begin
       JobMgr.Event(Format(_('Đăng lên %s lỗi: '), [UpKindName(acc.Kind)]) + err);
     end;
   end;
+  if coverTmp <> '' then
+    DeleteFile(coverTmp);
   Result := (ok = n) and ((n > 0) or (FJob.DoneDests <> '') or (FDeferred <> ''));
   JobMgr.Lock;
   try

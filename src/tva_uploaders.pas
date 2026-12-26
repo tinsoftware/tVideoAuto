@@ -53,7 +53,14 @@ function IsCloudKind(const Kind: string): Boolean;
 { tiêu đề thật sự gửi lên nền tảng (đã cắt theo giới hạn của nền tảng); '' = nơi chép file, không có tiêu đề (Drive / FTP…) }
 function UpPostedTitle(const Kind, Title: string): string;
 function UpUpload(const A: TUpAccount; const FileName, Title, Desc, Tags, Privacy: string; OnPct: TPctEvent;
-  Abort: TAbortFunc; out Url, Err: string): Boolean;
+  Abort: TAbortFunc; out Url, Err: string; const Cover: string = ''; CoverMs: Int64 = -1): Boolean;
+{ ảnh bìa khi đăng (Cover = JPG, CoverMs = mốc giây khung đẹp nhất – ms): Vimeo / PeerTube / Facebook Page (video) / Telegram gửi ảnh;
+  TikTok (đăng thẳng) / Instagram Reels chỉ nhận mốc thời gian (video_cover_timestamp_ms / thumb_offset).
+  Ảnh bìa lỗi không làm hỏng việc đăng – lý do đọc ở UpCoverNote (luồng gọi UpUpload); '' = đã đặt / không cần }
+function UpCoverNote: string;
+{ "Vimeo, PeerTube…" – nền tảng nhận ảnh bìa riêng (file) / mốc thời gian }
+function UpTakesCoverFile(const Kind: string): Boolean;
+function UpTakesCoverTime(const Kind: string): Boolean;
 
 implementation
 
@@ -79,6 +86,26 @@ function AccDir: string;
 begin
   Result := DataDir + 'upload-accounts' + PathDelim;
   ForceDirectories(Result);
+end;
+
+threadvar
+  TvCover: string;
+  TvCoverMs: Int64;
+  TvCoverNote: string;
+
+function UpCoverNote: string;
+begin
+  Result := TvCoverNote;
+end;
+
+function UpTakesCoverFile(const Kind: string): Boolean;
+begin
+  Result := (Kind = 'vimeo') or (Kind = 'peertube') or (Kind = 'facebook') or (Kind = 'telegram');
+end;
+
+function UpTakesCoverTime(const Kind: string): Boolean;
+begin
+  Result := (Kind = 'tiktok') or (Kind = 'instagram');
 end;
 
 function NullDev: string;
@@ -528,6 +555,25 @@ begin
     end;
     if Url = '' then
       Url := 'https://vimeo.com' + StringReplace(uri, '/videos', '', []);
+    // 4. ảnh bìa (không bắt buộc): tạo ảnh mới đang dùng (active) → PUT file vào link tải lên
+    if (TvCover <> '') and FileExists(TvCover) and (uri <> '') then
+    begin
+      WriteSecretFile(meta, '{"active":true}');
+      d := Api('POST', VIMEO_API + uri + '/pictures', 'Authorization: bearer ' + A.Secret,
+        ['-H', VIMEO_ACCEPT, '-H', 'Content-Type: application/json', '--data-binary', '@' + meta], code, body);
+      try
+        link := JStrPath(d, 'link');
+        if (code div 100 <> 2) or (link = '') then
+          TvCoverNote := 'Vimeo: ' + ErrText(d, code, body)
+        else if RunCapture(Curl, Concat(ProxyArgs, ['-sS', '-X', 'PUT', '-H', 'Content-Type: image/jpeg', '-T', TvCover, '-o', NullDev,
+          '-w', '%{http_code}', link]), body, 120000) <> 0 then
+          TvCoverNote := 'Vimeo: ' + Trim(body)
+        else if not StartsStr('2', Trim(body)) then
+          TvCoverNote := 'Vimeo: HTTP ' + Trim(body);
+      finally
+        d.Free;
+      end;
+    end;
     Result := True;
   finally
     DeleteFile(meta);
@@ -761,6 +807,8 @@ begin
     for t in TagList(Tags, 5) do
       if Length(t) >= 2 then
         args := Concat(args, ['--form-string', 'tags[]=' + Cut(t, 30)]);
+    if (TvCover <> '') and FileExists(TvCover) then   // ảnh bìa (thumbnail + ảnh xem trước)
+      args := Concat(args, ['-F', 'thumbnailfile=@"' + TvCover + '";type=image/jpeg', '-F', 'previewfile=@"' + TvCover + '";type=image/jpeg']);
     args := Concat(args, ['-o', resp, A.Server + '/api/v1/videos/upload']);
     CurlProgress(args, OnPct, Abort);
     if Assigned(Abort) and Abort() then
@@ -871,7 +919,7 @@ function TgUpload(const A: TUpAccount; const FileName, Title, Desc: string; OnPc
   out Url, Err: string): Boolean;
 var
   d: TJSONData;
-  body, cap, mid, chat: string;
+  body, cap, mid, chat, small: string;
 begin
   Result := False;
   Url := '';
@@ -882,8 +930,30 @@ begin
     Exit;
   end;
   cap := Cut(Trim(Title + IfThen(Desc <> '', LineEnding + LineEnding + Desc, '')), 1024);
-  d := TgCall(TgBotToken(A), 'sendVideo', ['--form-string', 'chat_id=' + A.Server, '--form-string', 'caption=' + cap,
-    '--form-string', 'supports_streaming=true', '-F', 'video=@"' + FileName + '"'], body, OnPct, Abort);
+  // ảnh bìa: Telegram nhận JPEG ≤ 320 px, ≤ 200 KB, gửi kèm (attach://)
+  small := '';
+  if (TvCover <> '') and FileExists(TvCover) and (FindTool('ffmpeg') <> '') then
+  begin
+    small := TmpName('tgthumb', '.jpg');
+    if (RunCapture(FindTool('ffmpeg'), ['-hide_banner', '-loglevel', 'error', '-i', TvCover, '-vf',
+      'scale=''if(gt(iw,ih),320,-2)'':''if(gt(iw,ih),-2,320)''', '-q:v', '5', '-y', small], body, 60000) <> 0) or not FileExists(small) then   {noi18n}
+    begin
+      TvCoverNote := 'Telegram: ffmpeg';
+      small := '';
+    end;
+  end;
+  try
+  if small <> '' then
+    d := TgCall(TgBotToken(A), 'sendVideo', ['--form-string', 'chat_id=' + A.Server, '--form-string', 'caption=' + cap,
+      '--form-string', 'supports_streaming=true', '-F', 'video=@"' + FileName + '"', '--form-string', 'thumbnail=attach://cover',
+      '-F', 'cover=@"' + small + '";type=image/jpeg'], body, OnPct, Abort)
+  else
+    d := TgCall(TgBotToken(A), 'sendVideo', ['--form-string', 'chat_id=' + A.Server, '--form-string', 'caption=' + cap,
+      '--form-string', 'supports_streaming=true', '-F', 'video=@"' + FileName + '"'], body, OnPct, Abort);
+  finally
+    if small <> '' then
+      DeleteFile(small);
+  end;
   try
     if Assigned(Abort) and Abort() then
     begin
@@ -1457,6 +1527,18 @@ begin
     d.Free;
   end;
   Url := 'https://www.facebook.com/' + A.Server + '/videos/' + vid;
+  // ảnh bìa (không bắt buộc): /{video-id}/thumbnails, ảnh ưu tiên
+  if (TvCover <> '') and FileExists(TvCover) and (vid <> '') then
+  begin
+    d := Api('POST', FbApi + '/' + vid + '/thumbnails', auth, ['-F', 'source=@"' + TvCover + '";type=image/jpeg', '-F', 'is_preferred=true'],
+      code, body);
+    try
+      if code div 100 <> 2 then
+        TvCoverNote := 'Facebook: ' + FbErr(d, code, body);
+    finally
+      d.Free;
+    end;
+  end;
   Result := True;
 end;
 
@@ -1661,8 +1743,14 @@ begin
   end;
   auth := 'Authorization: OAuth ' + A.Secret;
   // 1. tạo vùng chứa Reels, tải theo kiểu resumable
-  d := Api('POST', FbApi + '/' + A.Server + '/media', auth, ['-F', 'media_type=REELS', '-F', 'upload_type=resumable',
-    '-F', 'share_to_feed=true', '--form-string', 'caption=' + SocialCaption(Title, Desc, Tags, 30, 2200)], code, body);
+  // ảnh bìa Reels = khung hình tại thumb_offset (ms) – khung đẹp nhất (cover_url cần link ảnh công khai – không dùng)
+  if TvCoverMs >= 0 then
+    d := Api('POST', FbApi + '/' + A.Server + '/media', auth, ['-F', 'media_type=REELS', '-F', 'upload_type=resumable',
+      '-F', 'share_to_feed=true', '--form-string', 'caption=' + SocialCaption(Title, Desc, Tags, 30, 2200),
+      '-F', 'thumb_offset=' + IntToStr(TvCoverMs)], code, body)
+  else
+    d := Api('POST', FbApi + '/' + A.Server + '/media', auth, ['-F', 'media_type=REELS', '-F', 'upload_type=resumable',
+      '-F', 'share_to_feed=true', '--form-string', 'caption=' + SocialCaption(Title, Desc, Tags, 30, 2200)], code, body);
   try
     cid := JStrPath(d, 'id');
     upUrl := JStrPath(d, 'uri');
@@ -1954,6 +2042,8 @@ begin
       end;
       o.Add('post_info', TJSONObject.Create(['title', SocialCaption(Title, Desc, Tags, 30, 2200), 'privacy_level', lvl,
         'disable_comment', False, 'disable_duet', False, 'disable_stitch', False]));
+      if TvCoverMs >= 0 then   // ảnh bìa = khung hình tại mốc này (khung đẹp nhất); Hộp thư (nháp) không có tham số này
+        TJSONObject(o.Find('post_info')).Add('video_cover_timestamp_ms', TvCoverMs);
       d := TkPostJson('/v2/post/publish/video/init/', at, o, code, body);
     end
     else
@@ -2104,10 +2194,13 @@ begin
 end;
 
 function UpUpload(const A: TUpAccount; const FileName, Title, Desc, Tags, Privacy: string; OnPct: TPctEvent;
-  Abort: TAbortFunc; out Url, Err: string): Boolean;
+  Abort: TAbortFunc; out Url, Err: string; const Cover: string; CoverMs: Int64): Boolean;
 begin
   Url := '';
   Err := '';
+  TvCover := Cover;
+  TvCoverMs := CoverMs;
+  TvCoverNote := '';
   if not FileExists(FileName) then
   begin
     Err := _('Không tìm thấy file: ') + FileName;
