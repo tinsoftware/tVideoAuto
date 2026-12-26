@@ -158,6 +158,17 @@ begin
     AnsiEndsText('.fbcdn.net', h) or (h = 'fbcdn.net'));
 end;
 
+{ link ảnh (thẻ <source> của ảnh trong bài nhiều ảnh) – không phải video }
+function MatchesImage(const U: string): Boolean;
+var
+  q: string;
+begin
+  q := LowerCase(U);
+  if Pos('?', q) > 0 then
+    q := Copy(q, 1, Pos('?', q) - 1);
+  Result := AnsiEndsText('.jpg', q) or AnsiEndsText('.jpeg', q) or AnsiEndsText('.png', q) or AnsiEndsText('.webp', q);
+end;
+
 function ThreadsParse(const Html: string; out P: TThreadsPost): Boolean;
 var
   s, blk, one, u, w, h, a, b: string;
@@ -192,8 +203,13 @@ begin
       r.Free;
     end;
   end;
-  if (P.VideoUrl = '') and Match('<video\b[^>]*?\ssrc="(https?:[^"]+)"', s, u, a) and MetaCdn(u) then
-    P.VideoUrl := u;
+  // không có video_versions: link trong thẻ <video src> hoặc <source src> bên trong <video> (trang nhúng kiểu mới) – &amp; → &
+  if (P.VideoUrl = '') and Match('<(?:video|source)\b[^>]*?\ssrc="(https?:[^"]+)"', s, u, a) then
+  begin
+    u := UnHtml(u);
+    if MetaCdn(u) and not MatchesImage(u) then
+      P.VideoUrl := u;
+  end;
   if Match('<video\b[^>]*?\sposter="(https?:[^"]+)"', s, u, a) then
     P.Cover := u
   else if Match('"image_versions2":\{"candidates":\[\{[^\]]*?"url":"(https?:[^"]+)"', s, u, a) then

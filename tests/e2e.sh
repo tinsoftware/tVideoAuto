@@ -718,6 +718,8 @@ echo "$F" | grep -q 'Bài Threads mẫu & tVideoAuto' || fail "Threads: tên fil
 [ "$(stat -c%s "$F")" = "$(stat -c%s $TH/v/h720.mp4)" ] || fail "Threads: phải tải bản 720p (cao nhất)"
 TVA_DATA=$TH/data TVA_THREADS_BASE=http://127.0.0.1:$THP "$CLI" --download "https://www.threads.net/@kenh.th/post/THvid0001" --out $TH/out > $TH/d2.log 2>&1 || true
 [ "$(find $TH/out -name '*.mp4' | wc -l)" = 1 ] || fail "Threads: tải lại cùng bài phải bỏ qua (chống trùng)"
+TVA_DATA=$TH/data TVA_THREADS_BASE=http://127.0.0.1:$THP "$CLI" --download "https://www.threads.com/@kenh.th/post/THsrc0001" --out $TH/out > $TH/d4.log 2>&1 || { cat $TH/d4.log; fail "Threads: trang nhúng kiểu <source> lỗi"; }
+find $TH/out -name '*nguồn source*.mp4' | grep -q . || { cat $TH/d4.log; fail "Threads: không tải được video trong thẻ <source>"; }
 TVA_DATA=$TH/data TVA_THREADS_BASE=http://127.0.0.1:$THP "$CLI" --download "https://www.threads.com/@kenh.th/post/THimg0001" --out $TH/out > $TH/d3.log 2>&1 || true
 grep -qi 'không có video\|no video' $TH/d3.log || { cat $TH/d3.log; fail "Threads: bài chỉ có ảnh phải báo rõ"; }
 echo "✅ Threads OK"

@@ -3,6 +3,7 @@
   /share/ShareTh01                 → 302 /@kenh.th/post/THvid0001?xmt=1 (link Chia sẻ)
   /share/ShareOg01                 → 200, chỉ có og:url (trang trả thẳng)
   /@kenh.th/post/THvid0001/embed   → trang nhúng: video_versions 480p + 720p (JSON thoát lồng), tiêu đề dính giờ đăng
+  /@kenh.th/post/THsrc0001/embed   → trang nhúng kiểu mới: không có video_versions, link trong <video><source src="…&amp;…">
   /@kenh.th/post/THimg0001/embed   → bài chỉ có ảnh
   /v/<file>                        → file trong thư mục argv[2]
 Chạy: fake_threads.py <cổng> <thư mục file>"""
@@ -17,6 +18,10 @@ EMBED = ('<html><body><div><span class="BodyTextContainer">Bài <b>Threads</b> m
          '<script>{"x":"{\\"video_versions\\":[{\\"type\\":102,\\"width\\":480,\\"height\\":854,\\"url\\":\\"' + B.replace('/', '\\\\/') +
          '\\\\/v\\\\/s480.mp4\\"},{\\"type\\":101,\\"width\\":720,\\"height\\":1280,\\"url\\":\\"' + B.replace('/', '\\\\/') +
          '\\\\/v\\\\/h720.mp4?a=1\\\\u0026b=2\\"}]}"}</script></body></html>')
+
+EMBED_SRC = ('<html><body><div><span class="BodyTextContainer">Bài nguồn source mẫu</span></div>'
+             '<video controls="1" loop="1" class=""><source src="' + B + '/v/s480.mp4?x=1&amp;y=2" type="video/mp4"></video>'
+             '</body></html>')
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -39,6 +44,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, b'<html><head><meta property="og:url" content="https://www.threads.com/@kenh.th/post/THvid0001"></head></html>')
         if p == '/@kenh.th/post/THvid0001/embed':
             return self.send(200, EMBED.encode('utf-8'))
+        if p == '/@kenh.th/post/THsrc0001/embed':
+            return self.send(200, EMBED_SRC.encode('utf-8'))
         if p == '/@kenh.th/post/THimg0001/embed':
             return self.send(200, b'<html><img src="x.jpg"></html>')
         if p.startswith('/v/'):
