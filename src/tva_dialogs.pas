@@ -2181,7 +2181,7 @@ begin
   Font.Name := UIFontBody;
   Font.Size := FS(9);
   Color := clWhite;
-  w := S(580);
+  w := S(640);   // Giới thiệu 640px (tGKIT mục 7) – dòng tác giả / Ủng hộ vừa một dòng cả với phông Windows
   tw := w - S(48) - S(16);   // chừa chỗ thanh cuộn
   ClientWidth := w;
   hd := TTvaHeader.Create(Self);

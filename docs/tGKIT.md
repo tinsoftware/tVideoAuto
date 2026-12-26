@@ -111,6 +111,7 @@ Không dùng màu logo làm màu chữ hay màu nút, vì không đủ tương p
 └──────────────────────────────────────────────────────────┘
 ```
 - Chiều cao: `ClientHeight := Min(đầu + nội dung + chân, Screen.WorkAreaHeight * 85 div 100 - S(40))`. Nội dung ngắn thì hộp vừa khít; màn hình thấp thì phần nội dung cuộn, chân vẫn thấy.
+- **Bề rộng hộp Giới thiệu: `S(640)`** (mọi app tKit giống nhau – theo tNetKit) – dòng tác giả (cả email) và dòng Ủng hộ vừa một dòng ở cỡ chữ 100%, còn dư cho phông Windows rộng hơn; cỡ chữ lớn / tiếng Anh dài hơn thì phần trong ngoặc tự xuống dòng như cũ.
 - Bề rộng nội dung = bề rộng hộp − lề 2×`S(24)` − `S(16)` chừa chỗ thanh cuộn.
 - **Đo trước khi đặt.** Nhãn chưa hiện thì `AutoSize` chưa tính được, nên bề rộng là 0 và các nhãn đè lên nhau. Vì vậy:
   - đo bằng `TBitmap.Canvas` cùng phông (`TextWidth`, chiều cao theo số dòng xuống);
