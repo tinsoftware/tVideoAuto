@@ -1555,7 +1555,7 @@ msgid "Khổ ảnh bìa"
 msgstr ""
 
 #: src/tva_dialogs.pas:1339 src/tva_thumbdlg.pas:242
-msgid "Tự động: video dọc ngắn (≤ 3 phút) → ảnh dọc 9:16, video dài / ngang → ảnh ngang 16:9."
+msgid "Tự động: Short (video dọc / vuông ≤ 3 phút) → ảnh dọc 9:16, video dài → ảnh ngang 16:9."
 msgstr ""
 
 #: src/tva_dialogs.pas:1340

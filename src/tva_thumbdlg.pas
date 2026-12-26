@@ -239,7 +239,7 @@ begin
       th[i] := ThumbThemeName(i);
     f.CTheme := f.AddCombo(_('Chủ đề'), th, 0);
     f.CShape := f.AddCombo(_('Khổ ảnh'), [ThumbShapeName(0), ThumbShapeName(1), ThumbShapeName(2), ThumbShapeName(3)], 0,
-      _('Tự động: video dọc ngắn (≤ 3 phút) → ảnh dọc 9:16, video dài / ngang → ảnh ngang 16:9.'));
+      _('Tự động: Short (video dọc / vuông ≤ 3 phút) → ảnh dọc 9:16, video dài → ảnh ngang 16:9.'));
     f.EBadge := f.AddEdit(_('Nhãn góc'), '', _('VD LIVE, MỚI, PHẦN 2 – trống = không nhãn.'));
     b := TTvaButton.Create(f);
     b.Parent := f.Box;

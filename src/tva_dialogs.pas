@@ -1336,7 +1336,7 @@ begin
       thItems[i + 1] := ThumbLayoutName(i);
     cThLay := f.AddCombo(_('Bố cục ảnh bìa'), thItems, EnsureRange(R.ThumbLayout + 1, 0, THUMB_LAYOUTS));
     cThShape := f.AddCombo(_('Khổ ảnh bìa'), [ThumbShapeName(0), ThumbShapeName(1), ThumbShapeName(2), ThumbShapeName(3)],
-      EnsureRange(R.ThumbShape, 0, 3), _('Tự động: video dọc ngắn (≤ 3 phút) → ảnh dọc 9:16, video dài / ngang → ảnh ngang 16:9.'));
+      EnsureRange(R.ThumbShape, 0, 3), _('Tự động: Short (video dọc / vuông ≤ 3 phút) → ảnh dọc 9:16, video dài → ảnh ngang 16:9.'));
     eThBadge := f.AddEdit(_('Nhãn góc ảnh bìa'), R.ThumbBadge, _('VD LIVE, MỚI, PHẦN 2 – trống = không nhãn.'));
     f.Section(_('Đăng lên nền tảng khác'));
     SetLength(xDest, Length(ups));

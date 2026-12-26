@@ -620,7 +620,7 @@ themselves (no stretching, no black bars).
 - **Thumbnail theme** – color set: *Default* · *Live selling* · *Food* · *Gaming / entertainment* · *Vlog / travel* · *News*.
 - **Thumbnail layout**: *Auto* (with text → Big text + frame) · *Full frame, text below* · *Big text + frame* (text column on a color panel,
   frame on the right – vertical: text on top, frame below) · *Full frame, text on color* · *Color border, text on top*.
-- **Thumbnail shape**: *Auto* – **short vertical** videos (≤ 3 min: Shorts, Reels, TikTok) → **vertical 1080×1920**, long / landscape
+- **Thumbnail shape**: *Auto* – **short vertical / square** videos (≤ 3 min – Shorts, Reels, TikTok) → **vertical 1080×1920**, long / landscape
   videos → **landscape 1280×720**; or force Landscape 16:9 · Vertical 9:16 · Square 1:1.
 - **Thumbnail corner label**: e.g. `LIVE`, `NEW`, `PART 2` – top right, on the accent color.
 - Everything runs **on your computer with ffmpeg** – no AI, the video is not sent anywhere; bold Chakra Petch font.

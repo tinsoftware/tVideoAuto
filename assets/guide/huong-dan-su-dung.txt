@@ -269,7 +269,7 @@ P	*Quy tắc › Sửa › Tải lên YouTube* › **Ảnh bìa tự động**: 
 LI	**Chữ trên ảnh bìa** (tùy chọn): VD `{title}` (tiêu đề đăng) hoặc chữ cố định. Viết `*chữ*` để tô **màu nhấn** cụm đó (cụm nhấn bắt đầu dòng mới); cỡ chữ tự co cho vừa (≤ 3 dòng), không cắt chữ. Để trống = ảnh không chữ.
 LI	**Chủ đề ảnh bìa** – bộ màu: *Mặc định* · *Bán hàng live* · *Ẩm thực* · *Game / giải trí* · *Vlog / du lịch* · *Tin tức*.
 LI	**Bố cục ảnh bìa**: *Tự chọn* (có chữ → Chữ lớn + khung hình) · *Toàn khung, chữ dưới* · *Chữ lớn + khung hình* (cột chữ trên nền màu, khung hình bên phải – ảnh dọc: chữ trên, khung hình dưới) · *Khung đầy, chữ nền màu* · *Viền màu, chữ trên*.
-LI	**Khổ ảnh bìa**: *Tự động* – video **dọc và ngắn** (≤ 3 phút: Shorts, Reels, TikTok) → ảnh **dọc 1080×1920**, video dài / ngang → ảnh **ngang 1280×720**; hoặc chọn hẳn Ngang 16:9 · Dọc 9:16 · Vuông 1:1.
+LI	**Khổ ảnh bìa**: *Tự động* – video **dọc / vuông và ngắn** (≤ 3 phút – Short: Shorts, Reels, TikTok) → ảnh **dọc 1080×1920**, video dài / ngang → ảnh **ngang 1280×720**; hoặc chọn hẳn Ngang 16:9 · Dọc 9:16 · Vuông 1:1.
 LI	**Nhãn góc ảnh bìa**: VD `LIVE`, `MỚI`, `PHẦN 2` – góc trên phải, nền màu nhấn.
 LI	Mọi thứ chạy **ngay trên máy bằng ffmpeg** – không dùng AI, không gửi video đi đâu; phông Chakra Petch đậm (đủ dấu tiếng Việt).
 LI	Tốn **50 đơn vị hạn mức** / video. YouTube chỉ cho đặt ảnh bìa tùy chỉnh khi kênh đã **xác minh số điện thoại** (youtube.com/verify) – chưa xác minh thì video vẫn đăng, app báo ⚠ *Ảnh bìa tự động lỗi*.

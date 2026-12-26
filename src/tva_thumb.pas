@@ -434,9 +434,9 @@ begin
   Result := Shape;
   if Result <> THUMB_SHAPE_AUTO then
     Exit;
-  // video dài → ảnh ngang (YouTube / Facebook); chỉ video DỌC và NGẮN (≤ 3 phút – Shorts / Reels / TikTok) → ảnh dọc
+  // video dài → ảnh ngang (YouTube / Facebook); Short = video DỌC hoặc VUÔNG và NGẮN (≤ 3 phút – như YouTube Shorts / Reels / TikTok) → ảnh dọc
   Result := THUMB_SHAPE_WIDE;
-  if VideoWH(Video, w, h) and (h > w) and (FFDuration(Video) <= 180) then
+  if VideoWH(Video, w, h) and (h >= w) and (FFDuration(Video) <= 180) then
     Result := THUMB_SHAPE_TALL;
 end;
 

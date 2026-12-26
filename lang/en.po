@@ -1554,8 +1554,8 @@ msgid "Khổ ảnh bìa"
 msgstr "Thumbnail shape"
 
 #: src/tva_dialogs.pas:1339 src/tva_thumbdlg.pas:242
-msgid "Tự động: video dọc ngắn (≤ 3 phút) → ảnh dọc 9:16, video dài / ngang → ảnh ngang 16:9."
-msgstr "Auto: short vertical videos (≤ 3 min) → vertical 9:16, long / landscape videos → landscape 16:9."
+msgid "Tự động: Short (video dọc / vuông ≤ 3 phút) → ảnh dọc 9:16, video dài → ảnh ngang 16:9."
+msgstr "Auto: Shorts (vertical / square video ≤ 3 min) → vertical 9:16, long videos → landscape 16:9."
 
 #: src/tva_dialogs.pas:1340
 msgid "Nhãn góc ảnh bìa"
@@ -8448,6 +8448,9 @@ msgstr "tVideoAuto is already running (see the icon in the system tray)."
 
 #~ msgid "Tự mở lại lúc %s (giờ máy); file vẫn giữ trên máy – tải lên lại từ Lịch sử."
 #~ msgstr "Resumes at %s (local time); the file stays on this computer – upload again from History."
+
+#~ msgid "Tự động: video dọc ngắn (≤ 3 phút) → ảnh dọc 9:16, video dài / ngang → ảnh ngang 16:9."
+#~ msgstr "Auto: short vertical videos (≤ 3 min) → vertical 9:16, long / landscape videos → landscape 16:9."
 
 #~ msgid "VD 19:00-23:59;05:00-08:00 · qua nửa đêm: 22:00-02:00 · để trống = cả ngày."
 #~ msgstr "E.g. 19:00-23:59;05:00-08:00 · past midnight: 22:00-02:00 · empty = all day."

@@ -584,7 +584,7 @@ Video dọc / vuông được đặt giữa trên nền chính nó làm mờ (kh
 - **Chủ đề ảnh bìa** – bộ màu: *Mặc định* · *Bán hàng live* · *Ẩm thực* · *Game / giải trí* · *Vlog / du lịch* · *Tin tức*.
 - **Bố cục ảnh bìa**: *Tự chọn* (có chữ → Chữ lớn + khung hình) · *Toàn khung, chữ dưới* · *Chữ lớn + khung hình* (cột chữ trên nền màu, khung
   hình bên phải – ảnh dọc: chữ trên, khung hình dưới) · *Khung đầy, chữ nền màu* · *Viền màu, chữ trên*.
-- **Khổ ảnh bìa**: *Tự động* – video **dọc và ngắn** (≤ 3 phút: Shorts, Reels, TikTok) → ảnh **dọc 1080×1920**, video dài / ngang → ảnh **ngang
+- **Khổ ảnh bìa**: *Tự động* – video **dọc / vuông và ngắn** (≤ 3 phút – Short: Shorts, Reels, TikTok) → ảnh **dọc 1080×1920**, video dài / ngang → ảnh **ngang
   1280×720**; hoặc chọn hẳn Ngang 16:9 · Dọc 9:16 · Vuông 1:1.
 - **Nhãn góc ảnh bìa**: VD `LIVE`, `MỚI`, `PHẦN 2` – góc trên phải, nền màu nhấn.
 - Mọi thứ chạy **ngay trên máy bằng ffmpeg** – không dùng AI, không gửi video đi đâu; phông Chakra Petch đậm (đủ dấu tiếng Việt).
