@@ -55,7 +55,7 @@ function Sha256File(const FN: string): string;
 implementation
 
 uses
-  StrUtils, fpjson, jsonparser, Zipper, tva_brand, tva_sys, tva_model, tva_i18n;
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} StrUtils, fpjson, jsonparser, Zipper, tva_brand, tva_sys, tva_model, tva_i18n;
 
 { ---------- SHA-256 (FIPS 180-4) ---------- }
 
@@ -489,18 +489,41 @@ end;
 
 { ---------- áp dụng ---------- }
 
+{ liên kết tượng trưng (Unix): kiểm bằng lstat – FindFirst báo thuộc tính của ĐÍCH }
+function IsSymLink(const FN: string): Boolean;
+{$IFDEF UNIX}
+var
+  st: Stat;
+begin
+  Result := (fpLStat(FN, st) = 0) and fpS_ISLNK(st.st_mode);
+end;
+{$ELSE}
+begin
+  Result := False;
+end;
+{$ENDIF}
+
 procedure RemoveTree(const Dir: string);
 var
   sr: TSearchRec;
   p: string;
 begin
   p := IncludeTrailingPathDelimiter(Dir);
+  if IsSymLink(ExcludeTrailingPathDelimiter(Dir)) then
+  begin
+    DeleteFile(ExcludeTrailingPathDelimiter(Dir));   // chỉ gỡ liên kết
+    Exit;
+  end;
   if FindFirst(p + '*', faAnyFile, sr) = 0 then
   try
     repeat
       if (sr.Name = '.') or (sr.Name = '..') then
         Continue;
-      if (sr.Attr and faDirectory) <> 0 then
+      // liên kết tới thư mục (VD Versions/Current trong gói .app): chỉ gỡ liên kết – trước đây đi theo và xoá
+      // nội dung thư mục đích (kể cả nằm ngoài cây đang xoá)
+      if IsSymLink(p + sr.Name) then
+        DeleteFile(p + sr.Name)
+      else if (sr.Attr and faDirectory) <> 0 then
         RemoveTree(p + sr.Name)
       else
         DeleteFile(p + sr.Name);
