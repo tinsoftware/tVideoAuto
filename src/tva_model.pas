@@ -267,6 +267,7 @@ type
     function FindDuplicate(P: TPlatform; const UrlOrHandle: string; const ExceptId: string = ''): TChannel;
     function ChannelById(const Id: string): TChannel;
     function RuleByName(const Name: string): TRule;   // không có → quy tắc đầu tiên
+    function FindRule(const Name: string): TRule;     // đúng tên (không phân biệt hoa thường); không có → nil
     function Rule(I: Integer): TRule;
     procedure EnsureDefaultRules;
     procedure EnsureDefaultPresets;
@@ -1871,6 +1872,24 @@ begin
     if SameText(Rule(i).Name, Name) then
       Exit(Rule(i));
   Result := Rule(0);
+end;
+
+{ quy tắc đã bị xoá / đổi tên → nil (RuleByName trả quy tắc đầu tiên – dùng khi cần biết chắc quy tắc còn hay không,
+  VD hẹn đăng lại: không đăng nhầm theo nơi đăng của quy tắc khác) }
+function TStore.FindRule(const Name: string): TRule;
+var
+  i: Integer;
+begin
+  Result := nil;
+  if Name = '' then
+    Exit;
+  for i := 0 to Rules.Count - 1 do
+    if SameText(Rule(i).Name, Name) then
+      Exit(Rule(i));
+  // quy tắc mặc định lưu tên tiếng Việt (msgid) – nhận cả tên đang hiển thị (VD tiếng Anh)
+  for i := 0 to Rules.Count - 1 do
+    if SameText(_(Rule(i).Name), Name) then
+      Exit(Rule(i));
 end;
 
 function TStore.Profile(I: Integer): TProfile;
