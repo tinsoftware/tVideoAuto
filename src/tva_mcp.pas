@@ -522,6 +522,18 @@ begin
   end;
 end;
 
+{ link nhận từ trợ lý AI: http(s), không khoảng trắng / ký tự điều khiển, ≤ 4096 ký tự (như inbox của extension) }
+function IsHttpLink(const U: string): Boolean;
+var
+  ch: Char;
+begin
+  Result := (StartsText('http://', U) or StartsText('https://', U)) and (Length(U) > 10) and (Length(U) <= 4096);
+  if Result then
+    for ch in U do
+      if ch <= ' ' then
+        Exit(False);
+end;
+
 function ToolDownload(A: TJSONObject): TJSONObject;
 var
   urls: TStringArray;
@@ -564,9 +576,9 @@ begin
   dup := TJSONArray.Create;
   for u in urls do
   begin
-    if not (StartsText('http://', u) or StartsText('https://', u)) then
+    if not IsHttpLink(u) then
     begin
-      dup.Add(u + ' – ' + _('không phải link http(s)'));
+      dup.Add(Copy(u, 1, 200) + ' – ' + _('không phải link http(s)'));
       Continue;
     end;
     if JobMgr.HasUrl(u) then
@@ -627,16 +639,17 @@ function ToolStop(A: TJSONObject): TJSONObject;
 var
   id: Integer;
   t, st, code: string;
-  lv: Boolean;
+  lv, conf: Boolean;
 begin
   id := JIntA(A, 'id', -1);
   if not JobBrief(id, t, st, lv) then
     Fail(_('Không có việc này trong hàng đợi.'));
+  conf := Confirmed(A, 'stop_job', IntToStr(id), code);   // mã sai → Fail trước khi tạo Result (không rò bộ nhớ)
   Result := TJSONObject.Create;
   Result.Add('id', id);
   Result.Add('title', t);
   Result.Add('state', st);
-  if not Confirmed(A, 'stop_job', IntToStr(id), code) then
+  if not conf then
   begin
     AddPlan(Result, 'stop_job', Format('Stop job #%d "%s" (%s). ', [id, t, st]) +   {noi18n}
       IfThen(lv, 'The live recording stops and the recorded part is kept; tVideoAuto will not re-record this live by itself.',   {noi18n}
@@ -742,18 +755,19 @@ end;
 function ToolWatch(A: TJSONObject): TJSONObject;
 var
   u, code: string;
-  lv, nv: Boolean;
+  lv, nv, conf: Boolean;
 begin
   u := Trim(JStrA(A, 'url'));
-  if not (StartsText('http://', u) or StartsText('https://', u)) then
+  if not IsHttpLink(u) then
     Fail(_('Thiếu link kênh.'));
   lv := JBoolA(A, 'record_live', True);
   nv := JBoolA(A, 'new_videos', True);
   if not (lv or nv) then
     Fail('record_live and new_videos are both false – nothing to watch');   {noi18n}
+  conf := Confirmed(A, 'watch_channel', u + '|' + BoolToStr(lv, True) + '|' + BoolToStr(nv, True), code);
   Result := TJSONObject.Create;
   Result.Add('url', u);
-  if not Confirmed(A, 'watch_channel', u + '|' + BoolToStr(lv, True) + '|' + BoolToStr(nv, True), code) then
+  if not conf then
   begin
     AddPlan(Result, 'watch_channel', 'Add ' + u + ' to watched channels: ' +   {noi18n}
       IfThen(lv, 'record lives automatically', '') + IfThen(lv and nv, ' and ', '') + IfThen(nv, 'download new videos automatically', '') +   {noi18n}
@@ -926,7 +940,7 @@ var
   h: THistItems;
   it: THistItem;
   i: Integer;
-  found: Boolean;
+  found, conf: Boolean;
   j: TJob;
 begin
   Store.Lock;
@@ -962,10 +976,11 @@ begin
     it.Title := JStrA(A, 'title', ChangeFileExt(ExtractFileName(fn), ''));
     it.Size := FileSizeOf(fn);
   end;
+  conf := Confirmed(A, 'upload_video', fn + '|' + rn, code);
   Result := TJSONObject.Create;
   Result.Add('file', fn);
   Result.Add('rule', rn);
-  if not Confirmed(A, 'upload_video', fn + '|' + rn, code) then
+  if not conf then
   begin
     AddPlan(Result, 'upload_video', Format('Upload "%s" (%s, title "%s") with rule "%s" to: %s. ',   {noi18n}
       [ExtractFileName(fn), HumanBytes(it.Size), it.Title, rn, dests]) +

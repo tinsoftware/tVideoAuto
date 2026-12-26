@@ -131,7 +131,9 @@ begin
   ForceDirectories(ModelDir);
   if Assigned(Log) then
     Log(Format(_('Đang tải mô hình nhận dạng giọng nói %s (%d MB)…'), [SUB_MODELS[i], SUB_MODEL_MB[i]]));
-  Result := (RunCapture(CurlExe, ['-L', '--fail', '--retry', '3', '-sS', '-C', '-', '-o', part, url], o, 0) = 0) and
+  // không giới hạn tổng thời gian (mô hình tới ~1,6 GB) nhưng kết nối đứng yên 2 phút thì dừng – không treo việc / hộp cài mãi
+  Result := (RunCapture(CurlExe, ['-L', '--fail', '--retry', '3', '-sS', '--connect-timeout', '30',
+    '--speed-limit', '1', '--speed-time', '120', '-C', '-', '-o', part, url], o, 0) = 0) and
     (FileSizeOf(part) > 1024 * 1024);
   if Result then
   begin
@@ -170,7 +172,8 @@ begin
   zip := dir + 'whisper.zip';
   if Assigned(Log) then
     Log(_('Đang tải whisper.cpp…'));
-  Result := (RunCapture(CurlExe, ['-L', '--fail', '--retry', '3', '-sS', '-o', zip,
+  Result := (RunCapture(CurlExe, ['-L', '--fail', '--retry', '3', '-sS', '--connect-timeout', '30', '--speed-limit', '1',
+    '--speed-time', '120', '-o', zip,
     'https://github.com/ggml-org/whisper.cpp/releases/latest/download/whisper-bin-x64.zip'], o, 0) = 0) and (FileSizeOf(zip) > 0);
   if Result then
   begin

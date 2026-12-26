@@ -20,8 +20,8 @@ type
 
   TMonitor = class(TThread)
   private
-    FRunning: Integer;     // số luồng kiểm tra đang chạy
     FSpread: Boolean;      // đã rải lần kiểm tra đầu của kênh cả ngày
+    FLastErr: string;      // lỗi vòng gần nhất (không báo lặp mỗi giây)
     procedure PlanLive;
   protected
     procedure Execute; override;
@@ -47,16 +47,20 @@ implementation
 uses
   DateUtils, Math, tva_model, tva_ytdlp, tva_jobs, tva_i18n, tva_polite;
 
+var
+  { số luồng kiểm tra đang chạy – biến của unit (không phải trường của TMonitor): luồng kiểm tra tự giải phóng có thể
+    chạy lâu hơn TMonitor (yt-dlp tới 2 phút) – trước đây giảm đếm trên TMonitor đã Free khi thoát app → hỏng bộ nhớ }
+  GChecks: Integer = 0;
+
 type
   TCheckThread = class(TThread)
   private
-    FMon: TMonitor;
     FId: string;
     FKind: TCheckKind;
   protected
     procedure Execute; override;
   public
-    constructor Create(AMon: TMonitor; const AId: string; AKind: TCheckKind);
+    constructor Create(const AId: string; AKind: TCheckKind);
   end;
 
 function InWindowSpec(const Spec: string): Boolean;
@@ -66,14 +70,18 @@ end;
 
 { TCheckThread }
 
-constructor TCheckThread.Create(AMon: TMonitor; const AId: string; AKind: TCheckKind);
+constructor TCheckThread.Create(const AId: string; AKind: TCheckKind);
 begin
-  FMon := AMon;
   FId := AId;
   FKind := AKind;
   FreeOnTerminate := True;
-  InterLockedIncrement(AMon.FRunning);
-  inherited Create(False);
+  InterLockedIncrement(GChecks);
+  try
+    inherited Create(False);
+  except
+    InterLockedDecrement(GChecks);   // không tạo được luồng → không giữ chỗ trong MAX_CHECKS mãi
+    raise;
+  end;
 end;
 
 procedure TCheckThread.Execute;
@@ -247,7 +255,7 @@ begin
     finally
       Store.Unlock;
     end;
-    InterLockedDecrement(FMon.FRunning);
+    InterLockedDecrement(GChecks);
     JobMgr.Changed;
   end;
 end;
@@ -362,68 +370,83 @@ begin
   try
     while not Terminated do
     begin
-      JobMgr.Tick;
-      if Enabled and not JobMgr.Shutdown and InWindowSpec(Store.Settings.MonitorWindow) then
-      begin
-        todo.Clear;
-        newOk := InWindowSpec(Store.Settings.NewWindow);
-        Store.Lock;
-        try
-          PlanLive;
-          for i := 0 to Store.Channels.Count - 1 do
-          begin
-            c := Store.Channel(i);
-            if (not c.Enabled) or c.Checking then
-              Continue;
-            // nền tảng vừa báo gọi quá dày → không hỏi kênh nào của nền tảng đó cho tới hết thời gian nghỉ;
-            // hết nghỉ: kênh có khung giờ hỏi trước (rải trong 30 giây), kênh cả ngày rải ngẫu nhiên trong một chu kỳ – không hỏi dồn
-            if PoliteBlocked(PlatformKeys[c.Platform], blkEnd) then
+      // một vòng lỗi (hết luồng hệ thống, ổ / mạng…) không được làm chết luồng theo dõi suốt phiên – ghi sự kiện, vòng sau thử lại
+      try
+        JobMgr.Tick;
+        if Enabled and not JobMgr.Shutdown and InWindowSpec(Store.Settings.MonitorWindow) then
+        begin
+          todo.Clear;
+          newOk := InWindowSpec(Store.Settings.NewWindow);
+          Store.Lock;
+          try
+            PlanLive;
+            for i := 0 to Store.Channels.Count - 1 do
             begin
-              c.StatusText := Format(_('Nền tảng đang giới hạn tần suất – tạm nghỉ tới %s'), [FormatDateTime('hh:nn', blkEnd)]);
-              if c.NextLiveCheck < blkEnd then
+              c := Store.Channel(i);
+              if (not c.Enabled) or c.Checking then
+                Continue;
+              // nền tảng vừa báo gọi quá dày → không hỏi kênh nào của nền tảng đó cho tới hết thời gian nghỉ;
+              // hết nghỉ: kênh có khung giờ hỏi trước (rải trong 30 giây), kênh cả ngày rải ngẫu nhiên trong một chu kỳ – không hỏi dồn
+              if PoliteBlocked(PlatformKeys[c.Platform], blkEnd) then
+              begin
+                c.StatusText := Format(_('Nền tảng đang giới hạn tần suất – tạm nghỉ tới %s'), [FormatDateTime('hh:nn', blkEnd)]);
+                if c.NextLiveCheck < blkEnd then
+                  if c.LivePrio then
+                    c.NextLiveCheck := IncSecond(blkEnd, Random(30))
+                  else
+                    c.NextLiveCheck := IncSecond(blkEnd, 30 + Random(Max(30, c.LiveEffSec)));
+                Continue;
+              end;
+              // vừa hết nghỉ: bỏ dòng "tạm nghỉ tới …" cũ, báo giờ hỏi lại
+              if (c.StatusText <> '') and (Pos(LimitPrefix, c.StatusText) = 1) then
+                c.StatusText := Format(_('Chờ lượt kiểm tra (giãn cách) – lúc %s'), [FormatDateTime('hh:nn:ss', Max(Now, c.NextLiveCheck))]);
+              if c.WatchLive and c.InHours(Now) and (Now >= c.NextLiveCheck) and
+                not JobMgr.HasActiveLive(c.Id) then
+              begin
+                // L0 = kênh đang trong khung giờ riêng (ưu tiên), L1 = kênh cả ngày
                 if c.LivePrio then
-                  c.NextLiveCheck := IncSecond(blkEnd, Random(30))
+                  todo.Add('L0' + c.Id)
                 else
-                  c.NextLiveCheck := IncSecond(blkEnd, 30 + Random(Max(30, c.LiveEffSec)));
-              Continue;
+                  todo.Add('L1' + c.Id);
+              end
+              else if c.WatchNew and newOk and c.InHours(Now) and
+                ((c.LastNewCheck = 0) or (MinutesBetween(Now, c.LastNewCheck) >= Max(5, c.NewEveryMin))) then
+                todo.Add('N' + c.Id);
             end;
-            // vừa hết nghỉ: bỏ dòng "tạm nghỉ tới …" cũ, báo giờ hỏi lại
-            if (c.StatusText <> '') and (Pos(LimitPrefix, c.StatusText) = 1) then
-              c.StatusText := Format(_('Chờ lượt kiểm tra (giãn cách) – lúc %s'), [FormatDateTime('hh:nn:ss', Max(Now, c.NextLiveCheck))]);
-            if c.WatchLive and c.InHours(Now) and (Now >= c.NextLiveCheck) and
-              not JobMgr.HasActiveLive(c.Id) then
+            // ưu tiên live (không xem lại được), trong đó kênh có khung giờ trước; 'N' (video mới) sau cùng
+            todo.Sort;
+            for k := 0 to todo.Count - 1 do
             begin
-              // L0 = kênh đang trong khung giờ riêng (ưu tiên), L1 = kênh cả ngày
-              if c.LivePrio then
-                todo.Add('L0' + c.Id)
+              if GChecks >= MAX_CHECKS then
+                Break;
+              if todo[k][1] = 'L' then
+                c := Store.ChannelById(Copy(todo[k], 3, MaxInt))
               else
-                todo.Add('L1' + c.Id);
-            end
-            else if c.WatchNew and newOk and c.InHours(Now) and
-              ((c.LastNewCheck = 0) or (MinutesBetween(Now, c.LastNewCheck) >= Max(5, c.NewEveryMin))) then
-              todo.Add('N' + c.Id);
+                c := Store.ChannelById(Copy(todo[k], 2, MaxInt));
+              if c = nil then
+                Continue;
+              c.Checking := True;
+              try
+                if todo[k][1] = 'L' then
+                  TCheckThread.Create(c.Id, ckLive)
+                else
+                  TCheckThread.Create(c.Id, ckNew);
+              except
+                c.Checking := False;   // không kẹt "đang kiểm tra" – vòng sau thử lại
+                raise;
+              end;
+            end;
+          finally
+            Store.Unlock;
           end;
-          // ưu tiên live (không xem lại được), trong đó kênh có khung giờ trước; 'N' (video mới) sau cùng
-          todo.Sort;
-          for k := 0 to todo.Count - 1 do
-          begin
-            if FRunning >= MAX_CHECKS then
-              Break;
-            if todo[k][1] = 'L' then
-              c := Store.ChannelById(Copy(todo[k], 3, MaxInt))
-            else
-              c := Store.ChannelById(Copy(todo[k], 2, MaxInt));
-            if c = nil then
-              Continue;
-            c.Checking := True;
-            if todo[k][1] = 'L' then
-              TCheckThread.Create(Self, c.Id, ckLive)
-            else
-              TCheckThread.Create(Self, c.Id, ckNew);
-          end;
-        finally
-          Store.Unlock;
         end;
+      except
+        on E: Exception do
+          if not Terminated and (E.Message <> FLastErr) then
+          begin
+            FLastErr := E.Message;
+            JobMgr.Event(_('Lỗi theo dõi kênh: ') + E.Message);
+          end;
       end;
       for i := 1 to 10 do
       begin
@@ -434,7 +457,7 @@ begin
     end;
     // chờ các luồng kiểm tra kết thúc
     i := 0;
-    while (FRunning > 0) and (i < 100) do
+    while (GChecks > 0) and (i < 100) do
     begin
       Sleep(100);
       Inc(i);

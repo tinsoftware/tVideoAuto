@@ -160,14 +160,17 @@ begin
   end;
 end;
 
+{ ghi .tmp rồi đổi tên (ổ đầy / mất điện giữa chừng không làm mất mã kích hoạt đang có); lỗi → văng lỗi như trước }
 procedure WriteTextFile(const FN, S: string);
 var
   sl: TStringList;
+  err: string;
 begin
   sl := TStringList.Create;
   try
     sl.Text := S;
-    sl.SaveToFile(FN);
+    if not SaveLinesSafe(sl, FN, err) then
+      raise EInOutError.Create(err);
   finally
     sl.Free;
   end;

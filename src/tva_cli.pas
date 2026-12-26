@@ -1071,9 +1071,15 @@ begin
         WriteLn(_('Không thấy file trên máy.'));
         Exit(1);
       end;
-      if Store.RuleByName(OptVal('--rule')) = nil then
+      // tên quy tắc phải đúng (trước đây tên sai vẫn chạy theo quy tắc đầu tiên – có thể đăng nhầm nơi)
+      if OptVal('--rule') = '' then
       begin
         WriteLn(_('Chưa chọn quy tắc (--rule <tên>).'));
+        Exit(1);
+      end;
+      if Store.FindRule(OptVal('--rule')) = nil then
+      begin
+        WriteLn(Format(_('Không có quy tắc "%s".'), [OptVal('--rule')]));
         Exit(1);
       end;
       hi := Default(THistItem);
@@ -1081,7 +1087,7 @@ begin
       hi.FilePath := url;
       hi.Title := IfThen(OptVal('--title') <> '', OptVal('--title'), ChangeFileExt(ExtractFileName(url), ''));
       hi.Size := FileSizeOf(url);
-      JobMgr.AddUpload(hi, OptVal('--rule'), False, '', HasOpt('--allow-dup'));
+      JobMgr.AddUpload(hi, Store.FindRule(OptVal('--rule')).Name, False, '', HasOpt('--allow-dup'));
       Result := WaitJobs;
     end
     else if HasOpt('--process') then
