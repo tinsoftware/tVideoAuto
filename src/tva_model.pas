@@ -125,7 +125,11 @@ type
     NoDupPost: Boolean;     // không đăng video trùng nội dung đã đăng lên cùng kênh (tva_dupcheck) – mặc định bật
     UploadSubs: Boolean;    // tải file phụ đề (.srt cùng tên – bước subs=srt / Phụ đề tự động) lên YouTube
     AutoThumb: Boolean;     // Ảnh bìa tự động cho YouTube (tva_thumb: khung hình đẹp nhất + chữ ThumbText)
-    ThumbText: string;      // chữ trên ảnh bìa ({title} = tiêu đề đăng; trống = không chữ)
+    ThumbText: string;      // chữ trên ảnh bìa ({title} = tiêu đề đăng; trống = không chữ; *chữ* = tô màu nhấn)
+    ThumbTheme: Integer;    // tva_thumb: 0 Mặc định · 1 Bán hàng live · 2 Ẩm thực · 3 Game · 4 Vlog · 5 Tin tức
+    ThumbLayout: Integer;   // -1 tự chọn · 0 Toàn khung, chữ dưới · 1 Chữ lớn + khung hình · 2 Khung đầy, chữ nền màu · 3 Viền màu, chữ trên
+    ThumbShape: Integer;    // 0 tự động (video dọc ≤ 3 phút → dọc, còn lại ngang) · 1 ngang · 2 dọc · 3 vuông
+    ThumbBadge: string;     // nhãn góc ("LIVE", "MỚI"…) – trống = không
     Highlights: Integer;    // tự cắt N clip nổi bật sau khi ghi live (0 = tắt) – tva_highlight
     HlSec: Integer;         // độ dài mỗi clip nổi bật (giây)
     HlVertical: Boolean;    // clip nổi bật cắt dọc 9:16
@@ -1281,6 +1285,7 @@ begin
   UploadPrivacy := 'private';
   UploadTags := '';
   NoDupPost := True;
+  ThumbLayout := -1;
   HlSec := 45;
   HlVertical := True;
   PostFrom := '07:00';
@@ -1318,6 +1323,10 @@ begin
   UploadSubs := Src.UploadSubs;
   AutoThumb := Src.AutoThumb;
   ThumbText := Src.ThumbText;
+  ThumbTheme := Src.ThumbTheme;
+  ThumbLayout := Src.ThumbLayout;
+  ThumbShape := Src.ThumbShape;
+  ThumbBadge := Src.ThumbBadge;
   Highlights := Src.Highlights;
   HlSec := Src.HlSec;
   HlVertical := Src.HlVertical;
@@ -1359,6 +1368,14 @@ begin
     Result.Add('autoThumb', True);
   if ThumbText <> '' then
     Result.Add('thumbText', ThumbText);
+  if ThumbTheme <> 0 then
+    Result.Add('thumbTheme', ThumbTheme);
+  if ThumbLayout <> -1 then
+    Result.Add('thumbLayout', ThumbLayout);
+  if ThumbShape <> 0 then
+    Result.Add('thumbShape', ThumbShape);
+  if ThumbBadge <> '' then
+    Result.Add('thumbBadge', ThumbBadge);
   if Highlights > 0 then
   begin
     Result.Add('highlights', Highlights);
@@ -1401,6 +1418,10 @@ begin
   UploadSubs := JBool(O, 'uploadSubs', False);
   AutoThumb := JBool(O, 'autoThumb', False);
   ThumbText := JStr(O, 'thumbText', '');
+  ThumbTheme := JInt(O, 'thumbTheme', 0);
+  ThumbLayout := JInt(O, 'thumbLayout', -1);
+  ThumbShape := JInt(O, 'thumbShape', 0);
+  ThumbBadge := JStr(O, 'thumbBadge', '');
   Highlights := JInt(O, 'highlights', 0);
   HlSec := JInt(O, 'highlightSec', 45);
   HlVertical := JBool(O, 'highlightVertical', True);

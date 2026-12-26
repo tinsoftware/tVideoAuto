@@ -29,6 +29,38 @@ function ThumbBestTime(const Video: string; out Pick: TThumbPick; out Err: strin
 function ThumbRender(const Video: string; At: Double; const Text, OutJpg: string; out Err: string): Boolean;
 { ThumbBestTime + ThumbRender }
 function MakeAutoThumb(const Video, Text, OutJpg: string; out Err: string): Boolean;
+
+const
+  THUMB_THEMES = 6;    // 0 Mặc định · 1 Bán hàng live · 2 Ẩm thực · 3 Game / giải trí · 4 Vlog / du lịch · 5 Tin tức
+  THUMB_LAYOUTS = 4;   // 0 Toàn khung, chữ dưới · 1 Chữ lớn + khung hình · 2 Khung đầy, chữ nền màu · 3 Viền màu, chữ trên
+  THUMB_SHAPE_AUTO = 0; THUMB_SHAPE_WIDE = 1; THUMB_SHAPE_TALL = 2; THUMB_SHAPE_SQUARE = 3;
+
+type
+  { cách dựng ảnh bìa: chủ đề (màu), bố cục, khổ (0 tự động: video dọc ≤ 3 phút → dọc 9:16, còn lại ngang 16:9), nhãn góc }
+  TThumbOpts = record
+    Theme, Layout, Shape: Integer;   // Layout < 0 = tự chọn (có chữ → 1, không chữ → 0)
+    Badge: string;                   // "LIVE", "MỚI"… – trống = không nhãn
+  end;
+  TThumbTimes = array of Double;
+
+function ThumbOptsDefault: TThumbOpts;
+function ThumbThemeName(I: Integer): string;
+function ThumbLayoutName(I: Integer): string;
+function ThumbShapeName(I: Integer): string;
+{ khổ thực tế của Opts.Shape cho video (tự động: video dọc ngắn → dọc, video dài / ngang → ngang) }
+function ThumbResolveShape(const Video: string; Shape: Integer): Integer;
+{ N mốc giây có khung hình đẹp nhất, cách nhau ≥ 1/12 video, tốt nhất trước }
+function ThumbTopTimes(const Video: string; N: Integer; out Times: TThumbTimes; out Err: string): Boolean;
+{ dựng ảnh bìa JPG theo bố cục / chủ đề / khổ; chữ: mỗi dòng có *…* tô màu nhấn của chủ đề }
+function ThumbRenderEx(const Video: string; At: Double; const Text: string; const Opts: TThumbOpts; const OutJpg: string;
+  out Err: string): Boolean;
+{ khung đẹp nhất + ThumbRenderEx }
+function MakeAutoThumbEx(const Video, Text: string; const Opts: TThumbOpts; const OutJpg: string; out Err: string): Boolean;
+{ nhiều phương án (≤ N) vào thư mục Dir: các khung đẹp nhất × các bố cục – để chọn; Files[0] = phương án tự động }
+function ThumbVariants(const Video, Text: string; const Opts: TThumbOpts; const Dir: string; N: Integer;
+  out Files: TStringArray; out Err: string): Boolean;
+{ ảnh bìa đã chọn cho video (Lịch sử / Thư viện › Ảnh bìa…) – "<video>.thumb.jpg" cạnh video; đăng YouTube dùng ảnh này nếu có }
+function ThumbSidecar(const Video: string): string;
 { tách chữ thành ≤ MaxLines dòng, mỗi dòng ≤ Width ký tự (dòng cuối thêm … nếu bị cắt) }
 function WrapThumbText(const Text: string; Width, MaxLines: Integer): string;
 
@@ -36,6 +68,9 @@ implementation
 
 uses
   Math, StrUtils, tva_sys, tva_i18n, tva_ffmpeg, tva_highlight, tva_assets;
+
+type
+  TThumbBools = array of Boolean;
 
 const
   GW = 160;
@@ -95,13 +130,38 @@ begin
   Result := grad * Min(1.25, sd / 55) * Max(0.2, bright);
 end;
 
+{ chấm điểm mọi ứng viên (16 mốc đều + ≤ 4 khoảnh khắc sôi động) }
+function ThumbScoreAll(const Video: string; out ACand: TThumbTimes; out AScores: TThumbTimes; out AMoments: TThumbBools;
+  out ADur: Double; out Err: string): Boolean; forward;
+
 function ThumbBestTime(const Video: string; out Pick: TThumbPick; out Err: string): Boolean;
 var
+  cand, sc: TThumbTimes;
+  mom: TThumbBools;
+  dur: Double;
+  i, b: Integer;
+begin
+  Pick := Default(TThumbPick);
+  Result := ThumbScoreAll(Video, cand, sc, mom, dur, Err);
+  if not Result then
+    Exit;
+  b := 0;
+  for i := 1 to High(sc) do
+    if sc[i] > sc[b] then
+      b := i;
+  Pick.At := cand[b];
+  Pick.Score := sc[b];
+  Pick.Moment := mom[b];
+end;
+
+function ThumbScoreAll(const Video: string; out ACand: TThumbTimes; out AScores: TThumbTimes; out AMoments: TThumbBools;
+  out ADur: Double; out Err: string): Boolean;
+var
   ff: string;
-  dur, t, sc, best: Double;
+  dur, sc, best: Double;
   i, j, k, u: Integer;
-  cand: array of Double;
-  mom: array of Boolean;
+  cand: TThumbTimes;
+  mom: TThumbBools;
   score: THlDoubles;
   loud, scene: THlBools;
   e: string;
@@ -110,7 +170,9 @@ var
 begin
   Result := False;
   Err := '';
-  Pick := Default(TThumbPick);
+  ACand := nil;
+  AScores := nil;
+  ADur := 0;
   ff := FindTool('ffmpeg');
   if ff = '' then
   begin
@@ -159,19 +221,18 @@ begin
     end;
   end;
   best := -1;
+  SetLength(AScores, Length(cand));
   for i := 0 to High(cand) do
   begin
     sc := FrameScore(ff, Video, cand[i]);
     if mom[i] then
       sc := sc * 1.25;
-    if sc > best then
-    begin
-      best := sc;
-      Pick.At := cand[i];
-      Pick.Score := sc;
-      Pick.Moment := mom[i];
-    end;
+    AScores[i] := sc;
+    best := Max(best, sc);
   end;
+  ACand := cand;
+  AMoments := mom;
+  ADur := dur;
   Result := best > 0;
   if not Result then
     Err := _('Không lấy được khung hình từ video.');
@@ -277,6 +338,418 @@ var
   p: TThumbPick;
 begin
   Result := ThumbBestTime(Video, p, Err) and ThumbRender(Video, p.At, Text, OutJpg, Err);
+end;
+
+
+{ ---------- Ảnh bìa nhiều bố cục / chủ đề / khổ (đợt 1 – không dùng AI, chỉ ffmpeg) ---------- }
+
+type
+  TThumbTheme = record
+    Txt, Stroke, Acc, Panel, AccTxt: string;   // màu ffmpeg 0xRRGGBB; AccTxt = chữ trên nền màu nhấn (nhãn)
+  end;
+
+const
+  THEMES: array[0..THUMB_THEMES - 1] of TThumbTheme = (
+    (Txt: '0xFFFFFF'; Stroke: '0x000000'; Acc: '0xFDE047'; Panel: '0x0B1220'; AccTxt: '0x0B1220'),   // Mặc định (tinsoftware)
+    (Txt: '0xFFFFFF'; Stroke: '0x000000'; Acc: '0xFDE047'; Panel: '0xB91C1C'; AccTxt: '0x7F1D1D'),   // Bán hàng live
+    (Txt: '0xFFFBEB'; Stroke: '0x431407'; Acc: '0xFBBF24'; Panel: '0x7C2D12'; AccTxt: '0x431407'),   // Ẩm thực
+    (Txt: '0xFFFFFF'; Stroke: '0x1E1B4B'; Acc: '0x22D3EE'; Panel: '0x312E81'; AccTxt: '0x1E1B4B'),   // Game / giải trí
+    (Txt: '0xFFFFFF'; Stroke: '0x042F2E'; Acc: '0x5EEAD4'; Panel: '0x134E4A'; AccTxt: '0x042F2E'),   // Vlog / du lịch
+    (Txt: '0xFFFFFF'; Stroke: '0x000000'; Acc: '0xDC2626'; Panel: '0x0F172A'; AccTxt: '0xFFFFFF')    // Tin tức
+  );
+
+function ThumbOptsDefault: TThumbOpts;
+begin
+  Result := Default(TThumbOpts);
+  Result.Layout := -1;
+end;
+
+function ThumbThemeName(I: Integer): string;
+begin
+  case I of
+    1: Result := _('Bán hàng live');
+    2: Result := _('Ẩm thực');
+    3: Result := _('Game / giải trí');
+    4: Result := _('Vlog / du lịch');
+    5: Result := _('Tin tức');
+  else
+    Result := _('Mặc định');
+  end;
+end;
+
+function ThumbLayoutName(I: Integer): string;
+begin
+  case I of
+    0: Result := _('Toàn khung, chữ dưới');
+    1: Result := _('Chữ lớn + khung hình');
+    2: Result := _('Khung đầy, chữ nền màu');
+    3: Result := _('Viền màu, chữ trên');
+  else
+    Result := _('Tự chọn');
+  end;
+end;
+
+function ThumbShapeName(I: Integer): string;
+begin
+  case I of
+    THUMB_SHAPE_WIDE: Result := _('Ngang 16:9');
+    THUMB_SHAPE_TALL: Result := _('Dọc 9:16');
+    THUMB_SHAPE_SQUARE: Result := _('Vuông 1:1');
+  else
+    Result := _('Tự động');
+  end;
+end;
+
+function ThumbSidecar(const Video: string): string;
+begin
+  Result := ChangeFileExt(Video, '.thumb.jpg');
+end;
+
+{ rộng × cao của luồng hình đầu tiên (ffprobe) }
+function VideoWH(const Video: string; out W, H: Integer): Boolean;
+var
+  probe, o: string;
+  p: Integer;
+begin
+  W := 0;
+  H := 0;
+  probe := FindTool('ffprobe');
+  if (probe = '') or (RunCapture(probe, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+    '-of', 'csv=p=0:s=x', Video], o, 60000) <> 0) then
+    Exit(False);
+  o := Trim(o);
+  p := Pos(#10, o);
+  if p > 0 then
+    o := Trim(Copy(o, 1, p - 1));
+  p := Pos('x', o);
+  W := StrToIntDef(Copy(o, 1, p - 1), 0);
+  H := StrToIntDef(Copy(o, p + 1, 10), 0);
+  Result := (W > 0) and (H > 0);
+end;
+
+function ThumbResolveShape(const Video: string; Shape: Integer): Integer;
+var
+  w, h: Integer;
+begin
+  Result := Shape;
+  if Result <> THUMB_SHAPE_AUTO then
+    Exit;
+  // video dài → ảnh ngang (YouTube / Facebook); chỉ video DỌC và NGẮN (≤ 3 phút – Shorts / Reels / TikTok) → ảnh dọc
+  Result := THUMB_SHAPE_WIDE;
+  if VideoWH(Video, w, h) and (h > w) and (FFDuration(Video) <= 180) then
+    Result := THUMB_SHAPE_TALL;
+end;
+
+function ThumbTopTimes(const Video: string; N: Integer; out Times: TThumbTimes; out Err: string): Boolean;
+var
+  cand, sc: TThumbTimes;
+  mom: TThumbBools;
+  dur: Double;
+  i, k, b: Integer;
+  used: array of Boolean;
+  ok: Boolean;
+begin
+  Times := nil;
+  Result := ThumbScoreAll(Video, cand, sc, mom, dur, Err);
+  if not Result then
+    Exit;
+  SetLength(used, Length(cand));
+  for k := 1 to N do
+  begin
+    b := -1;
+    for i := 0 to High(cand) do
+    begin
+      if used[i] or (sc[i] <= 0) then
+        Continue;
+      ok := True;
+      for dur in Times do
+        if Abs(dur - cand[i]) < FFDuration(Video) / 12 then
+          ok := False;
+      if ok and ((b < 0) or (sc[i] > sc[b])) then
+        b := i;
+    end;
+    if b < 0 then
+      Break;
+    used[b] := True;
+    Times := Concat(Times, [cand[b]]);
+  end;
+  Result := Length(Times) > 0;
+end;
+
+{ ghi một dòng chữ ra file tạm UTF-8 (drawtext textfile – tránh lỗi thoát ký tự) }
+function TextTmp(const T: string; Files: TStrings): string;
+var
+  sl: TStringList;
+begin
+  Result := DataDir + 'thumb-' + IntToHex(Random($FFFFFF), 6) + '.txt';
+  sl := TStringList.Create;
+  try
+    sl.LineBreak := '';
+    sl.Text := T;
+    sl.WriteBOM := False;
+    sl.SaveToFile(Result, TEncoding.UTF8);
+  finally
+    sl.Free;
+  end;
+  Files.Add(Result);
+end;
+
+function ThumbRenderEx(const Video: string; At: Double; const Text: string; const Opts: TThumbOpts; const OutJpg: string;
+  out Err: string): Boolean;
+const
+  FSIZES: array[0..9] of Integer = (124, 112, 100, 92, 84, 76, 68, 60, 54, 48);
+var
+  ff, o, vf, font, fontB, t, ln, tx: string;
+  th: TThumbTheme;
+  w, h, lay, shape, rx, rw, fs, maxc, maxl, i, n, lh, y0, mg: Integer;
+  lines, tmps: TStringList;
+  acc, accL: array of Boolean;
+  center: Boolean;
+  k: Integer;
+
+  { xuống dòng ≤ 3 dòng, mỗi dòng ≤ Chars ký tự (không tính *); cụm *nhấn* bắt đầu dòng mới; từ dài hơn dòng → không vừa }
+  function Fit(Chars: Integer): Boolean;
+  var
+    ws: TStringArray;
+    w0, wd, cur: string;
+    st, wa, ca: Boolean;
+  begin
+    lines.Clear;
+    accL := nil;
+    cur := '';
+    ca := False;
+    st := False;
+    ws := StringReplace(t, LineEnding, ' ', [rfReplaceAll]).Split([' '], TStringSplitOptions.ExcludeEmpty);
+    for w0 in ws do
+    begin
+      wa := st or StartsStr('*', w0);
+      if Odd(Length(w0) - Length(StringReplace(w0, '*', '', [rfReplaceAll]))) then
+        st := not st;
+      wd := StringReplace(w0, '*', '', [rfReplaceAll]);
+      if wd = '' then
+        Continue;
+      if Length(UTF8Decode(wd)) > Chars then
+        Exit(False);
+      if (cur <> '') and ((wa <> ca) or (Length(UTF8Decode(cur + ' ' + wd)) > Chars)) then
+      begin
+        lines.Add(cur);
+        accL := Concat(accL, [ca]);
+        cur := '';
+      end;
+      if cur = '' then
+      begin
+        cur := wd;
+        ca := wa;
+      end
+      else
+        cur := cur + ' ' + wd;
+    end;
+    if cur <> '' then
+    begin
+      lines.Add(cur);
+      accL := Concat(accL, [ca]);
+    end;
+    Result := lines.Count <= maxl;
+  end;
+
+begin
+  Result := False;
+  Err := '';
+  ff := FindTool('ffmpeg');
+  if ff = '' then
+  begin
+    Err := _('Chưa có ffmpeg.');
+    Exit;
+  end;
+  th := THEMES[EnsureRange(Opts.Theme, 0, THUMB_THEMES - 1)];
+  shape := ThumbResolveShape(Video, Opts.Shape);
+  case shape of
+    THUMB_SHAPE_TALL: begin w := 1080; h := 1920; end;
+    THUMB_SHAPE_SQUARE: begin w := 1080; h := 1080; end;
+  else
+    begin w := 1280; h := 720; end;
+  end;
+  t := Trim(Text);
+  lay := Opts.Layout;
+  if (lay < 0) or (lay >= THUMB_LAYOUTS) then
+    lay := IfThen(t <> '', 1, 0);
+  mg := IfThen(shape = THUMB_SHAPE_WIDE, 48, 64);
+  // ---- nền + khung hình theo bố cục; vùng chữ (rx, rw) – chữ đặt dưới (y0 < 0) hoặc trên
+  center := False;
+  case lay of
+    1:
+      if shape = THUMB_SHAPE_WIDE then
+      begin
+        // chữ lớn bên trái trên nền màu, khung hình chiếm 54% bên phải, vạch màu nhấn ngăn cách
+        vf := Format('color=c=%s:s=%dx%d:d=1[bg];[0:v]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
+          '[bg][fg]overlay=%d:0,drawbox=x=%d:y=0:w=10:h=%d:color=%s:t=fill',
+          [th.Panel, w, h, w * 54 div 100, h, w * 54 div 100, h, w - w * 54 div 100, w - w * 54 div 100 - 10, h, th.Acc]);   {noi18n}
+        rx := mg;
+        rw := w - w * 54 div 100 - 10 - 2 * mg;
+      end
+      else
+      begin
+        // dọc / vuông: chữ trên nền màu, khung hình phía dưới
+        vf := Format('color=c=%s:s=%dx%d:d=1[bg];[0:v]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
+          '[bg][fg]overlay=0:%d,drawbox=x=0:y=%d:w=%d:h=10:color=%s:t=fill',
+          [th.Panel, w, h, w, h * 64 div 100, w, h * 64 div 100, h - h * 64 div 100, h - h * 64 div 100 - 10, w, th.Acc]);   {noi18n}
+        rx := mg;
+        rw := w - 2 * mg;
+        center := True;
+      end;
+    2, 3:
+      begin
+        // khung hình phủ kín cả ảnh (cắt giữa)
+        vf := Format('[0:v]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,setsar=1', [w, h, w, h]);   {noi18n}
+        if lay = 3 then
+          vf := vf + Format(',drawbox=x=0:y=0:w=%d:h=%d:color=%s:t=18', [w, h, th.Acc]);   {noi18n}
+        rx := mg;
+        rw := w - 2 * mg;
+        center := lay = 3;
+      end;
+  else
+    begin
+      // toàn khung: nền chính nó làm mờ, khung hình vừa khít ở giữa, dải tối phía dưới cho chữ
+      vf := Format('[0:v]split[a][b];[a]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,boxblur=24:2,eq=brightness=-0.08[bg];' +
+        '[b]scale=%d:%d:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1',
+        [w, h, w, h, w, h]);   {noi18n}
+      rx := mg;
+      rw := w - 2 * mg;
+    end;
+  end;
+  if (lay = 0) and (Opts.Layout >= 0) then ;   // (giữ cho rõ: bố cục 0 có chữ dưới)
+  font := AssetFile(ResFontHeadBold, 'ChakraPetch-Bold.ttf');   // dòng lệnh không có tài nguyên → phông hệ thống
+  fontB := AssetFile(ResFontBodyBold, 'Exo2-Bold.ttf');
+  if font = '' then
+    font := fontB;
+  lines := TStringList.Create;
+  tmps := TStringList.Create;
+  try
+    // ---- chữ: cỡ lớn nhất mà ≤ 3 dòng vừa vùng chữ; dòng có *…* tô màu nhấn
+    if t <> '' then
+    begin
+      // cột chữ bên trái (bố cục 1 khổ ngang) cao – cho 4 dòng chữ to; còn lại ≤ 3 dòng
+      maxl := IfThen((lay = 1) and (shape = THUMB_SHAPE_WIDE), 4, 3);
+      fs := FSIZES[High(FSIZES)];
+      for i := 0 to High(FSIZES) do
+      begin
+        k := FSIZES[i] * IfThen(shape = THUMB_SHAPE_WIDE, 1, 3) div IfThen(shape = THUMB_SHAPE_WIDE, 1, 2);   // dọc / vuông: chữ to hơn
+        maxc := Max(6, Trunc(rw / (k * 0.53)));
+        if Fit(maxc) then
+        begin
+          fs := k;
+          Break;
+        end;
+      end;
+      if lines.Count = 0 then
+        Fit(Max(12, Trunc(rw / (fs * 0.53))));
+      n := lines.Count;
+      lh := Round(fs * 1.14);
+      acc := accL;
+      // vị trí khối chữ
+      case lay of
+        1:
+          if shape = THUMB_SHAPE_WIDE then
+            y0 := (h - n * lh) div 2
+          else
+            y0 := (h - h * 64 div 100 - n * lh) div 2;
+        3: y0 := mg + 24;
+      else
+        y0 := h - mg - n * lh;
+      end;
+      if lay = 0 then   // dải tối sau khối chữ (bố cục toàn khung)
+        vf := vf + Format(',drawbox=x=0:y=%d:w=%d:h=%d:color=black@0.5:t=fill', [Max(0, y0 - mg div 2), w, h - Max(0, y0 - mg div 2)]);   {noi18n}
+      for i := 0 to n - 1 do
+      begin
+        ln := TextTmp(lines[i], tmps);
+        if center then
+          tx := '(w-text_w)/2'
+        else
+          tx := IntToStr(rx);
+        vf := vf + ',drawtext=textfile=''' + FilterEsc(ln) + '''' + IfThen(font <> '', ':fontfile=''' + FilterEsc(font) + '''', '') +
+          Format(':fontsize=%d:fontcolor=%s:x=%s:y=%d', [fs, IfThen(acc[i], th.Acc, th.Txt), tx, y0 + i * lh]);   {noi18n}
+        if lay = 2 then
+          vf := vf + Format(':box=1:boxcolor=%s@0.88:boxborderw=%d', [th.Panel, fs div 6])   {noi18n}
+        else
+          vf := vf + Format(':borderw=%d:bordercolor=%s@0.9:shadowx=3:shadowy=4:shadowcolor=black@0.45', [Max(3, fs div 14), th.Stroke]);   {noi18n}
+      end;
+    end;
+    // ---- nhãn góc (LIVE, MỚI…) – góc trên phải, nền màu nhấn
+    if Trim(Opts.Badge) <> '' then
+    begin
+      ln := TextTmp(UpperCase(Trim(Opts.Badge)), tmps);
+      k := IfThen(shape = THUMB_SHAPE_WIDE, 44, 60);
+      vf := vf + ',drawtext=textfile=''' + FilterEsc(ln) + '''' + IfThen(font <> '', ':fontfile=''' + FilterEsc(font) + '''', '') +
+        Format(':fontsize=%d:fontcolor=%s:box=1:boxcolor=%s:boxborderw=%d:x=w-text_w-%d:y=%d',
+        [k, th.AccTxt, th.Acc, k div 3, mg + k div 3, mg div 2 + k div 3]);   {noi18n}
+    end;
+    if RunCapture(ff, ['-hide_banner', '-loglevel', 'error', '-ss', FormatFloat('0.###', At, DotFmt), '-i', Video, '-frames:v', '1',
+      '-filter_complex', vf, '-q:v', '3', '-y', OutJpg], o, 120000) <> 0 then
+    begin
+      Err := Trim(o);
+      if Err = '' then
+        Err := _('ffmpeg không tạo được ảnh bìa.');
+      Exit;
+    end;
+  finally
+    for ln in tmps do
+      DeleteFile(ln);
+    tmps.Free;
+    lines.Free;
+  end;
+  Result := FileExists(OutJpg);
+  if not Result then
+    Err := _('ffmpeg không tạo được ảnh bìa.');
+end;
+
+function MakeAutoThumbEx(const Video, Text: string; const Opts: TThumbOpts; const OutJpg: string; out Err: string): Boolean;
+var
+  p: TThumbPick;
+begin
+  Result := ThumbBestTime(Video, p, Err) and ThumbRenderEx(Video, p.At, Text, Opts, OutJpg, Err);
+end;
+
+function ThumbVariants(const Video, Text: string; const Opts: TThumbOpts; const Dir: string; N: Integer;
+  out Files: TStringArray; out Err: string): Boolean;
+var
+  times: TThumbTimes;
+  o: TThumbOpts;
+  lays: array of Integer;
+  i, k, l0: Integer;
+  f, e: string;
+begin
+  Files := nil;
+  Result := ThumbTopTimes(Video, 3, times, Err);
+  if not Result then
+    Exit;
+  ForceDirectories(Dir);
+  // bố cục ưu tiên: đã chọn (hoặc tự chọn) trước, rồi các bố cục còn lại
+  l0 := Opts.Layout;
+  if (l0 < 0) or (l0 >= THUMB_LAYOUTS) then
+    l0 := IfThen(Trim(Text) <> '', 1, 0);
+  lays := [l0];
+  for i := 0 to THUMB_LAYOUTS - 1 do
+    if i <> l0 then
+      lays := Concat(lays, [i]);
+  // khung đẹp nhất × mọi bố cục, rồi khung thứ 2, 3 với 2 bố cục đầu
+  k := 0;
+  for i := 0 to High(times) do
+    for l0 in lays do
+    begin
+      if (i > 0) and (l0 <> lays[0]) and (l0 <> lays[1]) then
+        Continue;
+      if Length(Files) >= N then
+        Break;
+      o := Opts;
+      o.Layout := l0;
+      f := IncludeTrailingPathDelimiter(Dir) + Format('thumb-%d.jpg', [k]);
+      Inc(k);
+      if ThumbRenderEx(Video, times[i], Text, o, f, e) then
+        Files := Concat(Files, [f])
+      else
+        Err := e;
+    end;
+  Result := Length(Files) > 0;
 end;
 
 end.

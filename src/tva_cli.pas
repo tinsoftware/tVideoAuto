@@ -608,6 +608,8 @@ var
   url, err: string;
   hls: THighlights;
   tp: TThumbPick;
+  thOpts: TThumbOpts;
+  thFiles: TStringArray;
   outJpg: string;
   ss: TStringStream;
   found: TFoundVideos;
@@ -962,7 +964,30 @@ begin
       outJpg := OptVal('--out');
       if outJpg = '' then
         outJpg := ChangeFileExt(url, '.thumb.jpg');
-      if not ThumbBestTime(url, tp, err) or not ThumbRender(url, tp.At, OptVal('--text'), outJpg, err) then
+      // --theme 0..5 · --layout 0..3 · --shape auto|16x9|9x16|1x1 · --badge "LIVE" · --variants N (nhiều phương án vào thư mục --out)
+      thOpts := ThumbOptsDefault;
+      thOpts.Theme := StrToIntDef(OptVal('--theme'), 0);
+      thOpts.Layout := StrToIntDef(OptVal('--layout'), -1);
+      thOpts.Badge := OptVal('--badge');
+      case LowerCase(OptVal('--shape')) of
+        '16x9', '16:9', 'wide': thOpts.Shape := THUMB_SHAPE_WIDE;
+        '9x16', '9:16', 'tall': thOpts.Shape := THUMB_SHAPE_TALL;
+        '1x1', '1:1', 'square': thOpts.Shape := THUMB_SHAPE_SQUARE;
+      end;
+      if HasOpt('--variants') then
+      begin
+        if OptVal('--out') = '' then
+          outJpg := ChangeFileExt(url, '') + '.thumbs';
+        if not ThumbVariants(url, OptVal('--text'), thOpts, outJpg, StrToIntDef(OptVal('--variants'), 6), thFiles, err) then
+        begin
+          WriteLn(err);
+          Exit(1);
+        end;
+        for err in thFiles do
+          WriteLn(err);
+        Exit(0);
+      end;
+      if not ThumbBestTime(url, tp, err) or not ThumbRenderEx(url, tp.At, OptVal('--text'), thOpts, outJpg, err) then
       begin
         WriteLn(err);
         Exit(1);

@@ -93,7 +93,7 @@ function LibRenameDialog(AOwner: TComponent; Count: Integer; var Tpl: string; Pr
 implementation
 
 uses
-  tva_brand, tva_ui, tva_sys, tva_i18n, tva_update, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, tva_proform, tva_history, tva_ytstats, tva_postsched, tva_highlight, LazUTF8;
+  tva_brand, tva_ui, tva_sys, tva_i18n, tva_update, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, tva_proform, tva_history, tva_ytstats, tva_postsched, tva_highlight, tva_thumb, LazUTF8;
 
 { TFieldForm }
 
@@ -1195,9 +1195,10 @@ var
   eName, eFolder, eFile, eTitle, eTags, ePl: TEdit;
   mDesc: TMemo;
   xMp4, xUp, xDel, xNoDup, xDupTrash, xSubs, xHlV, xThumb, xBest: TCheckBox;
-  eThumb: TEdit;
+  eThumb, eThBadge: TEdit;
   sMin, sGap, sSplit, sEvery, spHlCnt, spHlSec: TTvaSpin;
-  cAcc, cPriv, cSch: TTvaCombo;
+  cAcc, cPriv, cSch, cThTheme, cThLay, cThShape: TTvaCombo;
+  thItems: array of string;
   eSch, eFrom, eTo: TEdit;
   schMode: Integer;
   schVal: string;
@@ -1322,10 +1323,21 @@ begin
       _('Dùng phụ đề .srt cạnh video, chưa có thì tự nhận dạng giọng nói ngay trên máy (whisper.cpp). Tốn 400 đơn vị hạn mức / video.') + ' ' +
       _('Đã in phụ đề vào hình (subs=burn) thì không cần bật.'));
     xThumb := f.AddCheck(_('Ảnh bìa tự động'), R.AutoThumb,
-      _('Chọn khung hình đẹp nhất (nét, đủ sáng, ưu tiên khoảnh khắc sôi động) làm ảnh bìa 1280×720. Tốn 50 đơn vị hạn mức / video.') + ' ' +
+      _('Chọn khung hình đẹp nhất (nét, đủ sáng, ưu tiên khoảnh khắc sôi động), dựng ảnh bìa theo chủ đề / bố cục bên dưới. Tốn 50 đơn vị hạn mức / video.') + ' ' +
       _('Kênh phải đã xác minh số điện thoại mới đặt được ảnh bìa tùy chỉnh.'));
     eThumb := f.AddEdit(_('Chữ trên ảnh bìa'), R.ThumbText,
-      _('Trống = không chữ. {title} = tiêu đề đăng; tự xuống dòng, tối đa 3 dòng.'));
+      _('Trống = không chữ. {title} = tiêu đề đăng; *chữ* = tô màu nhấn. Cỡ chữ tự co cho vừa.'));
+    SetLength(thItems, THUMB_THEMES);
+    for i := 0 to THUMB_THEMES - 1 do
+      thItems[i] := ThumbThemeName(i);
+    cThTheme := f.AddCombo(_('Chủ đề ảnh bìa'), thItems, EnsureRange(R.ThumbTheme, 0, THUMB_THEMES - 1));
+    SetLength(thItems, THUMB_LAYOUTS + 1);
+    for i := -1 to THUMB_LAYOUTS - 1 do
+      thItems[i + 1] := ThumbLayoutName(i);
+    cThLay := f.AddCombo(_('Bố cục ảnh bìa'), thItems, EnsureRange(R.ThumbLayout + 1, 0, THUMB_LAYOUTS));
+    cThShape := f.AddCombo(_('Khổ ảnh bìa'), [ThumbShapeName(0), ThumbShapeName(1), ThumbShapeName(2), ThumbShapeName(3)],
+      EnsureRange(R.ThumbShape, 0, 3), _('Tự động: video dọc ngắn (≤ 3 phút) → ảnh dọc 9:16, video dài / ngang → ảnh ngang 16:9.'));
+    eThBadge := f.AddEdit(_('Nhãn góc ảnh bìa'), R.ThumbBadge, _('VD LIVE, MỚI, PHẦN 2 – trống = không nhãn.'));
     f.Section(_('Đăng lên nền tảng khác'));
     SetLength(xDest, Length(ups));
     for i := 0 to High(ups) do
@@ -1385,6 +1397,10 @@ begin
       R.UploadSubs := xSubs.Checked;
       R.AutoThumb := xThumb.Checked;
       R.ThumbText := Trim(eThumb.Text);
+      R.ThumbTheme := cThTheme.ItemIndex;
+      R.ThumbLayout := cThLay.ItemIndex - 1;
+      R.ThumbShape := cThShape.ItemIndex;
+      R.ThumbBadge := Trim(eThBadge.Text);
       R.PostEvery := sEvery.Value;
       R.PostBest := xBest.Checked;
       if HhMmMin(eFrom.Text, -1) >= 0 then

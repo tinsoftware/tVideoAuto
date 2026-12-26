@@ -408,6 +408,7 @@ type
     procedure LibCopyPath(Sender: TObject);
     procedure LibProcess(Sender: TObject);
     procedure LibHighlights(Sender: TObject);
+    procedure LibThumb(Sender: TObject);
     procedure LibUpload(Sender: TObject);
     procedure LibSourceLink(Sender: TObject);
     procedure LibTrash(Sender: TObject);
@@ -597,6 +598,7 @@ type
     procedure PostedLinkPick(Sender: TObject);
     procedure HUpload(Sender: TObject);
     procedure HHighlights(Sender: TObject);
+    procedure HThumb(Sender: TObject);
     procedure RefreshSched;
     procedure SchPostNow(Sender: TObject);
     procedure SchRemove(Sender: TObject);
@@ -675,7 +677,7 @@ implementation
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_diag, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
-  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients;
+  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients, tva_thumbdlg;
 
 {$IFDEF WINDOWS}
 function GetClipboardSequenceNumber: LongWord; stdcall; external 'user32.dll';
@@ -1449,10 +1451,10 @@ begin
   LvHistory.OnDblClick := @HOpenFile;
   LvHistory.OnCustomDrawSubItem := @HistCustomDraw;
   HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Sao chép tiêu đề đã đăng'), _('Mở trong trình duyệt'),
-    _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video'), _('Cắt và xử lý…')],
-    [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HCopyPost, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch, @HProcess, @HHighlights]);
+    _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video'), _('Cắt và xử lý…'), _('Ảnh bìa…')],
+    [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HCopyPost, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch, @HProcess, @HHighlights, @HThumb]);
   MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'copy', 'external-link', 'square-play', 'file-up', 'refresh-cw', '', 'radio',
-    'wand-sparkles', 'clapperboard']);
+    'wand-sparkles', 'clapperboard', 'image']);
   LvHistory.PopupMenu := HistMenu;
   LvHistory.OnMouseDown := @ListMouseDown;
   BtnHGroup := MkBtn(bar, _('Nhóm theo'), 'layers', bkLight, @HGroupClick);
@@ -1654,6 +1656,8 @@ begin
     Application.QueueAsyncCall(@ShotDialog, 7)
   else if GetEnvironmentVariable('TVA_DLG') = 'highlights' then
     Application.QueueAsyncCall(@ShotDialog, 40)
+  else if GetEnvironmentVariable('TVA_DLG') = 'thumb' then
+    Application.QueueAsyncCall(@ShotDialog, 42)
   else if GetEnvironmentVariable('TVA_DLG') = 'pagesrc' then
     Application.QueueAsyncCall(@ShotDialog, 8)
   else if GetEnvironmentVariable('TVA_DLG') = 'tghelp' then
@@ -5715,6 +5719,12 @@ begin
       'https://www.instagram.com/reel/AbCdEf12345/'); {noi18n}
     Exit;
   end;
+  if Data = 42 then
+  begin
+    // TVA_DLG=thumb (+ TVA_THUMB_FILE=<video>, TVA_THUMB_TEXT=<chữ>): hộp Ảnh bìa…
+    ThumbDialog(Self, GetEnvironmentVariable('TVA_THUMB_FILE'), GetEnvironmentVariable('TVA_THUMB_TEXT'));
+    Exit;
+  end;
   if Data = 40 then
   begin
     // TVA_DLG=highlights (+ TVA_HL_FILE=<video>): hộp Cắt clip nổi bật
@@ -6970,6 +6980,20 @@ begin
     begin
       PvOpenCut(FHist[k].FilePath);
       RefreshQueue;
+      Exit;
+    end;
+  MessageDlg(AppName, _('Chọn video có file còn trên máy.'), mtInformation, [mbOK], 0);
+end;
+
+{ Lịch sử › Ảnh bìa…: chọn ảnh bìa cho video (phương án tự tạo từ chính video – lưu "<video>.thumb.jpg") }
+procedure TMainForm.HThumb(Sender: TObject);
+var
+  k: PtrInt;
+begin
+  for k in HistSelIdx do
+    if (FHist[k].FilePath <> '') and FileExists(FHist[k].FilePath) then
+    begin
+      ThumbDialog(Self, FHist[k].FilePath, FHist[k].Title);
       Exit;
     end;
   MessageDlg(AppName, _('Chọn video có file còn trên máy.'), mtInformation, [mbOK], 0);

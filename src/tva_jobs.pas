@@ -1661,6 +1661,7 @@ function TJobThread.UploadAll(const F, Title, Desc, Tags: string; DelAfter: Bool
   out Deleted: Boolean; out RetryDests: string): Boolean;
 var
   vid, err, url, id, ln, w, failed, pt, fp, thumb: string;
+  tho: TThumbOpts;
   acc: TUpAccount;
   n, ok, nDup: Integer;
   pubAt: TDateTime;
@@ -1745,11 +1746,25 @@ begin
         else
           JobMgr.Event('⚠ ' + _('Tải phụ đề lên YouTube lỗi: ') + err);   // video đã lên – không tính là lỗi đăng
       end;
-      if FRule.AutoThumb then
+      // ảnh bìa: đã chọn tay (Lịch sử / Thư viện › Ảnh bìa… → "<video>.thumb.jpg") dùng luôn; không có thì tự tạo theo quy tắc
+      if FileExists(ThumbSidecar(F)) then
+      begin
+        SetMsg(FJob, _('YouTube: đặt ảnh bìa…'));
+        if YtSetThumbnail(FRule.UploadAccount, vid, ThumbSidecar(F), err) then
+          JobMgr.Event(Format(_('Đã đặt ảnh bìa đã chọn: “%s”'), [CleanTitle(Title)]))
+        else
+          JobMgr.Event('⚠ ' + _('Ảnh bìa tự động lỗi: ') + err);
+      end
+      else if FRule.AutoThumb then
       begin
         SetMsg(FJob, _('YouTube: tạo ảnh bìa…'));
         thumb := DataDir + 'yt-thumb-' + IntToStr(FJob.Id) + '.jpg';
-        if MakeAutoThumb(F, StringReplace(FRule.ThumbText, '{title}', CleanTitle(Title), [rfReplaceAll, rfIgnoreCase]), thumb, err) and
+        tho := ThumbOptsDefault;
+        tho.Theme := FRule.ThumbTheme;
+        tho.Layout := FRule.ThumbLayout;
+        tho.Shape := FRule.ThumbShape;
+        tho.Badge := FRule.ThumbBadge;
+        if MakeAutoThumbEx(F, StringReplace(FRule.ThumbText, '{title}', CleanTitle(Title), [rfReplaceAll, rfIgnoreCase]), tho, thumb, err) and
           YtSetThumbnail(FRule.UploadAccount, vid, thumb, err) then
           JobMgr.Event(Format(_('Đã đặt ảnh bìa tự động: “%s”'), [CleanTitle(Title)]))
         else

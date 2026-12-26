@@ -32,9 +32,9 @@ begin
   // thao tác ít dùng gom vào "Khác ▾" (đổi tên / chuyển kèm ảnh bìa, phụ đề cùng tên)
   BtnLibMore := MkBtn(bar, _('Thao tác khác'), 'ellipsis', bkLight, @MoreClick);
   BtnLibMore.Tag := 1;
-  LibMoreMenu := MkMenu([_('Xử lý video'), _('Cắt và xử lý…'), '-', _('Đổi tên theo mẫu…'), _('Chuyển vào thư mục…'), _('Chuyển vào Thùng rác'), '-', _('Xuất CSV')],
-    [@LibProcess, @LibHighlights, nil, @LibRename, @LibMove, @LibTrash, nil, @LibExport]);
-  MenuIcons(LibMoreMenu, ['wand-sparkles', 'clapperboard', '', 'text-cursor-input', 'folder-output', 'trash-2', '', 'file-down']);
+  LibMoreMenu := MkMenu([_('Xử lý video'), _('Cắt và xử lý…'), _('Ảnh bìa…'), '-', _('Đổi tên theo mẫu…'), _('Chuyển vào thư mục…'), _('Chuyển vào Thùng rác'), '-', _('Xuất CSV')],
+    [@LibProcess, @LibHighlights, @LibThumb, nil, @LibRename, @LibMove, @LibTrash, nil, @LibExport]);
+  MenuIcons(LibMoreMenu, ['wand-sparkles', 'clapperboard', 'image', '', 'text-cursor-input', 'folder-output', 'trash-2', '', 'file-down']);
   BtnLibView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @LibViewClick);
   BtnLibGroup := MkBtn(bar, _('Nhóm theo'), 'layers', bkLight, @LibGroupClick);
 
@@ -100,10 +100,10 @@ begin
   LvLib.OnDblClick := @LibOpen;
   LvLib.OnKeyDown := @LibKeyDown;
   LvLib.OnMouseDown := @ListMouseDown;
-  LibMenu := MkMenu([_('Mở file'), _('Mở thư mục'), _('Sao chép đường dẫn'), '-', _('Xử lý video'), _('Cắt và xử lý…'), _('Tải lên / đăng'),
+  LibMenu := MkMenu([_('Mở file'), _('Mở thư mục'), _('Sao chép đường dẫn'), '-', _('Xử lý video'), _('Cắt và xử lý…'), _('Ảnh bìa…'), _('Tải lên / đăng'),
     _('Mở link gốc'), '-', _('Đổi tên theo mẫu…'), _('Chuyển vào thư mục…'), _('Chuyển vào Thùng rác')],
-    [@LibOpen, @LibOpenDir, @LibCopyPath, nil, @LibProcess, @LibHighlights, @LibUpload, @LibSourceLink, nil, @LibRename, @LibMove, @LibTrash]);
-  MenuIcons(LibMenu, ['play', 'folder-open', 'copy', '', 'wand-sparkles', 'clapperboard', 'file-up', 'external-link', '', 'text-cursor-input',
+    [@LibOpen, @LibOpenDir, @LibCopyPath, nil, @LibProcess, @LibHighlights, @LibThumb, @LibUpload, @LibSourceLink, nil, @LibRename, @LibMove, @LibTrash]);
+  MenuIcons(LibMenu, ['play', 'folder-open', 'copy', '', 'wand-sparkles', 'clapperboard', 'image', 'file-up', 'external-link', '', 'text-cursor-input',
     'folder-output', 'trash-2']);
   LibMenu.OnPopup := @LibPopup;
   LvLib.PopupMenu := LibMenu;
@@ -660,6 +660,26 @@ begin
 end;
 
 { Cắt clip nổi bật: file đầu tiên đang chọn (tiêu đề lấy từ Lịch sử nếu có) }
+{ Thư viện › Ảnh bìa…: chọn ảnh bìa cho video đang chọn (tva_thumbdlg) }
+procedure TMainForm.LibThumb(Sender: TObject);
+var
+  sel: TIntegerDynArray;
+  k, h: Integer;
+begin
+  sel := LibSel;
+  for k in sel do
+    if FileExists(FLib[k].Path) then
+    begin
+      h := LibHistIdx(FLib[k].Path);
+      if h >= 0 then
+        ThumbDialog(Self, FLib[k].Path, FHist[h].Title)
+      else
+        ThumbDialog(Self, FLib[k].Path, ChangeFileExt(ExtractFileName(FLib[k].Path), ''));
+      Exit;
+    end;
+  MessageDlg(AppName, _('Chọn video có file còn trên máy.'), mtInformation, [mbOK], 0);
+end;
+
 procedure TMainForm.LibHighlights(Sender: TObject);
 var
   sel: TIntegerDynArray;
@@ -882,7 +902,7 @@ begin
   h := -1;
   if Length(sel) > 0 then
     h := LibHistIdx(FLib[sel[0]].Path);
-  LibMenu.Items[7].Enabled := (h >= 0) and (Pos('://', FHist[h].Url) > 0);
+  LibMenu.Items[8].Enabled := (h >= 0) and (Pos('://', FHist[h].Url) > 0);   // Mở link gốc
 end;
 
 procedure TMainForm.LibKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);

@@ -615,11 +615,25 @@ points (skipping the very start / end), plus the 4 most **lively moments** for v
 brightness – then exports a **1280×720** image and sets it as the thumbnail. Vertical / square videos are centered on a blurred copy of
 themselves (no stretching, no black bars).
 
-- **Thumbnail text** (optional): e.g. `{title}` (the posted title) or fixed text – bold Exo 2 font, black outline, bottom left, wraps
-  automatically, up to 3 lines. Empty = no text.
+- **Thumbnail text** (optional): e.g. `{title}` (the posted title) or fixed text. Write `*text*` to give that phrase the **accent color**
+  (an accent phrase starts a new line); the font size shrinks to fit (≤ 3 lines), text is never cut. Empty = no text.
+- **Thumbnail theme** – color set: *Default* · *Live selling* · *Food* · *Gaming / entertainment* · *Vlog / travel* · *News*.
+- **Thumbnail layout**: *Auto* (with text → Big text + frame) · *Full frame, text below* · *Big text + frame* (text column on a color panel,
+  frame on the right – vertical: text on top, frame below) · *Full frame, text on color* · *Color border, text on top*.
+- **Thumbnail shape**: *Auto* – **short vertical** videos (≤ 3 min: Shorts, Reels, TikTok) → **vertical 1080×1920**, long / landscape
+  videos → **landscape 1280×720**; or force Landscape 16:9 · Vertical 9:16 · Square 1:1.
+- **Thumbnail corner label**: e.g. `LIVE`, `NEW`, `PART 2` – top right, on the accent color.
+- Everything runs **on your computer with ffmpeg** – no AI, the video is not sent anywhere; bold Chakra Petch font.
 - Uses **50 quota units** per video. YouTube only allows custom thumbnails on **phone-verified** channels (youtube.com/verify) – if not
   verified the video is still posted and the app shows ⚠ *Auto thumbnail failed*.
-- Try it first from the command line: `tVideoAuto-cli --thumb <video> [--text "text"] [--out image.jpg]`.
+
+**Choose a thumbnail** – *History* or *Library › right-click › Thumbnail…*: the app builds **8 options** (the 3 best frames × layouts)
+from the text / theme / shape / label you enter → click one → **SAVE THUMBNAIL** = file `<video name>.thumb.jpg` next to the video (it follows
+renames / moves). When posting to YouTube the app uses this chosen picture instead of the auto thumbnail (even if the rule's Auto
+thumbnail is off); *Remove chosen thumbnail* goes back to automatic.
+
+Command line: `tVideoAuto-cli --thumb <video> [--text "text *accent*"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out image.jpg]`;
+add `--variants 8` = 8 options into the `--out` folder.
 
 ### Duplicate content check
 
@@ -835,7 +849,7 @@ tVideoAuto-cli --yt-quota                             # today's YouTube quota (G
 tVideoAuto-cli --upload <file> --rule <name> [--title ".."] [--allow-dup]   # post an existing file with a rule (follows its Posting schedule)
 tVideoAuto-cli --yt-views                             # measure due 24-hour / 7-day views + how each random-variable value performs
 tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # suggest highlights (to cut: --process "highlights=3x45;crop=9:16")
-tVideoAuto-cli --thumb <file> [--text "text"] [--out image.jpg]   # Auto thumbnail: best frame, 1280×720
+tVideoAuto-cli --thumb <file> [--text "text"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--variants 8] [--out …]   # Thumbnail: best frame, several layouts
 tVideoAuto-cli --cleanup [--dry-run]                  # Auto disk cleanup per Settings (--dry-run: list only)
 tVideoAuto-cli --diag [file.zip] [--no-links]         # Diagnostics file for support (no tokens, cookies or passwords)
 tVideoAuto-cli --import channels.csv | --export channels.csv

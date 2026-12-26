@@ -561,6 +561,11 @@ SRT=$(ls "$SB"/out/*.vi.srt 2>/dev/null | head -1)
 [ "$(ls "$SB"/out/*.mp4 | wc -l)" -eq 1 ] || fail "phải có 1 video kết quả"
 "$CLI" --thumb "$SB/talk.mp4" --text "Ảnh bìa thử nghiệm có tiếng Việt" --out "$SB/thumb.jpg" || fail "--thumb lỗi"
 [ "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$SB/thumb.jpg")" = "1280,720" ] || fail "ảnh bìa phải 1280×720"
+# chủ đề / bố cục / khổ dọc / nhãn + nhiều phương án (tva_thumb – chỉ ffmpeg)
+"$CLI" --thumb "$SB/talk.mp4" --text "Bán hàng *giảm giá sốc*" --theme 1 --layout 1 --shape 9x16 --badge LIVE --out "$SB/thumb-v.jpg" || fail "--thumb dọc lỗi"
+[ "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$SB/thumb-v.jpg")" = "1080,1920" ] || fail "ảnh bìa dọc phải 1080×1920"
+"$CLI" --thumb "$SB/talk.mp4" --text "Thử *phương án*" --variants 4 --out "$SB/thumbs" > "$SB/tv.log" 2>&1 || { cat "$SB/tv.log"; fail "--thumb --variants lỗi"; }
+[ "$(ls "$SB"/thumbs/*.jpg | wc -l)" -eq 4 ] || { cat "$SB/tv.log"; fail "phải có 4 phương án ảnh bìa"; }
 TVA_DATA=$VW TVA_YT_UPLOAD_API=http://127.0.0.1:$GCP/upload/youtube/v3 TVA_GOOGLE_TOKEN_URL=http://127.0.0.1:$GCP/token \
   "$SB/subtest" "$SRT" 130 "$SB/thumb.jpg" || fail "phụ đề / chương / tải phụ đề lên YouTube"
 python3 - "$W/gc.jsonl" <<'PY' || fail "captions.insert gửi sai"

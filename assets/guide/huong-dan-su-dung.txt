@@ -266,9 +266,15 @@ C	  05:12 Thời lượng pin thực tế
 P	Nên đặt `{chapters}` **cuối mô tả** (sau phần giới thiệu, link). YouTube chỉ hiện chương khi: chương đầu **00:00**, **≥ 3 chương**, mỗi chương **≥ 10 giây** – không đạt thì biến để trống (không làm hỏng mô tả). Shorts không có chương. Video chưa có phụ đề thì app tự nhận dạng giọng nói trước (cần mô hình ở *Cài đặt › Công cụ*). Nên sửa tên chương ở YouTube Studio nếu cần gọn hơn.
 H3	ảnh-bìa-tự-động	Ảnh bìa tự động
 P	*Quy tắc › Sửa › Tải lên YouTube* › **Ảnh bìa tự động**: sau khi đăng, app chọn **khung hình đẹp nhất** của video – rải 16 mốc đều (bỏ đoạn đầu / cuối), video từ 1 phút thêm 4 **khoảnh khắc sôi động** nhất (tiếng to, chuyển cảnh – như *Cắt clip nổi bật*); khung tối đen, trắng xóa, một màu hoặc nhòe bị loại, còn lại chấm theo độ nét, độ tương phản, độ sáng – rồi xuất ảnh **1280×720** đặt làm ảnh bìa. Video dọc / vuông được đặt giữa trên nền chính nó làm mờ (không méo, không viền đen).
-LI	**Chữ trên ảnh bìa** (tùy chọn): VD `{title}` (tiêu đề đăng) hoặc chữ cố định – phông Exo 2 đậm, viền đen, góc dưới trái, tự xuống dòng, tối đa 3 dòng. Để trống = ảnh không chữ.
+LI	**Chữ trên ảnh bìa** (tùy chọn): VD `{title}` (tiêu đề đăng) hoặc chữ cố định. Viết `*chữ*` để tô **màu nhấn** cụm đó (cụm nhấn bắt đầu dòng mới); cỡ chữ tự co cho vừa (≤ 3 dòng), không cắt chữ. Để trống = ảnh không chữ.
+LI	**Chủ đề ảnh bìa** – bộ màu: *Mặc định* · *Bán hàng live* · *Ẩm thực* · *Game / giải trí* · *Vlog / du lịch* · *Tin tức*.
+LI	**Bố cục ảnh bìa**: *Tự chọn* (có chữ → Chữ lớn + khung hình) · *Toàn khung, chữ dưới* · *Chữ lớn + khung hình* (cột chữ trên nền màu, khung hình bên phải – ảnh dọc: chữ trên, khung hình dưới) · *Khung đầy, chữ nền màu* · *Viền màu, chữ trên*.
+LI	**Khổ ảnh bìa**: *Tự động* – video **dọc và ngắn** (≤ 3 phút: Shorts, Reels, TikTok) → ảnh **dọc 1080×1920**, video dài / ngang → ảnh **ngang 1280×720**; hoặc chọn hẳn Ngang 16:9 · Dọc 9:16 · Vuông 1:1.
+LI	**Nhãn góc ảnh bìa**: VD `LIVE`, `MỚI`, `PHẦN 2` – góc trên phải, nền màu nhấn.
+LI	Mọi thứ chạy **ngay trên máy bằng ffmpeg** – không dùng AI, không gửi video đi đâu; phông Chakra Petch đậm (đủ dấu tiếng Việt).
 LI	Tốn **50 đơn vị hạn mức** / video. YouTube chỉ cho đặt ảnh bìa tùy chỉnh khi kênh đã **xác minh số điện thoại** (youtube.com/verify) – chưa xác minh thì video vẫn đăng, app báo ⚠ *Ảnh bìa tự động lỗi*.
-LI	Thử trước bằng dòng lệnh: `tVideoAuto-cli --thumb <video> [--text "chữ"] [--out ảnh.jpg]`.
+P	**Tự chọn ảnh bìa** – *Lịch sử* hoặc *Thư viện › chuột phải › Ảnh bìa…*: app dựng **8 phương án** (3 khung hình đẹp nhất × các bố cục) theo chữ / chủ đề / khổ / nhãn đã nhập → bấm chọn một ảnh → **LƯU ẢNH BÌA** = file `<tên video>.thumb.jpg` cạnh video (đi theo khi đổi tên / chuyển thư mục). Khi đăng YouTube, app dùng ảnh đã chọn này thay ảnh bìa tự động (cả khi quy tắc không bật Ảnh bìa tự động); *Bỏ ảnh bìa đã chọn* để quay lại tự động.
+P	Dòng lệnh: `tVideoAuto-cli --thumb <video> [--text "chữ *nhấn*"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out ảnh.jpg]`; thêm `--variants 8` = 8 phương án vào thư mục `--out`.
 H3	kiểm-tra-trùng-nội-dung	Kiểm tra trùng nội dung
 P	Trước khi đăng, app so **dấu vân tay video** (16 khung hình rải đều) với các video **đã đăng lên cùng kênh / tài khoản** – nhận ra cả bản cắt bớt, đổi độ phân giải, nén lại. Trùng → **không đăng nơi đó**, giữ file, báo ⚠ *Trùng nội dung với “…” đã đăng lúc …*. Bật / tắt ở *Quy tắc › Sửa* (**Không đăng video trùng nội dung đã đăng lên cùng kênh**, mặc định bật); đăng lần này dù trùng: *Lịch sử › Tải lên / đăng* › tích **Vẫn đăng dù trùng nội dung**. Kênh phát lại video quay sẵn (mỗi lần ghi live đều trùng): tích thêm **Bản ghi live trùng nội dung: chuyển vào Thùng rác** – bản ghi live trùng ở mọi nơi đăng được bỏ vào Thùng rác (khôi phục được) cho đỡ đầy ổ. Nơi chỉ chép file (Drive, FTP…) không kiểm tra. Đây là kiểm tra **của riêng bạn** để tránh đăng nhầm hai lần – không phải công cụ né hệ thống bản quyền của nền tảng.
 H3	lượt-xem-sau-khi-đăng	Lượt xem sau khi đăng
@@ -376,7 +382,7 @@ C	tVideoAuto-cli --yt-quota                             # hạn mức YouTube h�
 C	tVideoAuto-cli --upload <file> --rule <tên> [--title ".."] [--allow-dup]   # đăng file có sẵn theo quy tắc (theo Lịch đăng nếu có)
 C	tVideoAuto-cli --yt-views                             # đo lượt xem 24 giờ / 7 ngày tới hạn + hiệu quả từng giá trị biến ngẫu nhiên
 C	tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # gợi ý đoạn nổi bật (cắt: --process "highlights=3x45;crop=9:16")
-C	tVideoAuto-cli --thumb <file> [--text "chữ"] [--out ảnh.jpg]   # Ảnh bìa tự động: khung hình đẹp nhất, 1280×720
+C	tVideoAuto-cli --thumb <file> [--text "chữ"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--variants 8] [--out …]   # Ảnh bìa: khung hình đẹp nhất, nhiều bố cục
 C	tVideoAuto-cli --cleanup [--dry-run]                  # Tự dọn ổ đĩa theo Cài đặt (--dry-run: chỉ liệt kê)
 C	tVideoAuto-cli --diag [file.zip] [--no-links]         # File chẩn đoán gửi hỗ trợ (không chứa token, cookie, mật khẩu)
 C	tVideoAuto-cli --import kenh.csv | --export kenh.csv
