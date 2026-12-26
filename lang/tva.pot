@@ -7390,23 +7390,23 @@ msgstr ""
 msgid "Chưa có mã bot"
 msgstr ""
 
-#: src/tva_threads.pas:277
+#: src/tva_threads.pas:278
 msgid "không mở được link chia sẻ"
 msgstr ""
 
-#: src/tva_threads.pas:292
+#: src/tva_threads.pas:293
 msgid "link chia sẻ không dẫn tới bài viết (bài riêng tư hoặc cần đăng nhập?)"
 msgstr ""
 
-#: src/tva_threads.pas:301
+#: src/tva_threads.pas:302
 msgid "không tải được trang bài viết"
 msgstr ""
 
-#: src/tva_threads.pas:326
+#: src/tva_threads.pas:327
 msgid "bài viết không có video (chỉ có ảnh / chữ)."
 msgstr ""
 
-#: src/tva_threads.pas:328
+#: src/tva_threads.pas:329
 msgid "không thấy video công khai – bài riêng tư, đã xoá hoặc cần đăng nhập."
 msgstr ""
 

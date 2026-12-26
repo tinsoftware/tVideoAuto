@@ -39,7 +39,8 @@ uses
   StrUtils, Math, RegExpr, fpjson, tva_sys, tva_model, tva_i18n, tva_polite;
 
 const
-  UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  // UA thật của app (không giả trình duyệt): với UA Chrome Threads trả trang khung dựng bằng JavaScript – không có thẻ video
+  UA = 'tVideoAuto/1.0 (+https://tinsoftware.net/app/tvideoauto)';
 
 function Base: string;
 begin
