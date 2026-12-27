@@ -2888,6 +2888,15 @@ begin
 end;
 
 { mục j có thuộc chip lọc F không: 0 tất cả · 1 đang chạy · 2 chờ · 3 lỗi · 4 đã dừng / bỏ qua · 5 xong }
+{ lỗi của việc để hiển thị: việc đăng ("Nơi: lỗi" mỗi dòng) giữ tên nơi đăng (UpErrText), việc tải dịch qua FriendlyErr }
+function JobErrText(j: TJob): string;
+begin
+  if (j.Kind = jkUpload) or IsUpErr(j.Error) then   // thẻ tải / ghi live cũng có thể lỗi ở bước đăng
+    Result := UpErrText(j.Error)
+  else
+    Result := FriendlyErr(j.Error);
+end;
+
 function InFilter(j: TJob; F: Integer): Boolean;
 begin
   case F of
@@ -3075,7 +3084,7 @@ begin
       if IsHeldJob(j, held) then
         SetSub(7, _('Đã tạm hoãn ghi live kênh này – tự theo dõi lại khi phiên live kết thúc'))
       else if j.Error <> '' then
-        SetSub(7, FriendlyErr(j.Error) + RetryNote(j))
+        SetSub(7, JobErrText(j) + RetryNote(j))
       else if j.Msg <> '' then
         SetSub(7, j.Msg)
       else if j.Upload <> '' then
@@ -5074,7 +5083,7 @@ begin
     try
       if (JobMgr.Jobs.IndexOf(j) >= 0) and (j.State = jsFailed) then
       begin
-        e := IfThen(j.Error <> '', FriendlyErr(j.Error), _('Lỗi không rõ – xem Nhật ký.'));
+        e := IfThen(j.Error <> '', JobErrText(j), _('Lỗi không rõ – xem Nhật ký.'));
         // đã dịch → kèm dòng gốc (để tra cứu / gửi hỗ trợ)
         if (j.Error <> '') and (e <> j.Error) then
           e := e + LineEnding + _('Chi tiết: ') + j.Error;
@@ -5334,7 +5343,7 @@ begin
       r.Info := info;
       if (j.Error <> '') and not j.Active then
       begin
-        r.Err := FriendlyErr(j.Error) + RetryNote(j);
+        r.Err := JobErrText(j) + RetryNote(j);
         r.ErrHint := j.Error;
       end;
       rows := Concat(rows, [r]);

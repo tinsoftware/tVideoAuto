@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4231] of string = (
+  EMB_EN: array[0..4233] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -1057,6 +1057,8 @@ const
     'Pro trial: %d days left',
     'Dùng tvideoauto tải mấy link này bản 1080p: …',
     'Use tvideoauto to download these links in 1080p: …',
+    'Dùng được mọi biến như tiêu đề đăng: {channel}, {date}, {random1}… (cùng giá trị với tiêu đề lần đăng đó).',
+    'Every variable of the posted title works: {channel}, {date}, {random1}… (same values as that post''s title).',
     'Dùng đặt tên thư mục / file. Để trống = @tên kênh.',
     'Used for folder / file names. Empty = @channel.',
     'Dưới 100 MB',

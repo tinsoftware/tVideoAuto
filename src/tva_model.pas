@@ -326,6 +326,8 @@ function NewId: string;
 { Thay biến {tên} bằng giá trị trong Vars; {random1}, {random2}… lấy ngẫu nhiên một giá trị của biến ngẫu nhiên tương ứng
   (SetRandomVars). Biến ngẫu nhiên không có / vượt giới hạn bản miễn phí → chuỗi trống. }
 function ExpandTpl(const Tpl: string; Vars: TStrings): string;
+{ bốc trước một giá trị cho mỗi biến ngẫu nhiên → Vars random1… – mọi ô (tiêu đề, mô tả, thẻ, chữ ảnh bìa) dùng CÙNG giá trị }
+procedure PickRandomVars(Vars: TStrings);
 { nạp biến ngẫu nhiên dùng cho ExpandTpl (Store.Load tự gọi; gọi lại sau khi sửa) }
 procedure SetRandomVars(const Vars: TStringArray);
 { số biến ngẫu nhiên được dùng: FREE_RANDOM_VARS (mặc định) hoặc MaxInt khi có Pro – app / dòng lệnh đặt lúc khởi động }
@@ -724,6 +726,26 @@ begin
     end
     else
       p := PosEx('{random', LowerCase(Result), p + 1);
+  end;
+end;
+
+procedure PickRandomVars(Vars: TStrings);
+var
+  n: Integer;
+  vals: TStringArray;
+begin
+  if Vars = nil then
+    Exit;
+  EnterCriticalSection(GRandLock);
+  try
+    for n := 1 to Min(Length(GRandVars), GRandLimit) do
+    begin
+      vals := RandomValues(GRandVars[n - 1]);
+      if Length(vals) > 0 then
+        Vars.Values['random' + IntToStr(n)] := vals[Random(Length(vals))];
+    end;
+  finally
+    LeaveCriticalSection(GRandLock);
   end;
 end;
 

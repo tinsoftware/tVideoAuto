@@ -1344,7 +1344,8 @@ begin
       _('Chọn khung hình đẹp nhất (nét, đủ sáng, ưu tiên khoảnh khắc sôi động), dựng ảnh bìa theo chủ đề / bố cục bên dưới. Tốn 50 đơn vị hạn mức / video.') + ' ' +
       _('Kênh phải đã xác minh số điện thoại mới đặt được ảnh bìa tùy chỉnh.'));
     eThumb := f.AddEdit(_('Chữ trên ảnh bìa'), R.ThumbText,
-      _('Trống = không chữ. {title} = tiêu đề đăng; *chữ* = tô màu nhấn. Cỡ chữ tự co cho vừa.'));
+      _('Trống = không chữ. {title} = tiêu đề đăng; *chữ* = tô màu nhấn. Cỡ chữ tự co cho vừa.') + ' ' +
+        _('Dùng được mọi biến như tiêu đề đăng: {channel}, {date}, {random1}… (cùng giá trị với tiêu đề lần đăng đó).'));
     SetLength(thItems, THUMB_THEMES);
     for i := 0 to THUMB_THEMES - 1 do
       thItems[i] := ThumbThemeName(i);

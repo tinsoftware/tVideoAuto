@@ -33,6 +33,7 @@ type
     FSlot: TDateTime;          // Lịch đăng: giờ đăng của file đang đăng (0 = đăng ngay)
     FDeferred: string;         // nơi (không phải YouTube) chờ tới giờ đăng – ",id,…"
     FRateHold: Boolean;        // UploadAll: nơi đăng báo đăng quá dày (giới hạn tần suất) → hẹn đăng lại sau UP_RATE_WAIT_MIN
+    FThumbText: string;        // chữ ảnh bìa đã điền biến (cùng lúc chốt tiêu đề – cùng giá trị {random…})
     FSrt: string;              // phụ đề của file sắp đăng (PrepSubs) – tải lên YouTube khi quy tắc bật "Tải phụ đề lên YouTube"
     FYtAt, FYtAcc: string;     // lần UploadAll gần nhất: giờ video YouTube công khai (ISO) + tài khoản – đo lượt xem sau này
     procedure OnLine(const S: string);
@@ -55,6 +56,7 @@ type
     function UpAbort: Boolean;
     function UploadAll(const F, Title, Desc, Tags: string; DelAfter: Boolean; out YtUrl, Links, Errs: string;
       out Deleted: Boolean; out RetryDests: string): Boolean;
+    function ThumbTextNow(const Title: string): string;
     procedure QuotaHold(const F, HistTime, Title, RetryDests: string; IsNewHist: Boolean; var H: THistItem);
     procedure RunProcess;
     procedure RunUpload;
@@ -232,6 +234,8 @@ function RetryNote(J: TJob): string;
 
 { lỗi đăng trong Lịch sử ("Nơi: lỗi" mỗi dòng) → chữ dễ hiểu, giữ tên nơi đăng (không dùng chữ của lỗi tải video) }
 function UpErrText(const E: string): string;
+{ lỗi có dòng "Nơi đăng: …" (YouTube / Vimeo / TikTok…) – lỗi lúc đăng, không phải lỗi tải }
+function IsUpErr(const E: string): Boolean;
 
 implementation
 
@@ -254,6 +258,26 @@ begin
     if Pos(k, l) > 0 then
       Exit(True);
   Result := False;
+end;
+
+function IsUpErr(const E: string): Boolean;
+var
+  ln, pre, k: string;
+  p: Integer;
+begin
+  Result := False;
+  for ln in E.Split([#10]) do
+  begin
+    p := Pos(': ', ln);
+    if (p <= 1) or (p > 30) then
+      Continue;
+    pre := Copy(ln, 1, p - 1);
+    if pre = 'YouTube' then
+      Exit(True);
+    for k in UP_KINDS do
+      if pre = UpKindName(k) then
+        Exit(True);
+  end;
 end;
 
 function UpErrText(const E: string): string;
@@ -290,6 +314,16 @@ begin
       part := FriendlyErr(Trim(ln));
     Result := Result + IfThen(Result <> '', ' · ', '') + part;
   end;
+end;
+
+{ chữ trên ảnh bìa: {title} = tiêu đề đăng đã chốt, mọi biến khác như tên file / tiêu đề đăng ({channel}, {date}, {random1}…) }
+function ThumbTextOf(const Tpl, PostTitle: string; Vars: TStrings): string;
+begin
+  Result := Tpl;
+  if Trim(Result) = '' then
+    Exit;
+  Result := StringReplace(Result, '{title}', CleanTitle(PostTitle), [rfReplaceAll, rfIgnoreCase]);
+  Result := ExpandTpl(Result, Vars);
 end;
 
 { cỡ file đọc qua handle mở chung (không chặn tiến trình đang ghi); lỗi → Def }
@@ -2060,7 +2094,7 @@ begin
         tho.Layout := FRule.ThumbLayout;
         tho.Shape := FRule.ThumbShape;
         tho.Badge := FRule.ThumbBadge;
-        if MakeAutoThumbEx(F, StringReplace(FRule.ThumbText, '{title}', CleanTitle(Title), [rfReplaceAll, rfIgnoreCase]), tho, thumb, err) and
+        if MakeAutoThumbEx(F, ThumbTextNow(Title), tho, thumb, err) and
           YtSetThumbnail(FRule.UploadAccount, vid, thumb, err) then
           JobMgr.Event(Format(_('Đã đặt ảnh bìa tự động: “%s”'), [CleanTitle(Title)]))
         else
@@ -2141,7 +2175,7 @@ begin
         tho.Shape := FRule.ThumbShape;
         tho.Badge := FRule.ThumbBadge;
         coverTmp := DataDir + 'up-thumb-' + IntToStr(FJob.Id) + '.jpg';
-        if ThumbRenderEx(F, cpick.At, StringReplace(FRule.ThumbText, '{title}', CleanTitle(Title), [rfReplaceAll, rfIgnoreCase]), tho,
+        if ThumbRenderEx(F, cpick.At, ThumbTextNow(Title), tho,
           coverTmp, ce) then
           coverJpg := coverTmp
         else
@@ -2226,6 +2260,14 @@ begin
 end;
 
 { hết hạn mức YouTube: giữ video, báo rõ chỗ lưu, hẹn tự tải lên lại sau giờ đặt lại (ghi vào Lịch sử – tắt app vẫn nhớ) }
+function TJobThread.ThumbTextNow(const Title: string): string;
+begin
+  if FThumbText <> '' then
+    Result := FThumbText
+  else
+    Result := ThumbTextOf(FRule.ThumbText, Title, nil);
+end;
+
 procedure TJobThread.QuotaHold(const F, HistTime, Title, RetryDests: string; IsNewHist: Boolean; var H: THistItem);
 var
   at: TDateTime;
@@ -2927,7 +2969,8 @@ var
   work, part, merged, ext: string;
   parts: TStringList;
   rule: TRule;
-  gapEnd: TDateTime;
+  gapEnd, gapMax: TDateTime;
+  answered: Boolean;
   li: TLiveInfo;
   meta: TJSONObject;
   d: TJSONData;
@@ -3047,9 +3090,19 @@ begin
       // live rớt mạng / bị ngắt: chờ một lúc, lên lại thì ghi tiếp phần sau rồi nối thành một file
       SetState(FJob, jsWaiting);
       gapEnd := IncMinute(Now, rule.MergeGapMin);
+      gapMax := IncMinute(Now, Max(rule.MergeGapMin * 3, 15));
+      answered := False;
       li.State := lsOffline;
-      while (Now < gapEnd) and not FJob.StopReq and not JobMgr.Shutdown do
+      while not FJob.StopReq and not JobMgr.Shutdown do
       begin
+        if Now >= gapEnd then
+        begin
+          // hết thời gian chờ mà CHƯA hỏi được lần nào (nền tảng đang giới hạn 429 / lỗi mạng) → chưa biết live đã hết thật:
+          // chờ thêm (tối đa 3× thời gian chờ nối, ≥ 15 phút) thay vì chốt file ngắn rồi ghi phiên mới thành file riêng
+          if answered or (Now >= gapMax) then
+            Break;
+          gapEnd := IncMinute(Now, 1);
+        end;
         SetMsg(FJob, Format(_('Live đã ngắt – chờ nối lại thêm %s'), [HumanDuration(SecondsBetween(gapEnd, Now))]));
         // nền tảng đang nghỉ vì bị giới hạn: không hỏi (chờ hết nghỉ – vẫn trong thời gian chờ nối)
         if not PoliteBlockedNow(PlatformKeys[FJob.Platform]) then
@@ -3057,6 +3110,8 @@ begin
           li := CheckLiveUrl(FJob.Url, FJob.Platform);
           if li.State = lsLive then
             Break;
+          if li.State = lsOffline then
+            answered := True;   // nền tảng trả lời rõ "không live"
         end;
         // hỏi lại mỗi 30 giây, giãn thêm khi nền tảng vừa bị giới hạn (PoliteStretch) – dừng / tắt app vẫn thoát ngay
         w := Round(30000 * PoliteStretch(PlatformKeys[FJob.Platform]));
@@ -3547,11 +3602,13 @@ begin
         end;
         PrepSubs(outs[i], vars);
         // chốt nội dung đăng MỘT lần (biến ngẫu nhiên bốc ở đây) – mọi nơi đăng, thẻ hàng đợi, Lịch sử, lần thử lại dùng chung
+        PickRandomVars(vars);   // {random1}… cùng giá trị ở tiêu đề, mô tả, thẻ, chữ ảnh bìa
         utitle := ExpandTpl(rule.UploadTitle, vars);
         if Trim(utitle) = '' then
           utitle := title;
         if nUp > 1 then
           utitle := utitle + Format(' (%d/%d)', [i + 1, nUp]);
+        FThumbText := ThumbTextOf(rule.ThumbText, utitle, vars);
         h.PostTitle := utitle;
         h.PostDesc := ExpandTpl(rule.UploadDesc, vars);
         h.PostTags := ExpandTpl(rule.UploadTags, vars);
@@ -3742,13 +3799,17 @@ begin
       end;
       PrepSubs(f, vars);
       // chốt nội dung đăng MỘT lần (biến ngẫu nhiên bốc ở đây)
+      PickRandomVars(vars);   // {random1}… cùng giá trị ở tiêu đề, mô tả, thẻ, chữ ảnh bìa
       utitle := ExpandTpl(FRule.UploadTitle, vars);
       if Trim(utitle) = '' then
         utitle := FJob.Title;
+      FThumbText := ThumbTextOf(FRule.ThumbText, utitle, vars);
       udesc := ExpandTpl(FRule.UploadDesc, vars);
       utags := ExpandTpl(FRule.UploadTags, vars);
       SetPost(FJob, utitle, udesc, utags);
     end;
+    if FThumbText = '' then   // đăng tiếp lần trước: tiêu đề đã chốt, biến còn lại điền lại
+      FThumbText := ThumbTextOf(FRule.ThumbText, utitle, vars);
     HistSetPost(FJob.HistTime, f, utitle, udesc, utags);
     ok := UploadAll(f, utitle, udesc, utags, FJob.DelAfter,
       yt, links, err, del, rdests);

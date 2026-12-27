@@ -607,7 +607,7 @@ lưới cách đều như cũ.
 đen, trắng xóa, một màu hoặc nhòe bị loại, còn lại chấm theo độ nét, độ tương phản, độ sáng – rồi xuất ảnh **1280×720** đặt làm ảnh bìa.
 Video dọc / vuông được đặt giữa trên nền chính nó làm mờ (không méo, không viền đen).
 
-- **Chữ trên ảnh bìa** (tùy chọn): VD `{title}` (tiêu đề đăng) hoặc chữ cố định. Viết `*chữ*` để tô **màu nhấn** cụm đó (cụm nhấn
+- **Chữ trên ảnh bìa** (tùy chọn): VD `{title}` (tiêu đề đăng) hoặc chữ cố định; dùng được mọi biến như tiêu đề đăng – `{channel}`, `{date}`, `{random1}`… (biến ngẫu nhiên cùng giá trị với tiêu đề / mô tả của lần đăng đó), VD `*{random1}* {date}`. Viết `*chữ*` để tô **màu nhấn** cụm đó (cụm nhấn
   bắt đầu dòng mới); cỡ chữ tự co cho vừa (≤ 3 dòng), không cắt chữ. Để trống = ảnh không chữ.
 - **Chủ đề ảnh bìa** – bộ màu: *Mặc định* · *Bán hàng live* · *Ẩm thực* · *Game / giải trí* · *Vlog / du lịch* · *Tin tức*.
 - **Bố cục ảnh bìa**: *Tự chọn* (có chữ → Chữ lớn + khung hình) · *Toàn khung, chữ dưới* · *Chữ lớn + khung hình* (cột chữ trên nền màu, khung
