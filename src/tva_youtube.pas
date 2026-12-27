@@ -331,7 +331,7 @@ begin
   end;
   try
     if Body <> '' then
-      Result := GetJSON(Body);
+      Result := JsonParse(Body);
   except
     Result := nil;
   end;
@@ -391,7 +391,7 @@ begin
   ClientId := '';
   ClientSecret := '';
   try
-    d := GetJSON(Text);
+    d := JsonParse(Text);
   except
     Exit(False);
   end;
@@ -430,7 +430,7 @@ begin
       try
         sl.LoadFromFile(AccDir + sr.Name);
         try
-          d := GetJSON(sl.Text);
+          d := JsonParse(sl.Text);
         except
           d := nil;
         end;
@@ -477,7 +477,7 @@ begin
   sl := TStringList.Create;
   try
     sl.LoadFromFile(AccDir + SafeFileName(Id) + '.json');
-    d := GetJSON(sl.Text);
+    d := JsonParse(sl.Text);
     try
       if d is TJSONObject then
         Result := Unprotect(TJSONObject(d).Get('refresh', ''));
@@ -1202,7 +1202,7 @@ begin
         sl.LoadFromFile(body);
       DeleteFile(body);
       try
-        d := GetJSON(sl.Text);
+        d := JsonParse(sl.Text);
       except
         d := nil;
       end;

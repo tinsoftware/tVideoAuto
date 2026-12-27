@@ -138,7 +138,7 @@ begin
       d := nil;
       try
         try
-          d := GetJSON(txt);
+          d := JsonParse(txt);
         except
           d := nil;
         end;
@@ -501,7 +501,7 @@ begin
   A.Add('download:' + PROG_TAG + '%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|' +
     '%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress.elapsed)s');
   A.Add('--print');
-  A.Add('before_dl:' + PRE_TAG + '%(.{thumbnail,channel_url,uploader_url,title,channel,uploader})j');
+  A.Add('before_dl:' + PRE_TAG + '%(.{thumbnail,channel_url,uploader_url,title,channel,uploader,extractor_key,vcodec})j');
   A.Add('--print');
   A.Add('after_move:' + FILE_TAG + '%(.{id,title,uploader,channel,channel_url,uploader_url,upload_date,timestamp,duration,webpage_url,extractor_key,ext,filepath,width,height})j');
   A.Add('--');
@@ -630,7 +630,7 @@ begin
       if (line <> '') and (line[1] = '{') then
       begin
         try
-          d := GetJSON(line);
+          d := JsonParse(line);
         except
           d := nil;
         end;
@@ -722,7 +722,7 @@ begin
       Continue;
     end;
     try
-      d := GetJSON(line);
+      d := JsonParse(line);
     except
       d := nil;
     end;

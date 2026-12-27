@@ -224,7 +224,7 @@ begin
   if rc <> 0 then
     Exit;
   try
-    d := GetJSON(Body);
+    d := JsonParse(Body);
   except
     Exit;
   end;
@@ -693,7 +693,7 @@ begin
     end;
     nm := '';
     try
-      d := GetJSON(body);
+      d := JsonParse(body);
       try
         nm := d.FindPath('result.username').AsString;
       except
@@ -732,7 +732,7 @@ begin
       end;
       SetStatus(Format(_('Đã kết nối @%s'), [nm]));
       try
-        d := GetJSON(body);
+        d := JsonParse(body);
       except
         d := nil;
       end;

@@ -307,7 +307,7 @@ begin
     Exit;
   end;
   try
-    d := GetJSON(body);
+    d := JsonParse(body);
   except
     Result.Err := LeftStr(Trim(body), 120);
     Exit;

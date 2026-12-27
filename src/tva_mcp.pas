@@ -1025,7 +1025,7 @@ begin
     if not KindAllowed(TOOLS[i].Kind) then
       Continue;   // công cụ chưa được phép thì không đưa cho trợ lý AI
     t := TJSONObject.Create(['name', TOOLS[i].Name, 'title', TOOLS[i].Title, 'description', TOOLS[i].Desc]);
-    t.Add('inputSchema', GetJSON(TOOLS[i].Schema));
+    t.Add('inputSchema', JsonParse(TOOLS[i].Schema));
     ann := TJSONObject.Create(['title', TOOLS[i].Title]);
     ann.Add('readOnlyHint', TOOLS[i].Kind = tkRead);
     ann.Add('destructiveHint', TOOLS[i].TwoStep);
@@ -1300,7 +1300,7 @@ begin
   if Trim(Request) = '' then
     Exit;
   try
-    d := GetJSON(Request);
+    d := JsonParse(Request);
   except
     Exit(McpErrorReply('', -32700, 'Parse error'));   {noi18n}
   end;

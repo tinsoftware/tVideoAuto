@@ -8,7 +8,7 @@ unit tva_sys;
 interface
 
 uses
-  Classes, SysUtils, Process;
+  Classes, SysUtils, Process, fpjson, jsonparser;
 
 type
   TLineEvent = procedure(const Line: string) of object;
@@ -55,6 +55,10 @@ function EnvUtf8(const Name: string): string;
 function ArgCount: Integer;
 function Arg(I: Integer): string;
 function DataDir: string;          // cấu hình, lịch sử, danh sách đã tải
+{ đọc JSON – thay GetJSON của fpjson: FPC 3.2.2 giải mã SAI hai "\uXXXX" đứng liền nhau (VD "đẹ" trong "đẹp" – yt-dlp luôn
+  viết chữ có dấu kiểu \u…) → mất byte, vỡ chữ tiêu đề / tên file. Ở đây đổi \uXXXX (cả cặp surrogate) thành UTF-8 trước. }
+function JsonParse(const S: string): TJSONData;
+function JsonUnescapeU(const S: string): string;
 { tham số proxy cho curl / yt-dlp: proxy có tên + mật khẩu (user:pass@) → ghi vào file cấu hình 0600 trong DataDir và trỏ tới file
   (-K / --config-locations), KHÔNG để mật khẩu trên dòng lệnh (ai trên máy cũng xem được trong danh sách tiến trình) }
 function CurlProxyArgs(const Proxy: string): TStringArray;
@@ -819,6 +823,92 @@ begin
   fn := DataDir + 'proxy-ytdlp.conf';
   WriteProxyConf(fn, '--proxy "' + StringReplace(Proxy, '"', '\"', [rfReplaceAll]) + '"' + LineEnding, GProxyYt);   {noi18n}
   Result := ['--config-locations', fn];
+end;
+
+function JsonUnescapeU(const S: string): string;
+var
+  i, n, c, c2: Integer;
+  sb: TStringBuilder;
+
+  function Hex4(P: Integer; out V: Integer): Boolean;
+  var
+    k: Integer;
+  begin
+    V := 0;
+    Result := P + 3 <= n;
+    if not Result then
+      Exit;
+    for k := P to P + 3 do
+      case S[k] of
+        '0'..'9': V := V * 16 + Ord(S[k]) - 48;
+        'a'..'f': V := V * 16 + Ord(S[k]) - 87;
+        'A'..'F': V := V * 16 + Ord(S[k]) - 55;
+      else
+        Exit(False);
+      end;
+  end;
+
+  procedure PutCp(Cp: Integer);
+  begin
+    if Cp < $80 then
+      sb.Append(Chr(Cp))
+    else if Cp < $800 then
+      sb.Append(Chr($C0 or (Cp shr 6))).Append(Chr($80 or (Cp and $3F)))
+    else if Cp < $10000 then
+      sb.Append(Chr($E0 or (Cp shr 12))).Append(Chr($80 or ((Cp shr 6) and $3F))).Append(Chr($80 or (Cp and $3F)))
+    else
+      sb.Append(Chr($F0 or (Cp shr 18))).Append(Chr($80 or ((Cp shr 12) and $3F))).Append(Chr($80 or ((Cp shr 6) and $3F)))
+        .Append(Chr($80 or (Cp and $3F)));
+  end;
+
+begin
+  if Pos('\u', S) = 0 then
+    Exit(S);
+  n := Length(S);
+  sb := TStringBuilder.Create(n);
+  try
+    i := 1;
+    while i <= n do
+    begin
+      if (S[i] = '\') and (i < n) then
+      begin
+        if (S[i + 1] = 'u') and Hex4(i + 2, c) and (c >= $20) and (c <> $22) and (c <> $5C) then
+        begin
+          // cặp surrogate (emoji): \uD83D\uDE97
+          if (c >= $D800) and (c <= $DBFF) and (i + 11 <= n) and (S[i + 6] = '\') and (S[i + 7] = 'u') and Hex4(i + 8, c2) and
+            (c2 >= $DC00) and (c2 <= $DFFF) then
+          begin
+            PutCp($10000 + ((c - $D800) shl 10) + (c2 - $DC00));
+            Inc(i, 12);
+            Continue;
+          end;
+          if (c >= $D800) and (c <= $DFFF) then
+          begin
+            sb.Append(Copy(S, i, 6));   // nửa cặp lẻ – để nguyên cho fpjson
+            Inc(i, 6);
+            Continue;
+          end;
+          PutCp(c);
+          Inc(i, 6);
+          Continue;
+        end;
+        // \" \\ \n … (và \u điều khiển / dấu nháy) giữ nguyên – nhảy qua cả 2 ký tự để "\\u…" không bị hiểu nhầm
+        sb.Append(S[i]).Append(S[i + 1]);
+        Inc(i, 2);
+        Continue;
+      end;
+      sb.Append(S[i]);
+      Inc(i);
+    end;
+    Result := sb.ToString;
+  finally
+    sb.Free;
+  end;
+end;
+
+function JsonParse(const S: string): TJSONData;
+begin
+  Result := GetJSON(JsonUnescapeU(S));
 end;
 
 initialization

@@ -187,7 +187,7 @@ begin
   try
     try
       sl.LoadFromFile(McpLocalInfoFile);
-      d := GetJSON(sl.Text);
+      d := JsonParse(sl.Text);
       try
         if d is TJSONObject then
         begin
@@ -529,7 +529,7 @@ begin
         wait := 0;
         SetRemoteStatus(Format(_('Đã kết nối – %s'), [FormatDateTime('hh:nn:ss', Now)]));
         try
-          d := GetJSON(resp);
+          d := JsonParse(resp);
         except
           Continue;
         end;

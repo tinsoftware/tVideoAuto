@@ -168,7 +168,7 @@ begin
       d := nil;
       try
         try
-          d := GetJSON(s);
+          d := JsonParse(s);
         except
           d := nil;
         end;
@@ -366,7 +366,7 @@ var
 begin
   Result := nil;
   try
-    d := GetJSON(ReadText(QueueStatusFile, 1024 * 1024));
+    d := JsonParse(ReadText(QueueStatusFile, 1024 * 1024));
   except
     d := nil;
   end;

@@ -368,7 +368,7 @@ begin
       if node.AsString = '' then
         Exit;
       try
-        d := GetJSON(node.AsString);
+        d := JsonParse(node.AsString);
       except
         Exit;
       end;
@@ -416,7 +416,7 @@ begin
   if body = '' then
     Exit;
   try
-    d := GetJSON(body);
+    d := JsonParse(body);
   except
     Exit;
   end;
@@ -502,7 +502,7 @@ begin
     Exit;
   end;
   try
-    d := GetJSON(body);
+    d := JsonParse(body);
   except
     Result.Err := 'TikTok: ' + LeftStr(Trim(body), 120);
     Exit;

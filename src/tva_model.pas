@@ -938,7 +938,7 @@ begin
   try
     sl.LoadFromFile(FN);
     try
-      Result := GetJSON(sl.Text);
+      Result := JsonParse(sl.Text);
     except
       Result := nil;
     end;

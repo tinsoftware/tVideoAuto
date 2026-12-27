@@ -587,7 +587,7 @@ var
 begin
   Result := '';
   try
-    d := GetJSON(Line);
+    d := JsonParse(Line);
     try
       if (d is TJSONObject) and (TJSONObject(d).Find('id') <> nil) then
         Result := TJSONObject(d).Find('id').AsJSON;
@@ -612,7 +612,7 @@ begin
   Result := '';
   Id := '';
   try
-    d := GetJSON(Line);
+    d := JsonParse(Line);
     try
       if (d is TJSONObject) and (TJSONObject(d).Get('method', '') = 'tools/call') and (TJSONObject(d).Find('id') <> nil) then
       begin

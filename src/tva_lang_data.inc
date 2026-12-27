@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4267] of string = (
+  EMB_EN: array[0..4275] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -697,6 +697,8 @@ const
     'Choose %s',
     'Chọn / bỏ chọn hết',
     'Select / deselect all',
+    'Chọn cookie trình duyệt đang đăng nhập TikTok ở Cài đặt › Đăng nhập & cookies rồi bấm Tải lại.',
+    'Pick a browser signed in to TikTok in Settings › Sign-in & cookies, then click Download again.',
     'Chọn cách dọn trước (Thùng rác / Xóa hẳn / Chuyển lên nơi lưu trữ).',
     'Choose a cleanup mode first (Trash / Delete permanently / Move to archive storage).',
     'Chọn file client_secret_….json',
@@ -2675,10 +2677,14 @@ const
     'YouTube Studio''s Test & compare: YouTube tries up to 3 thumbnails and keeps the one with the best watch time.',
     'Thử nghiệm: Dailymotion đang chuyển sang API mới – báo tinsoftware nếu đăng lỗi.',
     'Experimental: Dailymotion is moving to a new API – tell tinsoftware if publishing fails.',
+    'Thử: cập nhật yt-dlp (Cài đặt › Công cụ), kiểm tra cookie còn hạn (mở video bằng trình duyệt đó); không được thì dùng nút Lưu video trong app TikTok nếu người đăng cho phép.',
+    'Try: update yt-dlp (Settings › Tools), check the cookies are still valid (open the video in that browser); otherwise use Save video in the TikTok app if the creator allows it.',
     'TikTok báo kênh đang live nhưng chưa lấy được luồng phát – tự thử lại sau ít phút trên chính thẻ này.',
     'TikTok reports the channel is live but no stream could be fetched yet – this card retries automatically in a few minutes.',
     'TikTok không trả về mã làm mới – thử kết nối lại.',
     'TikTok returned no refresh token – try connecting again.',
+    'TikTok không đưa file video của bài này khi chưa đăng nhập (thường là video gắn giỏ hàng TikTok Shop / quảng cáo) – chỉ còn nhạc nền.',
+    'TikTok doesn''t provide this post''s video file without signing in (usually a TikTok Shop / ad video) – only the background music.',
     'TikTok, Shorts, Reels',
     'TikTok, Shorts, Reels',
     'TikTok: không tìm thấy tài khoản @%s',
@@ -3875,6 +3881,8 @@ const
     'Installed · version %s · %s',
     'Đã cắt – ghi tiếp ở việc #%d',
     'Recording split – continues in job #%d',
+    'Đã dùng cookie đăng nhập nhưng TikTok vẫn không đưa file video của bài này (video gắn giỏ hàng TikTok Shop) – chỉ còn nhạc nền.',
+    'Signed-in cookies were used but TikTok still doesn''t provide this post''s video file (a TikTok Shop video) – only the background music.',
     'Đã dọn %d video (%s).',
     'Cleaned up %d videos (%s).',
     'Đã dọn %s.',

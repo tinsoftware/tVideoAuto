@@ -658,7 +658,7 @@ begin
   h := '';
   // kết quả là chuỗi JSON ("<html>…") → giải mã
   try
-    d := GetJSON(W2U(aResultObjectAsJson));
+    d := JsonParse(W2U(aResultObjectAsJson));
     try
       if d is TJSONString then
         h := d.AsString;

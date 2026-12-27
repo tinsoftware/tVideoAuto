@@ -415,7 +415,7 @@ begin
     http := Trim(o);
     js := nil;
     try
-      js := GetJSON(ReadTextFile(outf));
+      js := JsonParse(ReadTextFile(outf));
     except
       js := nil;
     end;

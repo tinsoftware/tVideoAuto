@@ -195,7 +195,7 @@ begin
       if (Need <> '') and (Pos(Need, sl[i]) = 0) then
         Continue;
       try
-        d := GetJSON(sl[i]);
+        d := JsonParse(sl[i]);
       except
         Continue;
       end;
@@ -303,7 +303,7 @@ begin
       move := False;
       yr := '';
       try
-        d := GetJSON(sl[i]);
+        d := JsonParse(sl[i]);
       except
         d := nil;
       end;
@@ -545,7 +545,7 @@ begin
       if sl[i] = '' then
         Continue;
       try
-        d := GetJSON(sl[i]);
+        d := JsonParse(sl[i]);
       except
         Continue;
       end;
@@ -597,7 +597,7 @@ begin
       if (ATime <> '') and (Pos(ATime, sl[i]) = 0) then
         Continue;
       try
-        d := GetJSON(sl[i]);
+        d := JsonParse(sl[i]);
       except
         Continue;
       end;
@@ -667,7 +667,7 @@ begin
       if (ATime <> '') and (Pos(ATime, sl[i]) = 0) then
         Continue;
       try
-        d := GetJSON(sl[i]);
+        d := JsonParse(sl[i]);
       except
         Continue;
       end;
@@ -783,7 +783,7 @@ begin
       if (ATime <> '') and (Pos(ATime, sl[i]) = 0) then
         Continue;
       try
-        d := GetJSON(sl[i]);
+        d := JsonParse(sl[i]);
       except
         Continue;
       end;
@@ -832,7 +832,7 @@ begin
       if (ATime <> '') and (Pos(ATime, sl[i]) = 0) then
         Continue;
       try
-        d := GetJSON(sl[i]);
+        d := JsonParse(sl[i]);
       except
         Continue;
       end;

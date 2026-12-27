@@ -220,7 +220,7 @@ begin
     with TStringList.Create do
     try
       LoadFromFile(DataDir + 'settings.json');
-      d := GetJSON(Text);
+      d := JsonParse(Text);
     finally
       Free;
     end;

@@ -175,7 +175,7 @@ begin
     for i := sl.Count - 1 downto 0 do
     begin
       try
-        d := GetJSON(sl[i]);
+        d := JsonParse(sl[i]);
       except
         Continue;
       end;

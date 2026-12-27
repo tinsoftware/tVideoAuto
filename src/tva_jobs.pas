@@ -32,7 +32,8 @@ type
     FRule: TRule;              // bản sao quy tắc lúc bắt đầu (người dùng sửa / xóa quy tắc không ảnh hưởng)
     FSlot: TDateTime;          // Lịch đăng: giờ đăng của file đang đăng (0 = đăng ngay)
     FDeferred: string;         // nơi (không phải YouTube) chờ tới giờ đăng – ",id,…"
-    FRateHold: Boolean;        // UploadAll: nơi đăng báo đăng quá dày (giới hạn tần suất) → hẹn đăng lại sau UP_RATE_WAIT_MIN
+    FRateHold: Boolean;
+    FTikAudioOnly: Boolean;   // TikTok chỉ có nhạc nền (link video trống – video TikTok Shop khi chưa đăng nhập)        // UploadAll: nơi đăng báo đăng quá dày (giới hạn tần suất) → hẹn đăng lại sau UP_RATE_WAIT_MIN
     FThumbText: string;        // chữ ảnh bìa đã điền biến (cùng lúc chốt tiêu đề – cùng giá trị {random…})
     FSrt: string;              // phụ đề của file sắp đăng (PrepSubs) – tải lên YouTube khi quy tắc bật "Tải phụ đề lên YouTube"
     FYtAt, FYtAcc: string;     // lần UploadAll gần nhất: giờ video YouTube công khai (ISO) + tài khoản – đo lượt xem sau này
@@ -1918,7 +1919,7 @@ begin
   begin
     // ảnh bìa + kênh + tiêu đề trước khi tải → hiện ngay ở hàng đợi
     try
-      pre := GetJSON(Copy(S, Pos(']', S) + 1, MaxInt));
+      pre := JsonParse(Copy(S, Pos(']', S) + 1, MaxInt));
     except
       pre := nil;
     end;
@@ -1933,12 +1934,18 @@ begin
           j.ChannelName := StrOrEmpty(po, 'channel', StrOrEmpty(po, 'uploader', ''));
         if (j.Kind = jkVideo) and (StrOrEmpty(po, 'title', '') <> '') then
           j.Title := StrOrEmpty(po, 'title', '');
+        // TikTok chỉ đưa nhạc nền cho video này (VD video gắn giỏ hàng TikTok Shop khi chưa đăng nhập – link video để trống)
+        if (j.Kind = jkVideo) and (j.Opts.Quality <> qAudio) and SameText(StrOrEmpty(po, 'extractor_key', ''), 'TikTok') and
+          (StrOrEmpty(po, 'vcodec', '') = 'none') then
+          FTikAudioOnly := True;
       finally
         JobMgr.Unlock;
       end;
       SetThumb(StrOrEmpty(po, 'thumbnail', ''));
     end;
     pre.Free;
+    if FTikAudioOnly and (FProc <> nil) then
+      FProc.Stop(3000);   // ngoài khoá: không tải nhạc thay cho video (khỏi ghi Lịch sử rồi lại xoá)
     if StartsStr(PRE_TAG, S) then
     begin
       JobMgr.Changed;
@@ -2768,7 +2775,7 @@ begin
     end;
     SetMsg(FJob, '');
     js := ThreadsMetaJson(tp, f);
-    d := GetJSON(js);
+    d := JsonParse(js);
     try
       ProcessFile(f, TJSONObject(d), False);
     finally
@@ -2817,7 +2824,7 @@ begin
         js := FPending[0];
         FPending.Delete(0);
         try
-          d := GetJSON(js);
+          d := JsonParse(js);
         except
           d := nil;
         end;
@@ -2833,7 +2840,7 @@ begin
       js := FPending[0];
       FPending.Delete(0);
       try
-        d := GetJSON(js);
+        d := JsonParse(js);
       except
         d := nil;
       end;
@@ -2843,6 +2850,21 @@ begin
     end;
     if FJob.StopReq then
       SetState(FJob, jsStopped)
+    else if FTikAudioOnly then
+    begin
+      // không lưu file chỉ có nhạc thay cho video – báo rõ lý do + cách tải được
+      JobMgr.Lock;
+      if (Store.Settings.CookiesBrowser <> '') or (Store.Settings.CookiesFile <> '') then
+        // đã gửi cookie mà TikTok vẫn để trống link video (video gắn giỏ hàng TikTok Shop – trang web chỉ phát qua
+        // trình phát có chữ ký riêng) → không có cách lấy chính đáng từ máy tính
+        FJob.Error := _('Đã dùng cookie đăng nhập nhưng TikTok vẫn không đưa file video của bài này (video gắn giỏ hàng TikTok Shop) – chỉ còn nhạc nền.') + ' ' +
+          _('Thử: cập nhật yt-dlp (Cài đặt › Công cụ), kiểm tra cookie còn hạn (mở video bằng trình duyệt đó); không được thì dùng nút Lưu video trong app TikTok nếu người đăng cho phép.')
+      else
+        FJob.Error := _('TikTok không đưa file video của bài này khi chưa đăng nhập (thường là video gắn giỏ hàng TikTok Shop / quảng cáo) – chỉ còn nhạc nền.') + ' ' +
+          _('Chọn cookie trình duyệt đang đăng nhập TikTok ở Cài đặt › Đăng nhập & cookies rồi bấm Tải lại.');
+      JobMgr.Unlock;
+      SetState(FJob, jsFailed);
+    end
     else if (FProc.ExitCode <> 0) and (FJob.Files.Count = 0) then
     begin
       if FJob.Error = '' then
@@ -3151,7 +3173,7 @@ begin
         if (meta = nil) and (FLiveMeta <> '') then
         begin
           try
-            d := GetJSON(FLiveMeta);
+            d := JsonParse(FLiveMeta);
           except
             d := nil;
           end;

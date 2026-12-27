@@ -108,7 +108,7 @@ begin
   try
     try
       sl.LoadFromFile(GcFile);
-      d := GetJSON(sl.Text);
+      d := JsonParse(sl.Text);
     except
       d := nil;
     end;

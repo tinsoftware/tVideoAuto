@@ -176,7 +176,7 @@ begin
   try
     repeat
       try
-        d := GetJSON(ReadFileText(AccDir + sr.Name));
+        d := JsonParse(ReadFileText(AccDir + sr.Name));
       except
         d := nil;
       end;
@@ -388,7 +388,7 @@ begin
     Exit;
   Body := ReadFileText(FN);
   try
-    Result := GetJSON(Body);
+    Result := JsonParse(Body);
   except
     Result := nil;
   end;
