@@ -178,7 +178,8 @@ end;
 function TTgBot.Call(const Method: string; const Params: array of string; out Body: string; TimeoutMs: Integer): Boolean;
 var
   a: TStringArray;
-  i: Integer;
+  i, rc: Integer;
+  cfg: string;
   d: TJSONData;
 begin
   Result := False;
@@ -199,8 +200,24 @@ begin
       a := Concat(a, ['--form-string', Params[i] + '=' + Params[i + 1]]);
     Inc(i, 2);
   end;
-  a := Concat(a, [FApi + '/bot' + FToken + '/' + Method]);
-  if RunCapture(CurlExe, a, Body, TimeoutMs + 10000) <> 0 then
+  // mã bot nằm trong đường dẫn → ghi cấu hình curl ra file tạm 0600 (không lộ trên dòng lệnh / danh sách tiến trình) – như TgCall
+  cfg := DataDir + 'tg-cfg-' + RandomToken(8) + '.txt';
+  try
+    WriteSecretFile(cfg, 'url = "' + FApi + '/bot' + FToken + '/' + Method + '"' + LineEnding);
+  except
+    on E: Exception do
+    begin
+      Body := E.Message;
+      Exit;
+    end;
+  end;
+  a := Concat(a, ['-K', cfg]);
+  try
+    rc := RunCapture(CurlExe, a, Body, TimeoutMs + 10000);
+  finally
+    DeleteFile(cfg);
+  end;
+  if rc <> 0 then
     Exit;
   try
     d := GetJSON(Body);

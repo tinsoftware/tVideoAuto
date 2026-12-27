@@ -211,7 +211,7 @@ type
     function PauseAll: Integer;
     { chạy lại các việc đã dừng / lỗi – trả về số việc }
     function ResumeAll: Integer;
-    procedure StopAll(WaitMs: Integer);
+    function StopAll(WaitMs: Integer): Boolean;   // True = mọi luồng việc đã dừng hẳn
     { lần chạy trước bị tắt ngang (mất điện, tắt máy): chuyển file trong thư mục tạm ra "_Chưa xử lý" }
     function RecoverOrphans: Integer;
     function CountState(States: array of TJobState): Integer;
@@ -601,7 +601,10 @@ end;
 
 destructor TJobMgr.Destroy;
 begin
-  StopAll(15000);
+  if not StopAll(15000) then
+    // còn luồng việc chưa dừng (curl / ffmpeg không trả lời): KHÔNG giải phóng việc & khóa mà luồng đó còn dùng
+    // (trước đây văng lỗi truy cập bộ nhớ lúc thoát) – tiến trình sắp kết thúc, hệ điều hành tự thu hồi
+    Exit;
   Jobs.Free;
   FPruned.Free;
   FEvents.Free;
@@ -1559,7 +1562,7 @@ begin
   Changed;
 end;
 
-procedure TJobMgr.StopAll(WaitMs: Integer);
+function TJobMgr.StopAll(WaitMs: Integer): Boolean;
 var
   i: Integer;
   t: QWord;
@@ -1597,11 +1600,15 @@ begin
       Sleep(50);
     end;
   until (not busy) or (GetTickCount64 - t > QWord(WaitMs));
+  Result := True;
   Lock;
   try
     for i := 0 to Jobs.Count - 1 do
-      if (Job(i).Thread <> nil) and Job(i).Thread.Finished then
-        FreeAndNil(Job(i).Thread);
+      if Job(i).Thread <> nil then
+        if Job(i).Thread.Finished then
+          FreeAndNil(Job(i).Thread)
+        else
+          Result := False;
   finally
     Unlock;
   end;
@@ -2536,6 +2543,26 @@ begin
   ForceDirectories(Result);
 end;
 
+{ tệp tạm của yt-dlp (.part, mảnh .part-Frag…, .ytdl, .temp.…) sau khi hủy / lỗi: lần tải lại dùng thư mục làm việc mới
+  nên không nối tiếp được – để lại chỉ chiếm ổ, lần mở sau RecoverOrphans còn chuyển chúng vào "_Chưa xử lý" như bản ghi dở.
+  Chỉ xoá đúng các mẫu tệp tạm – file đã tải xong (chưa kịp xử lý) vẫn giữ. }
+procedure DeleteDlTemps(const D: string);
+const
+  PATS: array[0..3] of string = ('*.part', '*.part-Frag*', '*.ytdl', '*.temp.*');   {noi18n}
+var
+  sr: TSearchRec;
+  p: string;
+begin
+  for p in PATS do
+    if FindFirst(D + p, faAnyFile and not faDirectory, sr) = 0 then
+    begin
+      repeat
+        DeleteFile(D + sr.Name);
+      until FindNext(sr) <> 0;
+      FindClose(sr);
+    end;
+end;
+
 procedure RemoveDirIfEmpty(const D: string);
 begin
   RemoveDir(ExcludeTrailingPathDelimiter(D));
@@ -2712,6 +2739,8 @@ begin
       SetState(FJob, jsDone);
   finally
     FreeAndNil(FProc);
+    if FJob.StopReq or (FJob.State = jsFailed) then
+      DeleteDlTemps(work);
     RemoveDirIfEmpty(work);
   end;
 end;
@@ -3622,6 +3651,22 @@ begin
   begin
     SetState(FJob, jsFailed, _('Không tìm thấy file: ') + f);
     Exit;
+  end;
+  // quy tắc đã bị xoá sau khi thêm việc: không đăng theo quy tắc đầu tiên (nơi đăng / tài khoản khác hẳn)
+  if FJob.RuleName <> '' then
+  begin
+    Store.Lock;
+    try
+      ok := Store.FindRule(FJob.RuleName) <> nil;
+    finally
+      Store.Unlock;
+    end;
+    if not ok then
+    begin
+      SetState(FJob, jsFailed, Format(_('Quy tắc "%s" đã bị xoá – video chưa tải lên vẫn giữ ở %s (tải lên lại từ Lịch sử).'),
+        [FJob.RuleName, f]));
+      Exit;
+    end;
   end;
   if not FRule.HasUpload then
   begin

@@ -80,7 +80,7 @@ function OAuthLoopback(const AuthUrl: string; Port: Integer; const State, Who: s
 implementation
 
 uses
-  base64, ssockets, StrUtils, DateUtils, tva_model, tva_i18n, tva_ytquota;
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} base64, ssockets, StrUtils, DateUtils, tva_model, tva_i18n, tva_ytquota;
 
 const
   AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -274,18 +274,19 @@ end;
 procedure WriteSecretFile(const FN, Content: string);
 var
   fs: TFileStream;
-  o: string;
 begin
   fs := TFileStream.Create(FN, fmCreate);
   try
+    {$IFDEF UNIX}
+    // 0600 TRƯỚC khi ghi mã (trước đây chmod sau khi ghi – có lúc người dùng khác trên máy đọc được), không chạy
+    // tiến trình chmod mỗi lần gọi API
+    FpChmod(FN, &600);
+    {$ENDIF}
     if Content <> '' then
       fs.WriteBuffer(Content[1], Length(Content));
   finally
     fs.Free;
   end;
-  {$IFDEF UNIX}
-  RunCapture('chmod', ['600', FN], o, 5000);
-  {$ENDIF}
 end;
 
 { ---------- gọi HTTP bằng curl ---------- }
@@ -1160,20 +1161,23 @@ begin
     prog := TUpProg.Create;
     try
       prog.OnPct := OnPct;
-      // mạng đứt ngầm (đổi Wi-Fi, NAT hết hạn): < 1 KB/s suốt 2 phút → curl tự dừng, không treo việc mãi
-      args.AddStrings(['-#', '--speed-limit', '1024', '--speed-time', '120', '-X', 'PUT', '-H', '@' + hdr, '-H', 'Content-Type: video/*',
-        '-T', FileName, '-o', body, loc]);
+      // kết nối đứng yên 5 phút (kể cả lúc chờ máy chủ trả lời sau byte cuối) → curl tự dừng:
+      // trước đây treo "Đang tải lên" không thời hạn khi mạng rớt giữa chừng
+      args.AddStrings(['-#', '--speed-limit', '1', '--speed-time', '300', '-X', 'PUT', '-H', '@' + hdr,
+        '-H', 'Content-Type: video/*', '-T', FileName, '-o', body, loc]);
       lp := TLineProcess.Create(Curl, args);
       try
         lp.OnLine := @prog.Line;
         lp.Start;
         while lp.Pump do
         begin
-          if Assigned(Abort) and Abort() then   // bấm Dừng / tắt app
+          // bấm Dừng / thoát app trong lúc gửi file: dừng curl ngay (trước đây phải chờ gửi hết file)
+          if Assigned(Abort) and Abort() then
           begin
-            lp.Stop(3000);
+            lp.Stop(500);
+            DeleteFile(body);
             Err := _('Đã dừng.');
-            Exit(False);
+            Exit;
           end;
           Sleep(200);
         end;

@@ -352,6 +352,9 @@ begin
   try
     pg.OnPct := OnPct;
     sl.Add('-#');
+    // kết nối đứng yên 5 phút (kể cả lúc chờ máy chủ trả lời sau byte cuối) → curl tự dừng:
+    // không treo việc đăng không thời hạn khi mạng rớt giữa chừng
+    sl.AddStrings(['--speed-limit', '1', '--speed-time', '300']);
     for i := 0 to High(Args) do
       sl.Add(Args[i]);
     lp := TLineProcess.Create(Curl, sl);

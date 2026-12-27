@@ -452,79 +452,96 @@ begin
   try
     while not Terminated do
     begin
-      if wait > 0 then
-      begin
-        for i := 1 to wait * 2 do
+      // một lượt lỗi (ổ đầy khi ghi tệp yêu cầu…) không làm luồng chết im – trước đây GRemote còn trỏ vào luồng đã tự giải phóng
+      try
+        if wait > 0 then
         begin
-          if Terminated then
-            Exit;
-          Sleep(500);
-        end;
-      end;
-      if CurlExe = '' then
-      begin
-        SetRemoteStatus(_('Không có curl trên máy.'));
-        wait := 60;
-        Continue;
-      end;
-      hello := TJSONObject.Create(['v', AppVersion, 'pro', ProActive]);
-      try
-        code := CurlPost(base + '/api/v1/home/poll', FHdr, hello.AsJSON, 35, resp);
-      finally
-        hello.Free;
-      end;
-      if Terminated then
-        Exit;
-      if code = 401 then
-      begin
-        SetRemoteStatus(_('Mã kết nối không hợp lệ – tạo mã mới.'));
-        wait := 120;
-        Continue;
-      end;
-      if code <> 200 then
-      begin
-        if code = 0 then
-          SetRemoteStatus(_('Mất kết nối tới máy chủ – thử lại sau.'))
-        else
-          SetRemoteStatus(Format(_('Máy chủ trả lỗi %d – thử lại sau.'), [code]));
-        wait := Min(Max(5, wait * 2), 120);
-        Continue;
-      end;
-      wait := 0;
-      SetRemoteStatus(Format(_('Đã kết nối – %s'), [FormatDateTime('hh:nn:ss', Now)]));
-      try
-        d := GetJSON(resp);
-      except
-        Continue;
-      end;
-      try
-        if not (d is TJSONObject) then
-          Continue;
-        reqs := TJSONObject(d).Find('reqs', jtArray) as TJSONArray;
-        if reqs = nil then
-          Continue;
-        for i := 0 to reqs.Count - 1 do
-        begin
-          if Terminated then
-            Exit;
-          if not (reqs.Items[i] is TJSONObject) then
-            Continue;
-          id := TJSONObject(reqs.Items[i]).Get('id', '');
-          body := TJSONObject(reqs.Items[i]).Get('body', '');
-          rep := McpHandle(body, 'remote');
-          o := TJSONObject.Create(['id', id, 'body', rep]);
-          try
-            CurlPost(base + '/api/v1/home/reply', FHdr, o.AsJSON, 20, resp);
-          finally
-            o.Free;
+          for i := 1 to wait * 2 do
+          begin
+            if Terminated then
+              Exit;
+            Sleep(500);
           end;
         end;
-      finally
-        d.Free;
+        if CurlExe = '' then
+        begin
+          SetRemoteStatus(_('Không có curl trên máy.'));
+          wait := 60;
+          Continue;
+        end;
+        hello := TJSONObject.Create(['v', AppVersion, 'pro', ProActive]);
+        try
+          code := CurlPost(base + '/api/v1/home/poll', FHdr, hello.AsJSON, 35, resp);
+        finally
+          hello.Free;
+        end;
+        if Terminated then
+          Exit;
+        if code = 401 then
+        begin
+          SetRemoteStatus(_('Mã kết nối không hợp lệ – tạo mã mới.'));
+          wait := 120;
+          Continue;
+        end;
+        if code <> 200 then
+        begin
+          if code = 0 then
+            SetRemoteStatus(_('Mất kết nối tới máy chủ – thử lại sau.'))
+          else
+            SetRemoteStatus(Format(_('Máy chủ trả lỗi %d – thử lại sau.'), [code]));
+          wait := Min(Max(5, wait * 2), 120);
+          Continue;
+        end;
+        wait := 0;
+        SetRemoteStatus(Format(_('Đã kết nối – %s'), [FormatDateTime('hh:nn:ss', Now)]));
+        try
+          d := GetJSON(resp);
+        except
+          Continue;
+        end;
+        try
+          if not (d is TJSONObject) then
+            Continue;
+          reqs := TJSONObject(d).Find('reqs', jtArray) as TJSONArray;
+          if reqs = nil then
+            Continue;
+          for i := 0 to reqs.Count - 1 do
+          begin
+            if Terminated then
+              Exit;
+            if not (reqs.Items[i] is TJSONObject) then
+              Continue;
+            id := TJSONObject(reqs.Items[i]).Get('id', '');
+            body := TJSONObject(reqs.Items[i]).Get('body', '');
+            rep := McpHandle(body, 'remote');
+            o := TJSONObject.Create(['id', id, 'body', rep]);
+            try
+              CurlPost(base + '/api/v1/home/reply', FHdr, o.AsJSON, 20, resp);
+            finally
+              o.Free;
+            end;
+          end;
+        finally
+          d.Free;
+        end;
+      except
+        on E: Exception do
+        begin
+          SetRemoteStatus(_('Lỗi: ') + E.Message);
+          wait := 60;
+        end;
       end;
     end;
   finally
     SysUtils.DeleteFile(FHdr);
+    // luồng tự giải phóng (FreeOnTerminate): bỏ con trỏ toàn cục nếu còn trỏ vào chính nó – StopMcp / StartMcp không dùng vùng nhớ đã giải phóng
+    EnterCriticalSection(GLock);
+    try
+      if GRemote = Self then
+        GRemote := nil;
+    finally
+      LeaveCriticalSection(GLock);
+    end;
   end;
 end;
 
@@ -552,7 +569,14 @@ begin
     if tok = '' then
       tok := McpNewToken;   // bật MCP từ xa (cả --watch) mà chưa có mã: tạo mã
     if tok <> '' then
-      GRemote := TMcpRemote.Create(tok);
+    begin
+      EnterCriticalSection(GLock);   // luồng tự xoá GRemote khi kết thúc – gán trong khoá, trước khi luồng kịp chạy xong
+      try
+        GRemote := TMcpRemote.Create(tok);
+      finally
+        LeaveCriticalSection(GLock);
+      end;
+    end;
   end
   else if not re then
     SetRemoteStatus(_('Đã tắt'));
@@ -566,10 +590,15 @@ begin
     GLocal.WaitFor;   // ≤ 0,5 giây (AcceptIdleTimeout)
     FreeAndNil(GLocal);
   end;
-  if GRemote <> nil then
-  begin
-    GRemote.Terminate;   // FreeOnTerminate
-    GRemote := nil;
+  EnterCriticalSection(GLock);   // luồng từ xa đang kết thúc cũng xoá GRemote trong khoá này
+  try
+    if GRemote <> nil then
+    begin
+      GRemote.Terminate;   // FreeOnTerminate
+      GRemote := nil;
+    end;
+  finally
+    LeaveCriticalSection(GLock);
   end;
 end;
 

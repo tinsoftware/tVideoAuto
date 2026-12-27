@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4229] of string = (
+  EMB_EN: array[0..4231] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -1897,6 +1897,8 @@ const
     'Network / server hiccups: waits 1 → 2 → 4… minutes and downloads again. Blocked by the platform, private / deleted videos or sign-in required are never retried. 0 = off.',
     'Lỗi mạng – kiểm tra kết nối / proxy rồi thử lại.',
     'Network error – check your connection / proxy and retry.',
+    'Lỗi theo dõi kênh: ',
+    'Channel watch error: ',
     'Lỗi tải: ',
     'Download error: ',
     'Lỗi từ yt-dlp: ',
