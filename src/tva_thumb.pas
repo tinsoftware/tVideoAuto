@@ -245,6 +245,21 @@ var
   lines: TStringList;
   cut: Boolean;
 begin
+  if Pos('>', Text) > 0 then
+  begin
+    // xuống hàng tay bằng dấu > (giống ThumbRenderEx)
+    lines := TStringList.Create;
+    try
+      for w in Text.Split(['>']) do
+        if (Trim(w) <> '') and (lines.Count < MaxLines) then
+          lines.Add(Trim(StringReplace(w, '*', '', [rfReplaceAll])));
+      lines.LineBreak := #10;
+      Result := TrimRight(lines.Text);
+    finally
+      lines.Free;
+    end;
+    Exit;
+  end;
   words := Trim(StringReplace(Text, LineEnding, ' ', [rfReplaceAll])).Split([' '], TStringSplitOptions.ExcludeEmpty);
   lines := TStringList.Create;
   try
@@ -533,6 +548,27 @@ var
     cur := '';
     ca := False;
     st := False;
+    // xuống hàng tay: "Em Gái>Cà Phê>Biên Hòa" → mỗi đoạn giữa dấu > là một dòng, giữ nguyên (chỉ co cỡ chữ cho vừa)
+    if Pos('>', t) > 0 then
+    begin
+      for w0 in t.Split(['>']) do
+      begin
+        wd := Trim(StringReplace(w0, LineEnding, ' ', [rfReplaceAll]));
+        wa := Pos('*', wd) > 0;   // dòng có *…* tô màu nhấn cả dòng
+        wd := Trim(StringReplace(wd, '*', '', [rfReplaceAll]));
+        if wd = '' then
+          Continue;
+        if Length(UTF8Decode(wd)) > Chars then
+        begin
+          if not Force then
+            Exit(False);
+          wd := UTF8Encode(Copy(UTF8Decode(wd), 1, Chars));   // cỡ nhỏ nhất vẫn quá dài: cắt bớt cuối dòng
+        end;
+        lines.Add(wd);
+        accL := Concat(accL, [wa]);
+      end;
+      Exit(lines.Count <= maxl);
+    end;
     ws := StringReplace(t, LineEnding, ' ', [rfReplaceAll]).Split([' '], TStringSplitOptions.ExcludeEmpty);
     for w0 in ws do
     begin
@@ -616,7 +652,9 @@ begin
       if shape = THUMB_SHAPE_WIDE then
       begin
         // chữ lớn bên trái trên nền màu, khung hình chiếm 54% bên phải, vạch màu nhấn ngăn cách
-        vf := Format('color=c=%s:s=%dx%d:d=1[bg];[0:v]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
+        // setpts=PTS-STARTPTS: nền màu bắt đầu ở 0, khung hình (bản ghi live TS / FLV) có mốc lệch → không đưa về 0 thì
+        // khung xuất ra là nền trống, chưa có hình
+        vf := Format('color=c=%s:s=%dx%d:d=1[bg];[0:v]setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
           '[bg][fg]overlay=%d:0,drawbox=x=%d:y=0:w=10:h=%d:color=%s:t=fill',
           [th.Panel, w, h, w * 54 div 100, h, w * 54 div 100, h, w - w * 54 div 100, w - w * 54 div 100 - 10, h, th.Acc]);   {noi18n}
         rx := mg;
@@ -625,7 +663,7 @@ begin
       else
       begin
         // dọc / vuông: chữ trên nền màu, khung hình phía dưới
-        vf := Format('color=c=%s:s=%dx%d:d=1[bg];[0:v]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
+        vf := Format('color=c=%s:s=%dx%d:d=1[bg];[0:v]setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
           '[bg][fg]overlay=0:%d,drawbox=x=0:y=%d:w=%d:h=10:color=%s:t=fill',
           [th.Panel, w, h, w, h * 64 div 100, w, h * 64 div 100, h - h * 64 div 100, h - h * 64 div 100 - 10, w, th.Acc]);   {noi18n}
         rx := mg;
@@ -665,6 +703,8 @@ begin
     begin
       // cột chữ bên trái (bố cục 1 khổ ngang) cao – cho 4 dòng chữ to; còn lại ≤ 3 dòng
       maxl := IfThen((lay = 1) and (shape = THUMB_SHAPE_WIDE), 4, 3);
+      if Pos('>', t) > 0 then   // xuống hàng tay: giữ đủ số dòng người dùng viết (tối đa 5), chữ tự co nhỏ cho vừa
+        maxl := Min(5, Max(maxl, Length(t.Split(['>'], TStringSplitOptions.ExcludeEmpty))));
       // bề cao vùng chữ: bố cục 1 dọc / vuông = dải màu phía trên khung hình; còn lại ~ 60% ảnh
       if (lay = 1) and (shape <> THUMB_SHAPE_WIDE) then
         bandH := h - h * 64 div 100 - 10 - 2 * mg div 2
