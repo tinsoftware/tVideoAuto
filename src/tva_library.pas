@@ -669,8 +669,8 @@ begin
 end;
 
 const
-  SIDE_EXTS: array[0..13] of string = ('.jpg', '.jpeg', '.png', '.webp', '.srt', '.vtt', '.ass', '.ssa', '.lrc', '.nfo',
-    '.json', '.description', '.txt', '.xml');
+  SIDE_EXTS: array[0..14] of string = ('.jpg', '.jpeg', '.png', '.webp', '.srt', '.vtt', '.ass', '.ssa', '.lrc', '.nfo',
+    '.json', '.description', '.txt', '.xml', '.abtest');   // .abtest = đang thử ảnh bìa bằng Test & Compare (tva_thumbdlg)
 
 function LibSidecars(const VideoPath: string): TStringArray;
 var

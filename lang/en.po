@@ -1681,7 +1681,7 @@ msgstr "Thumbnail layout"
 msgid "Khổ ảnh bìa"
 msgstr "Thumbnail shape"
 
-#: src/tva_dialogs.pas:1358 src/tva_thumbdlg.pas:286
+#: src/tva_dialogs.pas:1358 src/tva_thumbdlg.pas:393
 msgid "Tự động: Short (video dọc / vuông ≤ 3 phút) → ảnh dọc 9:16, video dài → ảnh ngang 16:9."
 msgstr "Auto: Shorts (vertical / square video ≤ 3 min) → vertical 9:16, long videos → landscape 16:9."
 
@@ -1689,7 +1689,7 @@ msgstr "Auto: Shorts (vertical / square video ≤ 3 min) → vertical 9:16, long
 msgid "Nhãn góc ảnh bìa"
 msgstr "Thumbnail corner label"
 
-#: src/tva_dialogs.pas:1359 src/tva_thumbdlg.pas:287
+#: src/tva_dialogs.pas:1359 src/tva_thumbdlg.pas:394
 msgid "VD LIVE, MỚI, PHẦN 2 – trống = không nhãn."
 msgstr "e.g. LIVE, NEW, PART 2 – empty = no label."
 
@@ -3753,7 +3753,7 @@ msgstr "Format"
 msgid "Tự động (MP4)"
 msgstr "Auto (MP4)"
 
-#: src/tva_main.pas:1193 src/tva_thumbdlg.pas:273
+#: src/tva_main.pas:1193 src/tva_thumbdlg.pas:380
 msgid "Ảnh bìa"
 msgstr "Thumbnail"
 
@@ -5957,7 +5957,7 @@ msgstr "Based on %d YouTube videos (first-24-hour views vs. the channel's usual)
 msgid "Đang có %d / %d video YouTube có lượt xem 24 giờ"
 msgstr "%d / %d YouTube videos with 24-hour views so far"
 
-#: src/tva_main.pas:9587 src/tva_ytstats.pas:375
+#: src/tva_main.pas:9587 src/tva_ytstats.pas:376
 msgid "Lượt xem"
 msgstr "Views"
 
@@ -7937,75 +7937,107 @@ msgstr "Color border, text on top"
 msgid "Tự động theo video"
 msgstr "Auto (by video)"
 
-#: src/tva_thumbdlg.pas:130
+#: src/tva_thumbdlg.pas:135
 msgid "Đang chọn khung hình đẹp nhất và dựng các phương án… (video dài mất khoảng nửa phút)"
 msgstr "Picking the best frames and building the options… (long videos take about half a minute)"
 
-#: src/tva_thumbdlg.pas:144
+#: src/tva_thumbdlg.pas:149
 msgid "%d phương án – bấm chọn một ảnh rồi bấm Lưu ảnh bìa."
 msgstr "%d options – click one, then click Save thumbnail."
 
-#: src/tva_thumbdlg.pas:149
+#: src/tva_thumbdlg.pas:154
 msgid "Không tạo được ảnh bìa: "
 msgstr "Could not create the thumbnail: "
 
-#: src/tva_thumbdlg.pas:232
+#: src/tva_thumbdlg.pas:246
+msgid "Đã đánh dấu %d / 3 ảnh cho Test & Compare (Ctrl + bấm để đánh dấu / bỏ)."
+msgstr "%d / 3 thumbnails marked for Test & Compare (Ctrl + click to mark / unmark)."
+
+#: src/tva_thumbdlg.pas:283
+msgid "Cần ít nhất 3 phương án – bấm Tạo phương án trước."
+msgstr "You need at least 3 options – click Create options first."
+
+#: src/tva_thumbdlg.pas:321
+msgid "Không lưu được ảnh: "
+msgstr "Couldn't save the images: "
+
+#: src/tva_thumbdlg.pas:328
+msgid "Đã lưu 3 ảnh vào \"%s\". YouTube Studio › video › Ảnh bìa › Thử nghiệm và so sánh → chọn 3 ảnh này."
+msgstr "Saved 3 images to \"%s\". YouTube Studio › video › Thumbnail › Test & compare → pick these 3 images."
+
+#: src/tva_thumbdlg.pas:339
 msgid "Đã bỏ ảnh bìa đã chọn – khi đăng sẽ dùng ảnh bìa tự động của quy tắc (nếu bật)."
 msgstr "Chosen thumbnail removed – posting will use the rule's auto thumbnail (if on)."
 
-#: src/tva_thumbdlg.pas:244
+#: src/tva_thumbdlg.pas:351
 msgid "Chưa có ảnh nào được chọn – bấm Tạo phương án rồi chọn một ảnh."
 msgstr "No picture chosen – click Create options, then pick one."
 
-#: src/tva_thumbdlg.pas:255
+#: src/tva_thumbdlg.pas:362
 msgid "Không lưu được ảnh bìa: "
 msgstr "Could not save the thumbnail: "
 
-#: src/tva_thumbdlg.pas:279
+#: src/tva_thumbdlg.pas:386
 msgid "Chữ, chủ đề, khổ"
 msgstr "Text, theme, shape"
 
-#: src/tva_thumbdlg.pas:280
+#: src/tva_thumbdlg.pas:387
 msgid "Chữ trên ảnh"
 msgstr "Text on picture"
 
-#: src/tva_thumbdlg.pas:280
+#: src/tva_thumbdlg.pas:387
 msgid "Viết *chữ* để tô màu nhấn. Trống = không chữ. Cỡ chữ tự co cho vừa (≤ 3 dòng)."
 msgstr "Write *text* for the accent color. Empty = no text. Font size shrinks to fit (≤ 3 lines)."
 
-#: src/tva_thumbdlg.pas:284
+#: src/tva_thumbdlg.pas:391
 msgid "Chủ đề"
 msgstr "Theme"
 
-#: src/tva_thumbdlg.pas:285
+#: src/tva_thumbdlg.pas:392
 msgid "Khổ ảnh"
 msgstr "Shape"
 
-#: src/tva_thumbdlg.pas:287
+#: src/tva_thumbdlg.pas:394
 msgid "Nhãn góc"
 msgstr "Corner label"
 
-#: src/tva_thumbdlg.pas:292
+#: src/tva_thumbdlg.pas:399
 msgid "Tạo phương án"
 msgstr "Create options"
 
-#: src/tva_thumbdlg.pas:303
+#: src/tva_thumbdlg.pas:410
 msgid "Bỏ ảnh bìa đã chọn"
 msgstr "Remove chosen thumbnail"
 
-#: src/tva_thumbdlg.pas:317
+#: src/tva_thumbdlg.pas:421
+msgid "Lưu 3 ảnh cho Test & Compare"
+msgstr "Save 3 for Test & Compare"
+
+#: src/tva_thumbdlg.pas:422
+msgid "Thử nghiệm và so sánh của YouTube Studio: YouTube thử tối đa 3 ảnh bìa, chọn ảnh có thời gian xem tốt nhất."
+msgstr "YouTube Studio's Test & compare: YouTube tries up to 3 thumbnails and keeps the one with the best watch time."
+
+#: src/tva_thumbdlg.pas:423
+msgid "Ctrl + bấm để đánh dấu 3 ảnh; không đánh dấu thì app chọn ảnh đang chọn + 2 ảnh khác hẳn."
+msgstr "Ctrl + click to mark 3 images; without marks the app takes the selected one + 2 clearly different ones."
+
+#: src/tva_thumbdlg.pas:438
 msgid "Phương án"
 msgstr "Options"
 
-#: src/tva_thumbdlg.pas:325
+#: src/tva_thumbdlg.pas:446
 msgid "Ảnh lưu thành “<tên video>.thumb.jpg” cạnh video (đi theo khi đổi tên / chuyển thư mục)."
 msgstr "The picture is saved as “<video name>.thumb.jpg” next to the video (it follows renames / moves)."
 
-#: src/tva_thumbdlg.pas:326
+#: src/tva_thumbdlg.pas:447
 msgid "Khi đăng YouTube app dùng ảnh này thay ảnh bìa tự động; kênh phải đã xác minh số điện thoại."
 msgstr "When posting to YouTube the app uses this picture instead of the auto thumbnail; the channel must be phone-verified."
 
-#: src/tva_thumbdlg.pas:329
+#: src/tva_thumbdlg.pas:448
+msgid "Muốn YouTube tự thử 3 ảnh: Ctrl + bấm đánh dấu 3 ảnh rồi bấm Lưu 3 ảnh cho Test & Compare."
+msgstr "To let YouTube test 3 thumbnails: Ctrl + click to mark 3, then click Save 3 for Test & Compare."
+
+#: src/tva_thumbdlg.pas:451
 msgid "Lưu ảnh bìa"
 msgstr "Save thumbnail"
 
@@ -8489,23 +8521,23 @@ msgstr "did better"
 msgid "chưa hơn"
 msgstr "no better"
 
-#: src/tva_ytstats.pas:163
+#: src/tva_ytstats.pas:164
 msgid "Đã đổi ảnh bìa “%s” (24 giờ: %s lượt xem, kênh thường %s) – sau 7 ngày sẽ báo ảnh mới có hiệu quả hơn không."
 msgstr "Swapped the thumbnail of “%s” (24 hours: %s views, channel usually %s) – in 7 days you'll see whether it did better."
 
-#: src/tva_ytstats.pas:170
+#: src/tva_ytstats.pas:171
 msgid "Không đổi được ảnh bìa “%s”: "
 msgstr "Couldn't swap the thumbnail of “%s”: "
 
-#: src/tva_ytstats.pas:350
+#: src/tva_ytstats.pas:351
 msgid "Lượt xem %s: “%s” – %s"
 msgstr "Views after %s: “%s” – %s"
 
-#: src/tva_ytstats.pas:350
+#: src/tva_ytstats.pas:351
 msgid "7 ngày"
 msgstr "7 days"
 
-#: src/tva_ytstats.pas:350
+#: src/tva_ytstats.pas:351
 msgid "24 giờ"
 msgstr "24 hours"
 

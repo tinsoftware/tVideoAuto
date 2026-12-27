@@ -136,7 +136,8 @@ begin
       Continue;
     end;
     // 2. đổi ảnh bìa: đã đo 24 giờ, chưa tới mốc 7 ngày, chưa đổi
-    if not Store.Settings.ThumbSwap or (h[i].AbAt <> '') or (h[i].Views7 <> -1) or not FileExists(h[i].FilePath) then
+    if not Store.Settings.ThumbSwap or (h[i].AbAt <> '') or (h[i].Views7 <> -1) or not FileExists(h[i].FilePath) or
+      FileExists(ChangeFileExt(h[i].FilePath, '.abtest')) then   // đang thử ảnh bìa bằng Test & Compare của YouTube – không chen ngang
       Continue;
     med := nil;
     for j := 0 to High(h) do

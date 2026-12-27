@@ -662,6 +662,13 @@ from the text / theme / shape / label you enter → click one → **SAVE THUMBNA
 renames / moves). When posting to YouTube the app uses this chosen picture instead of the auto thumbnail (even if the rule's Auto
 thumbnail is off); *Remove chosen thumbnail* goes back to automatic.
 
+**YouTube Studio's Test & compare** – YouTube tries up to 3 thumbnails on viewers and keeps the one with the best watch time (more accurate
+than any guess; only possible inside Studio – the YouTube API doesn't offer it): in the *Thumbnail…* dialog **Ctrl + click** to mark 3 images
+(green border) → **Save 3 for Test & Compare** → the app saves `A.jpg`, `B.jpg`, `C.jpg` into a `<video name> - Test & Compare` folder next to the
+video and opens it; then YouTube Studio › video › Thumbnail › *Test & compare* → pick the 3 images (you can swap one for a Studio AI suggestion).
+Without marks the app takes the selected image + 2 with a different frame / layout. The video gets a marker (`<video name>.abtest`) so
+*Swap the thumbnail when a video underperforms* doesn't interfere with YouTube's test.
+
 **Thumbnails on other platforms** – the same picture (the chosen one, otherwise auto-made when *Auto thumbnail* is on) is sent when posting:
 
 | Destination | Thumbnail |

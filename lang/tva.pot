@@ -1682,7 +1682,7 @@ msgstr ""
 msgid "Khổ ảnh bìa"
 msgstr ""
 
-#: src/tva_dialogs.pas:1358 src/tva_thumbdlg.pas:286
+#: src/tva_dialogs.pas:1358 src/tva_thumbdlg.pas:393
 msgid "Tự động: Short (video dọc / vuông ≤ 3 phút) → ảnh dọc 9:16, video dài → ảnh ngang 16:9."
 msgstr ""
 
@@ -1690,7 +1690,7 @@ msgstr ""
 msgid "Nhãn góc ảnh bìa"
 msgstr ""
 
-#: src/tva_dialogs.pas:1359 src/tva_thumbdlg.pas:287
+#: src/tva_dialogs.pas:1359 src/tva_thumbdlg.pas:394
 msgid "VD LIVE, MỚI, PHẦN 2 – trống = không nhãn."
 msgstr ""
 
@@ -3754,7 +3754,7 @@ msgstr ""
 msgid "Tự động (MP4)"
 msgstr ""
 
-#: src/tva_main.pas:1193 src/tva_thumbdlg.pas:273
+#: src/tva_main.pas:1193 src/tva_thumbdlg.pas:380
 msgid "Ảnh bìa"
 msgstr ""
 
@@ -5958,7 +5958,7 @@ msgstr ""
 msgid "Đang có %d / %d video YouTube có lượt xem 24 giờ"
 msgstr ""
 
-#: src/tva_main.pas:9587 src/tva_ytstats.pas:375
+#: src/tva_main.pas:9587 src/tva_ytstats.pas:376
 msgid "Lượt xem"
 msgstr ""
 
@@ -7938,75 +7938,107 @@ msgstr ""
 msgid "Tự động theo video"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:130
+#: src/tva_thumbdlg.pas:135
 msgid "Đang chọn khung hình đẹp nhất và dựng các phương án… (video dài mất khoảng nửa phút)"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:144
+#: src/tva_thumbdlg.pas:149
 msgid "%d phương án – bấm chọn một ảnh rồi bấm Lưu ảnh bìa."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:149
+#: src/tva_thumbdlg.pas:154
 msgid "Không tạo được ảnh bìa: "
 msgstr ""
 
-#: src/tva_thumbdlg.pas:232
+#: src/tva_thumbdlg.pas:246
+msgid "Đã đánh dấu %d / 3 ảnh cho Test & Compare (Ctrl + bấm để đánh dấu / bỏ)."
+msgstr ""
+
+#: src/tva_thumbdlg.pas:283
+msgid "Cần ít nhất 3 phương án – bấm Tạo phương án trước."
+msgstr ""
+
+#: src/tva_thumbdlg.pas:321
+msgid "Không lưu được ảnh: "
+msgstr ""
+
+#: src/tva_thumbdlg.pas:328
+msgid "Đã lưu 3 ảnh vào \"%s\". YouTube Studio › video › Ảnh bìa › Thử nghiệm và so sánh → chọn 3 ảnh này."
+msgstr ""
+
+#: src/tva_thumbdlg.pas:339
 msgid "Đã bỏ ảnh bìa đã chọn – khi đăng sẽ dùng ảnh bìa tự động của quy tắc (nếu bật)."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:244
+#: src/tva_thumbdlg.pas:351
 msgid "Chưa có ảnh nào được chọn – bấm Tạo phương án rồi chọn một ảnh."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:255
+#: src/tva_thumbdlg.pas:362
 msgid "Không lưu được ảnh bìa: "
 msgstr ""
 
-#: src/tva_thumbdlg.pas:279
+#: src/tva_thumbdlg.pas:386
 msgid "Chữ, chủ đề, khổ"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:280
+#: src/tva_thumbdlg.pas:387
 msgid "Chữ trên ảnh"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:280
+#: src/tva_thumbdlg.pas:387
 msgid "Viết *chữ* để tô màu nhấn. Trống = không chữ. Cỡ chữ tự co cho vừa (≤ 3 dòng)."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:284
+#: src/tva_thumbdlg.pas:391
 msgid "Chủ đề"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:285
+#: src/tva_thumbdlg.pas:392
 msgid "Khổ ảnh"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:287
+#: src/tva_thumbdlg.pas:394
 msgid "Nhãn góc"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:292
+#: src/tva_thumbdlg.pas:399
 msgid "Tạo phương án"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:303
+#: src/tva_thumbdlg.pas:410
 msgid "Bỏ ảnh bìa đã chọn"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:317
+#: src/tva_thumbdlg.pas:421
+msgid "Lưu 3 ảnh cho Test & Compare"
+msgstr ""
+
+#: src/tva_thumbdlg.pas:422
+msgid "Thử nghiệm và so sánh của YouTube Studio: YouTube thử tối đa 3 ảnh bìa, chọn ảnh có thời gian xem tốt nhất."
+msgstr ""
+
+#: src/tva_thumbdlg.pas:423
+msgid "Ctrl + bấm để đánh dấu 3 ảnh; không đánh dấu thì app chọn ảnh đang chọn + 2 ảnh khác hẳn."
+msgstr ""
+
+#: src/tva_thumbdlg.pas:438
 msgid "Phương án"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:325
+#: src/tva_thumbdlg.pas:446
 msgid "Ảnh lưu thành “<tên video>.thumb.jpg” cạnh video (đi theo khi đổi tên / chuyển thư mục)."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:326
+#: src/tva_thumbdlg.pas:447
 msgid "Khi đăng YouTube app dùng ảnh này thay ảnh bìa tự động; kênh phải đã xác minh số điện thoại."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:329
+#: src/tva_thumbdlg.pas:448
+msgid "Muốn YouTube tự thử 3 ảnh: Ctrl + bấm đánh dấu 3 ảnh rồi bấm Lưu 3 ảnh cho Test & Compare."
+msgstr ""
+
+#: src/tva_thumbdlg.pas:451
 msgid "Lưu ảnh bìa"
 msgstr ""
 
@@ -8490,23 +8522,23 @@ msgstr ""
 msgid "chưa hơn"
 msgstr ""
 
-#: src/tva_ytstats.pas:163
+#: src/tva_ytstats.pas:164
 msgid "Đã đổi ảnh bìa “%s” (24 giờ: %s lượt xem, kênh thường %s) – sau 7 ngày sẽ báo ảnh mới có hiệu quả hơn không."
 msgstr ""
 
-#: src/tva_ytstats.pas:170
+#: src/tva_ytstats.pas:171
 msgid "Không đổi được ảnh bìa “%s”: "
 msgstr ""
 
-#: src/tva_ytstats.pas:350
+#: src/tva_ytstats.pas:351
 msgid "Lượt xem %s: “%s” – %s"
 msgstr ""
 
-#: src/tva_ytstats.pas:350
+#: src/tva_ytstats.pas:351
 msgid "7 ngày"
 msgstr ""
 
-#: src/tva_ytstats.pas:350
+#: src/tva_ytstats.pas:351
 msgid "24 giờ"
 msgstr ""
 

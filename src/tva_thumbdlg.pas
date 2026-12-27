@@ -17,7 +17,7 @@ function ThumbDialog(AOwner: TComponent; const Video, Title: string): Boolean;
 implementation
 
 uses
-  tva_ui, tva_i18n, tva_sys, tva_brand, tva_thumb;
+  LCLIntf, tva_ui, tva_i18n, tva_sys, tva_brand, tva_thumb;
 
 type
   TThumbJob = class(TThread)
@@ -41,6 +41,7 @@ type
     Tiles: array of TPanel;
     Files: TStringArray;
     Sel: Integer;
+    Marks: array of Integer;   // ảnh đánh dấu cho Test & Compare (Ctrl + bấm, tối đa 3)
     Job: TThumbJob;
     Timer: TTimer;
     Dir, CurDir: string;   // CurDir = thư mục của các ảnh đang hiện
@@ -49,6 +50,9 @@ type
     procedure MakeClick(Sender: TObject);
     procedure TileClick(Sender: TObject);
     procedure ClearClick(Sender: TObject);
+    procedure AbClick(Sender: TObject);
+    function Marked(I: Integer): Integer;
+    procedure Restyle;
     procedure TimerTick(Sender: TObject);
     procedure ShowTiles;
     function Validate: Boolean; override;
@@ -116,6 +120,7 @@ begin
     Exit;
   DropFiles;
   Sel := -1;
+  Marks := nil;
   ShowTiles;
   Job := TThumbJob.Create(True);
   Job.FreeOnTerminate := False;
@@ -210,18 +215,120 @@ begin
   Grid.Height := Max(S(60), ((Length(Files) + cols - 1) div cols) * (th + S(12)));
 end;
 
-procedure TThumbForm.TileClick(Sender: TObject);
+function TThumbForm.Marked(I: Integer): Integer;
+var
+  k: Integer;
+begin
+  for k := 0 to High(Marks) do
+    if Marks[k] = I then
+      Exit(k);
+  Result := -1;
+end;
+
+{ viền: xanh dương = ảnh bìa đang chọn · xanh lá dày = đánh dấu cho Test & Compare }
+procedure TThumbForm.Restyle;
 var
   i: Integer;
 begin
-  // chỉ đổi viền – KHÔNG dựng lại ô (ô đang xử lý cú bấm sẽ bị giải phóng giữa chừng)
-  Sel := TComponent(Sender).Tag;
   for i := 0 to High(Tiles) do
   begin
-    Tiles[i].Color := IfThen(i = Sel, ClrPrimary, ClrLine);
+    if Marked(i) >= 0 then
+      Tiles[i].Color := HexToColor(HexMy)
+    else if i = Sel then
+      Tiles[i].Color := ClrPrimary
+    else
+      Tiles[i].Color := ClrLine;
     if Tiles[i].ControlCount > 0 then
-      Tiles[i].Controls[0].BorderSpacing.Around := IfThen(i = Sel, S(4), S(1));
+      Tiles[i].Controls[0].BorderSpacing.Around := IfThen((i = Sel) or (Marked(i) >= 0), S(4), S(1));
   end;
+  if Length(Marks) > 0 then
+  begin
+    LblState.Caption := Format(_('Đã đánh dấu %d / 3 ảnh cho Test & Compare (Ctrl + bấm để đánh dấu / bỏ).'), [Length(Marks)]);
+    LblState.Font.Color := HexToColor(HexMy);
+  end;
+end;
+
+procedure TThumbForm.TileClick(Sender: TObject);
+var
+  i, k: Integer;
+begin
+  // chỉ đổi viền – KHÔNG dựng lại ô (ô đang xử lý cú bấm sẽ bị giải phóng giữa chừng)
+  i := TComponent(Sender).Tag;
+  if ssCtrl in GetKeyShiftState then
+  begin
+    k := Marked(i);
+    if k >= 0 then
+      Delete(Marks, k, 1)
+    else if Length(Marks) < 3 then
+      Insert(i, Marks, Length(Marks));
+  end
+  else
+    Sel := i;
+  Restyle;
+end;
+
+{ Test & Compare của YouTube Studio (thử tối đa 3 ảnh bìa, YouTube chọn ảnh có thời gian xem tốt nhất – chỉ làm tay trong Studio,
+  API không có): lưu 3 ảnh vào thư mục cạnh video, mở thư mục để kéo vào Studio; ghi "<video>.abtest" → Tự đổi ảnh bìa bỏ qua video này }
+procedure TThumbForm.AbClick(Sender: TObject);
+const
+  ORDER: array[0..8] of Integer = (0, 3, 6, 1, 4, 7, 2, 5, 8);
+var
+  pick: array of Integer;
+  i, k: Integer;
+  outDir, base: string;
+  ms: TMemoryStream;
+begin
+  if Length(Files) < 3 then
+  begin
+    MessageDlg(AppName, _('Cần ít nhất 3 phương án – bấm Tạo phương án trước.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  // ảnh đã đánh dấu; thiếu thì thêm ảnh đang chọn rồi các ảnh khác khung hình / bố cục (rải đều)
+  pick := Copy(Marks);
+  if (Length(pick) < 3) and (Sel >= 0) and (Marked(Sel) < 0) then
+    Insert(Sel, pick, Length(pick));
+  for k in ORDER do
+    if (Length(pick) < 3) and (k <= High(Files)) then
+    begin
+      i := 0;
+      while (i <= High(pick)) and (pick[i] <> k) do
+        Inc(i);
+      if i > High(pick) then
+        Insert(k, pick, Length(pick));
+    end;
+  base := ChangeFileExt(ExtractFileName(Video), '');
+  outDir := ExtractFilePath(Video) + base + ' - Test & Compare' + PathDelim;
+  ForceDirectories(outDir);
+  ms := TMemoryStream.Create;
+  try
+    try
+      for i := 0 to 2 do
+      begin
+        ms.LoadFromFile(Files[pick[i]]);
+        ms.SaveToFile(outDir + Chr(Ord('A') + i) + '.jpg');
+      end;
+      // đánh dấu: video đang thử ảnh bìa ở YouTube – Tự đổi ảnh bìa (Cài đặt) không chen ngang
+      with TStringList.Create do
+      try
+        Text := 'Test & Compare – ' + FormatDateTime('yyyy-mm-dd hh:nn', Now);   {noi18n}
+        SaveToFile(ChangeFileExt(Video, '.abtest'));
+      finally
+        Free;
+      end;
+    except
+      on E: Exception do
+      begin
+        MessageDlg(AppName, _('Không lưu được ảnh: ') + E.Message, mtError, [mbOK], 0);
+        Exit;
+      end;
+    end;
+  finally
+    ms.Free;
+  end;
+  LblState.Caption := Format(_('Đã lưu 3 ảnh vào "%s". YouTube Studio › video › Ảnh bìa › Thử nghiệm và so sánh → chọn 3 ảnh này.'),
+    [ExcludeTrailingPathDelimiter(outDir)]);
+  LblState.Font.Color := HexToColor(HexMy);
+  OpenDocument(ExcludeTrailingPathDelimiter(outDir));
 end;
 
 procedure TThumbForm.ClearClick(Sender: TObject);
@@ -306,6 +413,20 @@ begin
         SetBounds(b.Left + b.Width + S(8), f.CurY, Width, S(34));
         OnClick := @f.ClearClick;
       end;
+    with TTvaButton.Create(f) do
+    begin
+      Parent := f.Box;
+      Kind := bkLight;
+      Icon := 'layers';
+      Caption := _('Lưu 3 ảnh cho Test & Compare');
+      Hint := _('Thử nghiệm và so sánh của YouTube Studio: YouTube thử tối đa 3 ảnh bìa, chọn ảnh có thời gian xem tốt nhất.') + ' ' +
+        _('Ctrl + bấm để đánh dấu 3 ảnh; không đánh dấu thì app chọn ảnh đang chọn + 2 ảnh khác hẳn.');
+      ShowHint := True;
+      Height := S(34);
+      FitWidth;
+      SetBounds(f.ClientWidth - S(20) - Width, f.CurY, Width, S(34));
+      OnClick := @f.AbClick;
+    end;
     f.CurY := f.CurY + S(44);
     f.LblState := TLabel.Create(f);
     f.LblState.Parent := f.Box;
@@ -323,7 +444,8 @@ begin
     // chỗ cho lưới: tối đa 2 hàng ảnh dọc (4 cột × 16:9) – ghi chú bên dưới không bị lưới che
     f.CurY := f.CurY + Max(S(560), 2 * (((w - 3 * S(12)) div 4) * 16 div 9 + S(12)));
     f.AddNote(_('Ảnh lưu thành “<tên video>.thumb.jpg” cạnh video (đi theo khi đổi tên / chuyển thư mục).') + ' ' +
-      _('Khi đăng YouTube app dùng ảnh này thay ảnh bìa tự động; kênh phải đã xác minh số điện thoại.'), ClrMuted);
+      _('Khi đăng YouTube app dùng ảnh này thay ảnh bìa tự động; kênh phải đã xác minh số điện thoại.') + ' ' +
+      _('Muốn YouTube tự thử 3 ảnh: Ctrl + bấm đánh dấu 3 ảnh rồi bấm Lưu 3 ảnh cho Test & Compare.'), ClrMuted);
     f.Finish;
     f.ClientHeight := Min(S(860), Screen.WorkAreaHeight - S(80));
     (f.OkButton as TTvaButton).Caption := _('Lưu ảnh bìa');

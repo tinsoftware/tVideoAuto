@@ -624,6 +624,13 @@ theo chữ / chủ đề / khổ / nhãn đã nhập → bấm chọn một ản
 chuyển thư mục). Khi đăng YouTube, app dùng ảnh đã chọn này thay ảnh bìa tự động (cả khi quy tắc không bật Ảnh bìa tự động);
 *Bỏ ảnh bìa đã chọn* để quay lại tự động.
 
+**Test & Compare (Thử nghiệm và so sánh) của YouTube Studio** – YouTube tự thử tối đa 3 ảnh bìa với người xem và giữ ảnh có thời gian xem
+tốt nhất (chính xác hơn mọi cách đoán; chỉ làm được trong Studio – API của YouTube không có): trong hộp *Ảnh bìa…* **Ctrl + bấm** để đánh dấu
+3 ảnh (viền xanh lá) → **Lưu 3 ảnh cho Test & Compare** → app lưu `A.jpg`, `B.jpg`, `C.jpg` vào thư mục `<tên video> - Test & Compare` cạnh video
+và mở thư mục đó; vào YouTube Studio › video › Ảnh bìa › *Thử nghiệm và so sánh* → chọn 3 ảnh (có thể thay một ảnh bằng ảnh AI gợi ý của Studio).
+Không đánh dấu thì app lấy ảnh đang chọn + 2 ảnh khác khung hình / bố cục. Video này được ghi dấu (`<tên video>.abtest`) để
+*Tự đổi ảnh bìa khi video kém* không chen ngang thử nghiệm của YouTube.
+
 **Ảnh bìa ở nền tảng khác** – cùng ảnh (đã chọn tay, không có thì tự tạo khi bật *Ảnh bìa tự động*) được gửi kèm khi đăng:
 
 | Nơi đăng | Ảnh bìa |
