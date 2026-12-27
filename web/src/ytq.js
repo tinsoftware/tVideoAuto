@@ -29,12 +29,16 @@ export function ptDay(now = new Date()) {
   return { day, resetAt: reset.toISOString().replace(/\.\d{3}Z$/, 'Z') };
 }
 
+const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype', 'hasOwnProperty', 'toString', 'valueOf']);
+
 export async function ytqRoute(req, env, p) {
   if (p !== '/api/v1/ytq') return null;
   if (req.method !== 'POST') return jres({ error: 'only POST' }, 405);
   const k = bearer(req);
   if (!KEY_RE.test(k)) return jres({ error: 'invalid key' }, 401);
   if (!env.YT_QUOTA) return jres({ error: 'not available' }, 503);
+  // từ chối thân quá lớn TRƯỚC khi đọc (không nạp vài chục MB vào bộ nhớ)
+  if (Number(req.headers.get('content-length') || 0) > 4096) return jres({ error: 'request too large' }, 413);
   const body = await req.text();
   if (body.length > 4096) return jres({ error: 'request too large' }, 413);
   const stub = env.YT_QUOTA.get(env.YT_QUOTA.idFromName(k));
@@ -67,12 +71,14 @@ export class YtQuota {
     if (EVENTS.has(ev) && d.events < MAX_EVENTS_DAY) {
       d.events++;
       const t = now.toISOString().replace(/\.\d{3}Z$/, 'Z');
-      const chId = clip(b.ch, 64), m = clip(b.m, 64) || '?';
-      const c = chId ? (d.ch[chId] || (d.ch[chId] = { n: 0, name: '', last: '', limit: '' })) : null;
+      // khoá do máy khách gửi → không nhận tên thuộc tính của Object (__proto__, constructor…)
+      const safeKey = (x) => (BAD_KEYS.has(x) ? '' : x);
+      const chId = safeKey(clip(b.ch, 64)), m = safeKey(clip(b.m, 64)) || '?';
+      const c = chId ? (Object.hasOwn(d.ch, chId) ? d.ch[chId] : (d.ch[chId] = { n: 0, name: '', last: '', limit: '' })) : null;
       if (c && b.chn) c.name = clip(b.chn, 100);
       if (ev === 'ok') {
         d.total++;
-        d.m[m] = (d.m[m] || 0) + 1;
+        d.m[m] = (Object.hasOwn(d.m, m) ? d.m[m] : 0) + 1;
         if (c) { c.n++; c.last = t; }
       } else if (ev === 'quota') d.quota = d.quota || t;
       else if (ev === 'limit' && c) c.limit = c.limit || t;

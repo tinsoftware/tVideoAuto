@@ -27,6 +27,7 @@ async function sha256hex(s) {
 const bearer = (req) => { const m = /^Bearer\s+(\S+)$/i.exec(req.headers.get('authorization') || ''); return m ? m[1] : ''; };
 
 async function readBody(req) {
+  if (Number(req.headers.get('content-length') || 0) > MAX_BODY) return null;   // từ chối trước khi đọc
   const t = await req.text();
   return t.length > MAX_BODY ? null : t;
 }
@@ -40,7 +41,12 @@ export async function mcpRoute(req, env, p) {
   const isHome = p === '/api/v1/home/poll' || p === '/api/v1/home/reply';
   if (!isMcp && !isHome) return null;
   if (isMcp && req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-  const tok = isMcp && p.startsWith('/mcp/') ? decodeURIComponent(p.slice(5)) : bearer(req);
+  let tok = '';
+  try {
+    tok = isMcp && p.startsWith('/mcp/') ? decodeURIComponent(p.slice(5)) : bearer(req);
+  } catch {
+    tok = '';   // %E0… hỏng → coi như không có mã (401), không văng lỗi 500
+  }
   if (!TOKEN_RE.test(tok)) {
     await new Promise((r) => setTimeout(r, 300));
     return jres({ error: 'invalid or missing bearer token' }, 401, { 'WWW-Authenticate': 'Bearer realm="tVideoAuto MCP"', ...(isMcp ? CORS : {}) });

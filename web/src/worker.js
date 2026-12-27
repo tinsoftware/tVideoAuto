@@ -167,6 +167,7 @@ async function realQuality(p, it, env) {
 
 async function resolve(req, env) {
   if (await limited(env, req)) return fail('busy', 429);
+  if (Number(req.headers.get('content-length') || 0) > 8192) return fail('badurl', 413);
   let body;
   try {
     body = await req.json();

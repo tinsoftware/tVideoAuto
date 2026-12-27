@@ -15,5 +15,8 @@
   // + bộ đếm tải lên YouTube dùng chung giữa các máy cùng khoá Google (lưu bền, 8 ngày) – src/ytq.js
   "durable_objects": { "bindings": [{ "name": "MCP_RELAY", "class_name": "McpRelay" }, { "name": "YT_QUOTA", "class_name": "YtQuota" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["McpRelay"] }, { "tag": "v2", "new_sqlite_classes": ["YtQuota"] }],
+  // giới hạn tần suất theo IP cho /api/v1/resolve và /api/v1/file (env.RL – worker.js limited()): chặn kịch bản gọi dồn làm
+  // Worker bị nền tảng chặn IP cho mọi người; người dùng thường chỉ vài lượt / phút
+  "ratelimits": [{ "name": "RL", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
   "observability": { "enabled": true }
 }
