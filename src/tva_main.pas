@@ -164,6 +164,10 @@ type
     FLibOrder: array of Integer;   // thứ tự hiển thị: vị trí trong FLib, -1-k = tiêu đề nhóm k
     LvQueue, LvChannels, LvHistory, LvRules: TListView;
     FHist: THistItems;
+    FHistKeyIds: TStringList;        // "thời gian|file" → mã thẻ Lịch sử ổn định (chọn không nhảy sang video khác khi Lịch sử thêm dòng)
+    FHistRowId: array of Integer;    // FHist[i] → mã thẻ
+    FHistNextId: Integer;
+    FLibFilterT: TTimer;             // Thư viện: lọc sau khi ngừng gõ
     FLinkMenu: TTvaPopup;          // menu chọn link đã đăng (YouTube + nền tảng khác)
     FLinkUrls, FLinkNames: array of string;
     FUpRule: string;          // quy tắc chọn lần trước ở Lịch sử › Tải lên YouTube
@@ -400,6 +404,7 @@ type
     procedure LibPoll;
     procedure LibFill;
     procedure LibFilterChange(Sender: TObject);
+    procedure LibFilterTick(Sender: TObject);
     procedure LibFilterResize(Sender: TObject);
     procedure LibChipClick(Sender: TObject);
     procedure LibSortClick(Sender: TObject);
@@ -439,6 +444,7 @@ type
     function LibExtraVars(const It: TLibItem): TStringList;
     procedure LibRemapHist;
     procedure RRandomVars(Sender: TObject);
+    function HistIdOf(I: Integer): Integer;
     function HistCur: Integer;
     function HistSelItem(out Item: THistItem): Boolean;
     function HistGroupOf(const H: THistItem): string;
@@ -3466,6 +3472,9 @@ var
 begin
   h := HistLoad(2000);
   FHist := h;
+  SetLength(FHistRowId, Length(h));
+  for i := 0 to High(h) do
+    FHistRowId[i] := HistIdOf(i);
   if FLibHist <> nil then
     LibRemapHist;   // vị trí trong FHist đổi → bản đồ Thư viện dựng lại
   if FileExists(HistFile) then
@@ -3575,7 +3584,7 @@ begin
           Continue;
         end;
         r := Default(TJobRow);
-        r.Id := i + 1;
+        r.Id := FHistRowId[i];   // mã ổn định – vị trí i đổi khi Lịch sử thêm dòng
         r.Custom := True;
         r.NoBar := True;
         r.Sub := st;
@@ -4761,6 +4770,7 @@ begin
   end;
   FreeAndNil(FPvEd);
   FreeAndNil(FPvOuts);
+  FreeAndNil(FHistKeyIds);
   FreeAndNil(FPvImgs);
   FreeAndNil(FPvCommon);
   if FClipExp <> nil then
@@ -5545,8 +5555,12 @@ begin
   if FHistList.Visible then
   begin
     for k in FHistList.SelectedIds do
-      if (k >= 1) and (k - 1 <= High(FHist)) then
-        Result := Concat(Result, [k - 1]);
+      for i := 0 to High(FHistRowId) do
+        if FHistRowId[i] = k then
+        begin
+          Result := Concat(Result, [i]);
+          Break;
+        end;
     Exit;
   end;
   for i := 0 to LvHistory.Items.Count - 1 do
@@ -5556,6 +5570,28 @@ begin
       if (k >= 0) and (k <= High(FHist)) then
         Result := Concat(Result, [k]);
     end;
+end;
+
+function TMainForm.HistIdOf(I: Integer): Integer;
+var
+  key: string;
+  k: Integer;
+begin
+  if FHistKeyIds = nil then
+  begin
+    FHistKeyIds := TStringList.Create;
+    FHistKeyIds.Sorted := True;
+    FHistKeyIds.Duplicates := dupIgnore;
+    FHistKeyIds.OwnsObjects := False;
+  end;
+  key := FHist[I].Time + '|' + FHist[I].FilePath;
+  k := FHistKeyIds.IndexOf(key);
+  if k < 0 then
+  begin
+    Inc(FHistNextId);
+    k := FHistKeyIds.AddObject(key, TObject(PtrInt(FHistNextId)));
+  end;
+  Result := PtrInt(FHistKeyIds.Objects[k]);
 end;
 
 function TMainForm.HistCur: Integer;
@@ -6905,14 +6941,20 @@ var
   it: TListItem;
   x: TSchedItem;
   hh: THistItems;
+  selKeys: TStringList;
 begin
   if FileExists(HistFile) then
     stamp := IntToStr(FileAge(HistFile)) + ':' + IntToStr(FileSizeOf(HistFile)) + ':' + FormatDateTime('hhnn', Now)
   else
     stamp := '-';
-  if stamp = FSchedStamp then
+  if (stamp = FSchedStamp) or (FWkDrag >= 0) then   // đang kéo thẻ ở lịch tuần: không dựng lại (chỉ số thẻ phải giữ nguyên)
     Exit;
   FSchedStamp := stamp;
+  // giữ dòng đang chọn qua lần dựng lại (theo thời gian + file, không theo vị trí)
+  selKeys := TStringList.Create;
+  for it in LvSched.Items do
+    if it.Selected and (PtrInt(it.Data) - 1 <= High(FSched)) and (PtrInt(it.Data) >= 1) then
+      selKeys.Add(FSched[PtrInt(it.Data) - 1].H.Time + '|' + FSched[PtrInt(it.Data) - 1].H.FilePath);
   hh := HistLoad(3000);
   FSched := SchedList(hh, Now);
   BestRefresh(hh);
@@ -6953,9 +6995,11 @@ begin
       it.SubItems.Add(dests);
       it.SubItems.Add(x.H.SchedRule);
       it.SubItems.Add(x.H.FilePath);
+      it.Selected := selKeys.IndexOf(x.H.Time + '|' + x.H.FilePath) >= 0;
     end;
   finally
     LvSched.Items.EndUpdate;
+    selKeys.Free;
     if WeekPb <> nil then
       WeekPb.Invalidate;
   end;

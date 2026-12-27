@@ -215,6 +215,45 @@ begin
 end;
 {$ENDIF}
 
+{ Origin đúng máy này: so cả tên máy (không theo tiền tố – "http://127.0.0.1.evil.com" không được) }
+function OriginLocal(const Org: string): Boolean;
+var
+  h, host, port: string;
+  p: Integer;
+begin
+  h := LowerCase(Org);
+  if not StartsStr('http://', h) then
+    Exit(False);
+  Delete(h, 1, 7);
+  p := Pos('/', h);
+  if p > 0 then
+    h := Copy(h, 1, p - 1);
+  if StartsStr('[', h) then
+  begin
+    p := Pos(']', h);
+    if p = 0 then
+      Exit(False);
+    host := Copy(h, 1, p);
+    port := Copy(h, p + 1, MaxInt);
+  end
+  else
+  begin
+    p := Pos(':', h);
+    if p > 0 then
+    begin
+      host := Copy(h, 1, p - 1);
+      port := Copy(h, p, MaxInt);
+    end
+    else
+    begin
+      host := h;
+      port := '';
+    end;
+  end;
+  Result := ((host = '127.0.0.1') or (host = 'localhost') or (host = '[::1]')) and
+    ((port = '') or ((port[1] = ':') and (StrToIntDef(Copy(port, 2, MaxInt), -1) > 0)));
+end;
+
 procedure WriteLocalInfo(Port: Integer; const Token: string);
 var
   sl: TStringList;
@@ -223,11 +262,7 @@ begin
   o := TJSONObject.Create(['port', Port, 'token', Token, 'pid', Integer(GetProcessID), 'version', AppVersion]);
   sl := TStringList.Create;
   try
-    sl.Text := o.AsJSON;
-    sl.SaveToFile(McpLocalInfoFile);
-    {$IFDEF UNIX}
-    FpChmodFile(McpLocalInfoFile);
-    {$ENDIF}
+    WriteSecretFile(McpLocalInfoFile, o.AsJSON);   // 0600 trước khi ghi mã (không có khoảng hở như chmod sau)
   finally
     sl.Free;
     o.Free;
@@ -270,8 +305,7 @@ begin
   AResponse.SetCustomHeader('Cache-Control', 'no-store');
   // chặn trang web gọi vào máy (DNS rebinding, CSRF): Host phải là máy này, không nhận Origin của trang web
   org := ARequest.GetCustomHeader('Origin');
-  if not LocalHostOk(ARequest.Host) or ((org <> '') and not AnsiStartsText('http://127.0.0.1', org) and
-    not AnsiStartsText('http://localhost', org)) then
+  if not LocalHostOk(ARequest.Host) or ((org <> '') and not OriginLocal(org)) then
   begin
     AResponse.Code := 403;
     AResponse.Content := '{"error":"forbidden"}';

@@ -593,6 +593,9 @@ begin
     sl.LoadFromFile(HistFile);
     for i := sl.Count - 1 downto 0 do
     begin
+      // lọc nhanh trước khi phân tích JSON: dòng phải chứa đúng giờ ghi (Lịch sử lớn – không parse cả nghìn dòng mỗi lần sửa)
+      if (ATime <> '') and (Pos(ATime, sl[i]) = 0) then
+        Continue;
       try
         d := GetJSON(sl[i]);
       except
@@ -660,6 +663,9 @@ begin
     sl.LoadFromFile(HistFile);
     for i := sl.Count - 1 downto 0 do
     begin
+      // lọc nhanh trước khi phân tích JSON: dòng phải chứa đúng giờ ghi (Lịch sử lớn – không parse cả nghìn dòng mỗi lần sửa)
+      if (ATime <> '') and (Pos(ATime, sl[i]) = 0) then
+        Continue;
       try
         d := GetJSON(sl[i]);
       except
@@ -773,6 +779,9 @@ begin
     sl.LoadFromFile(HistFile);
     for i := sl.Count - 1 downto 0 do
     begin
+      // lọc nhanh trước khi phân tích JSON: dòng phải chứa đúng giờ ghi (Lịch sử lớn – không parse cả nghìn dòng mỗi lần sửa)
+      if (ATime <> '') and (Pos(ATime, sl[i]) = 0) then
+        Continue;
       try
         d := GetJSON(sl[i]);
       except
@@ -819,6 +828,9 @@ begin
     sl.LoadFromFile(HistFile);
     for i := sl.Count - 1 downto 0 do
     begin
+      // lọc nhanh trước khi phân tích JSON: dòng phải chứa đúng giờ ghi (Lịch sử lớn – không parse cả nghìn dòng mỗi lần sửa)
+      if (ATime <> '') and (Pos(ATime, sl[i]) = 0) then
+        Continue;
       try
         d := GetJSON(sl[i]);
       except

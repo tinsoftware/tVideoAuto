@@ -25,7 +25,8 @@ uses
   StrUtils, DateUtils, tva_sys, tva_model, tva_jobs, tva_history, tva_library, tva_i18n;
 
 var
-  Seen: TStringList;   // đường dẫn → "cỡ|ngày sửa" lần quét trước (chờ đứng yên)
+  Seen: TStringList;
+  Warned: Boolean = False;   // đường dẫn → "cỡ|ngày sửa" lần quét trước (chờ đứng yên)
 
 function HotDoneFile: string;
 begin
@@ -50,8 +51,9 @@ var
   r: TRule;
   it: THistItem;
   files: TStringList;
+  k: Integer;
   del: Boolean;
-  spec: string;
+  spec, outDir: string;
 begin
   Result := 0;
   Store.Lock;
@@ -64,6 +66,21 @@ begin
   if (dir = '') or not DirectoryExists(dir) then
     Exit;
   dir := IncludeTrailingPathDelimiter(dir);
+  Store.Lock;
+  try
+    outDir := IncludeTrailingPathDelimiter(Store.Settings.OutputDir) + 'hotfolder' + PathDelim;
+  finally
+    Store.Unlock;
+  end;
+  // thư mục lưu nằm trong thư mục nóng (hoặc trùng) → kết quả xử lý sẽ bị nhận lại: không chạy
+  if StartsText(dir, outDir) then
+  begin
+    if not Warned then
+      JobMgr.Event('⚠ ' + _('Thư mục nóng không được chứa thư mục lưu video – chọn thư mục khác (Cài đặt › Tải lên & đăng).'));
+    Warned := True;
+    Exit;
+  end;
+  Warned := False;
   done := TStringList.Create;
   try
     if FileExists(HotDoneFile) then
@@ -105,7 +122,8 @@ begin
           files := TStringList.Create;
           try
             files.Add(fn);
-            JobMgr.AddProcess(files, spec, '', '', rname, ChangeFileExt(sr.Name, ''));
+            // kết quả ra NGOÀI thư mục nóng (cạnh file gốc → lần quét sau nhận lại chính nó, lặp mãi)
+            JobMgr.AddProcess(files, spec, outDir, '', rname, ChangeFileExt(sr.Name, ''));
           finally
             files.Free;
           end;
@@ -129,9 +147,11 @@ begin
     end;
     if Result > 0 then
     begin
-      // giữ gọn: chỉ dòng của file còn tồn tại
-      while done.Count > 5000 do
-        done.Delete(0);
+      // giữ gọn: bỏ dòng của file không còn (đường dẫn trước dấu | đầu tiên) – không bỏ file còn đó (sẽ bị nhận lại)
+      if done.Count > 5000 then
+        for k := done.Count - 1 downto 0 do
+          if not FileExists(Copy(done[k], 1, Pos('|', done[k]) - 1)) then
+            done.Delete(k);
       try
         done.SaveToFile(HotDoneFile);
       except
@@ -145,6 +165,7 @@ end;
 
 initialization
   Seen := TStringList.Create;
+  Seen.NameValueSeparator := #1;   // đường dẫn có dấu "=" vẫn đúng
 
 finalization
   Seen.Free;

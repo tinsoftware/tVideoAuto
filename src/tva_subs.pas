@@ -295,6 +295,12 @@ begin
   Result := ChangeFileExt(Video, '') + '.en.srt';
   if FileExists(Result) then
     Exit;
+  // large-v3-turbo không được huấn luyện để dịch: -tr vẫn ra chữ gốc → không gắn nhãn English sai
+  if SameText(Store.Settings.SubModel, 'turbo') then
+  begin
+    Err := _('Mô hình "Chính xác nhất" (turbo) không dịch được sang tiếng Anh – chọn Nhanh / Cân bằng ở Cài đặt › Công cụ.');
+    Exit('');
+  end;
   if not Transcribe(Video, Result, Err, True) then
     Result := '';
 end;

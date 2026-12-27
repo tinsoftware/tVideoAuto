@@ -23,8 +23,8 @@ uses
   tva_brand, tva_sys, tva_model, tva_jobs, tva_ytdlp, tva_history, tva_polite;
 
 const
-  SECRET_KEYS: array[0..11] of string = ('token', 'secret', 'pass', 'cookie', 'key', 'client', 'chat', 'bot', 'mail',
-    'auth', 'refresh', 'proxy');
+  SECRET_KEYS: array[0..12] of string = ('token', 'secret', 'pass', 'cookie', 'key', 'client', 'chat', 'bot', 'mail',
+    'auth', 'refresh', 'proxy', 'pair');   // pair = mã ghép bot Telegram
 
 function DiagFileName: string;
 begin

@@ -424,6 +424,20 @@ end;
 
 procedure TMainForm.LibFilterChange(Sender: TObject);
 begin
+  // gõ tìm: chờ ngừng gõ 250 ms rồi mới lọc (thư viện hàng chục nghìn file – không lọc lại sau mỗi phím)
+  if FLibFilterT = nil then
+  begin
+    FLibFilterT := TTimer.Create(Self);
+    FLibFilterT.Interval := 250;
+    FLibFilterT.OnTimer := @LibFilterTick;
+  end;
+  FLibFilterT.Enabled := False;
+  FLibFilterT.Enabled := True;
+end;
+
+procedure TMainForm.LibFilterTick(Sender: TObject);
+begin
+  FLibFilterT.Enabled := False;
   LibFill;
 end;
 

@@ -291,7 +291,7 @@ begin
     'does not exist']) then
     Result := _('Video không còn (đã bị xóa, ẩn hoặc link sai).')
   else if Has(['http error 429', 'too many requests', 'rate-limit', 'rate limit']) then
-    Result := _('Nền tảng báo gọi quá dày (429) – app tự nghỉ, thử lại sau ít phút.')
+    Result := _('Nền tảng báo gọi quá dày (429) – app tạm nghỉ với nền tảng này rồi tự tải lại (Tải lại để thử ngay).')
   else if Has(['http error 403', 'forbidden']) then
     Result := _('Bị từ chối truy cập (403) – cập nhật yt-dlp (Cài đặt › Công cụ) hoặc dùng cookie rồi thử lại.')
   else if Has(['http error 404']) then
@@ -619,7 +619,9 @@ begin
     A.Free;
   end;
   if (code <> 0) and IsRateLimitText(outp) then
-    PoliteBackoff(PlatformKeys[P]);
+    PoliteBackoff(PlatformKeys[P])
+  else if code = 0 then
+    PoliteOk(PlatformKeys[P]);   // trả lời bình thường → bộ đếm lỗi được xoá sau 30 phút yên ổn (không nghỉ 30 phút mãi)
   low := LowerCase(outp);
   if code = 0 then
   begin
@@ -708,7 +710,9 @@ begin
     A.Free;
   end;
   if (code <> 0) and IsRateLimitText(outp) then
-    PoliteBackoff(PlatformKeys[P]);
+    PoliteBackoff(PlatformKeys[P])
+  else if code = 0 then
+    PoliteOk(PlatformKeys[P]);   // trả lời bình thường → bộ đếm lỗi được xoá sau 30 phút yên ổn (không nghỉ 30 phút mãi)
   lines := outp.Split([#10]);
   n := 0;
   for i := 0 to High(lines) do

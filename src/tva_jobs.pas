@@ -119,6 +119,7 @@ type
     AllowDup: Boolean;        // jkUpload: người dùng chọn "Vẫn đăng dù trùng nội dung" (bỏ qua tva_dupcheck)
     SchedAt: string;          // jkUpload: khung giờ đăng đã giao (Lịch sử "sched") – dùng lại, không giao slot mới
     Error: string;
+    WaitWhy: string;          // jsQueued: vì sao còn chờ (Tick ghi – giao diện hiện sau "Đang chờ")
     Log: TStringList;         // 200 dòng cuối của yt-dlp
     Inputs: TStringList;      // việc xử lý video: các file đầu vào
     Spec: string;             // việc xử lý video: chuỗi xử lý (tva_proc)
@@ -377,12 +378,18 @@ type
   public
     Src, Spec, UpRule, Title, Group, OutBase: string;
     A, Len: Double;
+    function Stopping: Boolean;   // tắt app → ffmpeg dừng, không ghi Lịch sử / không xếp đăng nữa
   protected
     procedure Execute; override;
   end;
 
 var
   LiveClipRunning: LongInt = 0;
+
+function TLiveClipThread.Stopping: Boolean;
+begin
+  Result := Terminated or (JobMgr = nil) or JobMgr.Shutdown;
+end;
 
 procedure TLiveClipThread.Execute;
 var
@@ -404,13 +411,18 @@ begin
       if (FileSizeOf(snap) <= 0) or not ParseSpec(Spec, pst, err) then
         Exit;
       ForceDirectories(ExtractFilePath(OutBase));
-      if not ProcessOne(snap, pst, OutBase, clips, nil, nil, err) then
+      if Stopping then
+        Exit;
+      if not ProcessOne(snap, pst, OutBase, clips, nil, @Stopping, err) then
       begin
-        JobMgr.Event(Format(_('Không cắt được clip nổi bật (%s): %s'), [Title, err]));
+        if not Stopping then
+          JobMgr.Event(Format(_('Không cắt được clip nổi bật (%s): %s'), [Title, err]));
         Exit;
       end;
       for k := 0 to clips.Count - 1 do
       begin
+        if Stopping then
+          Break;
         h := Default(THistItem);
         h.Time := NowStamp;
         h.Kind := 'process';
@@ -588,11 +600,11 @@ end;
 function TJob.StateText: string;
 begin
   case State of
-    jsQueued: Result := _('Đang chờ');
+    jsQueued: if WaitWhy <> '' then Result := _('Đang chờ') + ' · ' + WaitWhy else Result := _('Đang chờ');
     jsRunning: if Kind = jkLive then Result := _('Đang ghi live') else Result := _('Đang tải');
     jsWaiting: Result := _('Chờ live nối lại');
     jsProcessing: Result := _('Đang xử lý');
-    jsUploading: Result := _('Đang tải lên YouTube');
+    jsUploading: Result := _('Đang tải lên / đăng');   // có thể là TikTok, Facebook, Drive… – nơi cụ thể ở dòng chi tiết
     jsDone: Result := _('Xong');
     jsFailed: Result := _('Lỗi');
     jsStopped: Result := _('Đã dừng');
@@ -1162,6 +1174,16 @@ begin
   end;
 end;
 
+{ lý do chờ của việc (gọi trong khoá); đổi thì báo giao diện vẽ lại }
+procedure SetWhyRaw(J: TJob; const W: string; var Changed_: Boolean);
+begin
+  if J.WaitWhy <> W then
+  begin
+    J.WaitWhy := W;
+    Changed_ := True;
+  end;
+end;
+
 procedure TJobMgr.Tick;
 var
   i, vod, live: Integer;
@@ -1170,9 +1192,17 @@ var
   p: TPlatform;
   site: array[TPlatform] of Integer;
   autoWait: array[TPlatform] of Boolean;
-  pass: Integer;
-  fromSite: Boolean;
+  pass, started: Integer;
+  fromSite, whyChanged: Boolean;
+
+  procedure SetWhy(J: TJob; const W: string);
+  begin
+    SetWhyRaw(J, W, whyChanged);
+  end;
+
 begin
+  started := 0;
+  whyChanged := False;
   if FShutdown then
     Exit;
   if not ThumbsCleaned then
@@ -1226,10 +1256,22 @@ begin
     begin
       j := Job(i);
       // ổ sắp đầy: không bắt đầu việc ghi ra ổ (tải / ghi live / xử lý) – việc đăng thì vẫn chạy (có thể còn giải phóng chỗ)
-      if (j.State <> jsQueued) or (j.Thread <> nil) or (DiskLow and (j.Kind <> jkUpload)) then
+      if (j.State <> jsQueued) or (j.Thread <> nil) then
         Continue;
+      // mỗi việc chỉ xét ở đúng lượt của nó (0 Tải ngay · 1 theo dõi kênh · 2 thêm tay) – lý do chờ ghi một lần, không nhấp nháy
+      if pass <> IfThen(j.Priority, 0, IfThen(j.Auto, 1, 2)) then
+        Continue;
+      if DiskLow and (j.Kind <> jkUpload) then
+      begin
+        SetWhy(j, _('ổ lưu sắp đầy'));
+        Continue;
+      end;
       // giãn cách / giới hạn theo nền tảng chỉ áp cho việc gọi tới nền tảng nguồn (tải video / danh sách)
       fromSite := j.Kind in [jkVideo, jkPlaylist];
+      if fromSite and PoliteBlockedNow(PlatformKeys[j.Platform]) then
+        SetWhy(j, Format(_('%s yêu cầu tạm nghỉ (gọi quá dày)'), [_(PlatformNames[j.Platform])]))
+      else
+        SetWhy(j, '');
       if pass = 0 then
       begin
         if not j.Priority then
@@ -1254,7 +1296,12 @@ begin
       // live ưu tiên: không chờ video thường (live không xem lại được)
       else if (j.Kind = jkLive) and (live < Store.Settings.MaxLive) then
         Inc(live)
-      else if (j.Kind <> jkLive) and (vod < Store.Settings.MaxParallel) then
+      else if (j.Kind = jkLive) then
+      begin
+        SetWhy(j, Format(_('đủ %d live đang ghi cùng lúc'), [Store.Settings.MaxLive]));
+        Continue;
+      end
+      else if (vod < Store.Settings.MaxParallel) then
       begin
         // lịch sự với nền tảng: tối đa N việc / nền tảng, bắt đầu so le 2–5 giây, nền tảng đang báo gọi quá dày thì chờ
         if fromSite and (((pass = 2) and autoWait[j.Platform]) or
@@ -1263,6 +1310,10 @@ begin
         begin
           if pass = 1 then
             autoWait[j.Platform] := True;
+          if (j.WaitWhy = '') and (pass = 2) and autoWait[j.Platform] then
+            SetWhy(j, _('nhường lượt cho video theo dõi kênh'))
+          else if (j.WaitWhy = '') and (Store.Settings.MaxPerSite > 0) and (site[j.Platform] >= Store.Settings.MaxPerSite) then
+            SetWhy(j, Format(_('chờ lượt %s (tối đa %d việc / nền tảng)'), [_(PlatformNames[j.Platform]), Store.Settings.MaxPerSite]));
           Continue;
         end;
         if fromSite then
@@ -1273,15 +1324,22 @@ begin
         Inc(vod);
       end
       else
+      begin
+        SetWhy(j, Format(_('chờ suất tải (%d việc đang chạy)'), [vod]));
         Continue;
+      end;
+      j.WaitWhy := '';
       j.State := jsRunning;
       j.Started := Now;
       j.Thread := TJobThread.Create(j);
+      Inc(started);
     end;
   finally
     Unlock;
   end;
-  Changed;
+  // chỉ báo giao diện vẽ lại khi có việc bắt đầu (Tick chạy mỗi giây – trước đây Hàng đợi dựng lại liên tục dù không đổi gì)
+  if (started > 0) or whyChanged then
+    Changed;
 end;
 
 procedure TJobMgr.Stop(AId: Integer);
@@ -1355,7 +1413,10 @@ var
   j: TJob;
   ids, tries: array of Integer;
   msg: string;
+  blockEnd: TDateTime;
+  noted: Boolean;
 begin
+  noted := False;
   mx := Store.Settings.RetryMax;
   if mx <= 0 then
     Exit;
@@ -1372,7 +1433,19 @@ begin
       if j.AutoRetryAt = 0 then
       begin
         if (j.AutoTries < mx) and IsRetryableErr(j.Error) then
+        begin
           j.AutoRetryAt := IncMinute(j.Finished, Min(30, 1 shl Min(j.AutoTries, 5)));
+          noted := True;
+        end
+        else if (j.AutoTries < mx) and IsRateLimitText(j.Error) then
+        begin
+          // nền tảng báo gọi quá dày: thử lại SAU khi hết nghỉ (+ 2–6 phút rải) – không để video theo dõi kênh lỗi vĩnh viễn
+          j.AutoRetryAt := IncMinute(j.Finished, Max(10, 5 shl Min(j.AutoTries, 3)));
+          if PoliteBlocked(PlatformKeys[j.Platform], blockEnd) and (blockEnd > j.AutoRetryAt) then
+            j.AutoRetryAt := blockEnd;
+          j.AutoRetryAt := IncSecond(j.AutoRetryAt, 120 + Random(240));
+          noted := True;
+        end;
       end
       else if Now >= j.AutoRetryAt then
       begin
@@ -1383,6 +1456,8 @@ begin
   finally
     Unlock;
   end;
+  if noted then
+    Changed;   // dòng "tự thử lại lúc …" hiện ngay
   for i := 0 to High(ids) do
   begin
     Retry(ids[i]);
@@ -1811,7 +1886,9 @@ var
 begin
   j := FJob;
   // nền tảng báo gọi quá dày (HTTP 429 / captcha) → cả app tạm nghỉ với nền tảng này
-  if (not StartsStr(PROG_TAG, S)) and IsRateLimitText(S) then
+  // chỉ dòng lỗi CUỐI của yt-dlp ("ERROR: …") – dòng "Retrying fragment… 429" (yt-dlp tự thử lại mảnh) hay tên file / tiêu đề
+  // có chữ "captcha" không được làm cả nền tảng nghỉ (lỡ live kênh khác)
+  if StartsStr('ERROR', S) and IsRateLimitText(S) then
     PoliteBackoff(PlatformKeys[j.Platform]);
   if StartsStr(PROG_TAG, S) then
   begin
@@ -1923,7 +2000,7 @@ var
   pubAt: TDateTime;
   quota, fpDone, chk: Boolean;
   side: string;
-  upF, normTmp, enSrt: string;      // file thật gửi đi (bản chuẩn âm lượng nếu có) – F vẫn là file gốc
+  upF, normTmp, normDir, enSrt: string;      // file thật gửi đi (bản chuẩn âm lượng nếu có) – F vẫn là file gốc
   pfInfo: TMediaInfo;
   pfDone: Boolean;
 
@@ -2015,9 +2092,10 @@ begin
     if PfMeasureLufs(F, lufs) and PfNeedsNormalize(lufs) then
     begin
       SetMsg(FJob, Format(_('Chuẩn âm lượng (%.1f → -14 LUFS)…'), [lufs]));
-      normTmp := DataDir + 'up-norm-' + IntToStr(FJob.Id) + ExtractFileExt(F);
-      if LowerCase(ExtractFileExt(F)) <> '.mp4' then
-        normTmp := ChangeFileExt(normTmp, '.mp4');
+      // thư mục tạm riêng, GIỮ TÊN FILE GỐC – nơi lấy tên file (Drive / FTP, Telegram…) thấy đúng tên, không ghi đè nhau
+      normDir := DataDir + 'up-norm-' + RandomToken(8) + PathDelim;
+      ForceDirectories(normDir);
+      normTmp := normDir + ChangeFileExt(ExtractFileName(F), '.mp4');
       if PfNormalize(F, normTmp, err) then
       begin
         upF := normTmp;
@@ -2026,6 +2104,7 @@ begin
       else
       begin
         JobMgr.Event('⚠ ' + _('Chuẩn âm lượng lỗi – đăng bản gốc: ') + err);
+        RemoveDir(normDir);
         normTmp := '';
       end;
     end;
@@ -2217,7 +2296,10 @@ begin
   if coverTmp <> '' then
     DeleteFile(coverTmp);
   if normTmp <> '' then
+  begin
     DeleteFile(normTmp);
+    RemoveDir(ExtractFilePath(normTmp));
+  end;
   Result := (ok = n) and ((n > 0) or (FJob.DoneDests <> '') or (FDeferred <> ''));
   JobMgr.Lock;
   try

@@ -178,9 +178,9 @@ begin
             end;
           lsError:
             begin
-              c.StatusText := _('Lỗi: ') + li.Message;
-              // lỗi (mạng, chặn tạm) → giãn chu kỳ để không bị nền tảng chặn lâu hơn
-              c.NextLiveCheck := IncSecond(Now, Min(600, jitter * 3));
+              c.StatusText := _('Lỗi: ') + FriendlyErr(li.Message);   // chữ dễ hiểu (lỗi gốc tiếng Anh của yt-dlp ở Nhật ký)
+              // lỗi (mạng, chặn tạm) → giãn chu kỳ để không bị nền tảng chặn lâu hơn – không bao giờ hỏi sớm hơn chu kỳ thường
+              c.NextLiveCheck := IncSecond(Now, Max(jitter, Min(1800, jitter * 3)));
             end;
         end;
       finally
@@ -231,7 +231,7 @@ begin
           Exit;
         c.LastNewCheck := Now;
         if err <> '' then
-          c.StatusText := _('Lỗi: ') + err
+          c.StatusText := _('Lỗi: ') + FriendlyErr(err)
         else if not baseline then
         begin
           if Length(items) > 0 then

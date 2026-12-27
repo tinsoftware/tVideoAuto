@@ -34,7 +34,11 @@ function WatchUrl(const Url: string; ALive, ANew: Boolean): string;
 implementation
 
 uses
-  StrUtils, Math, SyncObjs, fpjson, jsonparser, tva_model, tva_sys, tva_jobs, tva_i18n, tva_youtube, tva_ytdlp, tva_brand, tva_tiktok;
+  StrUtils, Math, DateUtils, SyncObjs, fpjson, jsonparser, tva_model, tva_sys, tva_jobs, tva_i18n, tva_youtube, tva_ytdlp, tva_brand, tva_tiktok;
+
+var
+  GPairFails: Integer = 0;
+  GPairFailAt: TDateTime = 0;
 
 const
   FILE_LIMIT = 49 * 1024 * 1024;   // Bot API: gửi file tối đa 50 MB
@@ -432,6 +436,22 @@ begin
     w := '';
     if Length(words) > 1 then
       w := Trim(words[1]);
+    // chống dò mã ghép (6 chữ số): sai quá 10 lần trong 1 giờ → tạm không nhận mã nào tới hết giờ
+    if (w <> '') and not Allowed(Chat) then
+    begin
+      if (GPairFailAt = 0) or (MinutesBetween(Now, GPairFailAt) >= 60) then
+      begin
+        GPairFails := 0;
+        GPairFailAt := Now;
+      end;
+      if GPairFails >= 10 then
+        Exit;
+      if w <> TelegramPairCode then
+      begin
+        Inc(GPairFails);
+        w := '';
+      end;
+    end;
     if (w <> '') and (w = TelegramPairCode) then
     begin
       if not Allowed(Chat) then
@@ -442,6 +462,7 @@ begin
             Store.Settings.TgChats := Chat
           else
             Store.Settings.TgChats := Store.Settings.TgChats + ',' + Chat;
+          Store.Settings.TgPair := '';   // mã đã dùng → đổi mã mới (lộ mã cũ cũng không ghép thêm được)
         finally
           Store.Unlock;
         end;

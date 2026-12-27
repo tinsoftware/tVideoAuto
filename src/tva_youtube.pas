@@ -128,16 +128,24 @@ begin
       Result := Result + '%' + IntToHex(Ord(S[i]), 2);
 end;
 
+{ chuỗi ngẫu nhiên từ nguồn ngẫu nhiên của hệ điều hành (CreateGUID: CoCreateGuid / /dev/urandom) – tên file tạm chứa mã,
+  PKCE verifier, state. KHÔNG dùng Randomize + Random: cùng giây (Linux) / cùng tick (Windows) ra cùng chuỗi → hai việc đăng
+  song song ghi đè file mã của nhau, verifier đoán được. Chữ hex (0-9 a-f) – hợp lệ cho PKCE và tên file. }
 function RandomToken(Len: Integer): string;
-const
-  Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
 var
-  i: Integer;
+  g: TGUID;
+  h: string;
 begin
-  Randomize;
+  Result := '';
+  while Length(Result) < Len do
+  begin
+    if CreateGUID(g) <> 0 then
+      raise Exception.Create('no random source');   {noi18n}
+    h := LowerCase(StringReplace(StringReplace(StringReplace(GUIDToString(g), '{', '', []), '}', '', []), '-', '', [rfReplaceAll]));
+    Delete(h, 13, 1);   // bỏ chữ số phiên bản (luôn "4") – còn 31 chữ ngẫu nhiên / GUID
+    Result := Result + h;
+  end;
   SetLength(Result, Len);
-  for i := 1 to Len do
-    Result[i] := Chars[Random(Length(Chars)) + 1];
 end;
 
 { SHA-256 (FIPS 180-4) – cho PKCE S256; FPC 3.2.2 chưa có sẵn }
@@ -698,7 +706,7 @@ begin
   if base = '' then
     base := 'https://www.googleapis.com/youtube/v3';
   js := '{"id":"' + VideoId + '","status":{"privacyStatus":"private","publishAt":"' +
-    FormatDateTime('yyyy-mm-dd"T"hh:nn:ss".000Z"', LocalTimeToUniversal(At)) + '"}}';   {noi18n}
+    FormatDateTime('yyyy-mm-dd"T"hh":"nn":"ss".000Z"', LocalTimeToUniversal(At)) + '"}}';   {noi18n}
   hdr := DataDir + 'yt-hdr-' + RandomToken(6) + '.txt';
   WriteSecretFile(hdr, 'Authorization: Bearer ' + at_);
   try
@@ -1114,7 +1122,7 @@ begin
     begin
       // YouTube chỉ nhận publishAt khi video đang Riêng tư (giờ UTC, ISO 8601)
       st.Add('privacyStatus', 'private');
-      st.Add('publishAt', FormatDateTime('yyyy-mm-dd"T"hh:nn:ss".000Z"', LocalTimeToUniversal(PublishAt)));
+      st.Add('publishAt', FormatDateTime('yyyy-mm-dd"T"hh":"nn":"ss".000Z"', LocalTimeToUniversal(PublishAt)));
     end
     else
       st.Add('privacyStatus', IfThen(Privacy = '', 'private', Privacy));

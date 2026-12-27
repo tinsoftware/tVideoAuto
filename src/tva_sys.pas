@@ -410,6 +410,11 @@ begin
   {$ENDIF}
 end;
 
+{$IFDEF UNIX}
+var
+  GDataDirSecured: Boolean = False;
+{$ENDIF}
+
 function DataDir: string;
 var
   env: string;
@@ -437,6 +442,14 @@ begin
     {$ENDIF}
   end;
   ForceDirectories(Result);
+  {$IFDEF UNIX}
+  // thư mục dữ liệu có mã đăng nhập / phản hồi API tạm → chỉ chủ máy đọc được (một lần mỗi phiên)
+  if not GDataDirSecured then
+  begin
+    GDataDirSecured := True;
+    FpChmod(ExcludeTrailingPathDelimiter(Result), &700);
+  end;
+  {$ENDIF}
 end;
 
 function AppCookiesFile: string;
