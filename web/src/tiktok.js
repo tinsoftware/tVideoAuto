@@ -86,9 +86,11 @@ export async function fetchTikTok(id, opt = {}) {
   const it = det.itemInfo && det.itemInfo.itemStruct;
   if (!it || !it.video) throw new TvaError('notfound');
   if (it.imagePost) throw new TvaError('photo');
-  if (it.isAd) throw new TvaError('notfound', 'ad');
   const v = it.video;
   const dl = v.downloadAddr || '';
+  // video gắn giỏ hàng TikTok Shop / quảng cáo: TikTok để trống link video cho trang công khai (chỉ trình phát có chữ ký riêng phát được)
+  if (!dl && (it.isECVideo || it.isAd)) throw new TvaError('tkshop');
+  if (it.isAd) throw new TvaError('notfound', 'ad');
   if (!dl) throw new TvaError('nodownload');
   return {
     id: String(it.id || id),
