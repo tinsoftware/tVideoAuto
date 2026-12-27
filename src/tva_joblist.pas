@@ -13,7 +13,7 @@ uses
 
 type
   TRowAction = (raNone, raStop, raRetry, raOpen, raPrio, raDir, raLog, raBrowser, raCopy, raDelete, raWatch, raCut, raResume, raYouTube,
-    raUpload, raEdit, raCheck, raToggle, raHighlight);
+    raUpload, raEdit, raCheck, raToggle, raHighlight, raCover);
   TRowActions = array of TRowAction;
 
   TJobRow = record
@@ -339,6 +339,7 @@ begin
     raOpen: Result := 'play';
     raResume: Result := 'radio';
     raHighlight: Result := 'clapperboard';
+    raCover: Result := 'image';
   else
     Result := '';
   end;
@@ -363,6 +364,7 @@ begin
     raOpen: Result := _('Mở file');
     raResume: Result := _('Tiếp tục theo dõi live');
     raHighlight: Result := _('Cắt clip nổi bật (tự tìm đoạn hay)…');
+    raCover: Result := _('Xem / lưu ảnh bìa đã đăng');
   else
     Result := '';
   end;

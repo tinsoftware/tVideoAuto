@@ -534,6 +534,12 @@ Only http(s) links are accepted. The extension does not read your browsing histo
 passwords / tokens to the extension. Links waiting more than 24 hours without the app running are dropped (no surprise downloads). Command line:
 `--browser-status` · `--browser-install [chrome,edge,…]` · `--browser-uninstall [list]` ([section 18](#18-command-line-servers)).
 
+**TikTok videos with a shopping cart (TikTok Shop)** – TikTok doesn't give the video file of these posts to download tools (even with cookies),
+only the background music. Open the video in a browser **signed in to TikTok**, let it play, then *right-click › tKit tinsoftware › tVideoAuto ›
+Download with tVideoAuto*: the extension reads the video file URL the **page's own player is using** (only on the tab you clicked) and sends it
+along; when the download tool only finds the music, the app downloads that file directly (with the browser cookies chosen in *Settings ›
+Sign-in & cookies*) and processes it by your rule like any video. Pasting the link in the app has no such step – the app explains why.
+
 ## 14. Uploading to YouTube & other platforms
 
 Everyone creates **their own Google key** (free, done once) and can then connect as many channels as they like. Step-by-step
@@ -647,6 +653,8 @@ themselves (no stretching, no black bars).
 
 - **Thumbnail text** (optional): e.g. `{title}` (the posted title) or fixed text; every variable of the posted title works – `{channel}`, `{date}`, `{random1}`… (random variables get the same value as that post's title / description), e.g. `*{random1}* {date}`. Write `*text*` to give that phrase the **accent color**
   (an accent phrase starts a new line); the font size shrinks to fit (≤ 3 lines), text is never cut. Empty = no text.
+  **Line breaks with `>`**: `Big>Coffee>Sale` → 3 lines *Big* / *Coffee* / *Sale* exactly as written (up to 5 lines; the app only shrinks the font,
+  it doesn't re-wrap); a line with `*…*` gets the accent color.
 - **Thumbnail theme** – color set: *Default* · *Live selling* · *Food* · *Gaming / entertainment* · *Vlog / travel* · *News*.
 - **Thumbnail layout**: *Auto* (with text → Big text + frame) · *Full frame, text below* · *Big text + frame* (text column on a color panel,
   frame on the right – vertical: text on top, frame below) · *Full frame, text on color* · *Color border, text on top*.
@@ -661,6 +669,10 @@ themselves (no stretching, no black bars).
 from the text / theme / shape / label you enter → click one → **SAVE THUMBNAIL** = file `<video name>.thumb.jpg` next to the video (it follows
 renames / moves). When posting to YouTube the app uses this chosen picture instead of the auto thumbnail (even if the rule's Auto
 thumbnail is off); *Remove chosen thumbnail* goes back to automatic.
+
+**View / save thumbnails in History** – the posted thumbnail (auto or chosen) and an image just chosen in *Thumbnail…* are **kept** in the data folder
+(`history-covers` – still there after the video is deleted); the History card shows that thumbnail and gets a small image button (or *right-click ›
+Posted thumbnail…*) → a large preview: **SAVE IMAGE…** (copies it wherever you like, named after the posted title) · *Open image* (your image viewer).
 
 **YouTube Studio's Test & compare** – YouTube tries up to 3 thumbnails on viewers and keeps the one with the best watch time (more accurate
 than any guess; only possible inside Studio – the YouTube API doesn't offer it): in the *Thumbnail…* dialog **Ctrl + click** to mark 3 images

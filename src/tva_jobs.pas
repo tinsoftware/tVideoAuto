@@ -32,13 +32,16 @@ type
     FRule: TRule;              // bản sao quy tắc lúc bắt đầu (người dùng sửa / xóa quy tắc không ảnh hưởng)
     FSlot: TDateTime;          // Lịch đăng: giờ đăng của file đang đăng (0 = đăng ngay)
     FDeferred: string;         // nơi (không phải YouTube) chờ tới giờ đăng – ",id,…"
-    FRateHold: Boolean;
-    FTikAudioOnly: Boolean;   // TikTok chỉ có nhạc nền (link video trống – video TikTok Shop khi chưa đăng nhập)        // UploadAll: nơi đăng báo đăng quá dày (giới hạn tần suất) → hẹn đăng lại sau UP_RATE_WAIT_MIN
+    FRateHold: Boolean;        // UploadAll: nơi đăng báo đăng quá dày (giới hạn tần suất) → hẹn đăng lại sau UP_RATE_WAIT_MIN
+    FTikAudioOnly: Boolean;    // TikTok chỉ có nhạc nền (link video trống – video TikTok Shop khi chưa đăng nhập)
+    FPreJson: string;          // dòng [tvapre] của yt-dlp (tiêu đề, kênh…) – dùng khi tải thẳng file từ extension
     FThumbText: string;        // chữ ảnh bìa đã điền biến (cùng lúc chốt tiêu đề – cùng giá trị {random…})
     FSrt: string;              // phụ đề của file sắp đăng (PrepSubs) – tải lên YouTube khi quy tắc bật "Tải phụ đề lên YouTube"
+    FCoverKept: string;        // lần UploadAll gần nhất: ảnh bìa đã đăng (bản giữ lại trong DataDir/history-covers) – Lịch sử xem & lưu
     FYtAt, FYtAcc: string;     // lần UploadAll gần nhất: giờ video YouTube công khai (ISO) + tài khoản – đo lượt xem sau này
     procedure OnLine(const S: string);
     procedure RunThreads;
+    function FetchMedia: Boolean;
     procedure RunVod;
     procedure RunLive;
     procedure StartAfterCut;
@@ -78,6 +81,9 @@ type
     Kind: TJobKind;
     State: TJobState;
     Url: string;
+    { extension tKit (người dùng bấm trên trang đang xem): link file video trình phát của trang đang dùng + UA trình duyệt đó –
+      TikTok để trống link video với yt-dlp (video gắn giỏ hàng TikTok Shop) → tải thẳng file này bằng cookie trình duyệt đã chọn }
+    MediaUrl, MediaUA: string;
     Platform: TPlatform;
     ChannelId: string;
     ChannelName: string;
@@ -1935,7 +1941,9 @@ begin
         if (j.Kind = jkVideo) and (StrOrEmpty(po, 'title', '') <> '') then
           j.Title := StrOrEmpty(po, 'title', '');
         // TikTok chỉ đưa nhạc nền cho video này (VD video gắn giỏ hàng TikTok Shop khi chưa đăng nhập – link video để trống)
-        if (j.Kind = jkVideo) and (j.Opts.Quality <> qAudio) and SameText(StrOrEmpty(po, 'extractor_key', ''), 'TikTok') and
+        // kiểm thử (TVA_TEST_MEDIA_HOST): file nhạc ở máy chủ giả (Generic) đóng vai TikTok chỉ đưa nhạc nền
+        if (j.Kind = jkVideo) and (j.Opts.Quality <> qAudio) and (SameText(StrOrEmpty(po, 'extractor_key', ''), 'TikTok') or
+          (GetEnvironmentVariable('TVA_TEST_MEDIA_HOST') <> '') and (j.MediaUrl <> '')) and
           (StrOrEmpty(po, 'vcodec', '') = 'none') then
           FTikAudioOnly := True;
       finally
@@ -1944,6 +1952,8 @@ begin
       SetThumb(StrOrEmpty(po, 'thumbnail', ''));
     end;
     pre.Free;
+    if StartsStr(PRE_TAG, S) then
+      FPreJson := Copy(S, Pos(']', S) + 1, MaxInt);
     if FTikAudioOnly and (FProc <> nil) then
       FProc.Stop(3000);   // ngoài khoá: không tải nhạc thay cho video (khỏi ghi Lịch sử rồi lại xoá)
     if StartsStr(PRE_TAG, S) then
@@ -2078,6 +2088,7 @@ begin
   fp := '';
   fpDone := False;
   FYtAt := '';
+  FCoverKept := '';
   FYtAcc := '';
   FDeferred := '';
   chk := FRule.NoDupPost and not FJob.AllowDup;
@@ -2167,7 +2178,11 @@ begin
       begin
         SetMsg(FJob, _('YouTube: đặt ảnh bìa…'));
         if YtSetThumbnail(FRule.UploadAccount, vid, ThumbSidecar(F), err) then
-          JobMgr.Event(Format(_('Đã đặt ảnh bìa đã chọn: “%s”'), [CleanTitle(Title)]))
+        begin
+          JobMgr.Event(Format(_('Đã đặt ảnh bìa đã chọn: “%s”'), [CleanTitle(Title)]));
+          if FCoverKept = '' then
+            FCoverKept := HistKeepCover(ThumbSidecar(F));
+        end
         else
           JobMgr.Event('⚠ ' + _('Ảnh bìa tự động lỗi: ') + err);
       end
@@ -2182,7 +2197,11 @@ begin
         tho.Badge := FRule.ThumbBadge;
         if MakeAutoThumbEx(F, ThumbTextNow(Title), tho, thumb, err) and
           YtSetThumbnail(FRule.UploadAccount, vid, thumb, err) then
-          JobMgr.Event(Format(_('Đã đặt ảnh bìa tự động: “%s”'), [CleanTitle(Title)]))
+        begin
+          JobMgr.Event(Format(_('Đã đặt ảnh bìa tự động: “%s”'), [CleanTitle(Title)]));
+          if FCoverKept = '' then
+            FCoverKept := HistKeepCover(thumb);
+        end
         else
           JobMgr.Event('⚠ ' + _('Ảnh bìa tự động lỗi: ') + err);   // video đã lên – không tính là lỗi đăng
         DeleteFile(thumb);
@@ -2275,7 +2294,9 @@ begin
     begin
       Inc(ok);
       if UpCoverNote <> '' then   // video đã lên – ảnh bìa lỗi chỉ báo
-        JobMgr.Event('⚠ ' + _('Ảnh bìa tự động lỗi: ') + UpCoverNote);
+        JobMgr.Event('⚠ ' + _('Ảnh bìa tự động lỗi: ') + UpCoverNote)
+      else if (FCoverKept = '') and UpTakesCoverFile(acc.Kind) and (coverJpg <> '') then
+        FCoverKept := HistKeepCover(coverJpg);
       if FJob.Kind = jkUpload then
       begin
         JobMgr.Lock;
@@ -2701,6 +2722,154 @@ begin
 end;
 
 { Threads (yt-dlp chưa hỗ trợ): đọc trang nhúng công khai → bản cao nhất → curl tải → xử lý như video khác }
+{ chỉ máy chủ video của TikTok (link do extension gửi – không tải hộ link lạ) }
+function TikMediaHostOk(const Url: string): Boolean;
+var
+  h: string;
+  p: Integer;
+begin
+  h := LowerCase(Url);
+  if (GetEnvironmentVariable('TVA_TEST_MEDIA_HOST') <> '') and StartsStr('http://' + GetEnvironmentVariable('TVA_TEST_MEDIA_HOST') + '/', h) then
+    Exit(True);   // kiểm thử: máy chủ giả http
+  if not StartsStr('https://', h) then
+    Exit(False);
+  Delete(h, 1, 8);
+  p := Pos('/', h);
+  if p > 0 then
+    h := Copy(h, 1, p - 1);
+  if Pos('@', h) > 0 then
+    Exit(False);
+  p := Pos(':', h);
+  if p > 0 then
+    h := Copy(h, 1, p - 1);
+  Result := EndsStr('.tiktok.com', h) or EndsStr('.tiktokcdn.com', h) or EndsStr('.tiktokcdn-us.com', h) or
+    EndsStr('.tiktokv.com', h) or EndsStr('.tiktokv.us', h) or EndsStr('.byteoversea.com', h) or EndsStr('.ibytedtos.com', h) or
+    (GetEnvironmentVariable('TVA_TEST_MEDIA_HOST') <> '') and (h = GetEnvironmentVariable('TVA_TEST_MEDIA_HOST'));
+end;
+
+{ TikTok chỉ đưa nhạc nền cho yt-dlp nhưng extension đã gửi link file video trình phát của trang đang dùng (người dùng đã
+  đăng nhập, đang xem): tải thẳng bằng curl – Referer trang, UA chính trình duyệt đó, cookie trình duyệt đã chọn ở Cài đặt }
+function TJobThread.FetchMedia: Boolean;
+var
+  work, f, ck, pv, id: string;
+  args: TStringList;
+  pre, d: TJSONData;
+  o: TJSONObject;
+  st: TSettings;
+  k: Integer;
+begin
+  Result := False;
+  if not TikMediaHostOk(FJob.MediaUrl) then
+    Exit;
+  FreeAndNil(FProc);
+  // mã video: dãy số sau "/video/" của link trang
+  id := '';
+  if Pos('/video/', FJob.Url) > 0 then
+  begin
+    k := Pos('/video/', FJob.Url) + 7;
+    while (k <= Length(FJob.Url)) and (FJob.Url[k] in ['0'..'9']) do
+    begin
+      id := id + FJob.Url[k];
+      Inc(k);
+    end;
+  end;
+  if id = '' then
+    id := FormatDateTime('yyyymmddhhnnss', Now);
+  work := WorkDirFor(FJob);
+  ForceDirectories(work);
+  f := IncludeTrailingPathDelimiter(work) + 'TikTok-' + SafeFileName(id) + '.mp4';
+  args := TStringList.Create;
+  try
+    args.Add('-sS');
+    args.Add('-L');
+    args.Add('--fail');
+    args.Add('-A');
+    if FJob.MediaUA <> '' then
+      args.Add(FJob.MediaUA)
+    else
+      args.Add('Mozilla/5.0');
+    args.Add('-e');
+    args.Add('https://www.tiktok.com/');
+    ck := TikCookieFile;   // cookies.txt / trình duyệt đã chọn ở Cài đặt › Đăng nhập & cookies
+    if ck <> '' then
+    begin
+      args.Add('-b');
+      args.Add(ck);
+    end;
+    st := Store.Settings;
+    for pv in CurlProxyArgs(st.Proxy) do
+      args.Add(pv);
+    if st.RateLimit <> '' then
+    begin
+      args.Add('--limit-rate');
+      args.Add(st.RateLimit);
+    end;
+    args.Add('-o');
+    args.Add(f);
+    args.Add(FJob.MediaUrl);
+    FProc := TLineProcess.Create(CurlExe, args);
+  finally
+    args.Free;
+  end;
+  try
+    SetMsg(FJob, _('TikTok: tải file video trình phát của trang (gửi từ extension)…'));
+    FProc.Start;
+    while FProc.Pump do
+    begin
+      if FJob.StopReq or DiskStop then
+        FProc.Stop(2000);
+      JobMgr.Lock;
+      FJob.Bytes := FileSizeOf(f);
+      JobMgr.Unlock;
+      JobMgr.Changed;
+      Sleep(300);
+    end;
+    // file thật phải là video (link hết hạn → trang lỗi / vài byte)
+    if FJob.StopReq or (FProc.ExitCode <> 0) or (FileSizeOf(f) < 50 * 1024) or (FFDuration(f) <= 0) then
+    begin
+      DeleteFile(f);
+      Exit;
+    end;
+    SetMsg(FJob, '');
+    try
+      pre := JsonParse(FPreJson);
+    except
+      pre := nil;
+    end;
+    if pre is TJSONObject then
+      o := TJSONObject(pre)
+    else
+    begin
+      pre.Free;
+      o := TJSONObject.Create;
+      pre := o;
+    end;
+    try
+      o.Delete('vcodec');
+      if o.Find('id') = nil then
+        o.Add('id', id);
+      if o.Find('webpage_url') = nil then
+        o.Add('webpage_url', FJob.Url);
+      if o.Find('extractor_key') = nil then
+        o.Add('extractor_key', 'TikTok');
+      if o.Find('ext') = nil then
+        o.Add('ext', 'mp4');
+      if o.Find('filepath') <> nil then
+        o.Delete('filepath');
+      o.Add('filepath', f);
+      d := o;
+      ProcessFile(f, TJSONObject(d), False);
+    finally
+      pre.Free;
+    end;
+    if FJob.State <> jsFailed then
+      SetState(FJob, jsDone);
+    Result := True;
+  finally
+    FreeAndNil(FProc);
+  end;
+end;
+
 procedure TJobThread.RunThreads;
 var
   tp: TThreadsPost;
@@ -2850,6 +3019,8 @@ begin
     end;
     if FJob.StopReq then
       SetState(FJob, jsStopped)
+    else if FTikAudioOnly and (FJob.MediaUrl <> '') and FetchMedia then
+      // file video trình phát của trang đang dùng (extension gửi) – đã xử lý theo quy tắc
     else if FTikAudioOnly then
     begin
       // không lưu file chỉ có nhạc thay cho video – báo rõ lý do + cách tải được
@@ -3505,7 +3676,7 @@ var
   h: THistItem;
   ch: TChannel;
   dur: Double;
-  lastThumb: string;
+  lastThumb, th: string;
 begin
   if (Src = '') or not FileExists(Src) then
     Exit;
@@ -3743,6 +3914,17 @@ begin
           SchedEvent(h.PostTitle);
         h.YtAt := FYtAt;
         h.YtAcc := FYtAcc;
+        if FCoverKept <> '' then
+        begin
+          h.Cover := FCoverKept;
+          th := HistMakeThumb('', FCoverKept);   // thẻ Lịch sử hiện đúng ảnh bìa đã đăng
+          if th <> '' then
+          begin
+            if h.Thumb <> '' then
+              DeleteFile(h.Thumb);
+            h.Thumb := th;
+          end;
+        end;
         h.Views1 := -1;
         h.Views7 := -1;
       end
@@ -3921,6 +4103,8 @@ begin
       HistSetUpload(FJob.HistTime, f, yt, links, err, del);
     if FYtAt <> '' then
       HistSetYt(FJob.HistTime, f, FYtAt, FYtAcc);
+    if FCoverKept <> '' then
+      HistSetCover(FJob.HistTime, f, FCoverKept);
     if FDeferred <> '' then
     begin
       if rdests <> '' then   // vừa hết hạn mức YouTube: hẹn lại gộp cả nơi chờ lịch đăng

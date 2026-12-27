@@ -402,7 +402,8 @@ cp -r "$W/ut/data/upload-accounts" "$PT/"
 VID=$(python3 -c "import json,glob,sys; print([json.load(open(f))['id'] for f in glob.glob(sys.argv[1]+'/upload-accounts/*.json') if json.load(open(f))['kind']=='vimeo'][0])" "$PT")
 cat > "$PT/rules.json" <<J
 [{"name":"Đăng","folder":"","file":"post","mp4":true,"minLiveSec":0,"mergeGapMin":0,"splitMin":0,"upload":false,
-  "dests":",$VID,","uploadTitle":"{title} – {random1}","uploadDesc":"Mô tả {random1}","uploadTags":"a, b"}]
+  "dests":",$VID,","uploadTitle":"{title} – {random1}","uploadDesc":"Mô tả {random1}","uploadTags":"a, b",
+  "autoThumb":true,"thumbText":"Em Gái>Cà Phê>{random1}"}]
 J
 echo '{"randomVars":[["Sáng nay","Chiều nay","Tối nay","Hôm nay"]]}' > "$PT/settings.json"
 TVA_DATA=$PT TVA_VIMEO_API=http://127.0.0.1:$UPP/vimeo "$CLI" --download "http://127.0.0.1:$PORT/clip.mp4" --rule "Đăng" \
@@ -419,8 +420,12 @@ assert sent == t, (sent, t)
 log = open(sys.argv[3]).read()
 assert "“" + t + "”" in log, log[-600:]
 print("tiêu đề đã đăng:", t)
+# ảnh bìa đã đăng (Ảnh bìa tự động – Vimeo nhận file ảnh) giữ lại trong Lịch sử: cover = JPG trong history-covers, thumb thẻ làm từ ảnh bìa
+c = h.get("cover", "")
+assert "history-covers" in c and open(c, "rb").read(3) == b"\xff\xd8\xff", ("cover", c)
+assert h.get("thumb", "") and open(h["thumb"], "rb").read(4) == b"\x89PNG", ("thumb", h.get("thumb"))
 PY
-echo "✅ Tiêu đề đăng chốt một lần OK"
+echo "✅ Tiêu đề đăng chốt một lần + ảnh bìa trong Lịch sử OK"
 
 echo "== 5c. Kiểm tra trùng nội dung (dấu vân tay video) – không đăng lại cùng nội dung lên cùng kênh =="
 DP=$W/dp
@@ -780,12 +785,28 @@ for i in $(seq 1 40); do sleep 0.5; [ "$(find $NM/out -name '*.mp4' | wc -l)" -g
 sleep 1
 kill $WP 2>/dev/null; wait $WP 2>/dev/null || true
 grep -q 'Nhận link từ trình duyệt' $NM/w.log || { cat $NM/w.log; fail "--watch không nhận link từ inbox"; }
+
 [ "$(find $NM/out -name '*.mp4' | wc -l)" -ge 2 ] || { cat $NM/w.log; fail "link gửi từ extension không được tải"; }
 [ -z "$(ls -A $NM/data/inbox)" ] || fail "inbox phải trống sau khi app nhận"
 grep -q 'đang chạy – link vào Hàng đợi' $NM/o2.txt || { cat $NM/o2.txt; fail "native host (Firefox): app đang chạy phải báo đã gửi vào Hàng đợi"; }
 grep -q '"id" : 9, "result" : { "title" : "Hàng đợi tVideoAuto"' $NM/o2.txt && grep -q '"rows"' $NM/o2.txt || { cat $NM/o2.txt; fail "tva.queue phải trả bảng rows"; }
 python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert len(d['jobs'])>=2 and all('title' in j and 'state' in j and 'pct' in j for j in d['jobs']), d" $NM/data/queue-status.json || fail "queue-status.json sai"
 ! grep -qi 'cookie\|token\|password' $NM/o1.txt $NM/o2.txt || fail "native host không được trả cookie / token / mật khẩu"
+# TikTok Shop: yt-dlp chỉ thấy nhạc nền (ở đây: file nhạc máy chủ giả) → extension gửi kèm link file video trình phát đang dùng → app tải thẳng file đó
+ffmpeg -loglevel error -y -f lavfi -i sine=frequency=500 -t 3 "$W/srv/shop.mp3"
+ffmpeg -loglevel error -y -f lavfi -i testsrc=size=576x1024:rate=25 -f lavfi -i sine=frequency=300 -t 4 -c:v libx264 -c:a aac "$W/srv/shopvid.mp4"
+n0=$(find $NM/out -name '*.mp4' | wc -l)
+export TVA_TEST_MEDIA_HOST=127.0.0.1:$PORT
+TVA_DATA=$NM/data python3 $NM/nm.py "$CLI" '[{"id":11,"method":"tva.download","params":{"value":"http://127.0.0.1:'$PORT'/shop.mp3","media":"http://127.0.0.1:'$PORT'/shopvid.mp4","ua":"Mozilla/5.0 test"}}]' > $NM/o3.txt 2>&1
+grep -q '"media" : "http://127.0.0.1:'$PORT'/shopvid.mp4"' $NM/data/inbox/*.json || { cat $NM/o3.txt; fail "tva.download phải ghi link file video (media) vào inbox"; }
+TVA_DATA=$NM/data "$CLI" --watch > $NM/w3.log 2>&1 & WP=$!
+for i in $(seq 1 60); do sleep 0.5; [ "$(find $NM/out -name '*.mp4' | wc -l)" -gt $n0 ] && break; done
+sleep 1
+kill $WP 2>/dev/null; wait $WP 2>/dev/null || true
+unset TVA_TEST_MEDIA_HOST
+[ "$(find $NM/out -name '*.mp4' | wc -l)" -gt $n0 ] || { cat $NM/w3.log; fail "chỉ có nhạc nền + media từ extension: app phải tải thẳng file video"; }
+! find $NM/out -name '*.mp3' | grep -q . || fail "không được lưu file nhạc thay video"
+echo "✅ TikTok Shop (file video từ extension) OK"
 unset TVA_TEST_NOLAUNCH
 HOME=$NM/home XDG_CONFIG_HOME= TVA_DATA=$NM/data "$CLI" --browser-install chromium > $NM/bi.txt 2>&1 || { cat $NM/bi.txt; fail "--browser-install lỗi"; }
 F=$NM/home/.config/chromium/NativeMessagingHosts/net.tinsoftware.tva.json

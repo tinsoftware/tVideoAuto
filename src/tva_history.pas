@@ -26,6 +26,7 @@ type
     Deleted: Boolean;    // file đã xóa khỏi máy sau khi tải lên (quy tắc "Xóa file sau khi tải lên")
     Group: string;       // nhóm kênh (Kênh theo dõi) lúc tải
     Thumb: string;       // ảnh bìa lưu lâu dài (PNG 192×108 trong DataDir/history-thumbs) – kiểu xem thẻ
+    Cover: string;       // ảnh bìa đã tạo / đã đăng (JPG cỡ thật trong DataDir/history-covers) – xem & lưu từ Lịch sử
     Error: string;
     { chưa tải lên được vì hết hạn mức YouTube → tự tải lên lại (JSON "retry"): giờ máy ISO, quy tắc, đích cần thử lại ",yt,<id>," }
     RetryAt, RetryRule, RetryDests: string;
@@ -69,6 +70,11 @@ function HistSetViews(const ATime, AFile: string; D1, D7: Int64): Boolean;
 function HistRenameFiles(const Olds, News: array of string): Integer;
 { Tự đổi ảnh bìa: ghi lúc đã đổi (AAt <> '') và / hoặc kết quả AWin (≥ 0) vào "yt" }
 function HistSetAb(const ATime, AFile, AAt: string; AWin: Integer): Boolean;
+{ ảnh bìa đã tạo / đã đăng: chép ảnh vào DataDir/history-covers (ảnh tạm có thể bị xoá) → đường dẫn bản giữ lại ('' = lỗi) }
+function HistKeepCover(const Src: string): string;
+{ gắn ảnh bìa (bản giữ lại) vào bản ghi + thay ảnh nhỏ của thẻ bằng chính ảnh bìa }
+function HistSetCover(const ATime, AFile, ACover: string): Boolean;
+function HistCoverDir: string;
 { gộp danh sách link "Tên|link" (cùng tên → thay link mới) }
 function HistMergeLinks(const Old, New_: string): string;
 
@@ -128,6 +134,8 @@ begin
       o.Add('group', H.Group);
     if H.Thumb <> '' then
       o.Add('thumb', H.Thumb);
+    if H.Cover <> '' then
+      o.Add('cover', H.Cover);
     if H.ChannelUrl <> '' then
       o.Add('channelUrl', H.ChannelUrl);
     o.Add('error', H.Error);
@@ -219,6 +227,7 @@ begin
           Deleted := o.Get('deleted', False);
           Group := o.Get('group', '');
           Thumb := o.Get('thumb', '');
+          Cover := o.Get('cover', '');
           ChannelUrl := o.Get('channelUrl', '');
           Error := o.Get('error', '');
           RetryAt := '';
@@ -401,6 +410,11 @@ begin
   Result := DataDir + 'history-thumbs' + PathDelim;
 end;
 
+function HistCoverDir: string;
+begin
+  Result := DataDir + 'history-covers' + PathDelim;
+end;
+
 procedure HistClear;
 var
   sr: TSearchRec;
@@ -414,6 +428,14 @@ begin
     try
       repeat
         DeleteFile(HistThumbDir + sr.Name);
+      until FindNext(sr) <> 0;
+    finally
+      FindClose(sr);
+    end;
+    if FindFirst(HistCoverDir + '*.jpg', faAnyFile, sr) = 0 then
+    try
+      repeat
+        DeleteFile(HistCoverDir + sr.Name);
       until FindNext(sr) <> 0;
     finally
       FindClose(sr);
@@ -761,6 +783,58 @@ function HistSetAb(const ATime, AFile, AAt: string; AWin: Integer): Boolean;
   end;
 begin
   Result := HistEdit(ATime, AFile, @Ed);
+end;
+
+function HistKeepCover(const Src: string): string;
+var
+  dst: string;
+begin
+  Result := '';
+  if (Src = '') or not FileExists(Src) then
+    Exit;
+  try
+    ForceDirectories(HistCoverDir);
+    dst := HistCoverDir + FormatDateTime('yyyymmdd-hhnnss', Now) + '-' + IntToStr(Random(1000000)) + '.jpg';
+    if CopyBin(Src, dst) then
+      Result := dst;
+  except
+    Result := '';
+  end;
+end;
+
+function HistSetCover(const ATime, AFile, ACover: string): Boolean;
+var
+  th, oldTh, oldCv: string;
+  procedure Ed(O: TJSONObject);
+  begin
+    oldTh := O.Get('thumb', '');
+    oldCv := O.Get('cover', '');
+    if O.Find('cover') <> nil then
+      O.Delete('cover');
+    O.Add('cover', ACover);
+    if th <> '' then
+    begin
+      if O.Find('thumb') <> nil then
+        O.Delete('thumb');
+      O.Add('thumb', th);
+    end;
+  end;
+begin
+  oldTh := '';
+  oldCv := '';
+  th := HistMakeThumb('', ACover);   // ảnh nhỏ 192×108 từ ảnh bìa (ffmpeg đọc JPG như một khung hình)
+  Result := HistEdit(ATime, AFile, @Ed);
+  if not Result then
+  begin
+    if th <> '' then
+      DeleteFile(th);
+    Exit;
+  end;
+  // dọn bản cũ chỉ khi nằm trong thư mục của Lịch sử (không đụng ảnh người dùng)
+  if (th <> '') and (oldTh <> '') and (oldTh <> th) and SameText(ExtractFilePath(oldTh), HistThumbDir) then
+    DeleteFile(oldTh);
+  if (oldCv <> '') and (oldCv <> ACover) and SameText(ExtractFilePath(oldCv), HistCoverDir) then
+    DeleteFile(oldCv);
 end;
 
 function HistSetPost(const ATime, AFile, ATitle, ADesc, ATags: string): Boolean;

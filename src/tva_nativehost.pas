@@ -21,6 +21,7 @@ const
 type
   TInboxItem = record
     Url, Rule: string;      // tải link (Show = False)
+    Media, UA: string;      // link file video trình phát của trang + UA trình duyệt (extension đọc khi bấm – TikTok Shop)
     Show: Boolean;          // hiện cửa sổ app (mở app lần 2)
     Page: string;           // thẻ cần mở (TVA_PAGES) – '' = giữ nguyên
   end;
@@ -31,7 +32,7 @@ procedure NativeHostRun;
 
 function InboxDir: string;
 { ghi một yêu cầu vào hộp thư (tạo .tmp rồi đổi tên – bên đọc không thấy tệp dở). Trả đường dẫn tệp, '' = lỗi }
-function InboxPut(const Url, Rule: string; Show: Boolean; const Page: string): string;
+function InboxPut(const Url, Rule: string; Show: Boolean; const Page: string; const Media: string = ''; const UA: string = ''): string;
 { lấy & xoá các yêu cầu đang chờ; UrlsOnly = chỉ lấy yêu cầu tải (--watch không có cửa sổ để hiện) }
 function InboxTake(UrlsOnly: Boolean): TInboxItems;
 { thêm link của hộp thư vào Hàng đợi (bỏ link không phải http(s) / đã có). Rule rỗng hoặc không còn → DefRule. False = bỏ qua }
@@ -84,7 +85,7 @@ begin
   end;
 end;
 
-function InboxPut(const Url, Rule: string; Show: Boolean; const Page: string): string;
+function InboxPut(const Url, Rule: string; Show: Boolean; const Page, Media, UA: string): string;
 var
   o: TJSONObject;
   tmp, s: string;
@@ -104,6 +105,11 @@ begin
     begin
       o.Add('url', Url);
       o.Add('rule', Rule);
+      if Media <> '' then
+      begin
+        o.Add('media', Media);
+        o.Add('ua', UA);
+      end;
     end;
     o.Add('from', 'browser');   {noi18n}
     s := o.AsJSON;
@@ -178,6 +184,8 @@ begin
           it.Page := TJSONObject(d).Get('page', '');
           it.Url := Trim(TJSONObject(d).Get('url', ''));
           it.Rule := TJSONObject(d).Get('rule', '');
+          it.Media := Trim(TJSONObject(d).Get('media', ''));
+          it.UA := Copy(TJSONObject(d).Get('ua', ''), 1, 400);
           if it.Show and UrlsOnly then
             keep := True;   // --watch: để lại cho bên mở app lần 2 tự hiểu là không có cửa sổ
         end;
@@ -201,6 +209,7 @@ end;
 function InboxAddJob(const It: TInboxItem; Q: Integer; const DefRule: string): Boolean;
 var
   rule: string;
+  j: TJob;
 begin
   Result := False;
   if It.Show or not IsHttpUrl(It.Url) or JobMgr.HasUrl(It.Url) then
@@ -216,7 +225,15 @@ begin
       Store.Unlock;
     end;
   end;
-  JobMgr.AddUrl(It.Url, jkVideo, TQuality(Q), rule);
+  j := JobMgr.AddUrl(It.Url, jkVideo, TQuality(Q), rule);
+  if (j <> nil) and (StartsText('https://', It.Media) or (GetEnvironmentVariable('TVA_TEST_MEDIA_HOST') <> '') and
+    StartsText('http://', It.Media)) then
+  begin
+    JobMgr.Lock;
+    j.MediaUrl := It.Media;
+    j.MediaUA := It.UA;
+    JobMgr.Unlock;
+  end;
   JobMgr.Tick;
   Result := True;
 end;
@@ -383,7 +400,7 @@ end;
 
 function DoDownload(P: TJSONObject; out ErrCode, ErrMsg: string): TJSONData;
 var
-  u, rule, f: string;
+  u, rule, f, media: string;
   res: TJSONObject;
   running, launched: Boolean;
   kf: TKitFound;
@@ -405,7 +422,12 @@ begin
     ErrMsg := Format(_('Không có quy tắc "%s".'), [rule]);
     Exit;
   end;
-  f := InboxPut(u, rule, False, '');
+  // extension (bấm trên trang TikTok): link file video trình phát đang dùng – chỉ https, app tự kiểm máy chủ TikTok khi dùng
+  media := Trim(P.Get('media', ''));
+  if not (StartsText('https://', media) or (GetEnvironmentVariable('TVA_TEST_MEDIA_HOST') <> '') and StartsText('http://', media)) or
+    (Length(media) > 4000) then
+    media := '';
+  f := InboxPut(u, rule, False, '', media, Copy(P.Get('ua', ''), 1, 400));
   if f = '' then
   begin
     ErrCode := 'internal';

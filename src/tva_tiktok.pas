@@ -49,6 +49,9 @@ function TikTokLiveInfo(const User: string; Q: TQuality): TTikTokLive;
 { JSON giống "--print before_dl" của yt-dlp – để đặt tên file / thư mục như khi yt-dlp tự ghi }
 function TikTokMetaJson(const L: TTikTokLive): string;
 
+{ file cookie TikTok (Cài đặt › Đăng nhập & cookies) – '' = không có; dùng cả khi tải thẳng file từ extension }
+function TikCookieFile: string;
+
 implementation
 
 uses

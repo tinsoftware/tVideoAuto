@@ -504,6 +504,12 @@ Extension **tKit tinsoftware** (Chrome, Edge, Brave, Cốc Cốc, Chromium, Fire
 4. Nút **Hàng đợi tải** trong extension: đang tải gì, bao nhiêu %, xong / lỗi (20 mục gần nhất); **Mở Hàng đợi** mở cửa sổ app ở thẻ Hàng đợi.
 
 Chỉ nhận link http(s). Extension không đọc lịch sử duyệt web, không mở cổng mạng; tVideoAuto không gửi cookie / mật khẩu / token cho extension.
+
+**Video TikTok gắn giỏ hàng (TikTok Shop)** – TikTok không đưa file video của các bài này cho công cụ tải (kể cả có cookie), chỉ còn nhạc nền.
+Mở video trên trình duyệt **đang đăng nhập TikTok**, cho phát, rồi *chuột phải › tKit tinsoftware › tVideoAuto › Tải bằng tVideoAuto*: extension
+đọc link file video mà **trình phát của trang đang dùng** (chỉ tab vừa bấm) và gửi kèm; khi công cụ tải chỉ thấy nhạc nền, app tải thẳng file đó
+(kèm cookie trình duyệt đã chọn ở *Cài đặt › Đăng nhập & cookies*) rồi xử lý theo quy tắc như mọi video. Dán link vào app thì không có bước này –
+app báo rõ lý do.
 Link chờ quá 24 giờ mà app không chạy thì bị bỏ (không tự tải bất ngờ). Dòng lệnh: `--browser-status` · `--browser-install [chrome,edge,…]` ·
 `--browser-uninstall [ds]` ([mục 18](#18-bản-dòng-lệnh-máy-chủ)).
 
@@ -609,6 +615,8 @@ Video dọc / vuông được đặt giữa trên nền chính nó làm mờ (kh
 
 - **Chữ trên ảnh bìa** (tùy chọn): VD `{title}` (tiêu đề đăng) hoặc chữ cố định; dùng được mọi biến như tiêu đề đăng – `{channel}`, `{date}`, `{random1}`… (biến ngẫu nhiên cùng giá trị với tiêu đề / mô tả của lần đăng đó), VD `*{random1}* {date}`. Viết `*chữ*` để tô **màu nhấn** cụm đó (cụm nhấn
   bắt đầu dòng mới); cỡ chữ tự co cho vừa (≤ 3 dòng), không cắt chữ. Để trống = ảnh không chữ.
+  **Tự xuống hàng bằng dấu `>`**: `Em Gái>Cà Phê>Biên Hòa` → 3 dòng *Em Gái* / *Cà Phê* / *Biên Hòa* đúng như viết (tối đa 5 dòng, app chỉ co cỡ chữ,
+  không tự ngắt khác đi); dòng có `*…*` tô màu nhấn cả dòng.
 - **Chủ đề ảnh bìa** – bộ màu: *Mặc định* · *Bán hàng live* · *Ẩm thực* · *Game / giải trí* · *Vlog / du lịch* · *Tin tức*.
 - **Bố cục ảnh bìa**: *Tự chọn* (có chữ → Chữ lớn + khung hình) · *Toàn khung, chữ dưới* · *Chữ lớn + khung hình* (cột chữ trên nền màu, khung
   hình bên phải – ảnh dọc: chữ trên, khung hình dưới) · *Khung đầy, chữ nền màu* · *Viền màu, chữ trên*.
@@ -623,6 +631,10 @@ Video dọc / vuông được đặt giữa trên nền chính nó làm mờ (kh
 theo chữ / chủ đề / khổ / nhãn đã nhập → bấm chọn một ảnh → **LƯU ẢNH BÌA** = file `<tên video>.thumb.jpg` cạnh video (đi theo khi đổi tên /
 chuyển thư mục). Khi đăng YouTube, app dùng ảnh đã chọn này thay ảnh bìa tự động (cả khi quy tắc không bật Ảnh bìa tự động);
 *Bỏ ảnh bìa đã chọn* để quay lại tự động.
+
+**Xem / lưu ảnh bìa trong Lịch sử** – ảnh bìa đã đăng (tự động hoặc đã chọn) và ảnh vừa chọn ở *Ảnh bìa…* được app **giữ lại** trong thư mục dữ liệu
+(`history-covers` – còn cả khi đã xoá video); thẻ Lịch sử hiện đúng ảnh bìa đó, có nút nhỏ hình ảnh (hoặc *chuột phải › Ảnh bìa đã đăng…*) → hộp xem
+ảnh cỡ lớn: **LƯU ẢNH…** (chép ra nơi muốn lưu, tên theo tiêu đề đăng) · *Mở ảnh* (ứng dụng xem ảnh của máy).
 
 **Test & Compare (Thử nghiệm và so sánh) của YouTube Studio** – YouTube tự thử tối đa 3 ảnh bìa với người xem và giữ ảnh có thời gian xem
 tốt nhất (chính xác hơn mọi cách đoán; chỉ làm được trong Studio – API của YouTube không có): trong hộp *Ảnh bìa…* **Ctrl + bấm** để đánh dấu

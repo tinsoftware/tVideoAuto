@@ -13,11 +13,13 @@ uses
 
 { True khi đã lưu ảnh bìa cho video (hoặc bỏ ảnh đã chọn) }
 function ThumbDialog(AOwner: TComponent; const Video, Title: string): Boolean;
+{ Lịch sử › Ảnh bìa đã đăng: xem ảnh cỡ lớn + Lưu ảnh… (chép ra nơi người dùng chọn) / Mở ảnh (ứng dụng xem ảnh mặc định) }
+procedure CoverViewDialog(AOwner: TComponent; const Cover, Title: string);
 
 implementation
 
 uses
-  LCLIntf, tva_ui, tva_i18n, tva_sys, tva_brand, tva_thumb;
+  LCLIntf, FileUtil, tva_ui, tva_i18n, tva_sys, tva_brand, tva_thumb;
 
 type
   TThumbJob = class(TThread)
@@ -29,6 +31,13 @@ type
     Abandoned: Boolean;   // hộp đã đóng khi đang chạy: luồng tự dọn ảnh + thư mục rồi tự giải phóng
   protected
     procedure Execute; override;
+  end;
+
+  TCoverForm = class(TFieldForm)
+  public
+    Cover, Title: string;
+    procedure OpenClick(Sender: TObject);
+    function Validate: Boolean; override;
   end;
 
   TThumbForm = class(TFieldForm)
@@ -384,7 +393,8 @@ begin
     f.Dir := IncludeTrailingPathDelimiter(DataDir + 'thumb-variants');
     w := f.ClientWidth - S(40);
     f.Section(_('Chữ, chủ đề, khổ'));
-    f.EText := f.AddEdit(_('Chữ trên ảnh'), Title, _('Viết *chữ* để tô màu nhấn. Trống = không chữ. Cỡ chữ tự co cho vừa (≤ 3 dòng).'));
+    f.EText := f.AddEdit(_('Chữ trên ảnh'), Title, _('Viết *chữ* để tô màu nhấn. Trống = không chữ. Cỡ chữ tự co cho vừa (≤ 3 dòng).') + ' ' +
+      _('Dấu > là xuống hàng: Em Gái>Cà Phê>Biên Hòa → 3 dòng đúng như viết.'));
     SetLength(th, THUMB_THEMES);
     for i := 0 to THUMB_THEMES - 1 do
       th[i] := ThumbThemeName(i);
@@ -458,6 +468,100 @@ begin
     f.Timer.OnTimer := @f.TimerTick;
     f.MakeClick(nil);   // tạo ngay khi mở
     Result := (f.ShowModal = mrOk) or f.Saved;
+  finally
+    f.Free;
+  end;
+end;
+
+procedure TCoverForm.OpenClick(Sender: TObject);
+begin
+  OpenDocument(Cover);
+end;
+
+{ LƯU ẢNH…: chọn nơi lưu (mặc định tên video .jpg) – hộp vẫn mở khi bấm Hủy ở hộp chọn file }
+function TCoverForm.Validate: Boolean;
+var
+  sd: TSaveDialog;
+begin
+  Result := False;
+  sd := TSaveDialog.Create(Self);
+  try
+    sd.Title := _('Lưu ảnh bìa');
+    sd.Filter := _('Ảnh JPG') + '|*.jpg;*.jpeg';
+    sd.DefaultExt := 'jpg';
+    if Trim(Title) <> '' then
+      sd.FileName := SafeFileName(Trim(Title)) + '.jpg'
+    else
+      sd.FileName := ExtractFileName(Cover);
+    sd.Options := sd.Options + [ofOverwritePrompt];
+    if not sd.Execute then
+      Exit;
+    if not CopyFile(Cover, sd.FileName) then
+    begin
+      MessageDlg(AppName, _('Không lưu được ảnh vào: ') + sd.FileName, mtError, [mbOK], 0);
+      Exit;
+    end;
+    Result := True;
+  finally
+    sd.Free;
+  end;
+end;
+
+procedure CoverViewDialog(AOwner: TComponent; const Cover, Title: string);
+var
+  f: TCoverForm;
+  img: TImage;
+  w, h, iw, ih: Integer;
+begin
+  if (Cover = '') or not FileExists(Cover) then
+  begin
+    MessageDlg(AppName, _('Không còn file ảnh bìa trên máy.'), mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  f := TCoverForm.CreateDlg(AOwner, _('Ảnh bìa đã đăng'), 860);
+  try
+    f.Cover := Cover;
+    f.Title := Title;
+    img := TImage.Create(f);
+    img.Parent := f.Box;
+    img.Center := True;
+    img.Proportional := True;
+    img.Stretch := True;
+    iw := 1280;
+    ih := 720;
+    try
+      img.Picture.LoadFromFile(Cover);
+      iw := Max(1, img.Picture.Width);
+      ih := Max(1, img.Picture.Height);
+    except
+      // ảnh hỏng: vẫn cho Mở ảnh / Lưu ảnh
+    end;
+    // vừa khung: rộng tối đa bề ngang hộp, cao tối đa 560 (ảnh dọc 9:16 không làm hộp quá cao)
+    w := f.ClientWidth - S(40);
+    h := Min(S(560), w * ih div iw);
+    w := Min(w, h * iw div ih);
+    img.SetBounds((f.ClientWidth - w) div 2, f.CurY, w, h);
+    f.CurY := f.CurY + h + S(12);
+    f.AddNote(Format('%d × %d  ·  %s', [iw, ih, Title]), ClrMuted);
+    with TTvaButton.Create(f) do
+    begin
+      Parent := f.Box;
+      Kind := bkLight;
+      Icon := 'external-link';
+      Caption := _('Mở ảnh');
+      Height := S(34);
+      FitWidth;
+      SetBounds(S(20), f.CurY, Width, S(34));
+      OnClick := @f.OpenClick;
+    end;
+    f.CurY := f.CurY + S(44);
+    f.Finish;
+    f.ClientHeight := Min(f.CurY + S(70), Screen.WorkAreaHeight - S(80));
+    (f.OkButton as TTvaButton).Caption := _('Lưu ảnh…');
+    (f.OkButton as TTvaButton).Icon := 'download';
+    (f.OkButton as TTvaButton).FitWidth;
+    f.OkButton.Parent.Width := f.OkButton.Parent.Width + 1;
+    f.ShowModal;
   finally
     f.Free;
   end;

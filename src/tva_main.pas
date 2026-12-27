@@ -396,6 +396,7 @@ type
     procedure CViewClick(Sender: TObject);
     procedure CViewPick(Sender: TObject);
     procedure HistRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
+    procedure HCover(Sender: TObject);
     procedure ChanRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
     procedure FillChanCards;
     function HistSelIdx: TIntegerDynArray;
@@ -717,7 +718,7 @@ implementation
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_diag, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
-  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients, tva_thumbdlg, tkit_browser, tva_nativehost;
+  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients, tva_thumbdlg, tva_thumb, tkit_browser, tva_nativehost;
 
 {$IFDEF WINDOWS}
 function GetClipboardSequenceNumber: LongWord; stdcall; external 'user32.dll';
@@ -1490,10 +1491,12 @@ begin
   LvHistory.OnDblClick := @HOpenFile;
   LvHistory.OnCustomDrawSubItem := @HistCustomDraw;
   HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Sao chép tiêu đề đã đăng'), _('Mở trong trình duyệt'),
-    _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video'), _('Cắt và xử lý…'), _('Ảnh bìa…')],
-    [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HCopyPost, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch, @HProcess, @HHighlights, @HThumb]);
+    _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video'), _('Cắt và xử lý…'), _('Ảnh bìa…'),
+    _('Ảnh bìa đã đăng…')],
+    [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HCopyPost, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch, @HProcess, @HHighlights, @HThumb,
+    @HCover]);
   MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'copy', 'external-link', 'square-play', 'file-up', 'refresh-cw', '', 'radio',
-    'wand-sparkles', 'clapperboard', 'image']);
+    'wand-sparkles', 'clapperboard', 'image', 'image']);
   LvHistory.PopupMenu := HistMenu;
   LvHistory.OnMouseDown := @ListMouseDown;
   BtnHGroup := MkBtn(bar, _('Nhóm theo'), 'layers', bkLight, @HGroupClick);
@@ -1718,6 +1721,8 @@ begin
     Application.QueueAsyncCall(@ShotDialog, 40)
   else if GetEnvironmentVariable('TVA_DLG') = 'thumb' then
     Application.QueueAsyncCall(@ShotDialog, 42)
+  else if GetEnvironmentVariable('TVA_DLG') = 'cover' then
+    Application.QueueAsyncCall(@ShotDialog, 43)
   else if GetEnvironmentVariable('TVA_DLG') = 'pagesrc' then
     Application.QueueAsyncCall(@ShotDialog, 8)
   else if GetEnvironmentVariable('TVA_DLG') = 'tghelp' then
@@ -3686,6 +3691,8 @@ begin
           Insert(raYouTube, r.Minis, Length(r.Minis));
         if fileOk then
           Insert(raDir, r.Minis, Length(r.Minis));
+        if h[i].Cover <> '' then   // ảnh bìa đã tạo / đã đăng (bản giữ trong DataDir) – xem & lưu
+          Insert(raCover, r.Minis, Length(r.Minis));
         if Pos('://', h[i].Url) > 0 then
         begin
           Insert(raBrowser, r.Minis, Length(r.Minis));
@@ -3815,6 +3822,7 @@ begin
     raRetry: HRedownload(nil);
     raUpload: HUpload(nil);
     raHighlight: HHighlights(nil);
+    raCover: HCover(nil);
     raDir: HOpenDir(nil);
     raBrowser: HBrowser(nil);
     raCopy: HCopyLink(nil);
@@ -5875,6 +5883,12 @@ begin
       'https://www.instagram.com/reel/AbCdEf12345/'); {noi18n}
     Exit;
   end;
+  if Data = 43 then
+  begin
+    // TVA_DLG=cover (+ TVA_THUMB_FILE=<ảnh JPG>, TVA_THUMB_TEXT=<tiêu đề>): hộp Ảnh bìa đã đăng (Lịch sử)
+    CoverViewDialog(Self, GetEnvironmentVariable('TVA_THUMB_FILE'), GetEnvironmentVariable('TVA_THUMB_TEXT'));
+    Exit;
+  end;
   if Data = 42 then
   begin
     // TVA_DLG=thumb (+ TVA_THUMB_FILE=<video>, TVA_THUMB_TEXT=<chữ>): hộp Ảnh bìa…
@@ -7155,14 +7169,38 @@ end;
 procedure TMainForm.HThumb(Sender: TObject);
 var
   k: PtrInt;
+  cv: string;
 begin
   for k in HistSelIdx do
     if (FHist[k].FilePath <> '') and FileExists(FHist[k].FilePath) then
     begin
-      ThumbDialog(Self, FHist[k].FilePath, FHist[k].Title);
+      // đã chọn ảnh bìa → gắn vào thẻ Lịch sử ngay (xem / lưu được, cả khi chưa đăng)
+      if ThumbDialog(Self, FHist[k].FilePath, FHist[k].Title) and FileExists(ThumbSidecar(FHist[k].FilePath)) then
+      begin
+        cv := HistKeepCover(ThumbSidecar(FHist[k].FilePath));
+        if (cv <> '') and HistSetCover(FHist[k].Time, FHist[k].FilePath, cv) then
+          RefreshHistory
+        else if cv <> '' then
+          DeleteFile(cv);
+      end;
       Exit;
     end;
   MessageDlg(AppName, _('Chọn video có file còn trên máy.'), mtInformation, [mbOK], 0);
+end;
+
+{ Lịch sử › Ảnh bìa đã đăng…: xem cỡ lớn + Lưu ảnh… (bản giữ trong DataDir/history-covers – còn khi đã xoá video) }
+procedure TMainForm.HCover(Sender: TObject);
+var
+  k: PtrInt;
+begin
+  for k in HistSelIdx do
+    if FHist[k].Cover <> '' then
+    begin
+      CoverViewDialog(Self, FHist[k].Cover, IfThen(FHist[k].PostTitle <> '', FHist[k].PostTitle, FHist[k].Title));
+      Exit;
+    end;
+  MessageDlg(AppName, _('Video này chưa có ảnh bìa đã tạo khi đăng.') + ' ' +
+    _('Ảnh bìa được giữ lại từ lần đăng có Ảnh bìa tự động hoặc ảnh chọn ở Ảnh bìa….'), mtInformation, [mbOK], 0);
 end;
 
 procedure TMainForm.HProcess(Sender: TObject);
