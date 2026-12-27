@@ -86,6 +86,7 @@ end;
 
 procedure TCheckThread.Execute;
 var
+  nj: TJob;
   c: TChannel;
   url, err, name: string;
   plat: TPlatform;
@@ -213,7 +214,10 @@ begin
               c := Store.ChannelById(FId);
               if c <> nil then
               begin
-                JobMgr.AddUrl(items[i].Url, jkVideo, q, c.Rule, c).Title := items[i].Title;
+                nj := JobMgr.AddUrl(items[i].Url, jkVideo, q, c.Rule, c);
+                JobMgr.Lock;   // việc đã hiện ở Hàng đợi / Tick – đổi chuỗi trong khoá
+                nj.Title := items[i].Title;
+                JobMgr.Unlock;
                 Inc(added);
               end;
             finally

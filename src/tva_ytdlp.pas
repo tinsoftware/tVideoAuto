@@ -84,7 +84,7 @@ function UpdateYtDlp(Log: TProgressText): string;
 implementation
 
 uses
-  {$IFDEF UNIX}BaseUnix,{$ENDIF} StrUtils, zipper, tva_sys, tva_i18n, tva_tiktok, tva_polite;
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} StrUtils, Math, zipper, tva_sys, tva_i18n, tva_tiktok, tva_polite;
 
 function UsableCookiesFile(const Src: string; out Err: string): string;
 var
@@ -802,11 +802,13 @@ procedure ArchiveAdd(const Extractor, Id: string);
 var
   f: TextFile;
   ok: Boolean;
+  sz0: Int64;
 begin
   if ArchiveHas(Extractor, Id) then
     Exit;
   EnterCriticalSection(ArchLock);
   try
+    sz0 := Max(0, FileSizeOf(ArchiveFile));
     // ổ đầy / file bị khoá: bỏ qua (lần sau chống trùng theo Lịch sử / Hàng đợi), không văng lỗi giữa việc tải
     AssignFile(f, ArchiveFile);
     {$I-}
@@ -824,8 +826,14 @@ begin
     if ok and (ArchCache <> nil) then
     begin
       ArchCache.Add(LowerCase(Extractor) + ' ' + Id);
-      ArchAge := FileAge(ArchiveFile);
-      ArchSize := FileSizeOf(ArchiveFile);
+      // file chỉ lớn thêm đúng dòng vừa ghi → bộ nhớ khớp file; yt-dlp cũng vừa ghi thêm → đọc lại lần sau (không sót id)
+      if FileSizeOf(ArchiveFile) = sz0 + Length(LowerCase(Extractor) + ' ' + Id) + Length(LineEnding) then
+      begin
+        ArchAge := FileAge(ArchiveFile);
+        ArchSize := FileSizeOf(ArchiveFile);
+      end
+      else
+        ArchAge := -2;
     end;
     {$I+}
   finally

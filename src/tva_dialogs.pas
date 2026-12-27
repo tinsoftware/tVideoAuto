@@ -1194,9 +1194,11 @@ var
   k: Integer;
   eName, eFolder, eFile, eTitle, eTags, ePl: TEdit;
   mDesc: TMemo;
-  xMp4, xUp, xDel, xNoDup, xDupTrash, xSubs, xHlV, xThumb, xBest: TCheckBox;
+  xMp4, xUp, xDel, xNoDup, xDupTrash, xSubs, xHlV, xThumb, xBest, xPf, xLoud, xSubsEn: TCheckBox;
   eThumb, eThBadge: TEdit;
-  sMin, sGap, sSplit, sEvery, spHlCnt, spHlSec: TTvaSpin;
+  sMin, sGap, sSplit, sEvery, spHlCnt, spHlSec, spHlLive: TTvaSpin;
+  cHlRule: TTvaCombo;
+  hlRules: array of string;
   cAcc, cPriv, cSch, cThTheme, cThLay, cThShape: TTvaCombo;
   thItems: array of string;
   eSch, eFrom, eTo: TEdit;
@@ -1290,6 +1292,19 @@ begin
     spHlSec := f.AddSpin(_('Độ dài mỗi clip (giây)'), R.HlSec, HL_MIN_SEC, HL_MAX_SEC,
       _('Shorts / Reels / TikTok: 15–60 giây.'));
     xHlV := f.AddCheck(_('Cắt clip dọc 9:16 (1080×1920)'), R.HlVertical);
+    spHlLive := f.AddSpin(_('Clip trong lúc live, mỗi (phút)'), R.HlLiveEvery, 0, 120,
+      _('0 = tắt. Mỗi N phút lấy đoạn vừa ghi, cắt 1 clip sôi động nhất (độ dài, khổ dọc như trên) – đăng khi kênh đang được chú ý.'));
+    SetLength(hlRules, Store.Rules.Count + 1);
+    hlRules[0] := _('Không đăng – chỉ lưu (xem ở Lịch sử)');
+    k := 0;
+    for i := 0 to Store.Rules.Count - 1 do
+    begin
+      hlRules[i + 1] := _(Store.Rule(i).Name);
+      if SameText(Store.Rule(i).Name, R.HlLiveRule) and (R.HlLiveRule <> '') then
+        k := i + 1;
+    end;
+    cHlRule := f.AddCombo(_('Đăng clip live theo quy tắc'), hlRules, k,
+      _('Chọn quy tắc có nơi đăng Shorts / Reels / TikTok. Không chọn chính quy tắc này nếu nó ghi live (tránh lặp).'));
     f.Section(_('Tải lên YouTube'));
     xUp := f.AddCheck(_('Tự tải lên YouTube sau khi xử lý xong'), R.Upload);
     cAcc := f.AddCombo(_('Tài khoản'), names, ai, _('Kết nối tài khoản ở thẻ Cài đặt › Tải lên & đăng.'));
@@ -1322,6 +1337,9 @@ begin
     xSubs := f.AddCheck(_('Tải phụ đề lên YouTube'), R.UploadSubs,
       _('Dùng phụ đề .srt cạnh video, chưa có thì tự nhận dạng giọng nói ngay trên máy (whisper.cpp). Tốn 400 đơn vị hạn mức / video.') + ' ' +
       _('Đã in phụ đề vào hình (subs=burn) thì không cần bật.'));
+    xSubsEn := f.AddCheck(_('Thêm phụ đề tiếng Anh (song ngữ)'), R.SubsEn,
+      _('whisper.cpp dịch tiếng nói sang tiếng Anh ngay trên máy → tải lên YouTube thêm một bản phụ đề English (400 đơn vị hạn mức).') + ' ' +
+      _('Cần bật ô trên; mô hình "Chính xác nhất" (turbo) không dịch được – chọn Nhanh / Cân bằng ở Cài đặt › Công cụ.'));
     xThumb := f.AddCheck(_('Ảnh bìa tự động'), R.AutoThumb,
       _('Chọn khung hình đẹp nhất (nét, đủ sáng, ưu tiên khoảnh khắc sôi động), dựng ảnh bìa theo chủ đề / bố cục bên dưới. Tốn 50 đơn vị hạn mức / video.') + ' ' +
       _('Kênh phải đã xác minh số điện thoại mới đặt được ảnh bìa tùy chỉnh.'));
@@ -1357,6 +1375,11 @@ begin
       Format(_('Cần ≥ %d video YouTube đã có lượt xem; chưa đủ thì đăng theo lưới cách đều.'), [BEST_MIN_VIDEOS]));
     xDel := f.AddCheck(_('Xóa file trên máy sau khi tải lên thành công'), R.DeleteAfterUpload,
       _('Chỉ xóa khi đã đăng xong ở mọi nơi đã chọn.'));
+    xPf := f.AddCheck(_('Kiểm tra trước khi đăng'), R.Preflight,
+      _('So video với luật từng nơi đăng (thời lượng, dung lượng, mã hoá hình / tiếng, khổ dọc) trước khi gửi.') + ' ' +
+      _('Nơi nào chắc chắn từ chối thì bỏ qua và báo lý do – không mất công tải lên.'));
+    xLoud := f.AddCheck(_('Chuẩn âm lượng trước khi đăng (-14 LUFS)'), R.Loudnorm,
+      _('Đo độ to; quá nhỏ / quá to thì đăng bản đã chỉnh (mức YouTube, TikTok dùng) – hình giữ nguyên, file gốc không đổi.'));
     xNoDup := f.AddCheck(_('Không đăng video trùng nội dung đã đăng lên cùng kênh'), R.NoDupPost,
       _('So dấu vân tay hình ảnh với video đã đăng qua tVideoAuto lên cùng tài khoản – nhận ra cả khi đã cắt bớt, đổi độ phân giải.') + ' ' +
       _('Trùng thì giữ file và báo, không đăng. Không áp dụng cho nơi chỉ chép file (Drive, FTP…).'));
@@ -1393,8 +1416,11 @@ begin
         MessageDlg(AppName, _('Số giờ / giờ công khai chưa đúng (VD 3 hoặc 20:00) – quy tắc đã lưu không lên lịch.'), mtWarning, [mbOK], 0);
       R.DeleteAfterUpload := xDel.Checked;
       R.NoDupPost := xNoDup.Checked;
+      R.Preflight := xPf.Checked;
+      R.Loudnorm := xLoud.Checked;
       R.DupTrash := xDupTrash.Checked;
       R.UploadSubs := xSubs.Checked;
+      R.SubsEn := xSubsEn.Checked;
       R.AutoThumb := xThumb.Checked;
       R.ThumbText := Trim(eThumb.Text);
       R.ThumbTheme := cThTheme.ItemIndex;
@@ -1417,6 +1443,11 @@ begin
       R.Highlights := spHlCnt.Value;
       R.HlSec := spHlSec.Value;
       R.HlVertical := xHlV.Checked;
+      R.HlLiveEvery := spHlLive.Value;
+      if cHlRule.ItemIndex > 0 then
+        R.HlLiveRule := Store.Rule(cHlRule.ItemIndex - 1).Name
+      else
+        R.HlLiveRule := '';
     end;
   finally
     f.Free;

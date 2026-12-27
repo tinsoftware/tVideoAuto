@@ -32,6 +32,7 @@ type
     FRule: TRule;              // bản sao quy tắc lúc bắt đầu (người dùng sửa / xóa quy tắc không ảnh hưởng)
     FSlot: TDateTime;          // Lịch đăng: giờ đăng của file đang đăng (0 = đăng ngay)
     FDeferred: string;         // nơi (không phải YouTube) chờ tới giờ đăng – ",id,…"
+    FRateHold: Boolean;        // UploadAll: nơi đăng báo đăng quá dày (giới hạn tần suất) → hẹn đăng lại sau UP_RATE_WAIT_MIN
     FSrt: string;              // phụ đề của file sắp đăng (PrepSubs) – tải lên YouTube khi quy tắc bật "Tải phụ đề lên YouTube"
     FYtAt, FYtAcc: string;     // lần UploadAll gần nhất: giờ video YouTube công khai (ISO) + tài khoản – đo lượt xem sau này
     procedure OnLine(const S: string);
@@ -41,6 +42,7 @@ type
     procedure StartAfterCut;
     function ResolveJobUrl: Boolean;
     function RecordPart(const WorkDir: string; First: Boolean): string;
+    procedure StartLiveClip(const WorkDir, Base: string; Elapsed, Win: Double);
     function DiskStop: Boolean;
     procedure SetThumb(const Url: string);
     procedure ProcessFile(const Src: string; Meta: TJSONObject; IsLive: Boolean);
@@ -228,13 +230,193 @@ function StateColorKey(S: TJobState): Char;
 { ghi chú hẹn tự thử lại sau dòng lỗi (gọi khi đang giữ JobMgr.Lock) }
 function RetryNote(J: TJob): string;
 
+{ lỗi đăng trong Lịch sử ("Nơi: lỗi" mỗi dòng) → chữ dễ hiểu, giữ tên nơi đăng (không dùng chữ của lỗi tải video) }
+function UpErrText(const E: string): string;
+
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_threads, tva_i18n, tva_polite, tva_thumb, tva_library;
+  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_threads, tva_i18n, tva_polite, tva_thumb, tva_library, tva_cleanup, tva_preflight;
+
+const
+  UP_RATE_WAIT_MIN = 60;   // nơi đăng báo đăng quá dày → chờ rồi tự đăng lại
+
+{ lỗi giới hạn tần suất của nơi đăng (YouTube rateLimitExceeded, TikTok rate_limit_exceeded / spam_risk, Facebook request limit, Telegram 429…) }
+function IsUpRateErr(const E: string): Boolean;
+var
+  l, k: string;
+begin
+  l := LowerCase(E);
+  if (Pos('quotaexceeded', l) > 0) or (Pos('uploadlimitexceeded', l) > 0) then
+    Exit(False);   // hết hạn mức ngày – QuotaErr lo
+  for k in ['ratelimitexceeded', 'rate limit', 'rate_limit', 'too many requests', 'http error 429', 'http 429', ' 429',
+    'spam_risk', 'request limit reached', 'retry after'] do
+    if Pos(k, l) > 0 then
+      Exit(True);
+  Result := False;
+end;
+
+function UpErrText(const E: string): string;
+var
+  ln, pre, rest, part: string;
+  p: Integer;
+  dest: Boolean;
+  k: string;
+begin
+  Result := '';
+  for ln in E.Split([#10]) do
+  begin
+    if Trim(ln) = '' then
+      Continue;
+    part := '';
+    p := Pos(': ', ln);
+    if (p > 1) and (p <= 30) then
+    begin
+      pre := Copy(ln, 1, p - 1);
+      rest := Trim(Copy(ln, p + 2, MaxInt));
+      dest := pre = 'YouTube';
+      for k in UP_KINDS do
+        if pre = UpKindName(k) then
+          dest := True;
+      if dest then
+      begin
+        if IsUpRateErr(rest) then
+          part := pre + ': ' + _('đăng quá dày – nơi đăng tạm chặn (giới hạn tần suất).')
+        else
+          part := pre + ': ' + FriendlyErr(rest);
+      end;
+    end;
+    if part = '' then
+      part := FriendlyErr(Trim(ln));
+    Result := Result + IfThen(Result <> '', ' · ', '') + part;
+  end;
+end;
+
+{ cỡ file đọc qua handle mở chung (không chặn tiến trình đang ghi); lỗi → Def }
+function OpenFileSize(const FN: string; Def: Int64): Int64;
+var
+  fs: TFileStream;
+begin
+  Result := Def;
+  try
+    fs := TFileStream.Create(FN, fmOpenRead or fmShareDenyNone);
+    try
+      Result := fs.Size;
+    finally
+      fs.Free;
+    end;
+  except
+  end;
+end;
+
+{ file của việc chưa xong – Tự dọn ổ đĩa không đụng tới (CleanBusyFiles) }
+function JobBusyFiles: TStringArray;
+var
+  i, k: Integer;
+  j: TJob;
+begin
+  Result := nil;
+  if JobMgr = nil then
+    Exit;
+  JobMgr.Lock;
+  try
+    for i := 0 to JobMgr.Jobs.Count - 1 do
+    begin
+      j := TJob(JobMgr.Jobs[i]);
+      if j.State in [jsDone, jsFailed, jsStopped, jsSkipped] then
+        Continue;
+      for k := 0 to j.Inputs.Count - 1 do
+        Result := Concat(Result, [j.Inputs[k]]);
+    end;
+  finally
+    JobMgr.Unlock;
+  end;
+end;
 
 const
   QUEUE_KEEP_DAYS = 7;   // việc lỗi / dừng / bỏ qua tự rời Hàng đợi sau 7 ngày
+
+type
+  { Clip nổi bật NGAY trong lúc live (TRule.HlLiveEvery): chép đoạn [A, A+Len] của file đang ghi (TS / FLV đọc được khi còn lớn dần),
+    cắt 1 clip sôi động nhất, ghi Lịch sử, đăng theo UpRule – chạy riêng, không chặn vòng ghi live; mỗi lúc một clip (nặng CPU) }
+  TLiveClipThread = class(TThread)
+  public
+    Src, Spec, UpRule, Title, Group, OutBase: string;
+    A, Len: Double;
+  protected
+    procedure Execute; override;
+  end;
+
+var
+  LiveClipRunning: LongInt = 0;
+
+procedure TLiveClipThread.Execute;
+var
+  snap, err, o: string;
+  pst: TProcSteps;
+  clips: TStringList;
+  h: THistItem;
+  k: Integer;
+  r: TRule;
+  del: Boolean;
+begin
+  clips := TStringList.Create;
+  snap := DataDir + 'liveclip-' + RandomToken(6) + '.ts';
+  try
+    try
+      if RunCapture(FindTool('ffmpeg'), ['-hide_banner', '-loglevel', 'error', '-ss', FloatToStr(A, DotFmt), '-i', Src,
+        '-t', FloatToStr(Len, DotFmt), '-map', '0:v?', '-map', '0:a?', '-c', 'copy', '-y', snap], o, 10 * 60 * 1000) <> 0 then   {noi18n}
+        Exit;
+      if (FileSizeOf(snap) <= 0) or not ParseSpec(Spec, pst, err) then
+        Exit;
+      ForceDirectories(ExtractFilePath(OutBase));
+      if not ProcessOne(snap, pst, OutBase, clips, nil, nil, err) then
+      begin
+        JobMgr.Event(Format(_('Không cắt được clip nổi bật (%s): %s'), [Title, err]));
+        Exit;
+      end;
+      for k := 0 to clips.Count - 1 do
+      begin
+        h := Default(THistItem);
+        h.Time := NowStamp;
+        h.Kind := 'process';
+        h.Platform := 'local';
+        h.Title := Format(_('%s – clip trong lúc live %s'), [Title, FormatDateTime('hh:nn', Now)]);
+        h.FilePath := clips[k];
+        h.Size := FileSizeOf(clips[k]);
+        h.Duration := Round(FFDuration(clips[k]));
+        h.Status := 'done';
+        h.Group := Group;
+        h.Thumb := HistMakeThumb('', clips[k]);
+        HistAdd(h);
+        if UpRule <> '' then
+        begin
+          del := False;
+          Store.Lock;
+          try
+            r := Store.FindRule(UpRule);
+            if r <> nil then
+              del := r.DeleteAfterUpload;
+          finally
+            Store.Unlock;
+          end;
+          JobMgr.AddUpload(h, UpRule, del);
+        end;
+        JobMgr.Event('✂ ' + Format(_('Clip nổi bật trong lúc live: %s'), [h.Title]) +
+          IfThen(UpRule <> '', ' → ' + Format(_('đăng theo quy tắc "%s"'), [_(UpRule)]), ''));
+      end;
+      if (clips.Count > 0) and (UpRule <> '') then
+        JobMgr.Tick;
+    except
+      on E: Exception do
+        JobMgr.Event(Format(_('Không cắt được clip nổi bật (%s): %s'), [Title, E.Message]));
+    end;
+  finally
+    DeleteFile(snap);
+    clips.Free;
+    InterLockedDecrement(LiveClipRunning);
+  end;
+end;
 
 type
   { tải ảnh bìa & thu nhỏ (curl + ffmpeg, đọc được cả .webp) – chạy riêng để không chặn luồng tải }
@@ -580,6 +762,7 @@ end;
 function TJobMgr.AddUpload(const H: THistItem; const ARule: string; ADelete: Boolean; const ADone: string; AAllowDup: Boolean): TJob;
 var
   p: TPlatform;
+  i: Integer;
 begin
   Result := TJob.Create;
   Result.Kind := jkUpload;
@@ -609,6 +792,14 @@ begin
   end;
   Lock;
   try
+    // cùng file đang chờ / đang đăng (bấm 2 lần, MCP, QueueDueUploads cùng lúc) → dùng việc có sẵn, không đăng trùng
+    for i := 0 to Jobs.Count - 1 do
+      if (Job(i).Kind = jkUpload) and not (Job(i).State in [jsDone, jsFailed, jsStopped, jsSkipped]) and
+        (Job(i).Inputs.Count > 0) and SameFileName(Job(i).Inputs[0], H.FilePath) then
+      begin
+        Result.Free;
+        Exit(Job(i));
+      end;
     Result.Id := FNextId;
     Inc(FNextId);
     Jobs.Add(Result);
@@ -946,6 +1137,7 @@ var
   site: array[TPlatform] of Integer;
   autoWait: array[TPlatform] of Boolean;
   pass: Integer;
+  fromSite: Boolean;
 begin
   if FShutdown then
     Exit;
@@ -987,7 +1179,7 @@ begin
         else
         begin
           Inc(vod);
-          if j.State = jsRunning then
+          if (j.State = jsRunning) and (j.Kind in [jkVideo, jkPlaylist]) then
             Inc(site[j.Platform]);
         end;
     end;
@@ -999,21 +1191,27 @@ begin
     for i := 0 to Jobs.Count - 1 do
     begin
       j := Job(i);
-      if (j.State <> jsQueued) or (j.Thread <> nil) or DiskLow then
+      // ổ sắp đầy: không bắt đầu việc ghi ra ổ (tải / ghi live / xử lý) – việc đăng thì vẫn chạy (có thể còn giải phóng chỗ)
+      if (j.State <> jsQueued) or (j.Thread <> nil) or (DiskLow and (j.Kind <> jkUpload)) then
         Continue;
+      // giãn cách / giới hạn theo nền tảng chỉ áp cho việc gọi tới nền tảng nguồn (tải video / danh sách)
+      fromSite := j.Kind in [jkVideo, jkPlaylist];
       if pass = 0 then
       begin
         if not j.Priority then
           Continue;
         // không chờ lượt, nhưng nền tảng đang yêu cầu nghỉ (429 / captcha) thì vẫn chờ
-        if (j.Kind <> jkLive) and PoliteBlockedNow(PlatformKeys[j.Platform]) then
+        if fromSite and PoliteBlockedNow(PlatformKeys[j.Platform]) then
           Continue;
         if j.Kind = jkLive then
           Inc(live)
         else
         begin
-          FNextStart[j.Platform] := IncMilliSecond(Now, 2000 + Random(3000));
-          Inc(site[j.Platform]);
+          if fromSite then
+          begin
+            FNextStart[j.Platform] := IncMilliSecond(Now, 2000 + Random(3000));
+            Inc(site[j.Platform]);
+          end;
           Inc(vod);
         end;
       end
@@ -1025,16 +1223,19 @@ begin
       else if (j.Kind <> jkLive) and (vod < Store.Settings.MaxParallel) then
       begin
         // lịch sự với nền tảng: tối đa N việc / nền tảng, bắt đầu so le 2–5 giây, nền tảng đang báo gọi quá dày thì chờ
-        if ((pass = 2) and autoWait[j.Platform]) or
+        if fromSite and (((pass = 2) and autoWait[j.Platform]) or
           ((Store.Settings.MaxPerSite > 0) and (site[j.Platform] >= Store.Settings.MaxPerSite)) or
-          (Now < FNextStart[j.Platform]) or PoliteBlockedNow(PlatformKeys[j.Platform]) then
+          (Now < FNextStart[j.Platform]) or PoliteBlockedNow(PlatformKeys[j.Platform])) then
         begin
           if pass = 1 then
             autoWait[j.Platform] := True;
           Continue;
         end;
-        FNextStart[j.Platform] := IncMilliSecond(Now, 2000 + Random(3000));
-        Inc(site[j.Platform]);
+        if fromSite then
+        begin
+          FNextStart[j.Platform] := IncMilliSecond(Now, 2000 + Random(3000));
+          Inc(site[j.Platform]);
+        end;
         Inc(vod);
       end
       else
@@ -1067,7 +1268,10 @@ begin
     if (j.Kind in [jkProcess, jkUpload]) or (j.State in [jsProcessing, jsUploading]) then
       j.AbortReq := True;
     if j.State = jsQueued then
+    begin
       j.State := jsStopped;
+      j.Finished := Now;   // để tự rời Hàng đợi sau QUEUE_KEEP_DAYS (PruneOld)
+    end;
   finally
     Unlock;
   end;
@@ -1297,7 +1501,10 @@ begin
       begin
         Job(i).StopReq := True;
         if Job(i).State = jsQueued then
+        begin
           Job(i).State := jsStopped;
+          Job(i).Finished := Now;   // để tự rời Hàng đợi sau QUEUE_KEEP_DAYS (PruneOld)
+        end;
         Inc(Result);
       end;
   finally
@@ -1368,7 +1575,10 @@ begin
     begin
       Job(i).StopReq := True;
       if Job(i).State = jsQueued then
+      begin
         Job(i).State := jsStopped;
+        Job(i).Finished := Now;   // để tự rời Hàng đợi sau QUEUE_KEEP_DAYS (PruneOld)
+      end;
     end;
   finally
     Unlock;
@@ -1672,12 +1882,44 @@ var
   coverJpg, coverTmp, ce: string;
   coverMs: Int64;
   coverDone: Boolean;
+  lufs: Double;
   cpick: TThumbPick;
   acc: TUpAccount;
   n, ok, nDup: Integer;
   pubAt: TDateTime;
   quota, fpDone, chk: Boolean;
   side: string;
+  upF, normTmp, enSrt: string;      // file thật gửi đi (bản chuẩn âm lượng nếu có) – F vẫn là file gốc
+  pfInfo: TMediaInfo;
+  pfDone: Boolean;
+
+  { Kiểm tra trước khi đăng: nơi đăng chắc chắn từ chối → bỏ qua (báo lý do, giữ file); chỉ nhắc khi là cảnh báo }
+  function PfBlocked(const Kind, Extra: string): Boolean;
+  var
+    m: string;
+    lv: Integer;
+  begin
+    Result := False;
+    if not FRule.Preflight then
+      Exit;
+    if not pfDone then
+    begin
+      pfInfo := ProbeMedia(upF);
+      pfDone := True;
+    end;
+    lv := PfCheck(pfInfo, Kind, Extra, m);
+    if lv = PF_OK then
+      Exit;
+    if lv = PF_WARN then
+    begin
+      JobMgr.Event('ℹ ' + PfDestName(Kind) + ': ' + m);
+      Exit;
+    end;
+    Result := True;
+    w := _('Kiểm tra trước khi đăng:') + ' ' + m + ' – ' + _('không gửi.');
+    Errs := Errs + IfThen(Errs <> '', LineEnding, '') + PfDestName(Kind) + ': ' + w;
+    JobMgr.Event('⚠ ' + PfDestName(Kind) + ': ' + w);
+  end;
 
   { trùng nội dung đã đăng lên Dest → bỏ qua nơi này, ghi lỗi rõ (giữ file, đăng lại được bằng "Vẫn đăng dù trùng nội dung") }
   function Dup(const Dest, DName: string): Boolean;
@@ -1727,6 +1969,33 @@ begin
   RetryDests := '';
   failed := '';
   quota := False;
+  FRateHold := False;
+  upF := F;
+  normTmp := '';
+  pfDone := False;
+  pfInfo := Default(TMediaInfo);
+  // chuẩn âm lượng một lần cho mọi nơi đăng (bản tạm; file gốc giữ nguyên)
+  if FRule.Loudnorm and not UpAbort then
+  begin
+    SetMsg(FJob, _('Đo âm lượng…'));
+    if PfMeasureLufs(F, lufs) and PfNeedsNormalize(lufs) then
+    begin
+      SetMsg(FJob, Format(_('Chuẩn âm lượng (%.1f → -14 LUFS)…'), [lufs]));
+      normTmp := DataDir + 'up-norm-' + IntToStr(FJob.Id) + ExtractFileExt(F);
+      if LowerCase(ExtractFileExt(F)) <> '.mp4' then
+        normTmp := ChangeFileExt(normTmp, '.mp4');
+      if PfNormalize(F, normTmp, err) then
+      begin
+        upF := normTmp;
+        JobMgr.Event(Format(_('Đã chuẩn âm lượng %.1f → -14 LUFS: %s'), [lufs, ExtractFileName(F)]));
+      end
+      else
+      begin
+        JobMgr.Event('⚠ ' + _('Chuẩn âm lượng lỗi – đăng bản gốc: ') + err);
+        normTmp := '';
+      end;
+    end;
+  end;
   Deleted := False;
   n := 0;
   ok := 0;
@@ -1736,6 +2005,8 @@ begin
     Inc(n);
     if Dup('yt:' + FRule.UploadAccount, 'YouTube') then
       // trùng: không vào failed (hẹn đăng lại cũng vẫn trùng); ok < n nên file vẫn giữ
+    else if PfBlocked('yt', '') then
+      // nơi đăng sẽ từ chối: giữ file, không hẹn lại (sửa video rồi đăng lại từ Lịch sử)
     else
     begin
     SetMsg(FJob, 'YouTube: “' + CleanTitle(Title) + '”');
@@ -1743,8 +2014,7 @@ begin
     pubAt := YtPublishAt(FRule.UploadSchedule, Now);
     if FSlot > IncMinute(Now, 15) then
       pubAt := FSlot;   // Lịch đăng: lên ngay ở Riêng tư, YouTube tự công khai đúng giờ
-    if YtUpload(FRule.UploadAccount, F, Title, Desc, Tags, FRule.UploadPrivacy, FRule.UploadPlaylist, pubAt, @UploadPct, vid, err,
-      @UpAbort) then
+    if YtUpload(FRule.UploadAccount, upF, Title, Desc, Tags, FRule.UploadPrivacy, FRule.UploadPlaylist, pubAt, @UploadPct, vid, err, @UpAbort) then
     begin
       Inc(ok);
       YtUrl := 'https://youtu.be/' + vid;
@@ -1761,6 +2031,16 @@ begin
           JobMgr.Event(Format(_('Đã tải phụ đề lên YouTube: “%s”'), [CleanTitle(Title)]))
         else
           JobMgr.Event('⚠ ' + _('Tải phụ đề lên YouTube lỗi: ') + err);   // video đã lên – không tính là lỗi đăng
+        // song ngữ: thêm bản tiếng Anh dịch từ tiếng nói (nguồn đã là tiếng Anh thì thôi)
+        if FRule.SubsEn and (LowerCase(SrtLang(FSrt)) <> 'en') then
+        begin
+          SetMsg(FJob, _('Dịch phụ đề sang tiếng Anh…'));
+          enSrt := EnsureEnSrt(F, err);
+          if (enSrt <> '') and YtUploadCaption(FRule.UploadAccount, vid, enSrt, 'en', err) then
+            JobMgr.Event(Format(_('Đã thêm phụ đề tiếng Anh: “%s”'), [CleanTitle(Title)]))
+          else
+            JobMgr.Event('⚠ ' + _('Phụ đề tiếng Anh lỗi: ') + err);
+        end;
       end;
       // ảnh bìa: đã chọn tay (Lịch sử / Thư viện › Ảnh bìa… → "<video>.thumb.jpg") dùng luôn; không có thì tự tạo theo quy tắc
       if FileExists(ThumbSidecar(F)) then
@@ -1788,7 +2068,11 @@ begin
         DeleteFile(thumb);
       end;
       if FJob.Kind = jkUpload then
+      begin
+        JobMgr.Lock;
         FJob.DoneDests := FJob.DoneDests + ',yt,';
+        JobMgr.Unlock;
+      end;
       if pubAt > 0 then
         JobMgr.Event(Format(_('Đã tải lên YouTube: “%s” %s – Riêng tư, tự công khai lúc %s'),
           [CleanTitle(Title), YtUrl, FormatDateTime('hh:nn dd/mm', pubAt)]))
@@ -1803,7 +2087,9 @@ begin
       Errs := Errs + IfThen(Errs <> '', LineEnding, '') + 'YouTube: ' + err;
       failed := failed + ',yt,';
       quota := YtUploadQuotaHit;   // hết hạn mức → QuotaHold báo & hẹn tự tải lên lại (không báo lỗi 2 lần)
-      if not quota then
+      if not quota and IsUpRateErr(err) then
+        FRateHold := True   // đăng quá dày → QuotaHold hẹn đăng lại sau UP_RATE_WAIT_MIN phút
+      else if not quota then
         JobMgr.Event(_('Tải lên YouTube lỗi: ') + err);
     end;
     end;
@@ -1828,17 +2114,24 @@ begin
     end;
     if FpDestChecks(acc.Kind) and Dup('up:' + acc.Id, UpKindName(acc.Kind)) then
       Continue;   // trùng: không hẹn đăng lại, file vẫn giữ (ok < n)
+    if FpDestChecks(acc.Kind) and PfBlocked(acc.Kind, acc.Extra) then
+      Continue;   // nơi đăng sẽ từ chối (Kiểm tra trước khi đăng) – giữ file
     pt := UpPostedTitle(acc.Kind, Title);
     // ảnh bìa cho nơi nhận ảnh (Vimeo, PeerTube, Facebook, Telegram) / mốc khung đẹp nhất (TikTok, Reels) – chuẩn bị một lần:
     // ảnh đã chọn tay (<video>.thumb.jpg) trước, không có thì tự tạo theo quy tắc khi bật Ảnh bìa tự động
-    if not coverDone and (UpTakesCoverFile(acc.Kind) or UpTakesCoverTime(acc.Kind)) and
-      (FileExists(ThumbSidecar(F)) or FRule.AutoThumb) then
+    // phân tích khung đẹp nhất (nặng: ~20 lần ffmpeg + đo cả video) chỉ khi cần: nơi nhận mốc thời gian, hoặc phải tự dựng ảnh
+    if (UpTakesCoverFile(acc.Kind) or UpTakesCoverTime(acc.Kind)) and (FileExists(ThumbSidecar(F)) or FRule.AutoThumb) then
     begin
-      coverDone := True;
-      SetMsg(FJob, _('Chuẩn bị ảnh bìa…'));
-      if ThumbBestTime(F, cpick, ce) then
-        coverMs := Round(cpick.At * 1000);
-      if FileExists(ThumbSidecar(F)) then
+      if not coverDone and (UpTakesCoverTime(acc.Kind) or not FileExists(ThumbSidecar(F))) then
+      begin
+        coverDone := True;
+        SetMsg(FJob, _('Chuẩn bị ảnh bìa…'));
+        if ThumbBestTime(F, cpick, ce) then
+          coverMs := Round(cpick.At * 1000);
+      end;
+      if not UpTakesCoverFile(acc.Kind) or (coverJpg <> '') then
+        // nơi chỉ nhận mốc thời gian / ảnh đã có
+      else if FileExists(ThumbSidecar(F)) then
         coverJpg := ThumbSidecar(F)
       else if coverMs >= 0 then
       begin
@@ -1857,14 +2150,18 @@ begin
     end;
     SetMsg(FJob, UpKindName(acc.Kind) + ': ' + IfThen(pt <> '', '“' + pt + '”', ExtractFileName(F)));
     UploadPct(0);
-    if UpUpload(acc, F, Title, Desc, Tags, FRule.UploadPrivacy, @UploadPct, @UpAbort, url, err,
+    if UpUpload(acc, upF, Title, Desc, Tags, FRule.UploadPrivacy, @UploadPct, @UpAbort, url, err,
       IfThen(UpTakesCoverFile(acc.Kind), coverJpg, ''), IfThen(UpTakesCoverTime(acc.Kind), coverMs, -1)) then
     begin
       Inc(ok);
       if UpCoverNote <> '' then   // video đã lên – ảnh bìa lỗi chỉ báo
         JobMgr.Event('⚠ ' + _('Ảnh bìa tự động lỗi: ') + UpCoverNote);
       if FJob.Kind = jkUpload then
+      begin
+        JobMgr.Lock;
         FJob.DoneDests := FJob.DoneDests + ',' + Trim(id) + ',';
+        JobMgr.Unlock;
+      end;
       Links := Links + IfThen(Links <> '', #10, '') + UpKindName(acc.Kind) + '|' + url;
       if FpDestChecks(acc.Kind) then
         Posted('up:' + acc.Id, pt, url);
@@ -1877,11 +2174,16 @@ begin
     begin
       Errs := Errs + IfThen(Errs <> '', LineEnding, '') + UpKindName(acc.Kind) + ': ' + err;
       failed := failed + ',' + Trim(id) + ',';
-      JobMgr.Event(Format(_('Đăng lên %s lỗi: '), [UpKindName(acc.Kind)]) + err);
+      if IsUpRateErr(err) then
+        FRateHold := True
+      else
+        JobMgr.Event(Format(_('Đăng lên %s lỗi: '), [UpKindName(acc.Kind)]) + err);
     end;
   end;
   if coverTmp <> '' then
     DeleteFile(coverTmp);
+  if normTmp <> '' then
+    DeleteFile(normTmp);
   Result := (ok = n) and ((n > 0) or (FJob.DoneDests <> '') or (FDeferred <> ''));
   JobMgr.Lock;
   try
@@ -1919,7 +2221,7 @@ begin
     else
       JobMgr.Event('⚠ ' + _('Không chuyển được vào Thùng rác: ') + err);
   end;
-  if quota and not Result then
+  if (quota or FRateHold) and not Result then
     RetryDests := StringReplace(failed, ',,', ',', [rfReplaceAll]);
 end;
 
@@ -1928,8 +2230,13 @@ procedure TJobThread.QuotaHold(const F, HistTime, Title, RetryDests: string; IsN
 var
   at: TDateTime;
   iso: string;
+  rate: Boolean;
 begin
-  at := YtqRetryTime;
+  rate := FRateHold and not YtUploadQuotaHit;
+  if rate then
+    at := IncMinute(Now, UP_RATE_WAIT_MIN + Random(15))   // đăng quá dày: nghỉ ~1 giờ (không dồn lại cùng lúc)
+  else
+    at := YtqRetryTime;
   iso := FormatDateTime('yyyy-mm-dd"T"hh":"nn":"ss', at);
   if IsNewHist then
   begin
@@ -1939,8 +2246,13 @@ begin
   end
   else
     HistSetRetry(HistTime, F, iso, FRule.Name, RetryDests);
-  JobMgr.Event('⏸ ' + Format(_('Hết hạn mức YouTube – chưa tải lên "%s". Video vẫn giữ trên máy: %s'), [Title, F]) + ' · ' +
-    Format(_('tự tải lên lại lúc %s.'), [FormatDateTime('hh":"nn dd"/"mm', at)]));
+  if rate then
+    JobMgr.Event('⏸ ' + Format(_('Nơi đăng báo đăng quá dày – tạm chưa đăng "%s" (video vẫn giữ trên máy).'), [Title]) + ' ' +
+      Format(_('tự tải lên lại lúc %s.'), [FormatDateTime('hh":"nn dd"/"mm', at)]) + ' ' +
+      _('Nên giãn nhịp đăng: Quy tắc › Lịch đăng.'))
+  else
+    JobMgr.Event('⏸ ' + Format(_('Hết hạn mức YouTube – chưa tải lên "%s". Video vẫn giữ trên máy: %s'), [Title, F]) + ' · ' +
+      Format(_('tự tải lên lại lúc %s.'), [FormatDateTime('hh":"nn dd"/"mm', at)]));
 end;
 
 function TJobMgr.QueueDueUploads: Integer;
@@ -1954,7 +2266,7 @@ var
   i: Integer;
 begin
   Result := 0;
-  items := HistLoad(2000);
+  items := HistLoad(2000, '"retry"');   // chạy mỗi phút trên luồng giao diện – chỉ phân tích dòng có hẹn đăng lại
   for h in items do
   begin
     if (h.RetryAt = '') or h.Deleted then
@@ -1987,7 +2299,7 @@ begin
     del := False;
     Store.Lock;
     try
-      r := Store.FindRule(rname);   // quy tắc đã xoá → nil (không lấy quy tắc đầu tiên rồi đăng nhầm nơi)
+      r := Store.FindRule(rname);   // đã xoá / đổi tên → nil (không đăng nhầm bằng quy tắc đầu)
       if r <> nil then
       begin
         del := r.DeleteAfterUpload;
@@ -2150,11 +2462,14 @@ begin
     ch := nil;
     if FJob.ChannelId <> '' then
       ch := Store.ChannelById(FJob.ChannelId);
-    if (ch <> nil) and (Store.FindRule(ch.Rule) <> nil) then
+    if (ch <> nil) and (ch.Rule <> '') and (Store.FindRule(ch.Rule) <> nil) then
       nm := ch.Rule;
-    r := Store.FindRule(nm);
+    if nm = '' then
+      r := Store.RuleByName('')   // việc không gắn quy tắc → quy tắc mặc định (đầu tiên)
+    else
+      r := Store.FindRule(nm);
     if r = nil then
-      Exit;   // quy tắc đã bị xóa → giữ bản đang dùng (RuleByName sẽ trả quy tắc đầu tiên – sai nơi đăng)
+      Exit;   // quy tắc đã bị xóa / đổi tên giữa chừng → giữ bản đang dùng
     FRule.Assign(r);
     if nm <> FJob.RuleName then
     begin
@@ -2278,7 +2593,7 @@ begin
   end;
   if ArchiveHas('threads', tp.Code) and not FJob.Priority then
   begin
-    FJob.Msg := _('Đã tải trước đó – bỏ qua (tránh tải trùng).');
+    SetMsg(FJob, _('Đã tải trước đó – bỏ qua (tránh tải trùng).'));
     SetState(FJob, jsSkipped);
     Exit;
   end;
@@ -2407,13 +2722,17 @@ begin
     else if (FProc.ExitCode <> 0) and (FJob.Files.Count = 0) then
     begin
       if FJob.Error = '' then
+      begin
+        JobMgr.Lock;
         FJob.Error := _('yt-dlp lỗi, mã ') + IntToStr(FProc.ExitCode);
+        JobMgr.Unlock;
+      end;
       SetState(FJob, jsFailed);
     end
     else if (FJob.Files.Count = 0) and (FJob.Error = '') then
     begin
       // đã có trong danh sách tải → yt-dlp bỏ qua
-      FJob.Msg := _('Đã tải trước đó – bỏ qua (tránh tải trùng).');
+      SetMsg(FJob, _('Đã tải trước đó – bỏ qua (tránh tải trùng).'));
       SetState(FJob, jsSkipped);
     end
     else
@@ -2427,8 +2746,56 @@ begin
 end;
 
 { ghi một phần live; trả về đường dẫn file đã ghi ('' nếu không ghi được gì) }
+{ chọn file lớn nhất của phần đang ghi (file chính) rồi giao cho TLiveClipThread đoạn [Elapsed - Win, Elapsed - 3] giây }
+procedure TJobThread.StartLiveClip(const WorkDir, Base: string; Elapsed, Win: Double);
+var
+  sr: TSearchRec;
+  best: string;
+  bsz: Int64;
+  th: TLiveClipThread;
+  spec, title: string;
+begin
+  best := '';
+  bsz := 0;
+  if FindFirst(WorkDir + Base + '.*', faAnyFile, sr) = 0 then
+  try
+    repeat
+      if (sr.Size > bsz) and not EndsText('.json', sr.Name) and not EndsText('.ytdl', sr.Name) then
+      begin
+        bsz := sr.Size;
+        best := WorkDir + sr.Name;
+      end;
+    until FindNext(sr) <> 0;
+  finally
+    FindClose(sr);
+  end;
+  if (best = '') or (Elapsed < Min(20, Win * 0.6)) then
+    Exit;
+  // clip không dài hơn đoạn vừa ghi (nhịp ngắn)
+  spec := Format('highlights=1x%d', [EnsureRange(Min(FRule.HlSec, Trunc(Win * 0.8)), HL_MIN_SEC, HL_MAX_SEC)]);
+  if FRule.HlVertical then
+    spec := spec + ';crop=9:16;scale=1080';
+  JobMgr.Lock;
+  title := IfThen(FJob.ChannelName <> '', FJob.ChannelName, FJob.Title);
+  JobMgr.Unlock;
+  th := TLiveClipThread.Create(True);
+  th.FreeOnTerminate := True;
+  th.Src := best;
+  th.A := Max(0, Elapsed - Win - 3);
+  th.Len := Min(Win, Elapsed - 3);
+  th.Spec := spec;
+  th.UpRule := FRule.HlLiveRule;
+  th.Title := title;
+  th.Group := FJob.Group;
+  th.OutBase := IncludeTrailingPathDelimiter(Store.Settings.OutputDir) + 'live-clips' + PathDelim +
+    SafeFileName(title) + ' ' + FormatDateTime('yyyy-mm-dd hh"h"nn', Now);
+  InterLockedIncrement(LiveClipRunning);
+  th.Start;
+end;
+
 function TJobThread.RecordPart(const WorkDir: string; First: Boolean): string;
 var
+  clipT, clipEvery: QWord;
   args: TStringList;
   base, url, ts, err: string;
   sr: TSearchRec;
@@ -2480,8 +2847,18 @@ begin
     // luồng treo (kết nối còn mở nhưng không có dữ liệu): file không lớn thêm quá N giây → dừng phần này,
     // vòng ghi live kiểm tra lại & nối tiếp như khi bị ngắt (lần đầu chờ lâu hơn – có máy chủ trả byte đầu chậm)
     stallMs := StrToIntDef(GetEnvironmentVariable('TVA_STALL_SEC'), 120) * 1000;
+    clipT := t0;
+    clipEvery := Int64(FRule.HlLiveEvery) * 60000;
+    if GetEnvironmentVariable('TVA_TEST_LIVECLIP_SEC') <> '' then   // e2e: nhịp tính bằng giây
+      clipEvery := Int64(StrToIntDef(GetEnvironmentVariable('TVA_TEST_LIVECLIP_SEC'), 0)) * 1000;
     while FProc.Pump do
     begin
+      // clip nổi bật trong lúc live: mỗi N phút cắt đoạn vừa ghi (luồng riêng, một clip mỗi lúc)
+      if (clipEvery > 0) and (GetTickCount64 - clipT >= clipEvery) and not FJob.StopReq and (LiveClipRunning = 0) then
+      begin
+        clipT := GetTickCount64;
+        StartLiveClip(WorkDir, base, (GetTickCount64 - t0) / 1000, clipEvery / 1000);
+      end;
       if FJob.StopReq or DiskStop then
         FProc.Stop(6000)
       else if not stalled and (GetTickCount64 - tChg > stallMs + IfThen(lastSz <= 0, stallMs, 0)) then
@@ -2496,7 +2873,13 @@ begin
       begin
         sz := 0;
         repeat
-          Inc(sz, sr.Size);   // cộng mọi file của phần đang ghi (file chính + .part / .ytdl phụ)
+          // cộng mọi file của phần đang ghi (file chính + .part / .ytdl phụ)
+          {$IFDEF MSWINDOWS}
+          // NTFS: cỡ trong mục thư mục của file đang mở ghi (ffmpeg / yt-dlp giữ một handle) cập nhật trễ → đọc qua handle
+          Inc(sz, OpenFileSize(WorkDir + sr.Name, sr.Size));
+          {$ELSE}
+          Inc(sz, sr.Size);
+          {$ENDIF}
         until FindNext(sr) <> 0;
         FindClose(sr);
         if sz <> lastSz then
@@ -3334,6 +3717,10 @@ begin
     RefreshUploadRule;
     SetState(FJob, jsUploading);
     SetMsg(FJob, ExtractFileName(f));
+    // khung giờ đã giao (Lịch đăng) – cả khi đăng tiếp lần trước (hết hạn mức…): không đăng sớm hơn lịch
+    FSlot := 0;
+    if FJob.SchedAt <> '' then
+      SchedParse(FJob.SchedAt, FSlot);
     if FJob.PostTitle <> '' then
     begin
       // đăng tiếp lần trước → đúng nội dung đã chốt
@@ -3343,14 +3730,15 @@ begin
     end
     else
     begin
-      FSlot := 0;
       if FJob.SchedAt <> '' then
         SchedParse(FJob.SchedAt, FSlot)   // đã giao giờ trước đó (tới giờ / đăng tiếp) – không giao lại
       else if FRule.PostEvery > 0 then
       begin
         FSlot := RuleSlot(FRule);
         HistSetSched(FJob.HistTime, f, SchedIso(FSlot), FRule.Name);
+        JobMgr.Lock;
         FJob.SchedAt := SchedIso(FSlot);
+        JobMgr.Unlock;
       end;
       PrepSubs(f, vars);
       // chốt nội dung đăng MỘT lần (biến ngẫu nhiên bốc ở đây)
@@ -3508,6 +3896,7 @@ end;
 
 initialization
   JobMgr := TJobMgr.Create;
+  CleanBusyFiles := @JobBusyFiles;
 
 finalization
   JobMgr.Free;

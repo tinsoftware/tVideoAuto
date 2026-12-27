@@ -12,7 +12,7 @@ unit tva_youtube;
 interface
 
 uses
-  Classes, SysUtils, fpjson, jsonparser;
+  Classes, SysUtils, fpjson, jsonparser, tva_sys;
 
 type
   TYtAccount = record
@@ -22,7 +22,6 @@ type
   TYtAccounts = array of TYtAccount;
 
   TPctEvent = procedure(Pct: Double) of object;
-  TYtAbort = function: Boolean of object;   // True = dừng việc đang gửi (bấm Dừng / thoát app)
 
 { mã hóa bí mật lưu trên máy (Windows: DPAPI – chỉ tài khoản Windows này mở được; nơi khác: base64) }
 function Protect(const S: string): string;
@@ -51,7 +50,7 @@ function YtUploadQuotaHit: Boolean;
 { tiêu đề YouTube: ≤ 100 ký tự (không byte), không cắt đôi emoji / chữ }
 function CleanTitle(const S: string): string;
 function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string; PublishAt: TDateTime;
-  OnPct: TPctEvent; out VideoId, Err: string; Abort: TYtAbort = nil): Boolean;
+  OnPct: TPctEvent; out VideoId, Err: string; Abort: TStopCheck = nil): Boolean;
 { giờ công khai theo lịch của quy tắc (TRule.UploadSchedule) tính từ ANow; 0 = không lên lịch / sai cú pháp }
 function YtPublishAt(const Sched: string; ANow: TDateTime): TDateTime;
 { chuẩn hóa lịch người dùng nhập: Mode 1 = sau N giờ, 2 = lúc HH:MM; '' nếu sai }
@@ -63,6 +62,8 @@ function YtScheduleText(const Sched: string): string;
 function YtUploadCaption(const AccountId, VideoId, SrtFile, Lang: string; out Err: string): Boolean;
 { đặt ảnh bìa tùy chỉnh (thumbnails.set, JPG/PNG < 2 MB) – kênh phải đã xác minh số điện thoại }
 function YtSetThumbnail(const AccountId, VideoId, ImgFile: string; out Err: string): Boolean;
+{ đổi giờ tự công khai của video đang Riêng tư (videos.update part=status, 50 đơn vị) – Lịch đăng kéo thả }
+function YtSetPublishAt(const AccountId, VideoId: string; At: TDateTime; out Err: string): Boolean;
 
 { dùng chung cho các nền tảng khác (tva_uploaders) }
 function Curl: string;
@@ -79,7 +80,7 @@ function OAuthLoopback(const AuthUrl: string; Port: Integer; const State, Who: s
 implementation
 
 uses
-  {$IFDEF UNIX}BaseUnix,{$ENDIF} base64, ssockets, StrUtils, DateUtils, tva_sys, tva_model, tva_i18n, tva_ytquota;
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} base64, ssockets, StrUtils, DateUtils, tva_model, tva_i18n, tva_ytquota;
 
 const
   AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -682,6 +683,39 @@ begin
   end;
 end;
 
+function YtSetPublishAt(const AccountId, VideoId: string; At: TDateTime; out Err: string): Boolean;
+var
+  at_, hdr, outp, base, js: string;
+  code: Integer;
+  d: TJSONData;
+begin
+  Result := False;
+  Err := '';
+  at_ := AccessToken(AccountId, Err);
+  if at_ = '' then
+    Exit;
+  base := GetEnvironmentVariable('TVA_YT_API');
+  if base = '' then
+    base := 'https://www.googleapis.com/youtube/v3';
+  js := '{"id":"' + VideoId + '","status":{"privacyStatus":"private","publishAt":"' +
+    FormatDateTime('yyyy-mm-dd"T"hh:nn:ss".000Z"', LocalTimeToUniversal(At)) + '"}}';   {noi18n}
+  hdr := DataDir + 'yt-hdr-' + RandomToken(6) + '.txt';
+  WriteSecretFile(hdr, 'Authorization: Bearer ' + at_);
+  try
+    d := CurlJson(['-X', 'PUT', '-H', '@' + hdr, '-H', 'Content-Type: application/json', '--data-binary', js,
+      base + '/videos?part=status'], code, outp);
+    try
+      Result := code = 200;
+      if not Result then
+        Err := ApiError(d, code);
+    finally
+      d.Free;
+    end;
+  finally
+    DeleteFile(hdr);
+  end;
+end;
+
 function GoogleApiError(D: TJSONData; Code: Integer): string;
 begin
   Result := ApiError(D, Code);
@@ -1036,7 +1070,7 @@ begin
 end;
 
 function YtUpload(const AccountId, FileName, Title, Desc, Tags, Privacy, Playlist: string; PublishAt: TDateTime;
-  OnPct: TPctEvent; out VideoId, Err: string; Abort: TYtAbort): Boolean;
+  OnPct: TPctEvent; out VideoId, Err: string; Abort: TStopCheck): Boolean;
 var
   at, hdr, meta, hdrsOut, loc, outp, body, t: string;
   o, sn, st: TJSONObject;

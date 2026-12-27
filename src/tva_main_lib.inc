@@ -659,7 +659,6 @@ begin
   Pages.ActivePage := TsProc;
 end;
 
-{ Cắt clip nổi bật: file đầu tiên đang chọn (tiêu đề lấy từ Lịch sử nếu có) }
 { Thư viện › Ảnh bìa…: chọn ảnh bìa cho video đang chọn (tva_thumbdlg) }
 procedure TMainForm.LibThumb(Sender: TObject);
 var
@@ -680,6 +679,7 @@ begin
   MessageDlg(AppName, _('Chọn video có file còn trên máy.'), mtInformation, [mbOK], 0);
 end;
 
+{ Cắt clip nổi bật: file đầu tiên đang chọn (tiêu đề lấy từ Lịch sử nếu có) }
 procedure TMainForm.LibHighlights(Sender: TObject);
 var
   sel: TIntegerDynArray;
