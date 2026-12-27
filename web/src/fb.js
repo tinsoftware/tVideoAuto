@@ -157,10 +157,11 @@ export async function fetchFb(id, opt = {}) {
   }
   if (r.status === 404) throw new TvaError('notfound');
   if (r.status === 429) throw new TvaError('busy');
-  if (r.url && /\/login|checkpoint/.test(new URL(r.url).pathname)) throw new TvaError('fblogin', 'login redirect');
-  if (!r.ok) throw new TvaError('blocked', 'HTTP ' + r.status);
-  const html = await r.text();
-  let v = findFbVideo(html, id);
+  // trang xem bắt đăng nhập (Facebook hay làm vậy với địa chỉ máy chủ / reel) → vẫn thử khung nhúng công khai bên dưới trước khi báo lỗi
+  const loginWall = !!(r.url && /\/login|checkpoint/.test(new URL(r.url).pathname));
+  if (!loginWall && !r.ok) throw new TvaError('blocked', 'HTTP ' + r.status);
+  let html = loginWall ? '' : await r.text();
+  let v = loginWall ? null : findFbVideo(html, id);
   let how = 'watch';
   if (!v) {
     // dự phòng: khung nhúng video công khai của Facebook (plugins/video.php – cùng nguồn với nút Nhúng của Facebook)
@@ -170,13 +171,15 @@ export async function fetchFb(id, opt = {}) {
         headers: { 'User-Agent': UA, 'Accept-Language': opt.lang === 'en' ? 'en-US,en;q=0.8' : 'vi-VN,vi;q=0.9,en;q=0.6' },
       });
       if (e.ok) {
-        v = findFbVideo(await e.text(), id);
+        const eh = await e.text();
+        v = findFbVideo(eh, id);
         how = 'embed';
+        if (v && !html) html = eh;   // trang xem bị chặn: tiêu đề / thời lượng lấy từ khung nhúng
       }
     } catch {}
   }
   if (!v) {
-    const login = /id="login_form"|\/login\/\?next=/.test(html);
+    const login = loginWall || /id="login_form"|\/login\/\?next=/.test(html);
     // nhận ra video nhưng Facebook không đưa link file cho máy chủ → gợi ý mục Video riêng tư (dán mã nguồn) / bản máy tính
     const cnt = (k) => html.split(k).length - 1;
     const keys = ['browser_native', 'playable_url', 'progressive_url', 'hd_src', 'dash_manifest', 'BaseURL', '.mp4', 'videoId', id].map((k) => (k === id ? 'id' : k) + '=' + cnt(k)).join(' ');

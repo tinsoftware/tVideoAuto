@@ -95,6 +95,7 @@ before(async () => {
     if (req.url === '/watch/?v=1100000000000006') return res.end('<script>{"__typename":"Video","id":"1100000000000006","videoId":"1100000000000006","title":{"text":"Live mẫu"},"x":"' + 'y'.repeat(30000) + '","videoDeliveryLegacyFields":{},"progressive_urls":[{"progressive_url":"' + base.replace(/\//g, '\\/') + '\\/fbfile\\/sd6.mp4","failure_reason":null,"metadata":{"quality":"SD"}},{"progressive_url":"' + base.replace(/\//g, '\\/') + '\\/fbfile\\/hd6.mp4","failure_reason":null,"metadata":{"quality":"HD"}}]}</script>');
     if (req.url === '/watch/?v=1100000000000004' || req.url === '/watch/?v=1100000000000005') return res.end('<html><meta property="og:title" content="Livestream cũ mẫu"><script>{"videoId":"' + req.url.slice(-16) + '"}</script></html>');
     if (req.url.startsWith('/plugins/video.php')) {
+      if (req.url.includes('1100000000000008')) return res.end('<meta property="og:title" content="Reel nhúng mẫu"><script>{"hd_src":"' + String(base + '/fbfile/hd.mp4?x=8') + '"}</script>');
       if (req.url.includes('1100000000000004')) return res.end('<script>{"hd_src":"' + String(base + '/fbfile/hd.mp4?x=1&y=2') + '","sd_src":"' + String(base + '/fbfile/sd.mp4') + '"}</script>');
       return res.end('<html></html>');
     }
@@ -104,6 +105,11 @@ before(async () => {
     }
     if (req.url === '/share/ThOgPage1') return res.end('<html><head><meta property="og:url" content="https://www.threads.com/@kenh.th/post/THvid0001"></head></html>');
     if (req.url === '/share/v/AppLink01/') return res.end('<meta property="al:android:url" content="fb://video/?id=1100000000000001">');
+    if (req.url === '/watch/?v=1100000000000008') {
+      res.writeHead(302, { location: '/login/?next=' + encodeURIComponent('https://www.facebook.com/reel/1100000000000008/') });
+      return res.end();
+    }
+    if (req.url.startsWith('/login/')) return res.end('<html><form id="login_form"></form></html>');
     if (req.url === '/watch/?v=1100000000000002') return res.end('<html><form id="login_form"></form></html>');
     if (req.url === '/watch/?v=1100000000000003') {
       res.statusCode = 302;
@@ -425,6 +431,13 @@ test('Facebook: Full HD (DASH hình + tiếng riêng) → nút ghép trên trìn
   // luồng hình qua /api/v1/file (cùng nguồn – trang tải bằng fetch rồi ghép)
   const r = await call(v[0].url);
   assert.equal(r.status, 200);
+});
+
+test('Facebook: trang xem chuyển sang đăng nhập (reel / máy chủ bị chặn) → vẫn lấy được qua khung nhúng công khai', async () => {
+  const j = await resolve('https://www.facebook.com/reel/1100000000000008/');
+  assert.equal(j.ok, true, JSON.stringify(j));
+  assert.equal(j.title, 'Reel nhúng mẫu');
+  assert.ok(j.files.some((f) => f.kind === 'video'));
 });
 
 test('Facebook: bắt đăng nhập → báo dùng bản máy tính', async () => {
