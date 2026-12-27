@@ -89,7 +89,7 @@ const SEC = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'DENY',
 };
-const CSP = "default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const CSP = "default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
@@ -191,7 +191,17 @@ async function resolve(req, env) {
       cover: it.cover,
       duration: it.duration,
       note: it.note || '',
-      files: it.files.map((f) => ({ kind: f.kind || 'video', ext: f.ext || (f.kind === 'image' ? 'jpg' : 'mp4'), q: f.q || '', hd: f.hd, part: f.part, size: f.size || 0, duration: f.duration, url: '/api/v1/file?p=' + tg.p + '&id=' + encodeURIComponent(it.id) + '&i=' + f.index + '&l=' + lang })),
+      // merge: bản chỉ có hình (DASH) – trang tải cả bản tiếng (mergeUrl) rồi ghép trên trình duyệt (public/merge.js)
+      // hiển thị: video (từng part, cao trước) → âm thanh → ảnh; f.index giữ nguyên cho /api/v1/file
+      files: [...it.files].sort((a, b) => {
+        const k = (f) => ({ video: 0, audio: 1, image: 2 })[f.kind || 'video'] ?? 3;
+        return k(a) - k(b) || (k(a) === 0 ? (a.part ?? 0) - (b.part ?? 0) || (b.h || 0) - (a.h || 0) : 0);
+      }).map((f) => {
+        const fu = (i) => '/api/v1/file?p=' + tg.p + '&id=' + encodeURIComponent(it.id) + '&i=' + i + '&l=' + lang;
+        const o = { kind: f.kind || 'video', ext: f.ext || (f.kind === 'image' ? 'jpg' : 'mp4'), q: f.q || '', hd: f.hd, part: f.part, size: f.size || 0, duration: f.duration, url: fu(f.index) };
+        if (f.merge != null) o.mergeUrl = fu(f.merge);
+        return o;
+      }),
     });
   } catch (e) {
     if (e instanceof TvaError) {

@@ -189,6 +189,8 @@ export async function fetchFb(id, opt = {}) {
   };
   const ms = /"playable_duration_in_ms":(\d+)/.exec(html);
   const aud = findFbAudio(html);
+  // Full HD (1080p…): Facebook để hình và tiếng ở 2 file DASH → trang GHÉP NGAY TRÊN TRÌNH DUYỆT (public/merge.js), máy chủ chỉ chuyển dữ liệu
+  const dash = aud ? findFbDash(html).filter((d) => d.h > 720) : [];
   const owner = /"owner":\{"__typename":"(?:User|Page)","name":"((?:[^"\\]|\\.)*)"/.exec(html);
   return {
     id,
@@ -197,7 +199,12 @@ export async function fetchFb(id, opt = {}) {
     handle: '',
     cover: meta('image'),
     duration: ms ? Number(ms[1]) / 1000 : 0,
-    files: [...v.all.map((x, i) => ({ index: i, part: 0, url: x.url, hd: x.hd, q: x.hd ? 'HD' : 'SD', duration: ms ? Number(ms[1]) / 1000 : 0 })), ...(aud ? [{ index: v.all.length, kind: 'audio', ext: 'm4a', url: aud }] : [])],
+    // index = vị trí trong mảng (/api/v1/file lấy theo vị trí) – bản DASH để cuối, worker xếp lại khi hiển thị (cao nhất trước)
+    files: [
+      ...v.all.map((x, i) => ({ index: i, part: 0, url: x.url, hd: x.hd, q: x.hd ? 'HD' : 'SD', duration: ms ? Number(ms[1]) / 1000 : 0 })),
+      ...(aud ? [{ index: v.all.length, kind: 'audio', ext: 'm4a', url: aud }] : []),
+      ...dash.map((d, i) => ({ index: v.all.length + 1 + i, part: 0, url: d.url, hd: true, h: d.h, q: d.h + 'p', merge: v.all.length, duration: ms ? Number(ms[1]) / 1000 : 0 })),
+    ],
   };
 }
 
@@ -206,6 +213,28 @@ export function findFbAudio(html) {
   const s = String(html).replace(/\\+\//g, '/').replace(/\\+"/g, '"').replace(/\\+u0026|&amp;/g, '&').replace(/\\+u003[cC]/g, '<').replace(/\\+u003[eE]/g, '>').replace(/\\+n/g, ' ');
   const m = /<Representation\b[^>]*mimeType="audio\/mp4"[^>]*>[\s\S]*?<BaseURL>(https?:[^<]+)<\/BaseURL>/.exec(s);
   return m ? m[1] : '';
+}
+
+/**
+ * bản hình riêng (video/mp4, chỉ hình) trong dash_manifest – cao nhất trước, mỗi độ cao một bản (bitrate lớn nhất).
+ * Chỉ dùng khi có bản tiếng riêng (findFbAudio) để ghép trên trình duyệt.
+ */
+export function findFbDash(html) {
+  const s = String(html).replace(/\\+\//g, '/').replace(/\\+"/g, '"').replace(/\\+u0026|&amp;/g, '&').replace(/\\+u003[cC]/g, '<').replace(/\\+u003[eE]/g, '>').replace(/\\+n/g, ' ');
+  const by = new Map();
+  for (const m of s.matchAll(/<Representation\b([^>]*)>([\s\S]*?)<\/Representation>/g)) {
+    const a = m[1];
+    if (!/mimeType="video\/mp4"/.test(a)) continue;
+    const u = /<BaseURL>(https?:[^<]+)<\/BaseURL>/.exec(m[2]);
+    const w = Number((/\bwidth="(\d+)"/.exec(a) || [])[1] || 0);
+    const h = Number((/\bheight="(\d+)"/.exec(a) || [])[1] || 0);
+    const bw = Number((/\bbandwidth="(\d+)"/.exec(a) || [])[1] || 0);
+    if (!u || !w || !h) continue;
+    const short = Math.min(w, h);   // video dọc: cạnh ngắn là "p"
+    const old = by.get(short);
+    if (!old || bw > old.bw) by.set(short, { url: u[1], w, h: short, bw });
+  }
+  return [...by.values()].sort((a, b) => b.h - a.h);
 }
 
 /** máy chủ file thuộc Facebook (*.fbcdn.net, https) – base: máy chủ giả khi kiểm thử */

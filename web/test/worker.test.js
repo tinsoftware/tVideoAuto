@@ -84,6 +84,14 @@ before(async () => {
         '{"videoId":"1100000000000001","playable_duration_in_ms":21500,"owner":{"__typename":"Page","name":"Trang M\\u1eabu"},"browser_native_sd_url":"' + esc(base + '/fbfile/sd.mp4?x=1&y=2') + '","browser_native_hd_url":"' + esc(base + '/fbfile/hd.mp4?x=1&y=2') + '"}' +
         '</script></body></html>');
     }
+    if (req.url === '/watch/?v=1100000000000007') {
+      // Full HD chỉ có ở DASH (hình riêng + tiếng riêng) – trang ghép trên trình duyệt
+      const e = (u) => u.replace(/\//g, '\\/');
+      const rep = (mt, w, h, bw, u) => '\\u003CRepresentation mimeType=\\"' + mt + '\\"' + (w ? ' width=\\"' + w + '\\" height=\\"' + h + '\\"' : '') + ' bandwidth=\\"' + bw + '\\">\\u003CBaseURL>' + e(u) + '\\u003C\\/BaseURL>\\u003C\\/Representation>';
+      return res.end('<script>{"videoId":"1100000000000007","playable_duration_in_ms":6000,"browser_native_hd_url":"' + e(base + '/fbfile/hd7.mp4') + '","dash_manifest":"\\u003CMPD>' +
+        rep('video/mp4', 1920, 1080, 4000000, base + '/fbfile/v1080.mp4?a=1&b=2') + rep('video/mp4', 1920, 1080, 2000000, base + '/fbfile/v1080lo.mp4') + rep('video/mp4', 1280, 720, 1500000, base + '/fbfile/v720.mp4') +
+        rep('audio/mp4', 0, 0, 128000, base + '/fbfile/a7.mp4') + '\\u003C\\/MPD>"}</script>');
+    }
     if (req.url === '/watch/?v=1100000000000006') return res.end('<script>{"__typename":"Video","id":"1100000000000006","videoId":"1100000000000006","title":{"text":"Live mẫu"},"x":"' + 'y'.repeat(30000) + '","videoDeliveryLegacyFields":{},"progressive_urls":[{"progressive_url":"' + base.replace(/\//g, '\\/') + '\\/fbfile\\/sd6.mp4","failure_reason":null,"metadata":{"quality":"SD"}},{"progressive_url":"' + base.replace(/\//g, '\\/') + '\\/fbfile\\/hd6.mp4","failure_reason":null,"metadata":{"quality":"HD"}}]}</script>');
     if (req.url === '/watch/?v=1100000000000004' || req.url === '/watch/?v=1100000000000005') return res.end('<html><meta property="og:title" content="Livestream cũ mẫu"><script>{"videoId":"' + req.url.slice(-16) + '"}</script></html>');
     if (req.url.startsWith('/plugins/video.php')) {
@@ -403,6 +411,20 @@ test('Facebook: lấy đúng video (không lấy video gợi ý), ưu tiên HD',
   assert.equal(await (await call(g.files[0].url)).status, 200);
   assert.match(seen.at(-1).url, /hd6\.mp4$/);
   assert.equal(parseFbUrl('https://www.facebook.com/ten.mau.123/videos/1100000000000001').id, '1100000000000001');
+});
+
+test('Facebook: Full HD (DASH hình + tiếng riêng) → nút ghép trên trình duyệt (mergeUrl), không thêm bản ≤ 720p', async () => {
+  const j = await resolve('https://www.facebook.com/watch/?v=1100000000000007');
+  assert.equal(j.ok, true, JSON.stringify(j));
+  const v = j.files.filter((f) => f.kind === 'video');
+  assert.equal(v[0].q, '1080p');
+  assert.ok(v[0].mergeUrl, JSON.stringify(v[0]));
+  assert.equal(v.filter((f) => f.mergeUrl).length, 1, 'mỗi độ cao một bản (bitrate lớn nhất), bỏ 720p DASH');
+  const a = j.files.find((f) => f.kind === 'audio');
+  assert.equal(a.url, v[0].mergeUrl);
+  // luồng hình qua /api/v1/file (cùng nguồn – trang tải bằng fetch rồi ghép)
+  const r = await call(v[0].url);
+  assert.equal(r.status, 200);
 });
 
 test('Facebook: bắt đăng nhập → báo dùng bản máy tính', async () => {

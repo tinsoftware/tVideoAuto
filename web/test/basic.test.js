@@ -47,7 +47,7 @@ test('ads.txt, mã chèn, SEO trang chủ, CSP mở host quảng cáo', async ()
   assert.match(h, /<body[^>]*><!--body-->/);
   assert.match(h, /<!--foot--><\/body>/);
   const csp = r.headers.get('content-security-policy');
-  assert.match(csp, /script-src 'unsafe-inline' https:\/\/pagead2\.googlesyndication\.com/);
+  assert.match(csp, /script-src 'self' 'unsafe-inline' https:\/\/pagead2\.googlesyndication\.com/);
   assert.match(csp, /frame-src [^;]*doubleclick/);
   // trang nền tảng: giữ tiêu đề riêng, vẫn có mã chèn
   const fb = await (await get('/facebook')).text();
