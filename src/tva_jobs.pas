@@ -2089,14 +2089,14 @@ begin
   if FRule.Loudnorm and not UpAbort then
   begin
     SetMsg(FJob, _('Đo âm lượng…'));
-    if PfMeasureLufs(F, lufs) and PfNeedsNormalize(lufs) then
+    if PfMeasureLufs(F, lufs, @UpAbort) and PfNeedsNormalize(lufs) and not UpAbort then
     begin
       SetMsg(FJob, Format(_('Chuẩn âm lượng (%.1f → -14 LUFS)…'), [lufs]));
       // thư mục tạm riêng, GIỮ TÊN FILE GỐC – nơi lấy tên file (Drive / FTP, Telegram…) thấy đúng tên, không ghi đè nhau
       normDir := DataDir + 'up-norm-' + RandomToken(8) + PathDelim;
       ForceDirectories(normDir);
       normTmp := normDir + ChangeFileExt(ExtractFileName(F), '.mp4');
-      if PfNormalize(F, normTmp, err) then
+      if PfNormalize(F, normTmp, err, @UpAbort) then
       begin
         upF := normTmp;
         JobMgr.Event(Format(_('Đã chuẩn âm lượng %.1f → -14 LUFS: %s'), [lufs, ExtractFileName(F)]));

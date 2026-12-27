@@ -341,7 +341,7 @@ procedure AddCommonArgs(A: TStrings; P: TPlatform);
 var
   t: TToolInfo;
   s: TSettings;
-  ck, ckErr: string;
+  ck, ckErr, v: string;
 begin
   t := ToolInfo(False);
   s := Store.Settings;
@@ -383,11 +383,8 @@ begin
     A.Add('--cookies-from-browser');
     A.Add(s.CookiesBrowser);
   end;
-  if s.Proxy <> '' then
-  begin
-    A.Add('--proxy');
-    A.Add(s.Proxy);
-  end;
+  for v in YtdlpProxyArgs(s.Proxy) do   // có mật khẩu → file cấu hình 0600, không để trên dòng lệnh
+    A.Add(v);
   {$IFDEF WINDOWS}
   A.Add('--windows-filenames');
   {$ENDIF}

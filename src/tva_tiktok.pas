@@ -131,8 +131,7 @@ begin
       Exit;
     // chỉ đọc địa chỉ chuyển hướng của từng bước (không theo -L, không lưu nội dung)
     a := ['-sS', '-o', {$IFDEF WINDOWS}'NUL'{$ELSE}'/dev/null'{$ENDIF}, '-m', '15', '-A', UA, '-w', '%{redirect_url}'];
-    if st.Proxy <> '' then
-      a := Concat(a, ['-x', st.Proxy]);
+    a := Concat(a, CurlProxyArgs(st.Proxy));
     a := Concat(a, [Result]);
     if Pos('tiktok.com', LowerCase(Result)) > 0 then
       PoliteWait('tiktok');
@@ -233,6 +232,7 @@ end;
 
 function HttpGet(const Url: string; out Err: string; out Limited: Boolean): string;
 var
+  pv: string;
   a: array of string;
   procedure Add(const V: string);
   begin
@@ -266,11 +266,8 @@ begin
     Add('-b');
     Add(ck);
   end;
-  if st.Proxy <> '' then
-  begin
-    Add('-x');
-    Add(st.Proxy);
-  end;
+  for pv in CurlProxyArgs(st.Proxy) do
+    Add(pv);
   Add('-w');
   Add(HTTP_TAG + '%{http_code}');
   Add(Url);

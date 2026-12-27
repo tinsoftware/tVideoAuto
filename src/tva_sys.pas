@@ -55,6 +55,10 @@ function EnvUtf8(const Name: string): string;
 function ArgCount: Integer;
 function Arg(I: Integer): string;
 function DataDir: string;          // cấu hình, lịch sử, danh sách đã tải
+{ tham số proxy cho curl / yt-dlp: proxy có tên + mật khẩu (user:pass@) → ghi vào file cấu hình 0600 trong DataDir và trỏ tới file
+  (-K / --config-locations), KHÔNG để mật khẩu trên dòng lệnh (ai trên máy cũng xem được trong danh sách tiến trình) }
+function CurlProxyArgs(const Proxy: string): TStringArray;
+function YtdlpProxyArgs(const Proxy: string): TStringArray;
 function ToolsDir: string;         // yt-dlp, ffmpeg, deno tải về tự động
 { cookie do Trình duyệt trong app (Windows, WebView2) ghi ra – định dạng Netscape cho yt-dlp --cookies }
 function AppCookiesFile: string;
@@ -748,7 +752,77 @@ begin
   {$ENDIF}
 end;
 
+var
+  GProxyLock: TRTLCriticalSection;
+  GProxyCurl, GProxyYt: string;   // nội dung đã ghi (không ghi lại mỗi lần gọi)
+
+procedure WriteProxyConf(const FN, Content: string; var Last: string);
+var
+  fs: TFileStream;
+begin
+  EnterCriticalSection(GProxyLock);
+  try
+    if (Last = Content) and FileExists(FN) then
+      Exit;
+    fs := TFileStream.Create(FN, fmCreate);
+    try
+      {$IFDEF UNIX}
+      FpChmod(FN, &600);   // chỉ chủ máy đọc – trước khi ghi mật khẩu
+      {$ENDIF}
+      if Content <> '' then
+        fs.WriteBuffer(Content[1], Length(Content));
+    finally
+      fs.Free;
+    end;
+    Last := Content;
+  finally
+    LeaveCriticalSection(GProxyLock);
+  end;
+end;
+
+function ProxyHasSecret(const Proxy: string): Boolean;
+var
+  p: Integer;
+begin
+  p := Pos('://', Proxy);
+  if p = 0 then
+    p := 1
+  else
+    Inc(p, 3);
+  Result := Pos('@', Copy(Proxy, p, MaxInt)) > 0;
+end;
+
+function CurlProxyArgs(const Proxy: string): TStringArray;
+var
+  fn: string;
+begin
+  Result := nil;
+  if Proxy = '' then
+    Exit;
+  if not ProxyHasSecret(Proxy) then
+    Exit(['-x', Proxy]);
+  fn := DataDir + 'proxy-curl.conf';
+  WriteProxyConf(fn, 'proxy = "' + StringReplace(StringReplace(Proxy, '\', '\\', [rfReplaceAll]), '"', '\"', [rfReplaceAll]) + '"' + LineEnding,
+    GProxyCurl);   {noi18n}
+  Result := ['-K', fn];
+end;
+
+function YtdlpProxyArgs(const Proxy: string): TStringArray;
+var
+  fn: string;
+begin
+  Result := nil;
+  if Proxy = '' then
+    Exit;
+  if not ProxyHasSecret(Proxy) then
+    Exit(['--proxy', Proxy]);
+  fn := DataDir + 'proxy-ytdlp.conf';
+  WriteProxyConf(fn, '--proxy "' + StringReplace(Proxy, '"', '\"', [rfReplaceAll]) + '"' + LineEnding, GProxyYt);   {noi18n}
+  Result := ['--config-locations', fn];
+end;
+
 initialization
+  InitCriticalSection(GProxyLock);
   // số của ffmpeg / yt-dlp / JSON luôn dùng dấu chấm thập phân – Windows tiếng Việt (dấu phẩy) đọc sai thời lượng, tiến độ…
   DefaultFormatSettings.DecimalSeparator := '.';
   DefaultFormatSettings.ThousandSeparator := ',';
@@ -758,5 +832,6 @@ initialization
   {$ENDIF}
 
 finalization
+  DoneCriticalSection(GProxyLock);
   GLock.Free;
 end.

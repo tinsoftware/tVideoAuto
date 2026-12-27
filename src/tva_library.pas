@@ -132,6 +132,12 @@ type
     property Errs: TStringArray read FErr;    // '' = thành công (chỉ đọc sau khi Done)
   end;
 
+{ file còn trên máy? – trả kết quả đã biết (chưa biết → True), việc kiểm tra thật chạy ở luồng nền: ổ mạng / USB đã rút không làm
+  đơ giao diện (FileExists trên đường dẫn mạng mất kết nối có thể chờ vài giây mỗi file). Kết quả cũ hơn 60 giây được kiểm lại. }
+function FileExistsCached(const FN: string): Boolean;
+{ tăng mỗi khi luồng nền biết thêm kết quả khác với điều đã trả – giao diện so số này để vẽ lại }
+function FileCheckVersion: Integer;
+
 implementation
 
 uses
@@ -838,7 +844,110 @@ begin
     FormatDateTime('yyyy-mm-dd hh:nn:ss', It.MTime) + ',' + It.Ext + ',' + CsvField(Source);
 end;
 
+type
+  TFileCheckThread = class(TThread)
+  protected
+    procedure Execute; override;
+  end;
+
+var
+  GFcLock: TRTLCriticalSection;
+  GFcKnown: TStringList;      // đường dẫn (sắp xếp – tìm nhị phân) → Objects = giây lúc kiểm × 2 + 1 nếu file còn
+  GFcQueue: TStringList;
+  GFcThread: TFileCheckThread = nil;
+  GFcVer: Integer = 0;
+  GFcEvent: PRTLEvent = nil;
+
+function FcNowSec: PtrInt;
+begin
+  Result := PtrInt(GetTickCount64 div 1000);
+end;
+
+function FileExistsCached(const FN: string): Boolean;
+var
+  k: Integer;
+begin
+  Result := True;
+  if FN = '' then
+    Exit(False);
+  EnterCriticalSection(GFcLock);
+  try
+    k := GFcKnown.IndexOf(FN);
+    if k >= 0 then
+    begin
+      Result := Odd(PtrInt(GFcKnown.Objects[k]));
+      if FcNowSec - PtrInt(GFcKnown.Objects[k]) div 2 < 60 then
+        Exit;
+    end;
+    if GFcQueue.IndexOf(FN) < 0 then
+      GFcQueue.Add(FN);
+    if GFcThread = nil then
+    begin
+      GFcEvent := RTLEventCreate;
+      GFcThread := TFileCheckThread.Create(False);
+    end;
+  finally
+    LeaveCriticalSection(GFcLock);
+  end;
+  RTLEventSetEvent(GFcEvent);
+end;
+
+function FileCheckVersion: Integer;
+begin
+  Result := InterLockedExchangeAdd(GFcVer, 0);
+end;
+
+procedure TFileCheckThread.Execute;
+var
+  fn: string;
+  ex: Boolean;
+  k: Integer;
+begin
+  while not Terminated do
+  begin
+    fn := '';
+    EnterCriticalSection(GFcLock);
+    try
+      if GFcQueue.Count > 0 then
+      begin
+        fn := GFcQueue[0];
+        GFcQueue.Delete(0);
+      end;
+    finally
+      LeaveCriticalSection(GFcLock);
+    end;
+    if fn = '' then
+    begin
+      RTLEventWaitFor(GFcEvent, 1000);
+      Continue;
+    end;
+    ex := FileExists(fn);   // có thể chậm (ổ mạng) – ngoài khoá, ngoài luồng giao diện
+    EnterCriticalSection(GFcLock);
+    try
+      k := GFcKnown.IndexOf(fn);
+      if k < 0 then
+      begin
+        if GFcKnown.Count > 20000 then
+          GFcKnown.Clear;   // giữ gọn – lần sau kiểm lại
+        k := GFcKnown.Add(fn);
+        if not ex then
+          InterLockedIncrement(GFcVer);   // mặc định đã coi là còn → chỉ báo khi khác
+      end
+      else if Odd(PtrInt(GFcKnown.Objects[k])) <> ex then
+        InterLockedIncrement(GFcVer);
+      GFcKnown.Objects[k] := TObject(FcNowSec * 2 + Ord(ex));
+    finally
+      LeaveCriticalSection(GFcLock);
+    end;
+  end;
+end;
+
 initialization
+  InitCriticalSection(GFcLock);
+  GFcKnown := TStringList.Create;
+  GFcKnown.Sorted := True;
+  GFcKnown.CaseSensitive := True;
+  GFcQueue := TStringList.Create;
   GLo := UTF8Decode(VN_LO);
   GUp := UTF8Decode(VN_UP);
 end.

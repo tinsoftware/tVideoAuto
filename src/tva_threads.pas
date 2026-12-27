@@ -237,8 +237,7 @@ begin
   if WriteOut <> '' then
     a := Concat(a, ['-w', WriteOut]);
   st := Store.Settings;
-  if st.Proxy <> '' then
-    a := Concat(a, ['-x', st.Proxy]);
+  a := Concat(a, CurlProxyArgs(st.Proxy));
   a := Concat(a, [Url]);
   PoliteWait('threads');
   Result := RunCapture(CurlExe, a, Body, 40000);
@@ -357,6 +356,7 @@ end;
 
 procedure ThreadsCurlArgs(const VideoUrl, OutFile: string; A: TStrings);
 var
+  pv: string;
   st: TSettings;
 begin
   A.Clear;
@@ -366,11 +366,8 @@ begin
   A.Add('-A');
   A.Add(UA);
   st := Store.Settings;
-  if st.Proxy <> '' then
-  begin
-    A.Add('-x');
-    A.Add(st.Proxy);
-  end;
+  for pv in CurlProxyArgs(st.Proxy) do
+    A.Add(pv);
   if st.RateLimit <> '' then
   begin
     A.Add('--limit-rate');

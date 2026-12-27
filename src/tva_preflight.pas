@@ -10,7 +10,7 @@ unit tva_preflight;
 interface
 
 uses
-  Classes, SysUtils, tva_proc;
+  Classes, SysUtils, tva_proc, tva_sys;
 
 const
   PF_OK = 0;
@@ -33,9 +33,9 @@ function PfRuleOf(const Kind, Extra: string; Dur: Double): TPfRule;
 { kiểm tra một nơi đăng; Msg = lý do (đã dịch), trống khi PF_OK }
 function PfCheck(const Info: TMediaInfo; const Kind, Extra: string; out Msg: string): Integer;
 { đo độ to tích hợp (LUFS); False = không đo được (không có tiếng / lỗi ffmpeg) }
-function PfMeasureLufs(const FN: string; out Lufs: Double): Boolean;
+function PfMeasureLufs(const FN: string; out Lufs: Double; Stop: TStopCheck = nil): Boolean;
 { tạo bản chuẩn âm lượng OutFN (hình giữ nguyên) }
-function PfNormalize(const FN, OutFN: string; out Err: string): Boolean;
+function PfNormalize(const FN, OutFN: string; out Err: string; Stop: TStopCheck = nil): Boolean;
 { cần chuẩn âm lượng: lệch mục tiêu > 1,5 LU }
 function PfNeedsNormalize(Lufs: Double): Boolean;
 function PfDestName(const Kind: string): string;
@@ -43,7 +43,7 @@ function PfDestName(const Kind: string): string;
 implementation
 
 uses
-  Math, StrUtils, tva_sys, tva_i18n, tva_uploaders;
+  Math, StrUtils, tva_i18n, tva_uploaders;
 
 function PfDestName(const Kind: string): string;
 begin
@@ -163,7 +163,7 @@ begin
     Add(PF_WARN, _('video không có tiếng'));
 end;
 
-function PfMeasureLufs(const FN: string; out Lufs: Double): Boolean;
+function PfMeasureLufs(const FN: string; out Lufs: Double; Stop: TStopCheck): Boolean;
 var
   ff, outp, v: string;
   p, q: Integer;
@@ -175,7 +175,7 @@ begin
     Exit;
   // chỉ giải mã tiếng (-vn): nhanh cả với video dài
   RunCapture(ff, ['-hide_banner', '-nostats', '-i', FN, '-vn', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json',
-    '-f', 'null', '-'], outp, 30 * 60 * 1000);   {noi18n}
+    '-f', 'null', '-'], outp, 30 * 60 * 1000, Stop);   {noi18n}
   p := Pos('"input_i"', outp);
   if p = 0 then
     Exit;
@@ -192,7 +192,7 @@ begin
   Result := Abs(Lufs - PF_TARGET_LUFS) > 1.5;
 end;
 
-function PfNormalize(const FN, OutFN: string; out Err: string): Boolean;
+function PfNormalize(const FN, OutFN: string; out Err: string; Stop: TStopCheck): Boolean;
 var
   ff, outp: string;
 begin
@@ -206,7 +206,7 @@ begin
   DeleteFile(OutFN);
   Result := (RunCapture(ff, ['-hide_banner', '-loglevel', 'error', '-i', FN, '-map', '0:v?', '-map', '0:a?',
     '-c:v', 'copy', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k',
-    '-movflags', '+faststart', '-y', OutFN], outp, 60 * 60 * 1000) = 0) and FileExists(OutFN) and (FileSizeOf(OutFN) > 0);   {noi18n}
+    '-movflags', '+faststart', '-y', OutFN], outp, 60 * 60 * 1000, Stop) = 0) and FileExists(OutFN) and (FileSizeOf(OutFN) > 0);   {noi18n}
   if not Result then
   begin
     Err := Trim(Copy(outp, 1, 300));

@@ -168,6 +168,7 @@ type
     FHistRowId: array of Integer;    // FHist[i] → mã thẻ
     FHistNextId: Integer;
     FLibFilterT: TTimer;             // Thư viện: lọc sau khi ngừng gõ
+    FHistFcVer: Integer;             // FileCheckVersion lúc dựng Lịch sử
     FLinkMenu: TTvaPopup;          // menu chọn link đã đăng (YouTube + nền tảng khác)
     FLinkUrls, FLinkNames: array of string;
     FUpRule: string;          // quy tắc chọn lần trước ở Lịch sử › Tải lên YouTube
@@ -3283,8 +3284,11 @@ begin
     stamp := IntToStr(FileAge(HistFile)) + ':' + IntToStr(FileSizeOf(HistFile))
   else
     stamp := '';
-  if stamp <> FHistStamp then
+  if (stamp <> FHistStamp) or (FileCheckVersion <> FHistFcVer) then
+  begin
+    FHistFcVer := FileCheckVersion;
     RefreshHistory;
+  end;
 end;
 
 { lượt xem YouTube sau khi đăng: bảng – số 24 giờ (hoặc "đang chờ"); thẻ – "Lượt xem: 1.234 (24 giờ) · 5.000 (7 ngày)" }
@@ -3554,7 +3558,8 @@ begin
           end;
           Continue;
         end;
-        fileOk := (h[i].FilePath <> '') and not h[i].Deleted and FileExists(h[i].FilePath);
+        // kiểm tra file ở luồng nền (ổ mạng mất kết nối không làm đơ) – kết quả mới → FileCheckVersion đổi → vẽ lại
+        fileOk := (h[i].FilePath <> '') and not h[i].Deleted and FileExistsCached(h[i].FilePath);
         // file đã xóa sau khi tải lên / không còn trên máy → ghi rõ, kèm đường dẫn cũ
         if h[i].Deleted then
           st := Format(_('Đã xóa sau khi tải lên YouTube – %s'), [h[i].FilePath])
@@ -4928,11 +4933,13 @@ var
   k: Integer;
 begin
   Result := 0;
-  if (FN = '') or not FileExists(FN) then
+  if FN = '' then
     Exit;
-  k := FThumbIdx.IndexOf(FN);
+  k := FThumbIdx.IndexOf(FN);   // đã nạp → không hỏi ổ đĩa nữa
   if k >= 0 then
     Exit(PtrInt(FThumbIdx.Objects[k]));
+  if not FileExists(FN) then
+    Exit;
   png := TPortableNetworkGraphic.Create;
   bmp := TBitmap.Create;
   try

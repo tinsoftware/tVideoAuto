@@ -231,8 +231,7 @@ var
   i: Integer;
 begin
   Result := ['-sS', '-L', '-m', '600', '-A', AppName + '/' + AppVersion, '-H', 'Accept: application/vnd.github+json'];
-  if Store.Settings.Proxy <> '' then
-    Result := Concat(Result, ['-x', Store.Settings.Proxy]);
+  Result := Concat(Result, CurlProxyArgs(Store.Settings.Proxy));
   for i := 0 to High(Extra) do
     Result := Concat(Result, [Extra[i]]);
 end;

@@ -122,7 +122,7 @@ function ProxyArgs: TStringArray;
 begin
   Result := nil;
   if Store.Settings.Proxy <> '' then
-    Result := ['-x', Store.Settings.Proxy];
+    Result := CurlProxyArgs(Store.Settings.Proxy);
 end;
 
 function UpKindName(const Kind: string): string;
