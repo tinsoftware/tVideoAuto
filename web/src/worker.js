@@ -200,6 +200,7 @@ async function resolve(req, env) {
         const fu = (i) => '/api/v1/file?p=' + tg.p + '&id=' + encodeURIComponent(it.id) + '&i=' + i + '&l=' + lang;
         const o = { kind: f.kind || 'video', ext: f.ext || (f.kind === 'image' ? 'jpg' : 'mp4'), q: f.q || '', hd: f.hd, part: f.part, size: f.size || 0, duration: f.duration, url: fu(f.index) };
         if (f.merge != null) o.mergeUrl = fu(f.merge);
+        if (f.codec) o.codec = String(f.codec).slice(0, 40);   // trang kiểm máy có phát được không (AV1 – iPhone đời cũ không)
         return o;
       }),
     });

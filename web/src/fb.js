@@ -270,7 +270,7 @@ export async function fetchFb(id, opt = {}) {
     files: [
       ...v.all.map((x, i) => ({ index: i, part: 0, url: x.url, hd: x.hd, q: x.hd ? 'HD' : 'SD', duration: ms ? Number(ms[1]) / 1000 : 0 })),
       ...(aud ? [{ index: v.all.length, kind: 'audio', ext: 'm4a', url: aud }] : []),
-      ...dash.map((d, i) => ({ index: v.all.length + 1 + i, part: 0, url: d.url, hd: true, h: d.h, q: d.h + 'p', merge: v.all.length, duration: ms ? Number(ms[1]) / 1000 : 0 })),
+      ...dash.map((d, i) => ({ index: v.all.length + 1 + i, part: 0, url: d.url, hd: true, h: d.h, q: d.h + 'p', codec: d.codec || '', merge: v.all.length, duration: ms ? Number(ms[1]) / 1000 : 0 })),
     ],
   };
 }
