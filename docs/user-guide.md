@@ -653,7 +653,7 @@ themselves (no stretching, no black bars).
 
 - **Thumbnail text** (optional): e.g. `{title}` (the posted title) or fixed text; every variable of the posted title works – `{channel}`, `{date}`, `{random1}`… (random variables get the same value as that post's title / description), e.g. `*{random1}* {date}`. Write `*text*` to give that phrase the **accent color**
   (an accent phrase starts a new line); the font size shrinks to fit (≤ 3 lines), text is never cut. Empty = no text.
-  **Line breaks with `>`**: `Big>Coffee>Sale` → 3 lines *Big* / *Coffee* / *Sale* exactly as written (up to 5 lines; the app only shrinks the font,
+  **Line breaks with `>`**: `Daily>Recipes>Part 1` → 3 lines *Daily* / *Recipes* / *Part 1* exactly as written (up to 5 lines; the app only shrinks the font,
   it doesn't re-wrap); a line with `*…*` gets the accent color.
 - **Thumbnail theme** – color set: *Default* · *Live selling* · *Food* · *Gaming / entertainment* · *Vlog / travel* · *News*.
 - **Thumbnail layout**: *Auto* (with text → Big text + frame) · *Full frame, text below* · *Big text + frame* (text column on a color panel,

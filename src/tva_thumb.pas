@@ -548,7 +548,7 @@ var
     cur := '';
     ca := False;
     st := False;
-    // xuống hàng tay: "Em Gái>Cà Phê>Biên Hòa" → mỗi đoạn giữa dấu > là một dòng, giữ nguyên (chỉ co cỡ chữ cho vừa)
+    // xuống hàng tay: "Món ngon>Mỗi ngày>Tập 1" → mỗi đoạn giữa dấu > là một dòng, giữ nguyên (chỉ co cỡ chữ cho vừa)
     if Pos('>', t) > 0 then
     begin
       for w0 in t.Split(['>']) do

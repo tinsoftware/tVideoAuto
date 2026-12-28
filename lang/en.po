@@ -1670,8 +1670,8 @@ msgid "Dùng được mọi biến như tiêu đề đăng: {channel}, {date}, {
 msgstr "Every variable of the posted title works: {channel}, {date}, {random1}… (same values as that post's title)."
 
 #: src/tva_dialogs.pas:1349 src/tva_thumbdlg.pas:397
-msgid "Dấu > là xuống hàng: Em Gái>Cà Phê>Biên Hòa → 3 dòng đúng như viết."
-msgstr "A > starts a new line: Big>Coffee>Sale → exactly 3 lines as written."
+msgid "Dấu > là xuống hàng: Món ngon>Mỗi ngày>Tập 1 → 3 dòng đúng như viết."
+msgstr "A > starts a new line: Daily>Recipes>Part 1 → exactly 3 lines as written."
 
 #: src/tva_dialogs.pas:1353
 msgid "Chủ đề ảnh bìa"

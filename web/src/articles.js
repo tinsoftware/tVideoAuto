@@ -266,7 +266,7 @@ export const ARTICLES = [
           'Bản web: Facebook Full HD 1080p – trang tải hình và tiếng riêng rồi ghép ngay trên máy bạn, không mã hoá lại.',
           'Bản web: nút ÂM THANH (MP3) cạnh bản M4A cho mọi nền tảng có tiếng.',
           'Bản web: reel / video Facebook bị bắt đăng nhập vẫn tải được qua khung nhúng công khai của Facebook.',
-          'Ảnh bìa: dấu > là xuống hàng (Em Gái>Cà Phê>Biên Hòa → 3 dòng đúng như viết); sửa lỗi ảnh thiếu khung hình với video ghi live.',
+          'Ảnh bìa: dấu > là xuống hàng (Món ngon>Mỗi ngày>Tập 1 → 3 dòng đúng như viết); sửa lỗi ảnh thiếu khung hình với video ghi live.',
           'Lịch sử: xem và lưu ảnh bìa đã tạo / đã đăng của từng video.',
           'Tiêu đề, tên file tiếng Việt không còn vỡ chữ (VD "đẹp").',
           'Xử lý video › Cắt đoạn: gọn hơn, luôn thấy đủ thanh thời gian và các nút bên dưới.',
@@ -288,7 +288,7 @@ export const ARTICLES = [
           'Web: Facebook Full HD 1080p – the page downloads video and audio separately and merges them on your device, without re-encoding.',
           'Web: an AUDIO (MP3) button next to the M4A for every platform with audio.',
           'Web: Facebook reels / videos behind a sign-in wall download via Facebook\'s public embed.',
-          'Thumbnails: > starts a new line (Big>Coffee>Sale → 3 lines exactly as written); fixed missing frames on live recordings.',
+          'Thumbnails: > starts a new line (Daily>Recipes>Part 1 → 3 lines exactly as written); fixed missing frames on live recordings.',
           'History: view and save the thumbnail created / posted for each video.',
           'Vietnamese titles and file names no longer get garbled characters.',
           'Video tools › Cut: more compact, the timeline and the buttons below always fit.',
@@ -365,10 +365,10 @@ export const ARTICLES = [
     vi: {
       slug: 'anh-bia-xuong-hang-xem-lai-trong-lich-su', name: 'Ảnh bìa: xuống hàng và xem lại trong Lịch sử',
       title: 'Ảnh bìa tự động: tự xuống hàng bằng dấu > và xem, lưu lại ảnh đã đăng trong Lịch sử',
-      desc: 'Viết Em Gái>Cà Phê>Biên Hòa để chữ ảnh bìa ra đúng 3 dòng như ý; mọi ảnh bìa đã tạo / đã đăng được giữ lại, xem cỡ lớn và lưu từ Lịch sử.',
+      desc: 'Viết Món ngon>Mỗi ngày>Tập 1 để chữ ảnh bìa ra đúng 3 dòng như ý; mọi ảnh bìa đã tạo / đã đăng được giữ lại, xem cỡ lớn và lưu từ Lịch sử.',
       lead: 'Chữ trên ảnh bìa quyết định người xem có dừng lại không – và bạn muốn nó ngắt dòng đúng chỗ. Giờ bạn tự quyết từng dòng, còn ảnh đã đăng thì luôn tìm lại được.',
       s: [
-        ['Xuống hàng bằng dấu >', { ol: ['Quy tắc › Sửa › Tải lên YouTube › Chữ trên ảnh bìa (hoặc hộp Ảnh bìa… ở Lịch sử / Thư viện).', 'Viết dấu > ở chỗ muốn xuống hàng: Em Gái>Cà Phê>Biên Hòa → 3 dòng Em Gái / Cà Phê / Biên Hòa.', 'App giữ đúng số dòng bạn viết (tối đa 5), chỉ co cỡ chữ cho vừa – không tự ngắt khác đi.', 'Dòng có *chữ* được tô màu nhấn cả dòng; vẫn dùng được biến như {random1}, {date}.'] }],
+        ['Xuống hàng bằng dấu >', { ol: ['Quy tắc › Sửa › Tải lên YouTube › Chữ trên ảnh bìa (hoặc hộp Ảnh bìa… ở Lịch sử / Thư viện).', 'Viết dấu > ở chỗ muốn xuống hàng: Món ngon>Mỗi ngày>Tập 1 → 3 dòng Món ngon / Mỗi ngày / Tập 1.', 'App giữ đúng số dòng bạn viết (tối đa 5), chỉ co cỡ chữ cho vừa – không tự ngắt khác đi.', 'Dòng có *chữ* được tô màu nhấn cả dòng; vẫn dùng được biến như {random1}, {date}.'] }],
         ['Xem và lưu ảnh bìa trong Lịch sử', ['Ảnh bìa đã đăng (tự động hoặc chọn tay) và ảnh vừa chọn ở Ảnh bìa… được app giữ lại – còn cả khi đã xoá video.', 'Thẻ Lịch sử hiện đúng ảnh bìa đó; bấm nút nhỏ hình ảnh hoặc chuột phải › Ảnh bìa đã đăng….', 'Hộp xem ảnh cỡ lớn: LƯU ẢNH… (đặt tên theo tiêu đề đăng) · Mở ảnh.', 'Tiện để dùng lại cho Facebook, Shorts, bài quảng cáo hay gửi khách.']],
         ['Đã sửa', 'Ảnh bìa bố cục "Chữ lớn + khung hình" từ video ghi live trước đây có thể ra nền trống, thiếu hình – nay đã có đủ khung hình ở mọi bố cục và khổ ảnh.'],
       ],
@@ -378,10 +378,10 @@ export const ARTICLES = [
     en: {
       slug: 'thumbnail-line-breaks-and-history', name: 'Thumbnails: line breaks and History',
       title: 'Auto thumbnails: line breaks with > and view / save posted thumbnails in History',
-      desc: 'Write Big>Coffee>Sale to get exactly the 3 thumbnail lines you want; every created / posted thumbnail is kept, previewed large and saved from History.',
+      desc: 'Write Daily>Recipes>Part 1 to get exactly the 3 thumbnail lines you want; every created / posted thumbnail is kept, previewed large and saved from History.',
       lead: 'Thumbnail text decides whether viewers stop scrolling – and you want it to break in the right place. Now you control every line, and posted thumbnails are always easy to find again.',
       s: [
-        ['Line breaks with >', { ol: ['Rules › Edit › YouTube upload › Thumbnail text (or the Thumbnail… dialog in History / Library).', 'Put > where a new line should start: Big>Coffee>Sale → 3 lines Big / Coffee / Sale.', 'The app keeps exactly the lines you wrote (up to 5) and only shrinks the font to fit – no re-wrapping.', 'A line with *text* gets the accent color; variables like {random1}, {date} still work.'] }],
+        ['Line breaks with >', { ol: ['Rules › Edit › YouTube upload › Thumbnail text (or the Thumbnail… dialog in History / Library).', 'Put > where a new line should start: Daily>Recipes>Part 1 → 3 lines Daily / Recipes / Part 1.', 'The app keeps exactly the lines you wrote (up to 5) and only shrinks the font to fit – no re-wrapping.', 'A line with *text* gets the accent color; variables like {random1}, {date} still work.'] }],
         ['View and save thumbnails in History', ['The posted thumbnail (auto or chosen) and an image just chosen in Thumbnail… are kept by the app – even after the video is deleted.', 'The History card shows that thumbnail; click the small image button or right-click › Posted thumbnail….', 'A large preview: SAVE IMAGE… (named after the posted title) · Open image.', 'Handy for reusing on Facebook, Shorts, ads or sending to clients.']],
         ['Fixed', 'Thumbnails in the "Big text + frame" layout from live recordings could come out with an empty panel – every layout and shape now has the frame.'],
       ],

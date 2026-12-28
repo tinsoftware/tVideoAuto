@@ -403,7 +403,7 @@ VID=$(python3 -c "import json,glob,sys; print([json.load(open(f))['id'] for f in
 cat > "$PT/rules.json" <<J
 [{"name":"Đăng","folder":"","file":"post","mp4":true,"minLiveSec":0,"mergeGapMin":0,"splitMin":0,"upload":false,
   "dests":",$VID,","uploadTitle":"{title} – {random1}","uploadDesc":"Mô tả {random1}","uploadTags":"a, b",
-  "autoThumb":true,"thumbText":"Em Gái>Cà Phê>{random1}"}]
+  "autoThumb":true,"thumbText":"Món ngon>Mỗi ngày>{random1}"}]
 J
 echo '{"randomVars":[["Sáng nay","Chiều nay","Tối nay","Hôm nay"]]}' > "$PT/settings.json"
 TVA_DATA=$PT TVA_VIMEO_API=http://127.0.0.1:$UPP/vimeo "$CLI" --download "http://127.0.0.1:$PORT/clip.mp4" --rule "Đăng" \

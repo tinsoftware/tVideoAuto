@@ -1671,7 +1671,7 @@ msgid "Dùng được mọi biến như tiêu đề đăng: {channel}, {date}, {
 msgstr ""
 
 #: src/tva_dialogs.pas:1349 src/tva_thumbdlg.pas:397
-msgid "Dấu > là xuống hàng: Em Gái>Cà Phê>Biên Hòa → 3 dòng đúng như viết."
+msgid "Dấu > là xuống hàng: Món ngon>Mỗi ngày>Tập 1 → 3 dòng đúng như viết."
 msgstr ""
 
 #: src/tva_dialogs.pas:1353

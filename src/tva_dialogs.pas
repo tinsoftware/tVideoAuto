@@ -1346,7 +1346,7 @@ begin
     eThumb := f.AddEdit(_('Chữ trên ảnh bìa'), R.ThumbText,
       _('Trống = không chữ. {title} = tiêu đề đăng; *chữ* = tô màu nhấn. Cỡ chữ tự co cho vừa.') + ' ' +
         _('Dùng được mọi biến như tiêu đề đăng: {channel}, {date}, {random1}… (cùng giá trị với tiêu đề lần đăng đó).') + ' ' +
-        _('Dấu > là xuống hàng: Em Gái>Cà Phê>Biên Hòa → 3 dòng đúng như viết.'));
+        _('Dấu > là xuống hàng: Món ngon>Mỗi ngày>Tập 1 → 3 dòng đúng như viết.'));
     SetLength(thItems, THUMB_THEMES);
     for i := 0 to THUMB_THEMES - 1 do
       thItems[i] := ThumbThemeName(i);
