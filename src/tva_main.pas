@@ -1675,6 +1675,10 @@ begin
   if GetEnvironmentVariable('TVA_HFILTER') <> '' then
     HistFilterEnv(GetEnvironmentVariable('TVA_HFILTER'));
   // chụp ảnh giao diện tự động (CI / tài liệu): TVA_TAB=0..7
+  // TVA_WIN=1920x1010 (chụp ảnh / thử): cỡ cửa sổ như màn hình người dùng
+  if Pos('x', GetEnvironmentVariable('TVA_WIN')) > 1 then
+    SetBounds(0, 0, StrToIntDef(Copy(GetEnvironmentVariable('TVA_WIN'), 1, Pos('x', GetEnvironmentVariable('TVA_WIN')) - 1), Width),
+      StrToIntDef(Copy(GetEnvironmentVariable('TVA_WIN'), Pos('x', GetEnvironmentVariable('TVA_WIN')) + 1, 9), Height));
   if GetEnvironmentVariable('TVA_TAB') <> '' then
   begin
     Pages.ActivePageIndex := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_TAB'), 0), 0, Pages.PageCount - 1);

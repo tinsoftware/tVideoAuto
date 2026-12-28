@@ -568,17 +568,18 @@ begin
   IconBtn(adv, 'save', _('Lưu chuỗi hiện tại thành mẫu'), S(16) + w - S(74), y - S(2), @PSavePreset);
   IconBtn(adv, 'trash-2', _('Xóa mẫu đang chọn'), S(16) + w - S(36), y - S(2), @PDelPreset);
   Inc(y, S(38));
-  lbl := Q(adv, _('Các bước (chạy lần lượt, gộp một lần nén)'), False, S(16), y, w);
+  lbl := Q(adv, _('Các bước (chạy lần lượt, gộp một lần nén)'), False, S(16), y + S(4), w - S(120));
   lbl.Font.Color := ClrInk;
-  Inc(y, S(22));
+  // Lên / Xuống / Xóa bước cùng hàng tiêu đề (danh sách bước thấp hơn – khung Nâng cao gọn)
+  IconBtn(adv, 'arrow-up', _('Lên'), S(16) + w - S(112), y, @PStepUp);
+  IconBtn(adv, 'arrow-down', _('Xuống'), S(16) + w - S(74), y, @PStepDown);
+  IconBtn(adv, 'trash-2', _('Xóa bước'), S(16) + w - S(36), y, @PStepDel);
+  Inc(y, S(36));
   LbSteps := TListBox.Create(Self);
   LbSteps.Parent := adv;
-  LbSteps.SetBounds(S(16), y, w - S(42), S(108));
+  LbSteps.SetBounds(S(16), y, w, S(84));
   WrapBox(LbSteps);
-  IconBtn(adv, 'arrow-up', _('Lên'), S(16) + w - S(36), y, @PStepUp);
-  IconBtn(adv, 'arrow-down', _('Xuống'), S(16) + w - S(36), y + S(36), @PStepDown);
-  IconBtn(adv, 'trash-2', _('Xóa bước'), S(16) + w - S(36), y + S(72), @PStepDel);
-  Inc(y, S(116));
+  Inc(y, S(94));
   // cột phải: thêm bước + chuỗi bước (2 cột – khung Nâng cao thấp hơn một nửa)
   x2 := S(16) + w + S(28);
   y2 := y;
@@ -1049,7 +1050,7 @@ end;
 { mở Nâng cao → khung Xem trước thấp lại, nhường chỗ cho các bước xử lý }
 procedure TMainForm.PvAdvLayout;
 begin
-  ProcPreview.Height := IfThen(PnlPvAdv.Visible, S(176), S(236));
+  ProcPreview.Height := IfThen(PnlPvAdv.Visible, S(214), S(236));
 end;
 
 procedure TMainForm.PvPostChange(Sender: TObject);
