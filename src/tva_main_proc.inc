@@ -513,6 +513,7 @@ begin
   ProcPreview.Parent := PnlPvPage[3];
   ProcPreview.Align := alBottom;
   ProcPreview.Height := S(236);
+  PnlPvPage[3].OnResize := @PvPage3Resize;
   sb3 := TScrollBox.Create(Self);
   sb3.Parent := PnlPvPage[3];
   sb3.Align := alClient;
@@ -555,7 +556,7 @@ begin
   adv.BevelOuter := bvNone;
   adv.Color := ClrSoft;
   adv.Visible := False;
-  w := S(420);
+  w := S(380);   // mỗi cột khung Nâng cao (2 cột vừa phần bên trái khi Xem trước là cột phải)
   y := S(10);
   lbl := Q(adv, _('Mẫu có sẵn'), False, S(16), y, w);
   lbl.Font.Color := ClrInk;
@@ -568,7 +569,9 @@ begin
   IconBtn(adv, 'save', _('Lưu chuỗi hiện tại thành mẫu'), S(16) + w - S(74), y - S(2), @PSavePreset);
   IconBtn(adv, 'trash-2', _('Xóa mẫu đang chọn'), S(16) + w - S(36), y - S(2), @PDelPreset);
   Inc(y, S(38));
-  lbl := Q(adv, _('Các bước (chạy lần lượt, gộp một lần nén)'), False, S(16), y + S(4), w - S(120));
+  lbl := Q(adv, _('Các bước (chạy lần lượt, gộp một lần nén)'), False, S(16), y + S(4), w - S(116));
+  lbl.Hint := lbl.Caption;
+  lbl.ShowHint := True;
   lbl.Font.Color := ClrInk;
   // Lên / Xuống / Xóa bước cùng hàng tiêu đề (danh sách bước thấp hơn – khung Nâng cao gọn)
   IconBtn(adv, 'arrow-up', _('Lên'), S(16) + w - S(112), y, @PStepUp);
@@ -1047,10 +1050,30 @@ begin
   PvAdvLayout;
 end;
 
-{ mở Nâng cao → khung Xem trước thấp lại, nhường chỗ cho các bước xử lý }
+{ Xem trước: màn hình rộng → cột bên phải cao hết trang (ảnh GỐC / KẾT QUẢ lớn, các tùy chọn bên trái);
+  hẹp → nằm dưới như cũ (mở Nâng cao thì thấp lại, nhường chỗ cho các bước xử lý) }
 procedure TMainForm.PvAdvLayout;
+var
+  pw: Integer;
 begin
-  ProcPreview.Height := IfThen(PnlPvAdv.Visible, S(214), S(236));
+  pw := PnlPvPage[3].ClientWidth;
+  if pw >= S(1250) then
+  begin
+    if ProcPreview.Align <> alRight then
+      ProcPreview.Align := alRight;
+    ProcPreview.Width := Max(S(420), pw * 34 div 100);
+  end
+  else
+  begin
+    if ProcPreview.Align <> alBottom then
+      ProcPreview.Align := alBottom;
+    ProcPreview.Height := IfThen(PnlPvAdv.Visible, S(214), S(236));
+  end;
+end;
+
+procedure TMainForm.PvPage3Resize(Sender: TObject);
+begin
+  PvAdvLayout;
 end;
 
 procedure TMainForm.PvPostChange(Sender: TObject);

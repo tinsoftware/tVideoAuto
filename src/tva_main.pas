@@ -398,6 +398,7 @@ type
     procedure HistRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
     procedure HCover(Sender: TObject);
     procedure PvAdvLayout;
+    procedure PvPage3Resize(Sender: TObject);
     procedure ChanRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
     procedure FillChanCards;
     function HistSelIdx: TIntegerDynArray;

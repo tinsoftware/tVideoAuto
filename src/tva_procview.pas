@@ -377,8 +377,30 @@ end;
 
 procedure TProcPreview.LayoutParts;
 var
-  tp, h, nw, boxW: Integer;
+  tp, h, nw, boxW, boxH: Integer;
 begin
+  // cột dọc (khung cao hơn rộng – thẻ Xử lý video màn hình rộng): nút xuống hàng 2, GỐC → KẾT QUẢ cạnh nhau ở trên, diễn giải bên dưới
+  if ClientHeight > ClientWidth * 9 div 10 then
+  begin
+    tp := S(HEAD_H) + S(36);
+    h := ClientHeight - tp - S(TL_H) - S(8);
+    boxH := Max(S(120), h * 58 div 100);
+    boxW := (ClientWidth - S(12) * 2 - S(28)) div 2;
+    FRSrc := Types.Rect(S(12), tp, S(12) + boxW, tp + boxH);
+    FROut := Types.Rect(FRSrc.Right + S(28), tp, FRSrc.Right + S(28) + boxW, FRSrc.Bottom);
+    FMemo.SetBounds(S(12), FRSrc.Bottom + S(12), ClientWidth - S(24), Max(S(60), h - boxH - S(12)));
+    FRTime := Types.Rect(S(12), ClientHeight - S(TL_H), ClientWidth - S(12), ClientHeight - S(8));
+    if HandleAllocated then
+    begin
+      FBtnStart.FitWidth;
+      FBtnEnd.FitWidth;
+    end;
+    FBtnStart.SetBounds(S(12), S(HEAD_H), FBtnStart.Width, S(28));
+    FBtnPrev.SetBounds(FBtnStart.Left + FBtnStart.Width + S(4), S(HEAD_H), FBtnPrev.Width, S(28));
+    FBtnNext.SetBounds(FBtnPrev.Left + FBtnPrev.Width + S(4), S(HEAD_H), FBtnNext.Width, S(28));
+    FBtnEnd.SetBounds(FBtnNext.Left + FBtnNext.Width + S(4), S(HEAD_H), FBtnEnd.Width, S(28));
+    Exit;
+  end;
   tp := S(HEAD_H);
   h := ClientHeight - tp - S(TL_H) - S(8);
   nw := Max(S(240), ClientWidth * 36 div 100);   // cột diễn giải bên phải
@@ -673,7 +695,7 @@ begin
   sub := IfThen(FFile <> '', ExtractFileName(FFile), '');
   if FStatus <> '' then
     sub := Trim(sub + '   ' + FStatus);
-  Canvas.TextRect(Types.Rect(S(40) + Canvas.TextWidth(t) + S(30), S(8), FBtnStart.Left - S(8), S(34)),
+  Canvas.TextRect(Types.Rect(S(40) + Canvas.TextWidth(t) + S(30), S(8), IfThen(FBtnStart.Top > S(20), ClientWidth - S(8), FBtnStart.Left - S(8)), S(34)),
     S(40) + Canvas.TextWidth(t) + S(30), S(13), sub);
   Canvas.Brush.Style := bsSolid;
   if not FInfo.Ok then
