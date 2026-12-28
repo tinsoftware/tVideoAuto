@@ -4,6 +4,20 @@
 import { TvaError, UA } from './tiktok.js';
 import { scanFb } from './scan.js';
 
+// NGOẠI LỆ đã được chủ dự án đồng ý (12/2026): riêng trang Facebook gọi bằng nhãn trình duyệt Chrome – với UA thật của app,
+// Facebook trả trang rút gọn chỉ có bản 720p; trang đầy đủ (vẫn KHÔNG đăng nhập) có danh sách luồng DASH tới 1080p / 1440p
+// để ghép trên trình duyệt. Không gửi cookie, không vượt đăng nhập. Nền tảng khác vẫn dùng UA thật (tiktok.js UA).
+export const FB_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const fbHeaders = (lang) => ({
+  'User-Agent': FB_UA,
+  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept-Language': lang === 'en' ? 'en-US,en;q=0.9' : 'vi-VN,vi;q=0.9,en;q=0.6',
+  'Sec-Fetch-Mode': 'navigate',
+  'Sec-Fetch-Dest': 'document',
+  'Sec-Fetch-Site': 'none',
+  'Upgrade-Insecure-Requests': '1',
+});
+
 const FB_HOST = /^(?:(?:www|m|web|mbasic|touch)\.)?(?:facebook\.com|fb\.com)$/i;
 const FB_SHORT = /^(?:www\.)?fb\.watch$/i;
 const FB_CDN = /(?:^|\.)fbcdn\.net$/i;
@@ -153,7 +167,7 @@ export async function fetchFb(id, opt = {}) {
   try {
     r = await f(base + '/watch/?v=' + id, {
       redirect: 'follow',
-      headers: { 'User-Agent': UA, 'Accept-Language': opt.lang === 'en' ? 'en-US,en;q=0.8' : 'vi-VN,vi;q=0.9,en;q=0.6' },
+      headers: fbHeaders(opt.lang),
     });
   } catch (e) {
     throw new TvaError('upstream', String(e && e.message));
@@ -171,7 +185,7 @@ export async function fetchFb(id, opt = {}) {
     try {
       const e = await f(base + '/plugins/video.php?show_text=false&href=' + encodeURIComponent('https://www.facebook.com/video.php?v=' + id), {
         redirect: 'follow',
-        headers: { 'User-Agent': UA, 'Accept-Language': opt.lang === 'en' ? 'en-US,en;q=0.8' : 'vi-VN,vi;q=0.9,en;q=0.6' },
+        headers: fbHeaders(opt.lang),
       });
       if (e.ok) {
         const eh = await e.text();
@@ -235,10 +249,13 @@ export function findFbDash(html) {
     const w = Number((/\bwidth="(\d+)"/.exec(a) || [])[1] || 0);
     const h = Number((/\bheight="(\d+)"/.exec(a) || [])[1] || 0);
     const bw = Number((/\bbandwidth="(\d+)"/.exec(a) || [])[1] || 0);
+    const cod = (/\bcodecs="([^"]+)"/.exec(a) || [])[1] || '';
     if (!u || !w || !h) continue;
     const short = Math.min(w, h);   // video dọc: cạnh ngắn là "p"
+    // cùng độ cao: ưu tiên mã hoá phát được ở mọi nơi (H.264 > H.265 > VP9 > AV1 – iPhone cũ / Windows chưa cài AV1 không mở được), rồi bitrate lớn
+    const rank = /^avc1/.test(cod) ? 3 : /^(hvc1|hev1)/.test(cod) ? 2 : /^vp0?9/.test(cod) ? 1 : 0;
     const old = by.get(short);
-    if (!old || bw > old.bw) by.set(short, { url: u[1], w, h: short, bw });
+    if (!old || rank > old.rank || (rank === old.rank && bw > old.bw)) by.set(short, { url: u[1], w, h: short, bw, rank, codec: cod });
   }
   return [...by.values()].sort((a, b) => b.h - a.h);
 }
