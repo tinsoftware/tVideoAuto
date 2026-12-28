@@ -163,30 +163,60 @@ export function findFbVideo(html, id) {
 export async function fetchFb(id, opt = {}) {
   const f = opt.fetch || fetch;
   const base = opt.base || 'https://www.facebook.com';
-  let r;
-  try {
-    r = await f(base + '/watch/?v=' + id, {
-      redirect: 'follow',
-      headers: fbHeaders(opt.lang),
-    });
-  } catch (e) {
-    throw new TvaError('upstream', String(e && e.message));
-  }
-  if (r.status === 404) throw new TvaError('notfound');
-  if (r.status === 429) throw new TvaError('busy');
-  // trang xem bắt đăng nhập (Facebook hay làm vậy với địa chỉ máy chủ / reel) → thử trang /reel/<số>, rồi khung nhúng công khai bên dưới
+  // thử lần lượt, lấy trang đầu tiên có link video: trang xem đầy đủ (nhãn Chrome – có DASH 1080p / 1440p) → trang /reel/
+  // (nhãn Chrome) → trang xem với UA thật (từ máy chủ Cloudflare đôi khi chỉ cách này ra link) → khung nhúng (dưới)
+  const honest = { 'User-Agent': UA, 'Accept-Language': opt.lang === 'en' ? 'en-US,en;q=0.8' : 'vi-VN,vi;q=0.9,en;q=0.6' };
   const isLogin = (x) => !!(x && x.url && /\/login|checkpoint/.test(new URL(x.url).pathname));
-  if (isLogin(r)) {
+  const tries = [['watch-chrome', '/watch/?v=' + id, fbHeaders(opt.lang)], ['reel-chrome', '/reel/' + id + '/', fbHeaders(opt.lang)], ['watch', '/watch/?v=' + id, honest]];
+  let html = '';
+  let v = null;
+  let loginWall = false;
+  let lastStatus = 0;
+  let netErr = '';
+  let n404 = 0;
+  const log = [];
+  for (const [name, path, headers] of tries) {
+    let r;
     try {
-      const r2 = await f(base + '/reel/' + id + '/', { redirect: 'follow', headers: fbHeaders(opt.lang) });
-      if (r2.ok && !isLogin(r2)) r = r2;
-    } catch {}
+      r = await f(base + path, { redirect: 'follow', headers });
+    } catch (e) {
+      netErr = String(e && e.message);
+      log.push(name + ':err');
+      continue;
+    }
+    if (r.status === 429) throw new TvaError('busy');
+    lastStatus = r.status;
+    if (r.status === 404) {
+      n404++;
+      log.push(name + ':404');
+      continue;
+    }
+    if (isLogin(r)) {
+      loginWall = true;
+      log.push(name + ':login');
+      continue;
+    }
+    if (!r.ok) {
+      log.push(name + ':' + r.status);
+      continue;
+    }
+    const h = await r.text();
+    const got = findFbVideo(h, id);
+    log.push(name + ':' + (got ? 'ok' : 'nourl') + (/id="login_form"/.test(h) ? '+loginform' : ''));
+    if (!html) html = h;   // tiêu đề / thời lượng / báo lỗi
+    if (got) {
+      html = h;
+      v = got;
+      break;
+    }
   }
-  const loginWall = isLogin(r);
-  if (!loginWall && !r.ok) throw new TvaError('blocked', 'HTTP ' + r.status);
-  if (loginWall) console.log('fb', id, 'login wall (watch) → thử khung nhúng');
-  let html = loginWall ? '' : await r.text();
-  let v = loginWall ? null : findFbVideo(html, id);
+  console.log('fb', id, log.join(' '));
+  if (!v && !html && !loginWall) {
+    if (n404 === tries.length) throw new TvaError('notfound');
+    if (n404 > 0 && !netErr && lastStatus === 404) throw new TvaError('notfound');
+    if (netErr) throw new TvaError('upstream', netErr);
+    throw new TvaError('blocked', 'HTTP ' + lastStatus);
+  }
   let how = 'watch';
   if (!v) {
     // dự phòng: khung nhúng video công khai của Facebook (plugins/video.php – cùng nguồn với nút Nhúng của Facebook)
