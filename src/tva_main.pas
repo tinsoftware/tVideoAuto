@@ -292,7 +292,7 @@ type
     LblPvCount, LblPvScope, LblPvSum, LblPvSrc, LblPvCutNote, LblPvCutEmpty, LblPvPostNote: TLabel;
     BtnPvOwn, BtnPvCommon, BtnPvBack, BtnPvNext, BtnPvAll, BtnPvAdv: TTvaButton;
     BtnPvStep: array[1..4] of TTvaButton;
-    PnlPvBar, PnlPvCutOpt, PnlPvCutHost, PnlPvFmt, PnlPvAdv, PnlPvCutTop, PnlPvOutHead: TPanel;
+    PnlPvBar, PnlPvCutOpt, PnlPvCutHost, PnlPvCutSide, PnlPvCutMain, PnlPvFmt, PnlPvAdv, PnlPvCutTop, PnlPvOutHead: TPanel;
     PnlPvPage: array[1..4] of TPanel;
     CardPvCut: array[0..2] of TChoiceCard;
     CardPvFmt: array[0..3] of TChoiceCard;
@@ -399,6 +399,8 @@ type
     procedure HCover(Sender: TObject);
     procedure PvAdvLayout;
     procedure PvPage3Resize(Sender: TObject);
+    procedure PvPage2Resize(Sender: TObject);
+    procedure PvCutDock;
     procedure ChanRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
     procedure FillChanCards;
     function HistSelIdx: TIntegerDynArray;

@@ -464,9 +464,21 @@ begin
     _('Video cần xử lý khác (đoạn cắt riêng, khung khác…) thì chọn video đó rồi bật “Cài đặt riêng”.'), False, S(20), S(226), S(900));
   lbl.Height := S(44);
 
-  // ---- bước 2: Cắt đoạn
+  // ---- bước 2: Cắt đoạn – màn hình rộng: khung hình xem trước của trình cắt thành cột phải cao hết trang (PnlPvCutSide)
+  PnlPvCutSide := TPanel.Create(Self);
+  PnlPvCutSide.Parent := PnlPvPage[2];
+  PnlPvCutSide.Align := alRight;
+  PnlPvCutSide.BevelOuter := bvNone;
+  PnlPvCutSide.Color := clWhite;
+  PnlPvCutSide.Visible := False;
+  PnlPvCutMain := TPanel.Create(Self);
+  PnlPvCutMain.Parent := PnlPvPage[2];
+  PnlPvCutMain.Align := alClient;
+  PnlPvCutMain.BevelOuter := bvNone;
+  PnlPvCutMain.Color := clWhite;
+  PnlPvPage[2].OnResize := @PvPage2Resize;
   hd := TPanel.Create(Self);
-  hd.Parent := PnlPvPage[2];
+  hd.Parent := PnlPvCutMain;
   hd.Align := alTop;
   hd.Height := S(148);
   hd.BevelOuter := bvNone;
@@ -501,11 +513,11 @@ begin
   LblPvCutNote := Q(PnlPvCutOpt, '', False, S(436), S(4), S(500));
   hd.OnResize := @PvCutResize;
   PnlPvCutHost := TPanel.Create(Self);   // trình cắt nhúng (tva_hldlg)
-  PnlPvCutHost.Parent := PnlPvPage[2];
+  PnlPvCutHost.Parent := PnlPvCutMain;
   PnlPvCutHost.Align := alClient;
   PnlPvCutHost.BevelOuter := bvNone;
   PnlPvCutHost.Color := clWhite;
-  LblPvCutEmpty := Q(PnlPvPage[2], '', False, S(20), S(128), S(800));
+  LblPvCutEmpty := Q(PnlPvCutMain, '', False, S(20), S(128), S(800));
   LblPvCutEmpty.Height := S(60);
 
   // ---- bước 3: Định dạng (thẻ nhanh + Nâng cao = chuỗi bước đầy đủ) · xem trước gốc → kết quả
@@ -1071,6 +1083,32 @@ begin
   end;
 end;
 
+{ bước 2: có trình cắt + trang đủ rộng → khung hình sang cột phải cao hết trang; không thì về chỗ cũ trong trình cắt }
+procedure TMainForm.PvCutDock;
+var
+  pw: Integer;
+  wide: Boolean;
+begin
+  pw := PnlPvPage[2].ClientWidth;
+  wide := (FPvEd <> nil) and PnlPvCutHost.Visible and (pw >= S(1250));
+  if wide then
+  begin
+    PnlPvCutSide.Width := Max(S(480), pw * 36 div 100);
+    PnlPvCutSide.Visible := True;
+    CutEditorDock(FPvEd, PnlPvCutSide);
+  end
+  else
+  begin
+    CutEditorDock(FPvEd, nil);
+    PnlPvCutSide.Visible := False;
+  end;
+end;
+
+procedure TMainForm.PvPage2Resize(Sender: TObject);
+begin
+  PvCutDock;
+end;
+
 procedure TMainForm.PvPage3Resize(Sender: TObject);
 begin
   PvAdvLayout;
@@ -1238,10 +1276,12 @@ begin
         CutEditorSetMode(FPvEd, e.CutMode - 1);
         CutEditorSetSpec(FPvEd, e.Spec);
         PnlPvCutHost.Visible := True;
+        PvCutDock;
       end
       else
       begin
         PnlPvCutHost.Visible := False;
+        PvCutDock;
         LblPvCutEmpty.Visible := True;
         if e.CutMode = 0 then
           LblPvCutEmpty.Caption := _('Giữ nguyên độ dài – mỗi video ra một video.')

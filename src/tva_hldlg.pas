@@ -36,6 +36,8 @@ function CutStateDefault: TCutState;
 { tạo trình cắt cho AFile, nằm trong AParent (căn đầy), khôi phục St; trả về form (giải phóng bằng Free) }
 function CutEditorNew(AOwner: TComponent; AParent: TWinControl; const AFile: string; const St: TCutState): TForm;
 procedure CutEditorSetMode(F: TForm; M: Integer);
+{ khung hình xem trước + nút phát / đặt đầu cuối sang Host (cột phải cao hết trang – màn hình rộng); Host = nil → về chỗ cũ }
+procedure CutEditorDock(F: TForm; Host: TWinControl);
 function CutEditorGet(F: TForm): TCutState;
 { người dùng đã chỉnh tay (đổi số / độ dài, kéo mép, thêm / bỏ đoạn, bỏ tích…) }
 function CutEditorEdited(F: TForm): Boolean;
@@ -613,6 +615,8 @@ begin
 
   // ---- thân: trái = danh sách đoạn · phải = khung hình + nút; dưới = thanh thời gian
   body := TPanel.Create(Self);
+  body.Name := 'PBody';
+  body.Caption := '';
   body.Parent := Self;
   body.Align := alClient;
   body.BevelOuter := bvNone;
@@ -625,6 +629,8 @@ begin
   Bar.BorderSpacing.Left := S(4);
   Bar.BorderSpacing.Right := S(4);
   pLeft := TPanel.Create(Self);
+  pLeft.Name := 'PLeft';
+  pLeft.Caption := '';
   pLeft.Parent := body;
   pLeft.Align := alLeft;
   pLeft.Width := S(470);
@@ -678,6 +684,8 @@ begin
   LV.OnDblClick := @LVDbl;
   WrapBox(LV);
   pRight := TPanel.Create(Self);
+  pRight.Name := 'PRight';
+  pRight.Caption := '';
   pRight.Parent := body;
   pRight.Align := alClient;
   pRight.BevelOuter := bvNone;
@@ -1513,6 +1521,35 @@ begin
   f.Align := alClient;
   f.Visible := True;
   Result := f;
+end;
+
+procedure CutEditorDock(F: TForm; Host: TWinControl);
+var
+  pr, pl, bd: TComponent;
+begin
+  if F = nil then
+    Exit;
+  pr := F.FindComponent('PRight');
+  pl := F.FindComponent('PLeft');
+  bd := F.FindComponent('PBody');
+  if (pr = nil) or (pl = nil) or (bd = nil) then
+    Exit;
+  if Host <> nil then
+  begin
+    if TControl(pr).Parent <> Host then
+    begin
+      TControl(pr).Parent := Host;
+      TControl(pr).Align := alClient;
+    end;
+    TControl(pl).Align := alClient;
+  end
+  else if TControl(pr).Parent <> TWinControl(bd) then
+  begin
+    TControl(pl).Align := alLeft;
+    TControl(pl).Width := S(470);
+    TControl(pr).Parent := TWinControl(bd);
+    TControl(pr).Align := alClient;
+  end;
 end;
 
 procedure CutEditorSetMode(F: TForm; M: Integer);
