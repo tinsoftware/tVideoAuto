@@ -287,7 +287,7 @@ var
   lbl: TLabel;
   b: TTvaButton;
   k: TStepKind;
-  i, y, w: Integer;
+  i, y, w, x2, y2: Integer;
   names: array[1..4] of string;
 
   function Q(P: TWinControl; const T: string; Big: Boolean; X, AY, AW: Integer): TLabel;
@@ -525,9 +525,11 @@ begin
   PnlPvFmt.Parent := sb3;
   PnlPvFmt.BevelOuter := bvNone;
   PnlPvFmt.Color := clWhite;
-  PnlPvFmt.SetBounds(0, 0, S(1000), S(210));
-  Q(PnlPvFmt, _('Bạn sẽ đăng ở đâu?'), True, S(20), S(12), S(700));
-  Q(PnlPvFmt, _('App tự cắt khung và đổi kích thước cho đúng.'), False, S(20), S(38), S(700));
+  PnlPvFmt.SetBounds(0, 0, S(1000), S(144));
+  // gọn (12/2026): bỏ dòng phụ, thẻ thấp, ô tích + Nâng cao một hàng → chỗ cho các bước xử lý / xem trước
+  lbl := Q(PnlPvFmt, _('Bạn sẽ đăng ở đâu?'), True, S(20), S(10), S(700));
+  lbl.Hint := _('App tự cắt khung và đổi kích thước cho đúng.');
+  lbl.ShowHint := True;
   CardPvFmt[0] := Card(PnlPvFmt, _('Dọc 9:16'), _('TikTok, Shorts, Reels'), '', 1, 0, @PvFmtClick);
   CardPvFmt[1] := Card(PnlPvFmt, _('Ngang 16:9'), _('YouTube, Facebook'), '', 2, 1, @PvFmtClick);
   CardPvFmt[2] := Card(PnlPvFmt, _('Vuông 1:1'), _('Bài đăng Facebook'), '', 3, 2, @PvFmtClick);
@@ -577,28 +579,38 @@ begin
   IconBtn(adv, 'arrow-down', _('Xuống'), S(16) + w - S(36), y + S(36), @PStepDown);
   IconBtn(adv, 'trash-2', _('Xóa bước'), S(16) + w - S(36), y + S(72), @PStepDel);
   Inc(y, S(116));
+  // cột phải: thêm bước + chuỗi bước (2 cột – khung Nâng cao thấp hơn một nửa)
+  x2 := S(16) + w + S(28);
+  y2 := y;
+  y := S(10);
+  lbl := Q(adv, _('Thêm bước'), False, x2, y, w);
+  lbl.Font.Color := ClrInk;
+  Inc(y, S(22));
   CStepKind := TTvaCombo.Create(Self);
   CStepKind.Parent := adv;
   CStepKind.Style := csDropDownList;
   for k := Low(TStepKind) to High(TStepKind) do
     CStepKind.Items.Add(StepKindTitle(k));
-  CStepKind.SetBounds(S(16), y, w - S(168), S(28));
+  CStepKind.SetBounds(x2, y, w - S(168), S(28));
   CStepKind.DropDownCount := 13;
   CStepKind.OnChange := @PKindChange;
   CStepVal := TTvaCombo.Create(Self);
   CStepVal.Parent := adv;
   CStepVal.Style := csDropDown;
-  CStepVal.SetBounds(S(16) + w - S(162), y, S(122), S(28));
+  CStepVal.SetBounds(x2 + w - S(162), y, S(122), S(28));
   CStepVal.Hint := _('Chọn hoặc gõ giá trị: 9:16 · 1080 · 2 · 0:30-1:45 · 10 (phút) / 3x (phần)…');
   CStepVal.ShowHint := True;
-  b := IconBtn(adv, 'plus', _('Thêm bước'), S(16) + w - S(36), y - S(2), @PAddStep);
+  b := IconBtn(adv, 'plus', _('Thêm bước'), x2 + w - S(36), y - S(2), @PAddStep);
   b.Kind := bkPrimary;
   CStepKind.ItemIndex := Ord(skCrop);
   PKindChange(nil);
   Inc(y, S(38));
+  lbl := Q(adv, _('Chuỗi bước (sửa trực tiếp)'), False, x2, y, w);
+  lbl.Font.Color := ClrInk;
+  Inc(y, S(22));
   ESpec := TEdit.Create(Self);
   ESpec.Parent := adv;
-  ESpec.SetBounds(S(16), y, w, S(28));
+  ESpec.SetBounds(x2, y, w, S(28));
   ESpec.TextHint := 'crop=9:16;scale=1080;speed=2';
   ESpec.OnExit := @PSpecDone;
   ESpec.OnKeyDown := @PSpecKey;
@@ -610,9 +622,9 @@ begin
   LblSpec.ShowAccelChar := False;
   LblSpec.Font.Size := FS(8);
   LblSpec.Font.Color := ClrMuted;
-  LblSpec.SetBounds(S(16), y, w, S(34));
+  LblSpec.SetBounds(x2, y, w, S(34));
   Inc(y, S(40));
-  adv.SetBounds(S(20), PnlPvFmt.Height, w + S(32), y);
+  adv.SetBounds(S(20), PnlPvFmt.Height, x2 + w + S(16), Max(y, y2));
 
   // ---- bước 4: Xuất – lưu / đăng + thành phẩm
   SbPvOuts := TScrollBox.Create(Self);
@@ -730,11 +742,11 @@ var
 begin
   w := (TControl(Sender).ClientWidth - S(40) - 3 * S(12)) div 4;
   for i := 0 to 3 do
-    CardPvFmt[i].SetBounds(S(20) + i * (w + S(12)), S(62), w, S(72));
-  XPv1080.SetBounds(S(20), S(142), S(160), S(24));
-  XPvSpeed.SetBounds(S(190), S(142), S(170), S(24));
-  XPvSubs.SetBounds(S(370), S(142), S(300), S(24));
-  BtnPvAdv.SetBounds(S(20), S(172), BtnPvAdv.Width, S(30));
+    CardPvFmt[i].SetBounds(S(20) + i * (w + S(12)), S(36), w, S(62));
+  XPv1080.SetBounds(S(20), S(110), S(130), S(24));
+  XPvSpeed.SetBounds(S(156), S(110), S(140), S(24));
+  XPvSubs.SetBounds(S(302), S(110), S(270), S(24));
+  BtnPvAdv.SetBounds(S(578), S(106), BtnPvAdv.Width, S(30));
 end;
 
 { danh sách trái: mục 0 = Cài đặt chung, sau đó từng video }
@@ -1031,6 +1043,13 @@ end;
 procedure TMainForm.PvAdvClick(Sender: TObject);
 begin
   PnlPvAdv.Visible := not PnlPvAdv.Visible;
+  PvAdvLayout;
+end;
+
+{ mở Nâng cao → khung Xem trước thấp lại, nhường chỗ cho các bước xử lý }
+procedure TMainForm.PvAdvLayout;
+begin
+  ProcPreview.Height := IfThen(PnlPvAdv.Visible, S(176), S(236));
 end;
 
 procedure TMainForm.PvPostChange(Sender: TObject);

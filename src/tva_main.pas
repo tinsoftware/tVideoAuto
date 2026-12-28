@@ -397,6 +397,7 @@ type
     procedure CViewPick(Sender: TObject);
     procedure HistRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
     procedure HCover(Sender: TObject);
+    procedure PvAdvLayout;
     procedure ChanRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
     procedure FillChanCards;
     function HistSelIdx: TIntegerDynArray;
@@ -1658,6 +1659,8 @@ begin
       PvCur.CutMode := 1;
     end;
     FPvStep := EnsureRange(StrToIntDef(GetEnvironmentVariable('TVA_PROC_STEP'), 1), 1, 4);
+    PnlPvAdv.Visible := GetEnvironmentVariable('TVA_PROC_ADV') = '1';   // chụp ảnh: mở sẵn Nâng cao
+    PvAdvLayout;
     PvRefreshList;
     PvShow;
     Pages.ActivePage := TsProc;

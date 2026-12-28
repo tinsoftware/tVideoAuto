@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4297] of string = (
+  EMB_EN: array[0..4299] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -506,6 +506,8 @@ const
     'Loudness normalization failed – posting the original: ',
     'Chuẩn âm lượng trước khi đăng (-14 LUFS)',
     'Normalize loudness before posting (-14 LUFS)',
+    'Chuỗi bước (sửa trực tiếp)',
+    'Step chain (edit directly)',
     'Chuỗi xử lý',
     'Processing chain',
     'Chuỗi xử lý không có bước nào thay đổi video.',
