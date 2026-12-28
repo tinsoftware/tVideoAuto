@@ -452,6 +452,8 @@ begin
 
   // ---- đầu: tên video + trạng thái
   pTop := TPanel.Create(Self);
+  pTop.Name := 'PTop';
+  pTop.Caption := '';
   pTop.Parent := Self;
   pTop.Align := alTop;
   pTop.Height := S(58);
@@ -459,6 +461,7 @@ begin
   pTop.Color := clWhite;
   with TLabel.Create(Self) do
   begin
+    Name := 'LTitle';
     Parent := pTop;
     ShowAccelChar := False;
     Caption := ATitle;
@@ -476,6 +479,8 @@ begin
 
   // ---- hàng chế độ: [Clip nổi bật] [Chia phần] + tùy chọn của chế độ
   pMode := TPanel.Create(Self);
+  pMode.Name := 'PMode';
+  pMode.Caption := '';
   pMode.Parent := Self;
   pMode.Align := alTop;
   pMode.Top := pTop.Top + pTop.Height;
@@ -1488,6 +1493,22 @@ begin
   f.PHl.Left := S(16);
   f.PSp.Left := S(16);
   f.BorderStyle := bsNone;
+  // cỡ tối thiểu của hộp riêng (560 px cao) không áp khi nhúng – thẻ Xử lý video thấp hơn thì phần dưới (thanh thời gian,
+  // Đặt đầu / Đặt cuối / Phát đoạn) bị đẩy khuất sau chân trang
+  f.Constraints.MinWidth := 0;
+  f.Constraints.MinHeight := 0;
+  // gọn khi nhúng: tên video đã có ở "Đang chỉnh: …" phía trên → bỏ dòng tên, hàng tùy chọn và thanh thời gian thấp hơn
+  c := f.FindComponent('LTitle');
+  if c <> nil then
+    TControl(c).Visible := False;
+  c := f.FindComponent('PTop');
+  if c <> nil then
+    TControl(c).Height := S(28);
+  f.LInfo.Top := S(4);
+  c := f.FindComponent('PMode');
+  if c <> nil then
+    TControl(c).Height := S(42);
+  f.Bar.Height := S(78);
   f.Parent := AParent;
   f.Align := alClient;
   f.Visible := True;

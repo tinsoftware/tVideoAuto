@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4299] of string = (
+  EMB_EN: array[0..4297] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -711,8 +711,6 @@ const
     'Picks the best frame (sharp, well lit, prefers lively moments) and builds the thumbnail with the theme / layout below. Costs 50 quota units per video.',
     'Chọn kênh đích cho từng video',
     'Choose the target channel per video',
-    'Chọn một cách – đổi lại được bất cứ lúc nào.',
-    'Pick one – you can change it any time.',
     'Chọn một file trong danh sách để xem trước kết quả.',
     'Select a file in the list to preview the result.',
     'Chọn một hoặc nhiều video trong Lịch sử (giữ Ctrl / Shift để chọn nhiều).',

@@ -468,12 +468,11 @@ begin
   hd := TPanel.Create(Self);
   hd.Parent := PnlPvPage[2];
   hd.Align := alTop;
-  hd.Height := S(178);
+  hd.Height := S(148);
   hd.BevelOuter := bvNone;
   hd.Color := clWhite;
   PnlPvCutTop := hd;
   Q(hd, _('Lấy phần nào của video?'), True, S(20), S(12), S(700));
-  Q(hd, _('Chọn một cách – đổi lại được bất cứ lúc nào.'), False, S(20), S(38), S(700));
   CardPvCut[0] := Card(hd, _('Cả video'), _('Giữ nguyên độ dài'), 'film', 0, 0, @PvCutClick);
   CardPvCut[1] := Card(hd, _('Đoạn hay nhất'), _('App tự tìm đoạn sôi động – hợp với live dài'), 'sparkles', 0, 1, @PvCutClick);
   CardPvCut[2] := Card(hd, _('Tự chọn đoạn'), _('Kéo chọn trên thanh thời gian'), 'scissors', 0, 2, @PvCutClick);
@@ -481,7 +480,7 @@ begin
   PnlPvCutOpt.Parent := hd;
   PnlPvCutOpt.BevelOuter := bvNone;
   PnlPvCutOpt.Color := clWhite;
-  PnlPvCutOpt.SetBounds(S(20), S(146), S(900), S(26));
+  PnlPvCutOpt.SetBounds(S(20), S(116), S(900), S(26));
   lbl := Q(PnlPvCutOpt, _('Lấy'), False, 0, S(4), S(40));
   lbl.Font.Color := ClrText;
   SpPvCount := TTvaSpin.Create(Self);
@@ -506,7 +505,7 @@ begin
   PnlPvCutHost.Align := alClient;
   PnlPvCutHost.BevelOuter := bvNone;
   PnlPvCutHost.Color := clWhite;
-  LblPvCutEmpty := Q(PnlPvPage[2], '', False, S(20), S(176), S(800));
+  LblPvCutEmpty := Q(PnlPvPage[2], '', False, S(20), S(128), S(800));
   LblPvCutEmpty.Height := S(60);
 
   // ---- bước 3: Định dạng (thẻ nhanh + Nâng cao = chuỗi bước đầy đủ) · xem trước gốc → kết quả
@@ -708,7 +707,7 @@ var
 begin
   w := (TControl(Sender).ClientWidth - S(40) - 2 * S(12)) div 3;
   for i := 0 to 2 do
-    CardPvCut[i].SetBounds(S(20) + i * (w + S(12)), S(62), w, S(74));
+    CardPvCut[i].SetBounds(S(20) + i * (w + S(12)), S(40), w, S(66));
 end;
 
 procedure TMainForm.PvFmtBoxResize(Sender: TObject);
@@ -1170,7 +1169,7 @@ begin
       CardPvCut[2].Desc := _('Kéo chọn trên thanh thời gian');
     CardPvCut[2].Invalidate;
     PnlPvCutOpt.Visible := (p = nil) and (e.CutMode = 1);
-    PnlPvCutTop.Height := IfThen(PnlPvCutOpt.Visible, S(180), S(146));
+    PnlPvCutTop.Height := IfThen(PnlPvCutOpt.Visible, S(150), S(114));
     SpPvCount.Value := FPvCommon.Cut.Count;
     SpPvSec.Value := FPvCommon.Cut.Sec;
     LblPvCutNote.Caption := _('Mỗi video theo chung được tự tìm đoạn hay lúc xử lý.');
