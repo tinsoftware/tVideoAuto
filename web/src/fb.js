@@ -51,10 +51,12 @@ export async function expandFb(shortUrl, opt = {}) {
   const f = opt.fetch || fetch;
   let cur = opt.base ? opt.base + new URL(shortUrl).pathname : shortUrl;
   const trail = []; // ghi log: mã HTTP + đường dẫn từng bước (không ghi tham số)
-  for (let hop = 0; hop < 5; hop++) {
+  const start = cur;
+  let chrome = false;   // đã thử lại bằng nhãn Chrome (UA thật bị đưa sang đăng nhập không kèm số video)
+  for (let hop = 0; hop < 6; hop++) {
     let r;
     try {
-      r = await f(cur, { redirect: 'manual', headers: { 'User-Agent': UA } });
+      r = await f(cur, { redirect: 'manual', headers: chrome ? fbHeaders(opt.lang) : { 'User-Agent': UA } });
     } catch (e) {
       throw new TvaError('upstream', String(e && e.message));
     }
@@ -89,7 +91,14 @@ export async function expandFb(shortUrl, opt = {}) {
         const id = idOf(new URL(n.searchParams.get('next') || ''));
         if (id) return id;
       } catch {}
-      throw new TvaError('fblogin', 'login redirect');
+      if (!chrome) {
+        chrome = true;
+        cur = start;
+        trail.push('retry chrome');
+        continue;
+      }
+      console.log('fb share', trail.join(' | '));
+      throw new TvaError('fblogin', 'login redirect: ' + trail.join(' | '));
     }
     const id = idOf(n);
     if (id) return id;
