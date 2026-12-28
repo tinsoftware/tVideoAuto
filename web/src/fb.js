@@ -92,7 +92,10 @@ function unjson(s) {
     return '';
   }
 }
-const unhtml = (s) => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const unhtml = (s) => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  // mã số ký tự (Facebook ghi og:title kiểu c&#x1ea3;m x&#xfa;c = "cảm xúc", emoji &#x1f631;)
+  .replace(/&#x([0-9a-f]{1,6});/gi, (_, h) => { const c = parseInt(h, 16); return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : ''; })
+  .replace(/&#(\d{1,7});/g, (_, d) => { const c = Number(d); return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : ''; });
 
 /** tìm link MP4 của đúng video `id` trong mã trang (trang có cả video gợi ý khác) */
 export function findFbVideo(html, id) {

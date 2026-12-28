@@ -95,7 +95,7 @@ before(async () => {
     if (req.url === '/watch/?v=1100000000000006') return res.end('<script>{"__typename":"Video","id":"1100000000000006","videoId":"1100000000000006","title":{"text":"Live mẫu"},"x":"' + 'y'.repeat(30000) + '","videoDeliveryLegacyFields":{},"progressive_urls":[{"progressive_url":"' + base.replace(/\//g, '\\/') + '\\/fbfile\\/sd6.mp4","failure_reason":null,"metadata":{"quality":"SD"}},{"progressive_url":"' + base.replace(/\//g, '\\/') + '\\/fbfile\\/hd6.mp4","failure_reason":null,"metadata":{"quality":"HD"}}]}</script>');
     if (req.url === '/watch/?v=1100000000000004' || req.url === '/watch/?v=1100000000000005') return res.end('<html><meta property="og:title" content="Livestream cũ mẫu"><script>{"videoId":"' + req.url.slice(-16) + '"}</script></html>');
     if (req.url.startsWith('/plugins/video.php')) {
-      if (req.url.includes('1100000000000008')) return res.end('<meta property="og:title" content="Reel nhúng mẫu"><script>{"hd_src":"' + String(base + '/fbfile/hd.mp4?x=8') + '"}</script>');
+      if (req.url.includes('1100000000000008')) return res.end('<meta property="og:title" content="Reel nh&#xfa;ng m&#7851;u &#x1f631;"><script>{"hd_src":"' + String(base + '/fbfile/hd.mp4?x=8') + '"}</script>');
       if (req.url.includes('1100000000000004')) return res.end('<script>{"hd_src":"' + String(base + '/fbfile/hd.mp4?x=1&y=2') + '","sd_src":"' + String(base + '/fbfile/sd.mp4') + '"}</script>');
       return res.end('<html></html>');
     }
@@ -436,7 +436,7 @@ test('Facebook: Full HD (DASH hình + tiếng riêng) → nút ghép trên trìn
 test('Facebook: trang xem chuyển sang đăng nhập (reel / máy chủ bị chặn) → vẫn lấy được qua khung nhúng công khai', async () => {
   const j = await resolve('https://www.facebook.com/reel/1100000000000008/');
   assert.equal(j.ok, true, JSON.stringify(j));
-  assert.equal(j.title, 'Reel nhúng mẫu');
+  assert.equal(j.title, 'Reel nhúng mẫu 😱');   // og:title mã số ký tự (&#x1ee5; / &#7851;) phải giải mã
   assert.ok(j.files.some((f) => f.kind === 'video'));
 });
 
