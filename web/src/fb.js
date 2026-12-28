@@ -174,9 +174,17 @@ export async function fetchFb(id, opt = {}) {
   }
   if (r.status === 404) throw new TvaError('notfound');
   if (r.status === 429) throw new TvaError('busy');
-  // trang xem bắt đăng nhập (Facebook hay làm vậy với địa chỉ máy chủ / reel) → vẫn thử khung nhúng công khai bên dưới trước khi báo lỗi
-  const loginWall = !!(r.url && /\/login|checkpoint/.test(new URL(r.url).pathname));
+  // trang xem bắt đăng nhập (Facebook hay làm vậy với địa chỉ máy chủ / reel) → thử trang /reel/<số>, rồi khung nhúng công khai bên dưới
+  const isLogin = (x) => !!(x && x.url && /\/login|checkpoint/.test(new URL(x.url).pathname));
+  if (isLogin(r)) {
+    try {
+      const r2 = await f(base + '/reel/' + id + '/', { redirect: 'follow', headers: fbHeaders(opt.lang) });
+      if (r2.ok && !isLogin(r2)) r = r2;
+    } catch {}
+  }
+  const loginWall = isLogin(r);
   if (!loginWall && !r.ok) throw new TvaError('blocked', 'HTTP ' + r.status);
+  if (loginWall) console.log('fb', id, 'login wall (watch) → thử khung nhúng');
   let html = loginWall ? '' : await r.text();
   let v = loginWall ? null : findFbVideo(html, id);
   let how = 'watch';
@@ -185,7 +193,7 @@ export async function fetchFb(id, opt = {}) {
     try {
       const e = await f(base + '/plugins/video.php?show_text=false&href=' + encodeURIComponent('https://www.facebook.com/video.php?v=' + id), {
         redirect: 'follow',
-        headers: fbHeaders(opt.lang),
+        headers: { 'User-Agent': UA, 'Accept-Language': opt.lang === 'en' ? 'en-US,en;q=0.8' : 'vi-VN,vi;q=0.9,en;q=0.6' },   // khung nhúng: UA thật (nhãn Chrome từ máy chủ hay bị đẩy sang đăng nhập)
       });
       if (e.ok) {
         const eh = await e.text();
