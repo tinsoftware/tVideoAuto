@@ -655,6 +655,7 @@ themselves (no stretching, no black bars).
   (an accent phrase starts a new line); the font size shrinks to fit (≤ 3 lines), text is never cut. Empty = no text.
   **Line breaks with `>`**: `Daily>Recipes>Part 1` → 3 lines *Daily* / *Recipes* / *Part 1* exactly as written (up to 5 lines; the app only shrinks the font,
   it doesn't re-wrap); a line with `*…*` gets the accent color.
+  **Emoji** (🐸 🔥 ❤️ ✅ 🇻🇳…) are drawn **in color** in place – Noto emoji images (Google) are downloaded once when needed and reused; with no internet at render time the emoji are left out (no empty boxes).
 - **Thumbnail theme** – color set: *Default* · *Live selling* · *Food* · *Gaming / entertainment* · *Vlog / travel* · *News*.
 - **Thumbnail layout**: *Auto* (with text → Big text + frame) · *Full frame, text below* · *Big text + frame* (text column on a color panel,
   frame on the right – vertical: text on top, frame below) · *Full frame, text on color* · *Color border, text on top*.

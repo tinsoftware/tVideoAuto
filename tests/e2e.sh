@@ -585,6 +585,20 @@ SRT=$(ls "$SB"/out/*.vi.srt 2>/dev/null | head -1)
 [ "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$SB/thumb-v.jpg")" = "1080,1920" ] || fail "ảnh bìa dọc phải 1080×1920"
 "$CLI" --thumb "$SB/talk.mp4" --text "Thử *phương án*" --variants 4 --out "$SB/thumbs" > "$SB/tv.log" 2>&1 || { cat "$SB/tv.log"; fail "--thumb --variants lỗi"; }
 [ "$(ls "$SB"/thumbs/*.jpg | wc -l)" -eq 4 ] || { cat "$SB/tv.log"; fail "phải có 4 phương án ảnh bìa"; }
+# emoji màu trên ảnh bìa (tva_emoji): hình lấy từ thư mục giả thay kho Noto – 🐸 có hình (dán vào ảnh), 🦄 không có → bỏ, vẫn ra ảnh
+mkdir -p "$SB/emo-src"
+ffmpeg -loglevel error -y -f lavfi -i color=c=red:s=64x64 -frames:v 1 "$SB/emo-src/emoji_u1f438.png"
+TVA_DATA="$SB/emd" TVA_EMOJI_BASE="$SB/emo-src" "$CLI" --thumb "$SB/talk.mp4" --text "🐸 Ếch giống>Món ngon 🦄" --layout 2 --out "$SB/thumb-e.jpg" > "$SB/te.log" 2>&1 \
+  || { cat "$SB/te.log"; fail "--thumb có emoji lỗi"; }
+[ -s "$SB/emd/emoji/emoji_u1f438.png" ] && [ -f "$SB/emd/emoji/emoji_u1f984.png.none" ] || { ls -la "$SB/emd/emoji"; fail "emoji: hình phải được lưu lại, emoji không có hình phải được nhớ"; }
+# vùng đầu dòng 1 (chỗ emoji) phải có màu đỏ của hình giả
+python3 - "$SB/thumb-e.jpg" <<'PY' || fail "emoji chưa được dán vào ảnh bìa"
+import subprocess, sys
+raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', sys.argv[1], '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+W, H = 1280, 720
+red = sum(1 for i in range(0, len(raw), 3) if raw[i] > 200 and raw[i + 1] < 60 and raw[i + 2] < 60)
+sys.exit(0 if red > 2000 else 1)
+PY
 TVA_DATA=$VW TVA_YT_UPLOAD_API=http://127.0.0.1:$GCP/upload/youtube/v3 TVA_GOOGLE_TOKEN_URL=http://127.0.0.1:$GCP/token \
   "$SB/subtest" "$SRT" 130 "$SB/thumb.jpg" || fail "phụ đề / chương / tải phụ đề lên YouTube"
 python3 - "$W/gc.jsonl" <<'PY' || fail "captions.insert gửi sai"

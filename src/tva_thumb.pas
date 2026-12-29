@@ -67,7 +67,7 @@ function WrapThumbText(const Text: string; Width, MaxLines: Integer): string;
 implementation
 
 uses
-  Math, StrUtils, tva_sys, tva_i18n, tva_ffmpeg, tva_highlight, tva_assets, tva_proc;
+  Math, StrUtils, tva_sys, tva_i18n, tva_ffmpeg, tva_highlight, tva_assets, tva_proc, tva_emoji;
 
 type
   TThumbBools = array of Boolean;
@@ -320,7 +320,7 @@ begin
     sl := TStringList.Create;
     try
       sl.LineBreak := #10;
-      sl.Text := WrapThumbText(Text, 22, 3);
+      sl.Text := WrapThumbText(StripEmoji(Text), 22, 3);   // bản cũ một lớp drawtext – không vẽ được emoji màu, bỏ đi (không để ô vuông)
       sl.WriteBOM := False;
       sl.SaveToFile(txt, TEncoding.UTF8);
     finally
@@ -533,6 +533,98 @@ var
   acc, accL: array of Boolean;
   center: Boolean;
   k: Integer;
+  anyEmoji: Boolean;
+  eBox, eTxt: string;
+  ovl: array of record F: string; X, Y, W, H: Integer; end;
+  args: array of string;
+
+  { một dòng có emoji: đo từng đoạn theo phông → x mỗi đoạn; chữ = drawtext (căn theo phông – y_align=font, các đoạn thẳng hàng),
+    emoji = ghi chỗ dán hình (ovl); emoji không tải được → bỏ, không để ô vuông }
+  procedure EmojiLine(const L: string; Accent: Boolean; Y: Integer);
+  var
+    sg: TEmojiSegs;
+    fl: array of string;
+    wd: array of Integer;
+    j, tot, ew, gap, x, pad: Integer;
+    fn: string;
+
+    function EmojiH(const Nm: string): Integer;   // cờ thấp hơn emoji thường (như trên điện thoại)
+    begin
+      if IsFlagEmoji(Nm) then
+        Result := Round(ew * 0.72)
+      else
+        Result := ew;
+    end;
+
+  begin
+    sg := EmojiSplit(L);
+    // emoji không có hình (mất mạng / kho không có) → bỏ hẳn cùng khoảng trắng thừa rồi tách lại
+    fn := '';
+    pad := 0;
+    for j := 0 to High(sg) do
+      if sg[j].IsEmoji and (EmojiFile(sg[j].Name) = '') then
+        Inc(pad)
+      else
+        fn := fn + sg[j].Text;
+    if pad > 0 then
+    begin
+      while Pos('  ', fn) > 0 do
+        fn := StringReplace(fn, '  ', ' ', [rfReplaceAll]);
+      sg := EmojiSplit(Trim(fn));
+    end;
+    SetLength(fl, Length(sg));
+    SetLength(wd, Length(sg));
+    ew := Round(fs * 0.92);
+    gap := Max(2, fs div 14);
+    tot := 0;
+    for j := 0 to High(sg) do
+    begin
+      if sg[j].IsEmoji then
+      begin
+        fl[j] := EmojiFile(sg[j].Name);
+        if fl[j] = '' then
+          wd[j] := 0
+        else
+          wd[j] := Round(EmojiH(sg[j].Name) * PngAspect(fl[j])) + 2 * gap;
+      end
+      else
+        wd[j] := TtfTextWidth(font, sg[j].Text, fs);
+      Inc(tot, wd[j]);
+    end;
+    if center then
+      x := (w - tot) div 2
+    else
+      x := rx;
+    if lay = 2 then   // bố cục "chữ nền màu": một khối nền cho cả dòng (chữ + emoji)
+    begin
+      pad := fs div 6;
+      eBox := eBox + Format(',drawbox=x=%d:y=%d:w=%d:h=%d:color=%s@0.88:t=fill', [x - pad, Y - pad, tot + 2 * pad, lh + pad, th.Panel]);   {noi18n}
+    end;
+    for j := 0 to High(sg) do
+    begin
+      if sg[j].IsEmoji then
+      begin
+        if fl[j] <> '' then
+        begin
+          SetLength(ovl, Length(ovl) + 1);
+          ovl[High(ovl)].F := fl[j];
+          ovl[High(ovl)].X := x + gap;
+          ovl[High(ovl)].W := wd[j] - 2 * gap;
+          ovl[High(ovl)].H := EmojiH(sg[j].Name);
+          ovl[High(ovl)].Y := Y + Round(fs * 0.10) + (ew - ovl[High(ovl)].H) div 2;
+        end;
+      end
+      else if Trim(sg[j].Text) <> '' then
+      begin
+        fn := TextTmp(sg[j].Text, tmps);
+        eTxt := eTxt + ',drawtext=expansion=none:textfile=''' + FilterEsc(fn) + '''' + IfThen(font <> '', ':fontfile=''' + FilterEsc(font) + '''', '') +
+          Format(':fontsize=%d:fontcolor=%s:x=%d:y=%d:y_align=font', [fs, IfThen(Accent, th.Acc, th.Txt), x, Y]);   {noi18n}
+        if lay <> 2 then
+          eTxt := eTxt + Format(':borderw=%d:bordercolor=%s@0.9:shadowx=3:shadowy=4:shadowcolor=black@0.45', [Max(3, fs div 14), th.Stroke]);   {noi18n}
+      end;
+      Inc(x, wd[j]);
+    end;
+  end;
 
   { xuống dòng ≤ 3 dòng, mỗi dòng ≤ Chars ký tự (không tính *); cụm *nhấn* bắt đầu dòng mới; từ dài hơn dòng → không vừa }
   { Force: từ dài hơn dòng (link, hashtag dài) bẻ thành nhiều đoạn thay vì báo không vừa }
@@ -731,6 +823,12 @@ begin
       end;
       n := lines.Count;
       lh := Round(fs * 1.14);
+      anyEmoji := False;
+      eBox := '';
+      eTxt := '';
+      for i := 0 to n - 1 do
+        if HasEmoji(lines[i]) then
+          anyEmoji := True;
       acc := accL;
       // vị trí khối chữ
       case lay of
@@ -747,6 +845,12 @@ begin
         vf := vf + Format(',drawbox=x=0:y=%d:w=%d:h=%d:color=black@0.5:t=fill', [Max(0, y0 - mg div 2), w, h - Max(0, y0 - mg div 2)]);   {noi18n}
       for i := 0 to n - 1 do
       begin
+        // dòng có emoji: chữ vẽ từng đoạn (drawtext), emoji dán hình màu Noto đúng chỗ (tva_emoji) – phông chữ không có emoji → ô vuông
+        if anyEmoji then
+        begin
+          EmojiLine(lines[i], acc[i], y0 + i * lh);
+          Continue;
+        end;
         ln := TextTmp(lines[i], tmps);
         if center then
           tx := '(w-text_w)/2'
@@ -759,6 +863,8 @@ begin
         else
           vf := vf + Format(':borderw=%d:bordercolor=%s@0.9:shadowx=3:shadowy=4:shadowcolor=black@0.45', [Max(3, fs div 14), th.Stroke]);   {noi18n}
       end;
+      // dòng có emoji: mọi khối nền trước rồi mới tới chữ (khối dòng dưới không che đuôi chữ g / p dòng trên)
+      vf := vf + eBox + eTxt;
     end;
     // ---- nhãn góc (LIVE, MỚI…) – góc trên phải, nền màu nhấn
     if Trim(Opts.Badge) <> '' then
@@ -769,8 +875,22 @@ begin
         Format(':fontsize=%d:fontcolor=%s:box=1:boxcolor=%s:boxborderw=%d:x=w-text_w-%d:y=%d',
         [k, th.AccTxt, th.Acc, k div 3, mg + k div 3, mg div 2 + k div 3]);   {noi18n}
     end;
-    if RunCapture(ff, ['-hide_banner', '-loglevel', 'error', '-ss', FormatFloat('0.###', At, DotFmt), '-i', Video, '-frames:v', '1',
-      '-filter_complex', vf, '-q:v', '3', '-y', OutJpg], o, 120000) <> 0 then
+    // hình emoji: thêm đầu vào ảnh + overlay đúng chỗ
+    args := ['-hide_banner', '-loglevel', 'error', '-ss', FormatFloat('0.###', At, DotFmt), '-i', Video];
+    for k := 0 to High(ovl) do
+      args := Concat(args, ['-i', ovl[k].F]);
+    if Length(ovl) > 0 then
+    begin
+      vf := vf + '[e0]';
+      for k := 0 to High(ovl) do
+        vf := vf + Format(';[%d:v]scale=%d:%d[ei%d];[e%d][ei%d]overlay=%d:%d', [k + 1, ovl[k].W, ovl[k].H, k, k, k, ovl[k].X, ovl[k].Y]) +
+          IfThen(k < High(ovl), Format('[e%d]', [k + 1]), '');   {noi18n}
+    end;
+    k := RunCapture(ff, Concat(args, ['-frames:v', '1', '-filter_complex', vf, '-q:v', '3', '-y', OutJpg]), o, 120000);
+    if (k <> 0) and (Pos('y_align', vf) > 0) then   // ffmpeg < 6.1 chưa có y_align – vẽ lại không có (chữ có thể lệch nhẹ)
+      k := RunCapture(ff, Concat(args, ['-frames:v', '1', '-filter_complex', StringReplace(vf, ':y_align=font', '', [rfReplaceAll]),
+        '-q:v', '3', '-y', OutJpg]), o, 120000);
+    if k <> 0 then
     begin
       Err := Trim(o);
       if Err = '' then

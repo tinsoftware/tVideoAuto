@@ -582,7 +582,7 @@ msgstr ""
 msgid "chưa kết nối"
 msgstr ""
 
-#: src/tva_cli.pas:166 src/tva_highlight.pas:150 src/tva_jobs.pas:3995 src/tva_jobs.pas:4162
+#: src/tva_cli.pas:166 src/tva_highlight.pas:150 src/tva_jobs.pas:4004 src/tva_jobs.pas:4171
 msgid "Không tìm thấy file: "
 msgstr ""
 
@@ -2075,7 +2075,7 @@ msgid "Dòng lệnh: tVideoAuto-cli --help · Nhân tải: yt-dlp, ffmpeg (tự 
 msgstr ""
 
 #: src/tva_dialogs.pas:2357
-msgid "Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC)."
+msgid "Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC) · emoji Noto (Apache 2.0)."
 msgstr ""
 
 #: src/tva_dialogs.pas:2432
@@ -2682,7 +2682,7 @@ msgstr ""
 msgid "Không tìm thấy."
 msgstr ""
 
-#: src/tva_highlight.pas:155 src/tva_jobs.pas:4151 src/tva_proc.pas:602 src/tva_proc.pas:1316
+#: src/tva_highlight.pas:155 src/tva_jobs.pas:4160 src/tva_proc.pas:602 src/tva_proc.pas:1316
 msgid "Chưa có ffmpeg – vào Cài đặt › Công cụ để cài."
 msgstr ""
 
@@ -3270,7 +3270,7 @@ msgstr ""
 msgid "Hết hạn mức YouTube – chưa tải lên \"%s\". Video vẫn giữ trên máy: %s"
 msgstr ""
 
-#: src/tva_jobs.pas:2471 src/tva_jobs.pas:4009
+#: src/tva_jobs.pas:2471 src/tva_jobs.pas:4018
 msgid "Quy tắc \"%s\" đã bị xoá – video chưa tải lên vẫn giữ ở %s (tải lên lại từ Lịch sử)."
 msgstr ""
 
@@ -3438,51 +3438,51 @@ msgstr ""
 msgid "✂ Đã cắt %d clip nổi bật: %s (Lịch sử › Đã xử lý)"
 msgstr ""
 
-#: src/tva_jobs.pas:3720 src/tva_jobs.pas:4048 src/tva_model.pas:296
+#: src/tva_jobs.pas:3729 src/tva_jobs.pas:4057 src/tva_model.pas:296
 msgid "Khác"
 msgstr ""
 
-#: src/tva_jobs.pas:3740
+#: src/tva_jobs.pas:3749
 msgid "Đổi sang MP4…"
 msgstr ""
 
-#: src/tva_jobs.pas:3748
+#: src/tva_jobs.pas:3757
 msgid "Không đổi được sang MP4, giữ file gốc: "
 msgstr ""
 
-#: src/tva_jobs.pas:3762
+#: src/tva_jobs.pas:3771
 msgid "Xử lý video: "
 msgstr ""
 
-#: src/tva_jobs.pas:3775
+#: src/tva_jobs.pas:3784
 msgid "Xử lý video lỗi, giữ file gốc: "
 msgstr ""
 
-#: src/tva_jobs.pas:3793
+#: src/tva_jobs.pas:3802
 msgid "Chia thành từng phần %d phút…"
 msgstr ""
 
-#: src/tva_jobs.pas:3810 src/tva_proc.pas:978
+#: src/tva_jobs.pas:3819 src/tva_proc.pas:978
 msgid " - phần %d"
 msgstr ""
 
-#: src/tva_jobs.pas:3932
+#: src/tva_jobs.pas:3941
 msgid "Chưa tải lên (đã thoát app)."
 msgstr ""
 
-#: src/tva_jobs.pas:3934
+#: src/tva_jobs.pas:3943
 msgid "Chưa tải lên (bạn đã dừng)."
 msgstr ""
 
-#: src/tva_jobs.pas:4016
+#: src/tva_jobs.pas:4025
 msgid "Quy tắc \"%s\" chưa chọn nơi đăng (Quy tắc › Sửa › Tải lên YouTube / Đăng lên nền tảng khác)."
 msgstr ""
 
-#: src/tva_jobs.pas:4181
+#: src/tva_jobs.pas:4190
 msgid " (nối %d file)"
 msgstr ""
 
-#: src/tva_jobs.pas:4184 src/tva_proc.pas:1187 src/tva_proc.pas:1239
+#: src/tva_jobs.pas:4193 src/tva_proc.pas:1187 src/tva_proc.pas:1239
 msgid "Nối các file…"
 msgstr ""
 
@@ -7150,7 +7150,7 @@ msgstr ""
 msgid "video không có tiếng"
 msgstr ""
 
-#: src/tva_preflight.pas:203 src/tva_thumb.pas:179 src/tva_thumb.pas:310 src/tva_thumb.pas:632
+#: src/tva_preflight.pas:203 src/tva_thumb.pas:179 src/tva_thumb.pas:310 src/tva_thumb.pas:724
 msgid "Chưa có ffmpeg."
 msgstr ""
 
@@ -7934,7 +7934,7 @@ msgstr ""
 msgid "Không lấy được khung hình từ video."
 msgstr ""
 
-#: src/tva_thumb.pas:340 src/tva_thumb.pas:349 src/tva_thumb.pas:777 src/tva_thumb.pas:788
+#: src/tva_thumb.pas:340 src/tva_thumb.pas:349 src/tva_thumb.pas:897 src/tva_thumb.pas:908
 msgid "ffmpeg không tạo được ảnh bìa."
 msgstr ""
 

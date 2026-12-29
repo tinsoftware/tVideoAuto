@@ -617,6 +617,7 @@ Video dọc / vuông được đặt giữa trên nền chính nó làm mờ (kh
   bắt đầu dòng mới); cỡ chữ tự co cho vừa (≤ 3 dòng), không cắt chữ. Để trống = ảnh không chữ.
   **Tự xuống hàng bằng dấu `>`**: `Món ngon>Mỗi ngày>Tập 1` → 3 dòng *Món ngon* / *Mỗi ngày* / *Tập 1* đúng như viết (tối đa 5 dòng, app chỉ co cỡ chữ,
   không tự ngắt khác đi); dòng có `*…*` tô màu nhấn cả dòng.
+  **Emoji** (🐸 🔥 ❤️ ✅ 🇻🇳…) hiện **có màu** đúng chỗ trong chữ – hình emoji Noto (Google) tải một lần khi cần rồi dùng lại; máy không có mạng lúc tạo ảnh thì emoji được bỏ đi (không hiện ô vuông).
 - **Chủ đề ảnh bìa** – bộ màu: *Mặc định* · *Bán hàng live* · *Ẩm thực* · *Game / giải trí* · *Vlog / du lịch* · *Tin tức*.
 - **Bố cục ảnh bìa**: *Tự chọn* (có chữ → Chữ lớn + khung hình) · *Toàn khung, chữ dưới* · *Chữ lớn + khung hình* (cột chữ trên nền màu, khung
   hình bên phải – ảnh dọc: chữ trên, khung hình dưới) · *Khung đầy, chữ nền màu* · *Viền màu, chữ trên*.

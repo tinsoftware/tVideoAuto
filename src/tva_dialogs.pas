@@ -2354,7 +2354,7 @@ begin
   L(_('F1 hướng dẫn (mở đúng mục của thẻ đang xem) · Ctrl+, cài đặt · Ctrl+Shift+F Thư viện (tìm video trên máy)'), False, ClrText, S(20));
   Gap;
   L(_('Dòng lệnh: tVideoAuto-cli --help · Nhân tải: yt-dlp, ffmpeg (tự cài khi chạy lần đầu).'), False, ClrMuted, S(18));
-  L(_('Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC).'), False, ClrMuted, S(18));
+  L(_('Phông Chakra Petch, Exo 2 (SIL OFL) · biểu tượng Lucide (ISC) · emoji Noto (Apache 2.0).'), False, ClrMuted, S(18));
   Inc(y, S(6));
   // cao vừa nội dung, tối đa 85% vùng làm việc của màn hình – phần còn lại cuộn
   ClientHeight := Min(hd.Height + y + ft.Height, Screen.WorkAreaHeight * 85 div 100 - S(40));
