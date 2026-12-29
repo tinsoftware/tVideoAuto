@@ -3667,7 +3667,7 @@ procedure TJobThread.ProcessFile(const Src: string; Meta: TJSONObject; IsLive: B
 var
   rule: TRule;
   vars, outs: TStringList;
-  dt: TDateTime;
+  dt, ud: TDateTime;
   s, title, dir, base, ext, mp4, err, f, dst, vid, utitle, orig, tag, sfx, rdests: string;
   ts: Int64;
   i, nUp: Integer;
@@ -3697,11 +3697,17 @@ begin
         dt := UniversalTimeToLocal(UnixToDateTime(ts))
       else
       begin
-        // chỉ có ngày đăng (không có giờ) → lấy ngày đăng + giờ tải
+        // chỉ có ngày đăng (không có giờ) → lấy ngày đăng + giờ tải. Ngày đăng của nền tảng theo múi giờ của họ (Facebook: giờ Mỹ):
+        // video mới (lệch ≤ 1 ngày so với hôm nay – VD live 7h sáng VN = chiều hôm trước giờ Mỹ) → dùng hẳn ngày giờ tải trên máy,
+        // không ghép "28/12 + 07h39" khi thực tế là 07h39 ngày 29/12
         s := Meta.Get('upload_date', '');
         if (not IsLive) and (Length(s) = 8) then
-          dt := EncodeDate(StrToIntDef(Copy(s, 1, 4), 2000), StrToIntDef(Copy(s, 5, 2), 1), StrToIntDef(Copy(s, 7, 2), 1)) +
-            Frac(Now);
+        begin
+          ud := EncodeDate(StrToIntDef(Copy(s, 1, 4), 2000), EnsureRange(StrToIntDef(Copy(s, 5, 2), 1), 1, 12),
+            EnsureRange(StrToIntDef(Copy(s, 7, 2), 1), 1, 28 + 3 * Ord(StrToIntDef(Copy(s, 5, 2), 1) <> 2)));
+          if Abs(Trunc(ud) - Trunc(Now)) > 1 then
+            dt := ud + Frac(Now);
+        end;
       end;
     end;
     if IsLive then
