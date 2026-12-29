@@ -66,7 +66,7 @@ export const ARTICLES = [
     en: {
       slug: 'tvideoauto-new-features-december-2026', name: '6 new tVideoAuto features',
       title: '6 new tVideoAuto features: safer, steadier posting and clips while you are still live',
-      desc: 'Pre-upload checks, loudness normalization, a hot folder, bilingual subtitles, clips during the live, a drag-and-drop week schedule and thumbnail swaps for weak videos.',
+      desc: 'Pre-upload checks, loudness normalization, a hot folder, bilingual subtitles, clips during the live, a drag-and-drop week view and thumbnail swaps.',
       lead: 'Version 1.0.33 focuses on what happens after you have the video: posts that don\'t get rejected, consistent loudness, a schedule you can see for the whole week, clips posted while the channel is still live, and thumbnails that fix themselves when a video underperforms. Everything runs on your computer with ffmpeg and whisper.cpp – your videos go nowhere else.',
       s: [
         ['Safer posting: pre-upload check + loudness', ['Pre-upload check (on by default): checks the video against each destination\'s rules – TikTok 3 s–10 min, Instagram Reels ≤ 15 min / ≤ 1 GB / H.264 + AAC, Facebook Reels 3–90 s, Telegram ≤ 50 MB… Destinations that would surely reject it are skipped with the reason – no wasted upload.', 'Normalize loudness to -14 LUFS: too quiet or too loud videos are posted as an adjusted copy (the level YouTube and TikTok use) – picture and original file untouched.']],
@@ -84,7 +84,7 @@ export const ARTICLES = [
     vi: {
       slug: 'kiem-tra-video-truoc-khi-dang-chuan-am-luong', name: 'Kiểm tra trước khi đăng & chuẩn âm lượng',
       title: 'Kiểm tra video trước khi đăng TikTok, Reels, YouTube và chuẩn âm lượng -14 LUFS',
-      desc: 'Vì sao video bị TikTok, Instagram Reels, Facebook từ chối, luật thời lượng / dung lượng / mã hoá từng nơi, và cách tự kiểm tra, tự chuẩn âm lượng trước khi đăng.',
+      desc: 'Vì sao video bị TikTok, Instagram Reels, Facebook từ chối, luật thời lượng / dung lượng / mã hoá từng nơi, cách tự kiểm tra và chuẩn âm lượng trước khi đăng.',
       lead: 'Tải lên cả trăm MB rồi mới nhận lỗi "video không hợp lệ" là mất thời gian nhất khi đăng nhiều nơi. Mỗi nền tảng có luật riêng về thời lượng, dung lượng, mã hoá – kiểm tra trước vài giây sẽ tránh được, và chuẩn âm lượng giúp video không quá nhỏ hay bị nền tảng hạ tiếng.',
       s: [
         ['Luật từng nơi đăng (tóm tắt)', ['YouTube: tối đa 12 giờ, 256 GB; kênh chưa xác minh số điện thoại chỉ được 15 phút.', 'TikTok (API đăng): 3 giây – 10 phút, ≤ 4 GB, hình H.264 / H.265 / VP8 / VP9.', 'Instagram Reels: 3 giây – 15 phút, ≤ 1 GB, hình H.264 / H.265, tiếng AAC.', 'Facebook Reels 3–90 giây; video thường ≤ 4 giờ, ≤ 10 GB. Telegram (bot): ≤ 50 MB / file.', 'Nơi hiển thị dọc (TikTok, Reels) vẫn nhận video ngang nhưng có viền – nên chuyển dọc 9:16.']],
@@ -97,7 +97,7 @@ export const ARTICLES = [
     en: {
       slug: 'check-videos-before-posting-loudness', name: 'Pre-upload check & loudness',
       title: 'Check videos before posting to TikTok, Reels, YouTube – and normalize to -14 LUFS',
-      desc: 'Why TikTok, Instagram Reels or Facebook reject a video, each destination\'s duration / size / codec rules, and how to check and normalize loudness before posting.',
+      desc: 'Why TikTok, Instagram Reels or Facebook reject a video, each destination\'s duration / size / codec rules, and how to check and fix loudness before posting.',
       lead: 'Uploading hundreds of MB only to get "invalid video" is the biggest time waster when posting to many places. Every platform has its own duration, size and codec rules – a check of a few seconds avoids it, and loudness normalization keeps videos from being too quiet or turned down by the platform.',
       s: [
         ['Each destination\'s rules (summary)', ['YouTube: up to 12 hours, 256 GB; channels without a verified phone number only 15 minutes.', 'TikTok (posting API): 3 seconds – 10 minutes, ≤ 4 GB, video H.264 / H.265 / VP8 / VP9.', 'Instagram Reels: 3 seconds – 15 minutes, ≤ 1 GB, video H.264 / H.265, audio AAC.', 'Facebook Reels 3–90 seconds; regular video ≤ 4 hours, ≤ 10 GB. Telegram (bot): ≤ 50 MB per file.', 'Vertical destinations (TikTok, Reels) still take landscape video but with bars – convert to vertical 9:16.']],
@@ -155,7 +155,7 @@ export const ARTICLES = [
     en: {
       slug: 'hot-folder-auto-post-videos-from-phone', name: 'Hot folder: shoot and it posts itself',
       title: 'Hot folder: shoot on your phone, the video is processed and posted everywhere',
-      desc: 'Drop videos into a folder (e.g. your phone\'s Google Drive / OneDrive sync folder) and tVideoAuto converts to vertical, adds subtitles and posts to YouTube, TikTok, Reels.',
+      desc: 'Drop videos into a folder (e.g. a Google Drive / OneDrive sync folder) and tVideoAuto converts to vertical, adds subtitles and posts to YouTube, TikTok, Reels.',
       lead: 'Shoot on the phone, copy to the computer, open an editor, then post to each platform – a dozen steps per video. With a hot folder your only job is shooting: the video syncs to the computer and the app does the rest according to a rule.',
       s: [
         ['One-time setup', { ol: ['On the phone turn on automatic backup / sync of videos to a Google Drive, OneDrive or iCloud folder that syncs to your computer.', 'tVideoAuto › Settings › Upload & publish › Hot folder: pick that folder.', 'Choose the Rule for the hot folder – one with Extra processing after download (e.g. vertical 9:16, subtitles) and destinations (YouTube, TikTok, Reels…).', 'Save settings; keep the app running in the tray (or tVideoAuto-cli --watch on a server).'] }],
@@ -184,7 +184,7 @@ export const ARTICLES = [
     en: {
       slug: 'bilingual-english-subtitles-youtube', name: 'Bilingual subtitles for YouTube',
       title: 'Bilingual subtitles for YouTube: translate speech into English on your own computer',
-      desc: 'Add English subtitles to non-English videos without translating by hand: whisper.cpp translates locally and tVideoAuto uploads them to YouTube with the originals.',
+      desc: 'Add English subtitles to non-English videos without translating by hand: whisper.cpp translates locally and tVideoAuto uploads them to YouTube too.',
       lead: 'An English subtitle track lets viewers abroad follow your video and lets YouTube find it by English keywords. tVideoAuto does it automatically when posting – your video is never sent to any service.',
       s: [
         ['How to turn it on', { ol: ['Settings › Tools: download the Fast or Balanced speech model (the Most accurate model – turbo – cannot translate).', 'Rules › Edit › Upload subtitles to YouTube: on.', 'Tick Add English subtitles (bilingual).'] }],
@@ -213,7 +213,7 @@ export const ARTICLES = [
     en: {
       slug: 'cut-highlight-clips-during-livestream', name: 'Highlight clips during the live',
       title: 'Cut highlight clips during a livestream and post Shorts / Reels while still live',
-      desc: 'Don\'t wait for the live to end: every N minutes tVideoAuto takes the part just recorded, cuts its liveliest moment into a vertical clip and posts it – pulling viewers in.',
+      desc: 'Don\'t wait for the live to end: every N minutes tVideoAuto cuts the liveliest moment just recorded into a vertical clip and posts it – pulling viewers in.',
       lead: 'Live clips are worth the most while the channel is still live: viewers see the clip, tap the channel and land in the stream. The new feature cuts and posts clips during recording instead of after a long live ends.',
       s: [
         ['Turn it on for a recorded channel', { ol: ['Rules › Edit (the live channel\'s rule) › Extra processing after download.', 'Clips during the live, every (minutes): e.g. 15. Clip length and Vertical 9:16 clips are shared with the after-live highlights.', 'Post live clips with rule: pick another rule that posts to Shorts / Reels / TikTok (not the live recording rule itself).'] }],
@@ -242,7 +242,7 @@ export const ARTICLES = [
     en: {
       slug: 'auto-swap-youtube-thumbnail-low-views', name: 'Auto-swap thumbnails on weak videos',
       title: 'Swap a YouTube thumbnail automatically when a video gets few views in 24 hours',
-      desc: 'Videos whose 24-hour views are below your channel\'s usual get a different thumbnail from tVideoAuto, and 7 days later you learn whether the new one brought more views.',
+      desc: 'Videos whose 24-hour views fall below your channel\'s usual get a new thumbnail from tVideoAuto; 7 days later you see whether it brought more views.',
       lead: 'The thumbnail decides whether people click. When a video sinks on day one, a new thumbnail is the quickest fix – tVideoAuto does it for you based on your own channel\'s numbers.',
       s: [
         ['How it works', ['24 hours after the video goes public, the app reads its views (Track post-upload views).', 'It compares them with the median 24-hour views of the channel\'s other videos (needs ≥ 5 measured): below 60% counts as weak.', 'The app builds another thumbnail – a different good frame, theme / layout, text = the first words of the title – and replaces it on YouTube.', '7 days later it compares the day 2–7 view growth with the channel\'s other videos: the new thumbnail did better or no better.']],
@@ -397,12 +397,12 @@ export const ARTICLES = [
       desc: 'Dailymotion cho tài khoản thường đăng tối đa 15 video, tổng 10 giờ mỗi 24 giờ (Premium 96 video). Cách biết khi nào đăng tiếp được và tự hẹn đăng lại.',
       lead: 'Tài khoản Dailymotion thường (Users & Standard Creators) chỉ được đăng tối đa 15 video, tổng 10 giờ nội dung trong 24 giờ, mỗi video ≤ 2 giờ / 4 GB; gói Premium Creators & Edge được 96 video. Vượt mức là API trả lỗi "đăng quá dày" – video không mất, chỉ cần chờ đúng lúc.',
       s: [
-        ['Bảng giới hạn Dailymotion (API, 12/2026)', ['Users & Standard Creators: mỗi video ≤ 2 giờ, ≤ 4 GB · mỗi 24 giờ ≤ 15 video và tổng ≤ 10 giờ.', 'Premium Creators & Edge: mỗi video không giới hạn thời lượng, ≤ 64 GB · mỗi 24 giờ ≤ 96 video.', '24 giờ tính lùi từ thời điểm đăng (cửa sổ trượt), không phải reset lúc 0 giờ: video đăng lúc 9:00 hôm nay "trả lại chỗ" lúc 9:00 ngày mai.', 'Cần nhiều hơn: liên hệ Account Manager của Dailymotion (theo trang Rate limiting của Dailymotion).']],
+        ['Bảng giới hạn Dailymotion (API, 12/2026)', ['Users & Standard Creators: mỗi video ≤ 2 giờ, ≤ 4 GB · mỗi 24 giờ ≤ 15 video và tổng ≤ 10 giờ.', 'Premium Creators & Edge: mỗi video không giới hạn thời lượng, ≤ 64 GB · mỗi 24 giờ ≤ 96 video.', 'Dailymotion ghi "mỗi 24 giờ"; tVideoAuto tính an toàn theo 24 giờ gần nhất – video đăng lúc 9:00 hôm nay được coi là "trả lại chỗ" lúc 9:00 ngày mai.', 'Cần nhiều hơn: liên hệ Account Manager của Dailymotion (theo trang Rate limiting của Dailymotion).']],
         ['Vì sao đăng nhiều video một lúc bị lỗi', ['Ghi live dài rồi chia phần, hay đăng lại cả kênh cũ, rất dễ vượt 15 video chỉ trong một buổi.', 'Video thứ 16 trở đi bị từ chối dù file hợp lệ – nhiều công cụ báo chung chung là lỗi, rồi thử lại mỗi giờ vẫn bị chặn tới hết 24 giờ.', 'Đăng từ Dailymotion Studio hay máy khác cũng tính chung vào giới hạn của tài khoản.']],
         ['tVideoAuto tự đếm và hẹn đăng lại', { ol: ['Cài đặt › Tải lên & đăng › Sửa tài khoản Dailymotion › chọn Gói tài khoản (Standard 15 video hoặc Premium 96 video).', 'Khi đăng, app đếm số video và tổng thời lượng trong 24 giờ qua; đủ rồi thì không gửi (tránh tải lên hàng trăm MB để bị từ chối).', 'Video được giữ trên máy, hẹn đăng lại đúng lúc video cũ nhất ra khỏi cửa sổ 24 giờ.', 'Thẻ Hàng đợi chuyển màu cam "Chờ đăng lại · Tự đăng lại lúc …" (tính vào Chờ, không phải Lỗi); muốn thử ngay bấm Đăng ngay.', 'Cột thông tin của tài khoản hiện "7/15 video · 3 giờ 20 phút / 10 giờ trong 24 giờ qua · đăng tiếp được lúc 21:40".'] }],
         ['Đăng đều để không chạm giới hạn', ['Quy tắc › Sửa › Lịch đăng: mỗi 2 giờ từ 07:00 đến 23:00 ≈ 9 video/ngày – dư chỗ cho video gấp.', 'Video dài: 10 giờ/ngày nghĩa là chỉ khoảng 5 video 2 giờ; chia live thành phần ngắn hơn nếu cần đăng nhiều.', 'Cùng một video có thể đăng YouTube ngay, còn Dailymotion chờ lượt – app chỉ đăng lại nơi còn thiếu, không đăng trùng.']],
       ],
-      faq: [['Dailymotion giới hạn bao nhiêu video một ngày?', 'Tài khoản thường 15 video và tổng 10 giờ trong 24 giờ; Premium Creators & Edge 96 video. Tính theo 24 giờ trượt, không reset lúc nửa đêm.'], ['Bị báo đăng quá dày thì video có mất không?', 'Không. tVideoAuto giữ file và tự đăng lại khi có chỗ; Lịch sử ghi giờ hẹn.'], ['Dung lượng tối đa mỗi video Dailymotion?', '4 GB và 2 giờ với tài khoản thường; 64 GB, không giới hạn thời lượng với Premium.'], ['Làm sao biết còn bao nhiêu lượt?', 'Xem Cài đặt › Tải lên & đăng: dòng tài khoản Dailymotion hiện số đã đăng / giới hạn và giờ đăng tiếp được.']],
+      faq: [['Dailymotion giới hạn bao nhiêu video một ngày?', 'Tài khoản thường 15 video và tổng 10 giờ mỗi 24 giờ; Premium Creators & Edge 96 video. tVideoAuto đếm theo 24 giờ gần nhất để không vượt mức.'], ['Bị báo đăng quá dày thì video có mất không?', 'Không. tVideoAuto giữ file và tự đăng lại khi có chỗ; Lịch sử ghi giờ hẹn.'], ['Dung lượng tối đa mỗi video Dailymotion?', '4 GB và 2 giờ với tài khoản thường; 64 GB, không giới hạn thời lượng với Premium.'], ['Làm sao biết còn bao nhiêu lượt?', 'Xem Cài đặt › Tải lên & đăng: dòng tài khoản Dailymotion hiện số đã đăng / giới hạn và giờ đăng tiếp được.']],
       cta: 'Cài đặt › Tải lên & đăng › Sửa tài khoản Dailymotion › chọn Gói tài khoản; Quy tắc › Lịch đăng để rải đều.',
     },
     en: {
@@ -411,12 +411,12 @@ export const ARTICLES = [
       desc: 'Standard Dailymotion accounts can upload 15 videos, 10 hours in total per 24 hours (Premium: 96). See when you can upload again and re-post automatically.',
       lead: 'A standard Dailymotion account (Users & Standard Creators) can upload at most 15 videos and 10 hours of content per 24 hours, each video ≤ 2 hours / 4 GB; Premium Creators & Edge get 96 videos. Go over and the API answers "rate limit" – the video isn\'t lost, it just has to wait for the right moment.',
       s: [
-        ['Dailymotion limits table (API, 12/2026)', ['Users & Standard Creators: each video ≤ 2 hours, ≤ 4 GB · per 24 hours ≤ 15 videos and ≤ 10 hours in total.', 'Premium Creators & Edge: no per-video duration limit, ≤ 64 GB · per 24 hours ≤ 96 videos.', 'The 24 hours are a rolling window, not a midnight reset: a video uploaded at 9:00 today frees its slot at 9:00 tomorrow.', 'Need more: contact your Dailymotion Account Manager (per Dailymotion\'s Rate limiting page).']],
+        ['Dailymotion limits table (API, 12/2026)', ['Users & Standard Creators: each video ≤ 2 hours, ≤ 4 GB · per 24 hours ≤ 15 videos and ≤ 10 hours in total.', 'Premium Creators & Edge: no per-video duration limit, ≤ 64 GB · per 24 hours ≤ 96 videos.', 'Dailymotion says "per 24 hours"; tVideoAuto plays safe and counts the last 24 hours – a video uploaded at 9:00 today frees its slot at 9:00 tomorrow.', 'Need more: contact your Dailymotion Account Manager (per Dailymotion\'s Rate limiting page).']],
         ['Why posting many videos at once fails', ['Splitting a long live into parts or re-posting an old channel easily passes 15 videos in one session.', 'Video 16 onwards is refused even though the file is fine – many tools just show an error and retry hourly, still blocked until the 24 hours pass.', 'Uploads from Dailymotion Studio or another computer count toward the same account limit.']],
         ['tVideoAuto counts and re-posts for you', { ol: ['Settings › Upload & publish › Edit the Dailymotion account › pick the Account plan (Standard 15 videos or Premium 96 videos).', 'When posting, the app counts videos and total duration in the last 24 hours; once full it doesn\'t send (no uploading hundreds of MB just to be refused).', 'The video stays on disk and is re-posted exactly when the oldest upload leaves the 24-hour window.', 'The Queue card turns orange "Waiting to re-post · Re-posting at …" (counted as Queued, not Failed); click Post now to try right away.', 'The account\'s info column shows "7/15 videos · 3 h 20 min / 10 h in the last 24 hours · next upload at 21:40".'] }],
         ['Pace posts so you never hit the limit', ['Rules › Edit › Posting schedule: every 2 hours from 07:00 to 23:00 ≈ 9 videos a day – room left for urgent ones.', 'Long videos: 10 hours a day means only about five 2-hour videos; split lives into shorter parts if you post a lot.', 'The same video can go to YouTube right away while Dailymotion waits – the app re-posts only where it is missing, no duplicates.']],
       ],
-      faq: [['How many videos can I upload to Dailymotion per day?', 'Standard accounts: 15 videos and 10 hours in total per 24 hours; Premium Creators & Edge: 96 videos. It is a rolling 24-hour window, not a midnight reset.'], ['Is the video lost after a "rate limit" error?', 'No. tVideoAuto keeps the file and re-posts it when there is room; History shows the scheduled time.'], ['What is the maximum file size on Dailymotion?', '4 GB and 2 hours on standard accounts; 64 GB and no duration limit on Premium.'], ['How do I see how many uploads are left?', 'Settings › Upload & publish: the Dailymotion account row shows uploads / limit and when the next upload is possible.']],
+      faq: [['How many videos can I upload to Dailymotion per day?', 'Standard accounts: 15 videos and 10 hours in total per 24 hours; Premium Creators & Edge: 96 videos. tVideoAuto counts the last 24 hours so you stay under the limit.'], ['Is the video lost after a "rate limit" error?', 'No. tVideoAuto keeps the file and re-posts it when there is room; History shows the scheduled time.'], ['What is the maximum file size on Dailymotion?', '4 GB and 2 hours on standard accounts; 64 GB and no duration limit on Premium.'], ['How do I see how many uploads are left?', 'Settings › Upload & publish: the Dailymotion account row shows uploads / limit and when the next upload is possible.']],
       cta: 'Settings › Upload & publish › Edit the Dailymotion account › Account plan; Rules › Posting schedule to spread posts.',
     },
   },

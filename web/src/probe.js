@@ -19,14 +19,30 @@ export function tkhdSize(buf) {
   return null;
 }
 
+/** tải theo chuyển hướng nhưng kiểm từng bước bằng ok(url) (chống SSRF: CDN được phép chuyển sang máy lạ → dừng);
+ *  trả Response cuối, null khi bị chặn / quá nhiều bước */
+export async function fetchHops(f, url, init, ok, max = 4) {
+  let cur = url;
+  for (let i = 0; i <= max; i++) {
+    const r = await f(cur, { ...init, redirect: 'manual' });
+    const loc = r.status >= 300 && r.status < 400 ? r.headers.get('location') : '';
+    if (!loc) return r;
+    let next;
+    try { next = new URL(loc, cur).href; } catch { return null; }
+    if (!/^https?:/i.test(next) || (ok && !ok(next))) return null;
+    cur = next;
+  }
+  return null;
+}
+
 /** link MP4 → { w, h, size } hoặc null; đọc tối đa 256 KB đầu file, hết giờ thì bỏ */
 export async function probeMp4(url, opt = {}) {
   const f = opt.fetch || fetch;
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const t = ctl ? setTimeout(() => ctl.abort(), opt.timeout || 5000) : null;
   try {
-    const r = await f(url, { headers: { 'User-Agent': UA, Range: 'bytes=0-262143' }, redirect: 'follow', signal: ctl ? ctl.signal : undefined });
-    if (r.status !== 206 && r.status !== 200) return null;
+    const r = await fetchHops(f, url, { headers: { 'User-Agent': UA, Range: 'bytes=0-262143' }, signal: ctl ? ctl.signal : undefined }, opt.allowed);
+    if (!r || (r.status !== 206 && r.status !== 200)) return null;
     const total = Number((/\/(\d+)$/.exec(r.headers.get('content-range') || '') || [])[1]) || (r.status === 200 ? Number(r.headers.get('content-length')) || 0 : 0);
     // đọc từng đoạn, dừng ở 256 KB (máy chủ bỏ qua Range vẫn không tải cả file)
     const reader = r.body.getReader();

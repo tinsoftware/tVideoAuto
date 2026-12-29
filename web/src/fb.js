@@ -102,6 +102,8 @@ export async function expandFb(shortUrl, opt = {}) {
     }
     const id = idOf(n);
     if (id) return id;
+    // chỉ đi tiếp trong Facebook (chống SSRF: link chia sẻ chuyển sang máy lạ → dừng)
+    if (!opt.base && !FB_HOST.test(n.hostname) && !FB_SHORT.test(n.hostname)) throw new TvaError('notfound', 'share: off-site ' + n.hostname);
     cur = opt.base ? opt.base + n.pathname + n.search : n.href;
   }
   throw new TvaError('notfound', 'share: no video id; ' + trail.join(' | '));

@@ -712,3 +712,10 @@ test('blog: trang Blog, chuyên mục /blog/cat/, từng bài – canonical, hre
   const home = renderPage('vi');
   for (const a2 of ARTICLES) assert.ok(home.includes(`href="${artPath('vi', a2)}"`), 'trang chính liên kết ' + a2.id);
 });
+
+test('file: khoá lạ (constructor, __proto__) → 400, không lỗi 500', async () => {
+  for (const p of ['constructor', '__proto__', 'toString']) {
+    const r = await call('/api/v1/file?p=' + p + '&id=abc&i=0');
+    assert.equal(r.status, 400, p);
+  }
+});

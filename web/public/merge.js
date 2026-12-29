@@ -363,10 +363,13 @@ export async function toH264(videoBuf, audioBuf, onProgress = () => {}, opts = {
   if (v.cfg) dcfg.description = v.cfg;
   let useWc = !opts.forceWasm && !!globalThis.VideoDecoder;
   if (useWc) { try { useWc = !!(await VideoDecoder.isConfigSupported(dcfg)).supported; } catch { useWc = false; } }
+  // lỗi giữa chừng: đóng khung hình còn chờ + bộ giải / mã hoá (iOS giữ phiên giải mã phần cứng, lần thử sau dễ hỏng)
+  const pending = [];
+  let dec = null, d = null;
+  try {
   if (useWc) {
-    const pending = [];
     let decErr = null;
-    const dec = new VideoDecoder({ output: (f) => pending.push(f), error: (e) => (decErr = e) });
+    dec = new VideoDecoder({ output: (f) => pending.push(f), error: (e) => (decErr = e) });
     dec.configure(dcfg);
     for (const s of v.samples) {
       dec.decode(new EncodedVideoChunk({ type: s.key ? 'key' : 'delta', timestamp: us(s.cts, v.timescale), duration: us(s.dur, v.timescale), data: s.data }));
@@ -379,10 +382,9 @@ export async function toH264(videoBuf, audioBuf, onProgress = () => {}, opts = {
     }
     await dec.flush();
     while (pending.length) await encodeFrame(pending.shift());
-    dec.close();
   } else {
     // máy không có bộ giải AV1 (iPhone đời cũ…): dav1d WebAssembly của ogv.js (public/vendor/ogv-av1.*, MIT + dav1d BSD)
-    const d = await ogvAv1(W, H);
+    d = await ogvAv1(W, H);
     const order = v.samples.map((s) => s.cts).sort((x, y) => x - y);
     let outN = 0, last = null;
     for (const s of v.samples) {
@@ -408,7 +410,12 @@ export async function toH264(videoBuf, audioBuf, onProgress = () => {}, opts = {
     if (!outN) throw Object.assign(new Error('av1 wasm: no frames'), { code: 'nodec' });
   }
   await enc.flush();
-  enc.close();
+  } finally {
+    for (const fr of pending.splice(0)) { try { fr.close(); } catch {} }
+    try { if (dec && dec.state !== 'closed') dec.close(); } catch {}
+    try { if (d && d.close) d.close(); } catch {}
+    try { if (enc.state !== 'closed') enc.close(); } catch {}
+  }
   if (encErr) throw encErr;
   // tiếng: chép nguyên khung AAC
   if (a && a.asc) {

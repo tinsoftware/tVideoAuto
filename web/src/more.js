@@ -66,6 +66,8 @@ export async function expandPin(shortUrl, opt = {}) {
     const n = new URL(loc, cur);
     const m = /\/pin\/(?:[\w-]*--)?(\d{5,25})/.exec(n.pathname);
     if (m) return m[1];
+    // chỉ đi tiếp trong Pinterest / pin.it (chống SSRF)
+    if (!opt.base && !PIN_HOST.test(n.hostname) && !/^(?:www\.)?pin\.it$/i.test(n.hostname)) break;
     cur = opt.base ? opt.base + n.pathname + n.search : n.href;
   }
   throw new TvaError('notfound', 'no pin id');

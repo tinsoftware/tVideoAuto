@@ -18,8 +18,8 @@ export const PLATS = [
   },
   {
     slug: 'facebook', has: ['video', 'audio', 'image'], key: 'fb', name: 'Facebook', mode: 'video', re: '(?:^|\\.)(?:facebook\\.com|fb\\.com|fb\\.watch)$',
-    vi: { how: 'Bấm Chia sẻ dưới video → Sao chép liên kết. Hỗ trợ video, Watch, Reels và link fb.watch.', note: 'Lấy bản HD nếu có, kèm âm thanh M4A và ảnh bìa. Chỉ video công khai – video trong nhóm kín / riêng tư dùng bản máy tính.' },
-    en: { how: 'Tap Share under the video → Copy link. Works with videos, Watch, Reels and fb.watch links.', note: 'Gets HD when available, plus M4A audio and the cover. Public videos only – private or closed-group videos need the desktop app.' },
+    vi: { how: 'Bấm Chia sẻ dưới video → Sao chép liên kết. Hỗ trợ video, Watch, Reels và link fb.watch.', note: 'Lấy bản Full HD 1080p (ghép ngay trên trình duyệt) hoặc HD, kèm âm thanh M4A / MP3 và ảnh bìa. Chỉ video công khai – video trong nhóm kín / riêng tư dùng bản máy tính.' },
+    en: { how: 'Tap Share under the video → Copy link. Works with videos, Watch, Reels and fb.watch links.', note: 'Gets Full HD 1080p (merged in your browser) or HD, plus M4A / MP3 audio and the cover. Public videos only – private or closed-group videos need the desktop app.' },
   },
   {
     slug: 'instagram', has: ['video', 'image'], key: 'ig', name: 'Instagram', mode: 'video', re: '^(?:www\\.|m\\.)?(?:instagram\\.com|instagr\\.am)$',
@@ -123,8 +123,8 @@ export const T = {
       ['Có cần đăng nhập TikTok, Facebook, Instagram… không?', 'Không. Bản web chỉ tải nội dung công khai – thứ ai cũng xem được khi chưa đăng nhập. Video riêng tư, trong nhóm kín, Story… dùng bản máy tính (đăng nhập bằng tài khoản của chính bạn).'],
       ['Video tải về nằm ở đâu?', 'Trong thư mục Tải xuống. iPhone / iPad: Safari hỏi Tải về → mở app Tệp › Tải về, bấm Chia sẻ › Lưu video để đưa vào Ảnh. Android: thư mục Download hoặc app Files.'],
       ['Sao cách bấm tải lại hiện hộp thoại chọn nơi lưu?', 'Do cài đặt của trình duyệt, trang web không tắt được. Chrome: Cài đặt › Tệp đã tải xuống › tắt "Hỏi vị trí lưu từng tệp trước khi tải xuống". Edge: Cài đặt › Tệp tải xuống › tắt "Hỏi tôi phải làm gì với mỗi lượt tải xuống". Firefox: Cài đặt › Tệp và ứng dụng › chọn "Lưu tệp vào" Tải xuống. Tắt xong, bấm tải là file vào thẳng thư mục Tải xuống.'],
-      ['Chất lượng video thế nào?', 'Là file gốc nền tảng cung cấp sẵn liền tiếng, không nén lại: Facebook ghi HD chỉ khi file thật từ 720p trở lên (web đọc độ phân giải trong file), X lấy bản bitrate cao nhất, YouTube thường là 360p. Chất lượng cao hơn mà phải ghép hình + tiếng thì dùng bản máy tính.'],
-      ['Có tải riêng âm thanh hay ảnh bìa được không?', 'Có, khi nền tảng có sẵn: âm thanh với TikTok (nhạc nền MP3), YouTube và Facebook (M4A); ảnh bìa với mọi nền tảng. Đổi sang MP3 hay cắt đoạn thì dùng bản máy tính.'],
+      ['Chất lượng video thế nào?', 'Là file gốc nền tảng cung cấp sẵn liền tiếng, không nén lại: Facebook ghi HD chỉ khi file thật từ 720p trở lên (web đọc độ phân giải trong file), X lấy bản bitrate cao nhất, YouTube thường là 360p. Facebook Full HD 1080p (hình + tiếng tách rời) được ghép ngay trên trình duyệt; YouTube Full HD / 4K thì dùng bản máy tính.'],
+      ['Có tải riêng âm thanh hay ảnh bìa được không?', 'Có, khi nền tảng có sẵn: âm thanh với TikTok (nhạc nền MP3), YouTube và Facebook (M4A); ảnh bìa với mọi nền tảng. Nút ÂM THANH (MP3) đổi bản M4A sang MP3 ngay trên trình duyệt; cắt đoạn thì dùng bản máy tính.'],
       ['Vì sao video TikTok vẫn có watermark?', 'tVideoAuto tải đúng file TikTok cho tải (như nút Tải trong app) và giữ watermark để tôn trọng tác giả – chúng tôi không làm tính năng xóa watermark.'],
       ['Vì sao YouTube chỉ có 360p?', 'YouTube chỉ cung cấp sẵn bản liền tiếng ở chất lượng thấp; Full HD / 4K là hình và tiếng tách rời, phải ghép (render). Bản máy tính tVideoAuto ghép ngay trên máy bạn. Đôi khi YouTube không cho máy chủ tải – khi đó vẫn tải được ảnh bìa.'],
       ['Vì sao có link báo không tải được?', 'Video đã bị xóa, riêng tư, giới hạn tuổi / quốc gia, tác giả tắt tải, hoặc nền tảng tạm chặn máy chủ. Thử lại sau ít phút hoặc dùng bản máy tính.'],
@@ -164,7 +164,7 @@ export const T = {
     err: {
       empty: 'Hãy dán link video.',
       badurl: 'Link chưa đúng – dán link một video / bài đăng có video (không phải link trang cá nhân hay kênh).',
-      desktop: 'Bản web chưa hỗ trợ nền tảng này – hãy dùng mục Video riêng tư ở trang Facebook (dán mã nguồn trang) hoặc bản máy tính.',
+      desktop: 'Bản web chưa hỗ trợ nền tảng này – hãy dùng bản máy tính (tải được hơn 1.000 trang video).',
       fblogin: 'Facebook yêu cầu đăng nhập mới xem được video này (riêng tư, trong nhóm, hoặc Facebook đang chặn máy chủ) – hãy dùng mục Video riêng tư ở trang Facebook (dán mã nguồn trang) hoặc bản máy tính.',
       novideo: 'Bài đăng này không có video.',
       notfound: 'Không tìm thấy video – có thể đã bị xóa hoặc link sai.',
@@ -232,8 +232,8 @@ export const T = {
       ['Do I need to log in to TikTok, Facebook, Instagram…?', 'No. The web version only downloads public content – what anyone can see without logging in. Private videos, closed groups and Stories need the desktop app (signed in with your own account).'],
       ['Where do downloaded videos go?', 'To your Downloads folder. iPhone / iPad: Safari asks to download → open the Files app › Downloads, then Share › Save Video to add it to Photos. Android: the Download folder or the Files app.'],
       ['Why does a save dialog appear when I download?', 'It is a browser setting that websites cannot override. Chrome: Settings › Downloads › turn off "Ask where to save each file before downloading". Edge: Settings › Downloads › turn off "Ask me what to do with each download". Firefox: Settings › Files and Applications › choose "Save files to" Downloads. After that, files go straight to your Downloads folder.'],
-      ['What quality do I get?', 'The original file the platform provides with sound built in, not re-compressed: HD for Facebook only when the file really is 720p or higher, the highest bitrate for X, usually 360p for YouTube. Higher qualities that need video + audio merged use the desktop app.'],
-      ['Can I download just the audio or the thumbnail?', 'Yes, when the platform provides them: audio for TikTok (MP3 sound), YouTube and Facebook (M4A); thumbnails for every platform. Converting to MP3 or trimming needs the desktop app.'],
+      ['What quality do I get?', 'The original file the platform provides with sound built in, not re-compressed: HD for Facebook only when the file really is 720p or higher, the highest bitrate for X, usually 360p for YouTube. Facebook Full HD 1080p (separate video + audio) is merged right in your browser; YouTube Full HD / 4K needs the desktop app.'],
+      ['Can I download just the audio or the thumbnail?', 'Yes, when the platform provides them: audio for TikTok (MP3 sound), YouTube and Facebook (M4A); thumbnails for every platform. The AUDIO (MP3) button converts M4A to MP3 in your browser; trimming needs the desktop app.'],
       ['Why do TikTok videos still have a watermark?', 'tVideoAuto downloads exactly the file TikTok allows (like the Download button in the app) and keeps the watermark out of respect for creators – we don’t offer watermark removal.'],
       ['Why is YouTube only 360p?', 'YouTube only serves a low-quality version with sound built in; Full HD / 4K come as separate video and audio that must be merged (rendered). The tVideoAuto desktop app merges them on your computer. Sometimes YouTube blocks our server – the thumbnail still works then.'],
       ['Why does a link say it can’t be downloaded?', 'The video was removed, is private, age- or region-restricted, the creator turned off downloads, or the platform is temporarily blocking our server. Try again in a few minutes or use the desktop app.'],
@@ -273,16 +273,16 @@ export const T = {
     err: {
       empty: 'Please paste a video link.',
       badurl: 'That link doesn’t look right – paste the link of a video / a post with a video (not a profile or channel link).',
-      desktop: 'The web version doesn’t support this platform yet – use the Private videos section on the Facebook page (paste the page source) or the desktop app.',
+      desktop: 'The web version doesn’t support this platform yet – use the desktop app (works with 1,000+ video sites).',
       fblogin: 'Facebook requires a login to view this video (private, in a group, or Facebook is blocking our server) – use the Private videos section on the Facebook page (paste the page source) or the desktop app.',
       novideo: 'This post has no video.',
       notfound: 'Video not found – it may have been removed or the link is wrong.',
       fbnourl: 'Facebook did not give our server a video link (restricted audience, past livestream, or Facebook is blocking us) – use the Private videos section on the Facebook page (paste the page source) or the desktop app.',
       private: 'This video is private, needs a login or is restricted – the web version can’t download it, use the desktop app.',
-      photo: 'Photo posts aren’t supported yet – use the Private videos section on the Facebook page (paste the page source) or the desktop app.',
+      photo: 'Photo posts aren’t supported yet – use the desktop app.',
       nodownload: 'The creator has turned off downloads for this video.',
       tkshop: 'TikTok Shop video: TikTok doesn’t provide the video file to public pages. Use Save video in the TikTok app (if the creator allows it).',
-      toobig: 'This video is too large for Telegram’s web preview – use the Private videos section on the Facebook page (paste the page source) or the desktop app.',
+      toobig: 'This video is too large for Telegram’s web preview – use the desktop app.',
       notready: 'The platform is still processing this video – try again in a few minutes.',
       blocked: 'The platform didn’t return the video info to our server – try again in a few minutes or use the desktop app.',
       busy: 'Too many requests right now – try again in a few minutes.',
@@ -396,7 +396,7 @@ const btn=(cls,icon,txt,href)=>{const x=document.createElement(href?'a':'button'
 let first=true;[['HD',v.hd],['SD',v.sd]].forEach(([q,u])=>{if(!ok(u))return;btn(first?'pri':'sec',EXT,q,u);first=false});
 const best=ok(v.hd)?v.hd:ok(v.sd)?v.sd:'';
 if(best){const c=btn('ghost',COPY,S.copyLink);c.onclick=async()=>{if(await cp(best))c.innerHTML=CHECK+'<span>'+c.lastChild.textContent+'</span>'}}
-else if(v.id){btn('sec',DL,S.tryId).onclick=()=>{$('u').value='https://www.facebook.com/watch/?v='+v.id;$('f').requestSubmit();scrollTo({top:0,behavior:'smooth'})};const n=document.createElement('span');n.className='note';n.textContent=S.idOnly;row.appendChild(n)}
+else if(v.id){btn('sec',DL,S.tryId).onclick=()=>{$('u').value='https://www.facebook.com/watch/?v='+v.id;const F=$('f');F.requestSubmit?F.requestSubmit():F.dispatchEvent(new Event('submit',{cancelable:true}));scrollTo({top:0,behavior:'smooth'})};const n=document.createElement('span');n.className='note';n.textContent=S.idOnly;row.appendChild(n)}
 li.appendChild(row);sl.appendChild(li)})};
 sx.addEventListener('paste',()=>setTimeout(run,0));$('sg').onclick=run;`;
 function fbScript(s) {
@@ -511,8 +511,9 @@ const say=(k,txt)=>{m.className='msg on '+k;m.innerHTML=(k==='busy'?LOAD:k==='ok
 const PL=C.pl.map(([s,n])=>[new RegExp(s,'i'),n]);
 const pick=s=>{const mm=String(s).match(/https?:\\/\\/[^\\s<>"']+/i);return mm?mm[0].replace(/[),.;!?]+$/,''):''};
 const plat=s=>{try{const h=new URL(s).hostname;for(const [re,n] of PL)if(re.test(h))return n}catch(e){}return ''};
-let last='';const auto=()=>{const l=pick(u.value);if(l&&l!==last&&plat(l)){u.value=l;f.requestSubmit()}};
-u.addEventListener('paste',()=>setTimeout(auto,0));u.addEventListener('input',()=>{if(u.value.length>12)auto()});
+const sub=()=>f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true}));
+let last='',dt;const auto=()=>{const l=pick(u.value);if(l&&l!==last&&plat(l)){u.value=l;sub()}};
+u.addEventListener('paste',()=>{clearTimeout(dt);setTimeout(auto,0)});u.addEventListener('input',()=>{clearTimeout(dt);if(u.value.length>12)dt=setTimeout(auto,700)});
 const fmt=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};const sz=b=>b>0?' · '+(b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' KB'):'';
 $('pa').onclick=async()=>{try{u.value=(await navigator.clipboard.readText()).trim();auto()}catch(e){u.focus()}};
 const sp=new URLSearchParams(location.search),q=sp.get('url'),qe=sp.get('e');if(q)u.value=q;if(qe&&C.err[qe])say('err',C.err[qe]);
@@ -529,13 +530,13 @@ const [vb,ab]=await Promise.all([M.fetchBuf(x.url,(g,t)=>{gv=g;tv=t;pr()}),M.fet
 const blob=await M.toH264(vb,ab,p=>lbl(a,C.mx.convIng+' '+Math.round(p*100)+'%…'));M.saveBlob(blob,fname(j,'-'+(x.q||'hd')+'.mp4'));lbl(a,C.mx.done+' ✓')}catch(e){console.log(e);say('err',C.mx.convFail);lbl(a,old)}finally{delete a.dataset.busy}};
 const mp3=async(a,x,j)=>{if(a.dataset.busy)return;a.dataset.busy=1;const old=a.lastChild.textContent;try{const M=await import('/merge.js');const b=await M.fetchBuf(x.url,(g,t)=>lbl(a,C.mx.get+(t?' '+Math.round(g*100/t)+'%':'')+'…'));
 const blob=await M.toMp3(b,p=>lbl(a,C.mx.enc+' '+Math.round(p*100)+'%…'));M.saveBlob(blob,fname(j,'.mp3'));lbl(a,C.mx.done+' ✓')}catch(e){console.log(e);say('err',C.mx.mp3fail);lbl(a,old)}finally{delete a.dataset.busy}};
-f.onsubmit=async e=>{e.preventDefault();r.classList.remove('on');const url=pick(u.value)||u.value.trim();if(!url){say('err',C.err.empty);return}last=url;
-go.disabled=true;say('busy',C.busy);
-try{const res=await fetch('/api/v1/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,lang:C.lang})});const j=await res.json();
+let seq=0;f.onsubmit=async e=>{e.preventDefault();r.classList.remove('on');const url=pick(u.value)||u.value.trim();if(!url){say('err',C.err.empty);return}last=url;
+const my=++seq;go.disabled=true;say('busy',C.busy);
+try{const res=await fetch('/api/v1/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,lang:C.lang}),signal:window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(30000):undefined});const j=await res.json();if(my!==seq)return;
 const pn=plat(url);if(!j.ok){say('err',(pn&&j.code==='desktop'?pn+': ':'')+(C.err[j.code]||C.err.upstream));return}
 if(pn)say('ok',C.found+': '+pn);else m.className='msg';$('rt').textContent=j.title||j.id;$('ra').textContent=j.author?(j.author+(j.handle&&j.handle!==j.author?' (@'+j.handle+')':'')):'';$('ra').parentNode.style.display=j.author?'':'none';$('rd').textContent=fmt(j.duration);$('rd').parentNode.style.display=j.duration?'':'none';
 const c=$('rc');c.className=j.platform==='yt'?'wide':'';if(j.cover){c.src=j.cover;c.style.display=''}else c.style.display='none';$('rn').textContent=C.notes[j.note]||'';
-const rs=$('rs');rs.innerHTML='';const fs=(j.files||[]).slice(),av1=x=>/^av01/.test(x.codec||'')&&!AV1,conv=x=>av1(x)&&(x.duration||0)<=180&&!!window.VideoEncoder,bad=x=>av1(x)&&!conv(x);rk=x=>x.kind==='video'?(bad(x)?1:0):2;fs.sort((a,b)=>rk(a)-rk(b));const np=new Set(fs.filter(x=>x.kind==='video').map(x=>x.part)).size,seen={};let na=0;fs.forEach(x=>{const v=x.kind==='video',top=v?!seen[x.part]:x.kind==='audio'?!na++:1;if(v)seen[x.part]=1;const q=x.q&&x.q!=='HD'?' '+x.q:'',a=document.createElement('a');a.className=v&&top?'btn pri':'btn sec';a.href=x.url;a.innerHTML=(x.kind==='image'?IMG:x.kind==='audio'?AUD:DL)+'<span></span>';a.lastChild.textContent=(x.kind==='image'?C.saveImg:x.kind==='audio'?C.saveAud+' ('+String(x.ext).toUpperCase()+q+')':!top?'MP4'+(q||(x.hd?' HD':' SD')):np>1?C.part+' '+(x.part+1)+q+(x.duration?' · '+fmt(x.duration):''):(x.hd?C.hd:C.save)+q)+sz(x.size);if(x.mergeUrl){a.removeAttribute('href');a.href='#';a.lastChild.textContent+=' · '+(bad(x)?C.mx.av1:conv(x)?C.mx.conv:C.mx.tag);a.title=C.mx.hint;a.onclick=e=>{e.preventDefault();conv(x)?tc(a,x,j):mx(a,x,j)}}rs.appendChild(a);if(x.kind==='audio'&&x.ext==='m4a'&&!rs.querySelector('[data-mp3]')){const b=document.createElement('a');b.className='btn sec';b.href='#';b.dataset.mp3=1;b.innerHTML=AUD+'<span></span>';b.lastChild.textContent=C.saveAud+' (MP3)';b.onclick=e=>{e.preventDefault();mp3(b,x,j)};rs.appendChild(b)}});r.classList.add('on')}
-catch(err){say('err',C.err.net)}finally{go.disabled=false}};if(q)f.requestSubmit()})();</script>${fbs ? fbScript(fbs) : ''}
+const rs=$('rs');rs.innerHTML='';const fs=(j.files||[]).slice(),av1=x=>/^av01/.test(x.codec||'')&&!AV1,conv=x=>av1(x)&&(x.duration||j.duration||0)>0&&(x.duration||j.duration)<=180&&!!window.VideoEncoder,bad=x=>av1(x)&&!conv(x);rk=x=>x.kind==='video'?(bad(x)?1:0):2;fs.sort((a,b)=>rk(a)-rk(b));const np=new Set(fs.filter(x=>x.kind==='video').map(x=>x.part)).size,seen={};let na=0;fs.forEach(x=>{const v=x.kind==='video',top=v?!seen[x.part]:x.kind==='audio'?!na++:1;if(v)seen[x.part]=1;const q=x.q&&x.q!=='HD'?' '+x.q:'',a=document.createElement('a');a.className=v&&top?'btn pri':'btn sec';a.href=x.url;a.innerHTML=(x.kind==='image'?IMG:x.kind==='audio'?AUD:DL)+'<span></span>';a.lastChild.textContent=(x.kind==='image'?C.saveImg:x.kind==='audio'?C.saveAud+' ('+String(x.ext).toUpperCase()+q+')':!top?'MP4'+(q||(x.hd?' HD':' SD')):np>1?C.part+' '+(x.part+1)+q+(x.duration?' · '+fmt(x.duration):''):(x.hd?C.hd:C.save)+q)+sz(x.size);if(x.mergeUrl){a.removeAttribute('href');a.href='#';a.lastChild.textContent+=' · '+(bad(x)?C.mx.av1:conv(x)?C.mx.conv:C.mx.tag);a.title=C.mx.hint;a.onclick=e=>{e.preventDefault();conv(x)?tc(a,x,j):mx(a,x,j)}}rs.appendChild(a);if(x.kind==='audio'&&x.ext==='m4a'&&(x.duration||j.duration||0)<=1200&&!rs.querySelector('[data-mp3]')){const b=document.createElement('a');b.className='btn sec';b.href='#';b.dataset.mp3=1;b.innerHTML=AUD+'<span></span>';b.lastChild.textContent=C.saveAud+' (MP3)';b.onclick=e=>{e.preventDefault();mp3(b,x,j)};rs.appendChild(b)}});r.classList.add('on')}
+catch(err){if(my===seq)say('err',C.err.net)}finally{if(my===seq)go.disabled=false}};if(q)sub()})();</script>${fbs ? fbScript(fbs) : ''}
 </body></html>`;
 }
