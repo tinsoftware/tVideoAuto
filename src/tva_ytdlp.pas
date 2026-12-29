@@ -503,7 +503,7 @@ begin
   A.Add('--print');
   A.Add('before_dl:' + PRE_TAG + '%(.{thumbnail,channel_url,uploader_url,title,channel,uploader,extractor_key,vcodec})j');
   A.Add('--print');
-  A.Add('after_move:' + FILE_TAG + '%(.{id,title,uploader,channel,channel_url,uploader_url,upload_date,timestamp,duration,webpage_url,extractor_key,ext,filepath,width,height})j');
+  A.Add('after_move:' + FILE_TAG + '%(.{id,title,uploader,channel,channel_url,uploader_url,upload_date,timestamp,release_timestamp,duration,webpage_url,extractor_key,ext,filepath,width,height})j');
   A.Add('--');
   A.Add(Url);
 end;

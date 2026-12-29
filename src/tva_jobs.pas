@@ -3692,7 +3692,10 @@ begin
     if Meta <> nil then
     begin
       title := Meta.Get('title', title);
+      // giờ của chính video: giờ đăng (timestamp) → giờ bắt đầu live (release_timestamp – video live / vừa hết live) → ngày đăng
       ts := Round(NumOr(Meta.Get('timestamp', ''), 0));
+      if ts <= 0 then
+        ts := Round(NumOr(Meta.Get('release_timestamp', ''), 0));
       if (not IsLive) and (ts > 0) then
         dt := UniversalTimeToLocal(UnixToDateTime(ts))
       else
