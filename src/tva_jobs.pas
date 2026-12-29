@@ -33,6 +33,8 @@ type
     FSlot: TDateTime;          // Lịch đăng: giờ đăng của file đang đăng (0 = đăng ngay)
     FDeferred: string;         // nơi (không phải YouTube) chờ tới giờ đăng – ",id,…"
     FRateHold: Boolean;        // UploadAll: nơi đăng báo đăng quá dày (giới hạn tần suất) → hẹn đăng lại sau UP_RATE_WAIT_MIN
+    FRateAt: TDateTime;        // UploadAll: giờ hẹn đăng lại muộn nhất các nơi bị giới hạn (Dailymotion: lúc đủ chỗ trong 24 giờ)
+    FRateWhy: string;          // lý do đã dịch khi chỉ Dailymotion hết lượt (sự kiện ⏸) – '' = câu chung
     FTikAudioOnly: Boolean;    // TikTok chỉ có nhạc nền (link video trống – video TikTok Shop khi chưa đăng nhập)
     FPreJson: string;          // dòng [tvapre] của yt-dlp (tiêu đề, kênh…) – dùng khi tải thẳng file từ extension
     FThumbText: string;        // chữ ảnh bìa đã điền biến (cùng lúc chốt tiêu đề – cùng giá trị {random…})
@@ -110,6 +112,7 @@ type
     LiveTries: Integer;
     SortRank: Integer;        // vị trí trong Hàng đợi theo cách sắp xếp đang chọn (giao diện tính, không lưu)
     AutoTries: Integer;       // tải: số lần đã tự thử lại sau lỗi tạm thời (Settings.RetryMax)
+    HoldAt: TDateTime;        // đăng bị hoãn (nơi đăng giới hạn / hết hạn mức): giờ app tự đăng lại – thẻ hiện "Chờ đăng lại" (0 = không)
     AutoRetryAt: TDateTime;   // tải lỗi: giờ sẽ tự thử lại (0 = không)       // live: số lần theo dõi kênh thử lại thẻ này vì chưa ghi được (giãn dần)
     LiveNoStream: Boolean;    // live TikTok: API báo đang live nhưng chưa đưa link luồng
     LiveAgeLimited: Boolean;  // live TikTok giới hạn độ tuổi (18+) – cần cookie tài khoản đã đăng nhập
@@ -248,7 +251,7 @@ function IsUpErr(const E: string): Boolean;
 implementation
 
 uses
-  StrUtils, DateUtils, Math, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_threads, tva_i18n, tva_polite, tva_thumb, tva_library, tva_cleanup, tva_preflight;
+  StrUtils, DateUtils, Math, tva_dmquota, tva_ytdlp, tva_ffmpeg, tva_youtube, tva_ytquota, tva_uploaders, tva_dupcheck, tva_subs, tva_postsched, tva_proc, tva_highlight, tva_tiktok, tva_threads, tva_i18n, tva_polite, tva_thumb, tva_library, tva_cleanup, tva_preflight;
 
 const
   UP_RATE_WAIT_MIN = 60;   // nơi đăng báo đăng quá dày → chờ rồi tự đăng lại
@@ -312,7 +315,9 @@ begin
           dest := True;
       if dest then
       begin
-        if IsUpRateErr(rest) then
+        if IsDmqLimitErr(rest) then
+          part := pre + ': ' + _('đã đủ số video được đăng trong 24 giờ – app tự đăng lại khi được.')
+        else if IsUpRateErr(rest) then
           part := pre + ': ' + _('đăng quá dày – nơi đăng tạm chặn (giới hạn tần suất).')
         else
           part := pre + ': ' + FriendlyErr(rest);
@@ -613,7 +618,7 @@ begin
     jsProcessing: Result := _('Đang xử lý');
     jsUploading: Result := _('Đang tải lên / đăng');   // có thể là TikTok, Facebook, Drive… – nơi cụ thể ở dòng chi tiết
     jsDone: Result := _('Xong');
-    jsFailed: Result := _('Lỗi');
+    jsFailed: if HoldAt > 0 then Result := _('Chờ đăng lại') else Result := _('Lỗi');
     jsStopped: Result := _('Đã dừng');
     jsSkipped: Result := _('Bỏ qua');
   end;
@@ -852,6 +857,20 @@ begin
       begin
         Result.Free;
         Exit(Job(i));
+      end;
+    // tới giờ đăng lại: thẻ "Chờ đăng lại" cũ của cùng file rời hàng đợi (việc mới thay nó)
+    for i := Jobs.Count - 1 downto 0 do
+      if (Job(i).HoldAt > 0) and Job(i).Finished_ and ((Job(i).Thread = nil) or Job(i).Thread.Finished) and
+        (((Job(i).Inputs.Count > 0) and SameFileName(Job(i).Inputs[0], H.FilePath)) or
+         ((Job(i).Files.Count > 0) and SameFileName(Job(i).Files[Job(i).Files.Count - 1], H.FilePath))) then
+      begin
+        if Job(i).Thread <> nil then
+        begin
+          Job(i).Thread.WaitFor;
+          Job(i).Thread.Free;
+          Job(i).Thread := nil;
+        end;
+        Jobs.Delete(i);
       end;
     Result.Id := FNextId;
     Inc(FNextId);
@@ -1519,6 +1538,7 @@ begin
     j.Files.Clear;
     j.AutoTries := 0;   // thử lại tay → đếm lại từ đầu (lần tự thử lại khôi phục số đếm sau khi gọi)
     j.AutoRetryAt := 0;
+    j.HoldAt := 0;
   finally
     Unlock;
   end;
@@ -2020,6 +2040,27 @@ var
   upF, normTmp, normDir, enSrt: string;      // file thật gửi đi (bản chuẩn âm lượng nếu có) – F vẫn là file gốc
   pfInfo: TMediaInfo;
   pfDone: Boolean;
+  dmDur: Double;
+  dmu: TDmqUse;
+  rateAll: Boolean;   // mọi nơi bị hoãn đều là Dailymotion hết lượt (lý do riêng ở sự kiện ⏸)
+
+  function DmDuration: Integer;   // đo một lần (Dailymotion tính cả tổng thời lượng trong 24 giờ)
+  begin
+    if dmDur < 0 then
+    begin
+      dmDur := FFDuration(upF);
+      if dmDur < 0 then
+        dmDur := 0;
+    end;
+    Result := Round(dmDur);
+  end;
+
+  procedure RateAt(T: TDateTime);
+  begin
+    FRateHold := True;
+    if T > FRateAt then
+      FRateAt := T;
+  end;
 
   { Kiểm tra trước khi đăng: nơi đăng chắc chắn từ chối → bỏ qua (báo lý do, giữ file); chỉ nhắc khi là cảnh báo }
   function PfBlocked(const Kind, Extra: string): Boolean;
@@ -2099,6 +2140,10 @@ begin
   failed := '';
   quota := False;
   FRateHold := False;
+  FRateAt := 0;
+  FRateWhy := '';
+  rateAll := True;
+  dmDur := -1;
   upF := F;
   normTmp := '';
   pfDone := False;
@@ -2227,7 +2272,10 @@ begin
       failed := failed + ',yt,';
       quota := YtUploadQuotaHit;   // hết hạn mức → QuotaHold báo & hẹn tự tải lên lại (không báo lỗi 2 lần)
       if not quota and IsUpRateErr(err) then
-        FRateHold := True   // đăng quá dày → QuotaHold hẹn đăng lại sau UP_RATE_WAIT_MIN phút
+      begin
+        RateAt(IncMinute(Now, UP_RATE_WAIT_MIN + Random(15)));   // đăng quá dày → QuotaHold hẹn đăng lại sau ~1 giờ
+        rateAll := False;
+      end
       else if not quota then
         JobMgr.Event(_('Tải lên YouTube lỗi: ') + err);
     end;
@@ -2255,6 +2303,19 @@ begin
       Continue;   // trùng: không hẹn đăng lại, file vẫn giữ (ok < n)
     if FpDestChecks(acc.Kind) and PfBlocked(acc.Kind, acc.Extra) then
       Continue;   // nơi đăng sẽ từ chối (Kiểm tra trước khi đăng) – giữ file
+    // Dailymotion: đã đủ số video / tổng thời lượng trong 24 giờ qua → không gửi (sẽ bị từ chối), hẹn đúng lúc đăng tiếp được
+    if acc.Kind = 'dailymotion' then
+    begin
+      dmu := DmqUsage(acc, DmDuration);
+      if dmu.FreeAt > 0 then
+      begin
+        Errs := Errs + IfThen(Errs <> '', LineEnding, '') + UpKindName(acc.Kind) + ': ' + DmqLimitErr(dmu);
+        failed := failed + ',' + Trim(id) + ',';
+        RateAt(dmu.FreeAt);
+        FRateWhy := Format(_('Dailymotion đã đủ %d/%d video trong 24 giờ'), [dmu.Count, dmu.MaxCount]);
+        Continue;
+      end;
+    end;
     pt := UpPostedTitle(acc.Kind, Title);
     // ảnh bìa cho nơi nhận ảnh (Vimeo, PeerTube, Facebook, Telegram) / mốc khung đẹp nhất (TikTok, Reels) – chuẩn bị một lần:
     // ảnh đã chọn tay (<video>.thumb.jpg) trước, không có thì tự tạo theo quy tắc khi bật Ảnh bìa tự động
@@ -2293,6 +2354,8 @@ begin
       IfThen(UpTakesCoverFile(acc.Kind), coverJpg, ''), IfThen(UpTakesCoverTime(acc.Kind), coverMs, -1)) then
     begin
       Inc(ok);
+      if acc.Kind = 'dailymotion' then
+        DmqLog(acc.Id, DmDuration);   // đếm lượt cho giới hạn 24 giờ
       if UpCoverNote <> '' then   // video đã lên – ảnh bìa lỗi chỉ báo
         JobMgr.Event('⚠ ' + _('Ảnh bìa tự động lỗi: ') + UpCoverNote)
       else if (FCoverKept = '') and UpTakesCoverFile(acc.Kind) and (coverJpg <> '') then
@@ -2315,8 +2378,22 @@ begin
     begin
       Errs := Errs + IfThen(Errs <> '', LineEnding, '') + UpKindName(acc.Kind) + ': ' + err;
       failed := failed + ',' + Trim(id) + ',';
-      if IsUpRateErr(err) then
-        FRateHold := True
+      if (acc.Kind = 'dailymotion') and IsUpRateErr(err) then
+      begin
+        // Dailymotion chặn (có thể đã đăng từ Studio / máy khác) → nhớ, chờ tới lúc chắc chắn đủ chỗ
+        DmqHit(acc.Id);
+        dmu := DmqUsage(acc, DmDuration);
+        if dmu.FreeAt > 0 then
+          RateAt(dmu.FreeAt)
+        else
+          RateAt(IncMinute(Now, DMQ_HIT_WAIT_MIN));
+        FRateWhy := _('Dailymotion báo đã đủ lượt đăng trong 24 giờ');
+      end
+      else if IsUpRateErr(err) then
+      begin
+        RateAt(IncMinute(Now, UP_RATE_WAIT_MIN + Random(15)));
+        rateAll := False;
+      end
       else
         JobMgr.Event(Format(_('Đăng lên %s lỗi: '), [UpKindName(acc.Kind)]) + err);
     end;
@@ -2365,6 +2442,8 @@ begin
     else
       JobMgr.Event('⚠ ' + _('Không chuyển được vào Thùng rác: ') + err);
   end;
+  if not rateAll then
+    FRateWhy := '';
   if (quota or FRateHold) and not Result then
     RetryDests := StringReplace(failed, ',,', ',', [rfReplaceAll]);
 end;
@@ -2385,10 +2464,15 @@ var
   rate: Boolean;
 begin
   rate := FRateHold and not YtUploadQuotaHit;
-  if rate then
-    at := IncMinute(Now, UP_RATE_WAIT_MIN + Random(15))   // đăng quá dày: nghỉ ~1 giờ (không dồn lại cùng lúc)
+  if rate and (FRateAt > Now) then
+    at := FRateAt   // nơi đăng giới hạn: lúc muộn nhất các nơi đăng lại được (Dailymotion: đủ chỗ trong 24 giờ; nơi khác ~1 giờ)
+  else if rate then
+    at := IncMinute(Now, UP_RATE_WAIT_MIN + Random(15))
   else
     at := YtqRetryTime;
+  JobMgr.Lock;
+  FJob.HoldAt := at;   // thẻ hàng đợi: "Chờ đăng lại lúc …" (không hiện Lỗi đỏ)
+  JobMgr.Unlock;
   iso := FormatDateTime('yyyy-mm-dd"T"hh":"nn":"ss', at);
   if IsNewHist then
   begin
@@ -2398,7 +2482,10 @@ begin
   end
   else
     HistSetRetry(HistTime, F, iso, FRule.Name, RetryDests);
-  if rate then
+  if rate and (FRateWhy <> '') then
+    JobMgr.Event('⏸ ' + FRateWhy + ' – ' + Format(_('tạm chưa đăng "%s" (video vẫn giữ trên máy).'), [Title]) + ' ' +
+      Format(_('tự tải lên lại lúc %s.'), [FormatDateTime('hh":"nn dd"/"mm', at)]))
+  else if rate then
     JobMgr.Event('⏸ ' + Format(_('Nơi đăng báo đăng quá dày – tạm chưa đăng "%s" (video vẫn giữ trên máy).'), [Title]) + ' ' +
       Format(_('tự tải lên lại lúc %s.'), [FormatDateTime('hh":"nn dd"/"mm', at)]) + ' ' +
       _('Nên giãn nhịp đăng: Quy tắc › Lịch đăng.'))

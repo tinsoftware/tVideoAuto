@@ -726,7 +726,7 @@ uploading hundreds of MB only to be refused:
 | Instagram Reels | 3 seconds – 15 minutes, ≤ 1 GB, video H.264 / H.265, audio AAC |
 | Facebook Reels · regular video | Reels 3–90 seconds, ≤ 1 GB · video ≤ 4 hours, ≤ 10 GB |
 | Telegram | ≤ 50 MB per file |
-| Dailymotion | ≤ 4 hours, ≤ 4 GB |
+| Dailymotion | standard: ≤ 2 hours, ≤ 4 GB · Premium Creators & Edge: ≤ 64 GB |
 
 It also **notes** (still posts): a landscape video going to a vertical 9:16 destination (TikTok, Reels – add a *Vertical 9:16* step), a video without audio.
 
@@ -762,7 +762,7 @@ the added accounts: select a row → **Edit** (or double-click – passwords / o
 | Platform | What you need |
 |---|---|
 | **Vimeo** | developer.vimeo.com › *Create an app* › *Generate an access token*: choose *Authenticated (you)*, tick the **Upload** + **Edit** scopes → paste the token. Free plans have storage limits; *Unlisted* may need a paid plan. |
-| **Dailymotion** (experimental) | Dailymotion Studio › *Organization settings › API keys* › create a **Private API key** with all *Manage videos* permissions → paste key + secret, channel ID, pick a category. Dailymotion is moving to a new API – report failures to tinsoftware. |
+| **Dailymotion** (experimental) | Dailymotion Studio › *Organization settings › API keys* › create a **Private API key** with all *Manage videos* permissions → paste key + secret, channel ID, pick a category and the **account plan**. Dailymotion is moving to a new API – report failures to tinsoftware. |
 | **PeerTube** | Server address (e.g. `https://peertube.example.org`) + username + password – the password is used once and not stored. |
 | **Telegram channel / group** | Add the bot (from *Settings › Telegram* or your own) to the channel as an **admin allowed to post** → enter `@channelname` or the `-100…` ID. Telegram bots can only send files **up to 50 MB**. |
 | **Facebook Page** | Your own Meta app – see [Facebook Page](#facebook-page-videos--reels) below. |
@@ -770,6 +770,8 @@ the added accounts: select a row → **Edit** (or double-click – passwords / o
 | **TikTok** | Your own TikTok for Developers app – see [TikTok](#tiktok) below. |
 | **Google Drive · OneDrive · Dropbox** | Save folder → **CONNECT** → the browser opens the sign-in page → **Allow** → back to the app. See [Saving to cloud drives](#saving-to-google-drive-onedrive-dropbox-ftp--sftp-rclone). |
 | **FTP · SFTP** | Server (`host:port`), username, password, save folder – e.g. a NAS at home. |
+
+**Dailymotion upload limits** (per rolling 24 hours): *Users & Standard Creators* ≤ **15 videos**, ≤ **10 hours** in total; *Premium Creators & Edge* ≤ **96 videos**. The app counts your uploads – once the limit is reached it **doesn't send** (it would be rejected) and re-posts exactly when there is room again; the Queue card shows an orange **Waiting to re-post** · *Re-posting at …* (not counted as Failed), the video stays on disk. Uploads / limit for each account are shown in Settings › Upload & publish (info column). Posting many videos a day: set the rule's **Posting schedule** (e.g. every 2 hours) to spread them out.
 
 Then *Rules › Edit › Publish to other platforms* → tick the accounts. They share the title, description, tags and visibility with
 YouTube (YouTube doesn't need to be on). With *Delete the local file after upload*, the file is deleted only after publishing

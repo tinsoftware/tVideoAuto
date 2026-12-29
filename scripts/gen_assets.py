@@ -23,6 +23,7 @@ ICONS = {
     'M': 'image chevron-down chevron-up minus plus list-video history calendar-clock library radio workflow wand-sparkles settings badge-check',
     'B': 'film sparkles scissors layers file-video code-xml check list-video history calendar-clock library radio workflow wand-sparkles settings settings-2 download key-round cloud-upload send wrench bot link badge-check',
     'R': 'trash-2 triangle-alert heart',
+    'G': 'calendar-clock',
 }
 
 entries = []  # (file, resname)

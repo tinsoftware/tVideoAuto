@@ -34,6 +34,7 @@ type
     CanWatch: Boolean;     // kênh của video chưa có trong Kênh theo dõi → hiện nút "Theo dõi kênh này"
     CanCut: Boolean;       // live đang ghi → nút nhỏ "Cắt" (ghi tiếp sang file mới)
     CanHl: Boolean;        // live đã ghi xong, file còn → nút nhỏ "Cắt clip nổi bật"
+    Hold: Boolean;         // đăng bị hoãn (nơi đăng giới hạn) – dòng Err màu cam "Chờ đăng lại lúc …" thay vì lỗi đỏ
     Held: Boolean;         // live đã dừng, kênh đang tạm hoãn ghi live → nút chính "Tiếp tục theo dõi"
     YouTube: Boolean;      // đã tải lên / đăng → nút nhỏ "Mở link đã đăng"
     UpCap: string;         // chữ nút chính khi mở link đã đăng ('' = "YouTube")
@@ -632,9 +633,17 @@ begin
   // dòng lỗi
   if r.Err <> '' then
   begin
-    cv.Font.Color := ClrDanger;
     // biểu tượng Lucide thay ký tự ⚠ (phông Exo 2 không có – ô vuông trên Windows)
-    DrawIcon(cv, 'triangle-alert', 'R', x, c.Top + S(BASE_H) - S(12) + (cv.TextHeight('Ág') - S(16)) div 2, S(16));  {noi18n}
+    if r.Hold then
+    begin
+      cv.Font.Color := ClrWarn;
+      DrawIcon(cv, 'calendar-clock', 'G', x, c.Top + S(BASE_H) - S(12) + (cv.TextHeight('Ág') - S(16)) div 2, S(16));  {noi18n}
+    end
+    else
+    begin
+      cv.Font.Color := ClrDanger;
+      DrawIcon(cv, 'triangle-alert', 'R', x, c.Top + S(BASE_H) - S(12) + (cv.TextHeight('Ág') - S(16)) div 2, S(16));  {noi18n}
+    end;
     cv.TextOut(x + S(20), c.Top + S(BASE_H) - S(12), Fit(cv, r.Err, w - S(20)));
   end;
   // nút thao tác
@@ -643,7 +652,7 @@ begin
   begin
     case act of
       raStop: begin cap := _('Dừng'); ic := 'square'; end;
-      raRetry: begin cap := _('Tải lại'); ic := 'refresh-cw'; end;
+      raRetry: if r.Hold then begin cap := _('Đăng ngay'); ic := 'send'; end else begin cap := _('Tải lại'); ic := 'refresh-cw'; end;
       raResume: begin cap := _('Tiếp tục theo dõi'); ic := 'radio'; end;
       raYouTube: begin cap := IfThen(r.UpCap <> '', r.UpCap, 'YouTube'); ic := 'square-play'; end;
       raUpload: begin cap := _('Tải lên'); ic := 'file-up'; end;

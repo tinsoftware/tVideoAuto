@@ -685,7 +685,7 @@ từ chối thì **bỏ qua nơi đó** và báo ⚠ lý do (file giữ nguyên,
 | Instagram Reels | 3 giây – 15 phút, ≤ 1 GB, hình H.264 / H.265, tiếng AAC |
 | Facebook Reels · video thường | Reels 3–90 giây, ≤ 1 GB · video ≤ 4 giờ, ≤ 10 GB |
 | Telegram | ≤ 50 MB / file |
-| Dailymotion | ≤ 4 giờ, ≤ 4 GB |
+| Dailymotion | gói thường: ≤ 2 giờ, ≤ 4 GB · Premium Creators & Edge: ≤ 64 GB |
 
 Ngoài ra **nhắc** (vẫn đăng): video ngang đăng nơi dọc 9:16 (TikTok, Reels – thêm bước *Dọc 9:16*), video không có tiếng.
 
@@ -719,7 +719,7 @@ tài khoản đã thêm: chọn một dòng → **Sửa** (bấm đúp cũng đ�
 | Nền tảng | Cần chuẩn bị |
 |---|---|
 | **Vimeo** | developer.vimeo.com › *Create an app* › *Generate an access token*: chọn *Authenticated (you)*, tích quyền **Upload** + **Edit** → dán token. Gói miễn phí giới hạn dung lượng; *Không công khai* có thể cần gói trả phí. |
-| **Dailymotion** (thử nghiệm) | Dailymotion Studio › *Organization settings › API keys* › tạo **Private API key**, bật hết quyền *Manage videos* → dán khóa + bí mật, ID kênh, chọn danh mục. Dailymotion đang chuyển sang API mới – đăng lỗi hãy báo tinsoftware. |
+| **Dailymotion** (thử nghiệm) | Dailymotion Studio › *Organization settings › API keys* › tạo **Private API key**, bật hết quyền *Manage videos* → dán khóa + bí mật, ID kênh, chọn danh mục và **gói tài khoản**. Dailymotion đang chuyển sang API mới – đăng lỗi hãy báo tinsoftware. |
 | **PeerTube** | Địa chỉ máy chủ (VD `https://peertube.example.org`) + tên đăng nhập + mật khẩu – mật khẩu chỉ dùng một lần, app không lưu. |
 | **Kênh / nhóm Telegram** | Thêm bot (ở *Cài đặt › Telegram* hoặc bot riêng) vào kênh làm **quản trị viên có quyền đăng bài** → điền `@tenkenh` hoặc ID `-100…`. Telegram chỉ cho bot gửi file **tối đa 50 MB**. |
 | **Facebook Page** | Meta app của riêng bạn – xem [Facebook Page](#facebook-page-video--reels) bên dưới. |
@@ -727,6 +727,8 @@ tài khoản đã thêm: chọn một dòng → **Sửa** (bấm đúp cũng đ�
 | **TikTok** | App TikTok for Developers của riêng bạn – xem [TikTok](#tiktok) bên dưới. |
 | **Google Drive · OneDrive · Dropbox** | Thư mục lưu → **KẾT NỐI** → trình duyệt mở trang đăng nhập → **Cho phép** → quay lại app. Xem [Lưu lên ổ mạng](#lưu-lên-google-drive-onedrive-dropbox-ftp--sftp-rclone). |
 | **FTP · SFTP** | Máy chủ (`máy:cổng`), tên đăng nhập, mật khẩu, thư mục lưu – VD ổ NAS trong nhà. |
+
+**Giới hạn đăng của Dailymotion** (mỗi 24 giờ, tính lùi từ lúc này): gói *Users & Standard Creators* ≤ **15 video**, tổng ≤ **10 giờ**; *Premium Creators & Edge* ≤ **96 video**. App tự đếm lượt đã đăng – đủ rồi thì **không gửi** (gửi sẽ bị từ chối) mà hẹn đăng lại đúng lúc có chỗ; thẻ Hàng đợi hiện màu cam **Chờ đăng lại** · *Tự đăng lại lúc …* (không tính vào Lỗi), video giữ trên máy. Số đã đăng / giới hạn của từng tài khoản xem ở Cài đặt › Tải lên & đăng (cột thông tin). Đăng nhiều video mỗi ngày: đặt **Lịch đăng** của quy tắc (VD mỗi 2 giờ) để rải đều.
 
 Rồi *Quy tắc › Sửa › Đăng lên nền tảng khác* → tích các tài khoản. Dùng chung tiêu đề, mô tả, thẻ, chế độ hiển thị với YouTube
 (không cần bật YouTube). Có *Xóa file sau khi tải lên* thì chỉ xóa khi đăng xong **ở mọi nơi**. Đăng lỗi ở một nơi → bấm *Tải lại*

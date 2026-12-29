@@ -464,6 +464,59 @@ if command -v gio >/dev/null; then
 fi
 echo "✅ Kiểm tra trùng nội dung OK"
 
+echo "== 5c2. Dailymotion – giới hạn 15 video / 24 giờ: đủ lượt thì không gửi, hẹn đăng lại đúng lúc =="
+DM=$W/dmq
+mkdir -p "$DM/tools"
+for t in yt-dlp ffmpeg ffprobe; do ln -sf "$(command -v $t)" "$DM/tools/$t"; done
+cp -r "$W/ut/data/upload-accounts" "$DM/"
+DMID=$(python3 - "$DM/upload-accounts" <<'PY'
+import json, os, sys
+for f in os.listdir(sys.argv[1]):
+    d = json.load(open(os.path.join(sys.argv[1], f)))
+    if d.get("kind") == "dailymotion":
+        print(d["id"])
+PY
+)
+[ -n "$DMID" ] || fail "không thấy tài khoản Dailymotion thử"
+cat > "$DM/rules.json" <<J
+[{"name":"DM","folder":"","file":"x","mp4":true,"upload":false,"noDupPost":false,"dests":",$DMID,","uploadTitle":"{title}"}]
+J
+cp "$DP/b.mp4" "$DM/v.mp4"
+# 15 lần đăng trong 24 giờ qua (cũ nhất 20 giờ trước) → đủ lượt
+python3 - "$DM/dm-uploads.csv" "$DMID" <<'PY'
+import datetime, sys
+now = datetime.datetime.now()
+with open(sys.argv[1], "w") as f:
+    for i in range(15):
+        t = now - datetime.timedelta(hours=20) + datetime.timedelta(minutes=10 * i)
+        f.write(t.strftime("%Y-%m-%dT%H:%M:%S") + "|" + sys.argv[2] + "|60|ok\n")
+PY
+dmc() { grep -c '"svc": "dailymotion", "step": "create"' "$W/ut/log.jsonl"; }
+dmup() { TVA_DATA=$DM TVA_DM_API=http://127.0.0.1:$UPP/dm "$CLI" --upload "$DM/v.mp4" --rule "DM" > "$DM/run.log" 2>&1; }
+n0=$(dmc)
+dmup && fail "đủ 15 video / 24 giờ – không được báo thành công"
+[ "$(dmc)" -eq "$n0" ] || fail "đủ lượt vẫn gửi lên Dailymotion"
+grep -q "Dailymotion đã đủ 15/15 video" "$DM/run.log" || { cat "$DM/run.log"; fail "không báo Dailymotion đủ lượt"; }
+python3 - "$DM/history.jsonl" <<'PY' || fail "chưa hẹn đăng lại đúng lúc (cũ nhất + 24 giờ)"
+import datetime, json, sys
+h = [json.loads(l) for l in open(sys.argv[1]) if l.strip()][-1]
+at = datetime.datetime.strptime(h["retry"]["at"], "%Y-%m-%dT%H:%M:%S")
+d = (at - datetime.datetime.now()).total_seconds() / 3600
+assert 3.5 < d < 4.5, (d, h["retry"])
+PY
+# gói Premium Creators & Edge (96 video / 24 giờ) → đăng được, đếm thêm 1
+python3 - "$DM/upload-accounts" <<'PY'
+import json, os, sys
+for f in os.listdir(sys.argv[1]):
+    p = os.path.join(sys.argv[1], f); d = json.load(open(p))
+    if d.get("kind") == "dailymotion":
+        d["extra"] = d.get("extra", "news").split("|")[0] + "|premium"; json.dump(d, open(p, "w"))
+PY
+dmup || { cat "$DM/run.log"; fail "Premium vẫn bị chặn"; }
+[ "$(dmc)" -eq $((n0 + 1)) ] || fail "Premium phải đăng lên Dailymotion"
+[ "$(grep -c "|$DMID|" "$DM/dm-uploads.csv")" -eq 16 ] || fail "chưa đếm lần đăng Dailymotion"
+echo "✅ Dailymotion giới hạn 24 giờ OK"
+
 echo "== 5d. Lịch đăng – nhịp đăng theo quy tắc: nơi khác chờ tới giờ rồi mới đăng =="
 SC=$W/sc
 mkdir -p "$SC/tools"

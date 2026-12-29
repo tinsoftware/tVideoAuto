@@ -93,7 +93,7 @@ function LibRenameDialog(AOwner: TComponent; Count: Integer; var Tpl: string; Pr
 implementation
 
 uses
-  tva_brand, tva_ui, tva_sys, tva_i18n, tva_update, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, tva_proform, tva_history, tva_ytstats, tva_postsched, tva_highlight, tva_thumb, LazUTF8;
+  tva_brand, tva_ui, tva_sys, tva_i18n, tva_update, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, tva_proform, tva_history, tva_ytstats, tva_postsched, tva_highlight, tva_thumb, tva_dmquota, LazUTF8;
 
 { TFieldForm }
 
@@ -3000,7 +3000,9 @@ begin
           v1 := Copy(old.Secret, 1, Pos(':', old.Secret) - 1);
           v2 := Copy(old.Secret, Pos(':', old.Secret) + 1, MaxInt);
           v3 := old.Server;
-          cat := Max(0, IndexStr(old.Extra, DM_CATS));
+          cat := Max(0, IndexStr(DmCategory(old.Extra), DM_CATS));
+          if DmPremium(old.Extra) then
+            mode := 1;
         end;
       'peertube': v1 := old.Server;
       'telegram':
@@ -3063,6 +3065,9 @@ begin
             e2.PasswordChar := '*';
             e3 := f.AddEdit(_('ID kênh'), v3, _('Mã kênh Dailymotion (VD x2abcd) – thấy trong Studio hoặc link kênh.'));
             cCat := f.AddCombo(_('Danh mục'), DM_CATS, cat, _('Dailymotion bắt buộc chọn danh mục khi đăng.'));
+            cMode := f.AddCombo(_('Gói tài khoản'), [_('Users & Standard Creators – 15 video / 10 giờ mỗi 24 giờ'),
+              _('Premium Creators & Edge – 96 video mỗi 24 giờ')], mode,
+              _('Theo giới hạn của Dailymotion: app tự đếm, đủ thì hẹn đăng lại đúng lúc được đăng tiếp (không gửi để bị từ chối).'));
             f.AddNote(_('Thử nghiệm: Dailymotion đang chuyển sang API mới – báo tinsoftware nếu đăng lỗi.'), ClrWarn);
           end;
         'peertube':
@@ -3168,7 +3173,7 @@ begin
           begin
             a.Secret := v1 + ':' + v2;
             a.Server := v3;
-            a.Extra := DM_CATS[cat];
+            a.Extra := DmExtra(DM_CATS[cat], mode = 1);
           end;
         'peertube':
           begin

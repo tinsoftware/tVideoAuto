@@ -721,7 +721,7 @@ var
 implementation
 
 uses
-  {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_diag, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dialogs, tva_assets,
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_diag, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dmquota, tva_dialogs, tva_assets,
   tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients, tva_thumbdlg, tva_thumb, tkit_browser, tva_nativehost;
 
 {$IFDEF WINDOWS}
@@ -2923,8 +2923,8 @@ function InFilter(j: TJob; F: Integer): Boolean;
 begin
   case F of
     1: Result := j.State in [jsRunning, jsWaiting, jsProcessing, jsUploading];
-    2: Result := j.State = jsQueued;
-    3: Result := j.State = jsFailed;
+    2: Result := (j.State = jsQueued) or ((j.State = jsFailed) and (j.HoldAt > 0));   // chờ đăng lại (nơi đăng giới hạn) = đang chờ, không tính lỗi
+    3: Result := (j.State = jsFailed) and (j.HoldAt = 0);
     4: Result := j.State in [jsStopped, jsSkipped];
     5: Result := j.State = jsDone;
   else
@@ -4072,6 +4072,8 @@ begin
         it.SubItems.Add(ua.Server + ' › ' + ua.Extra)   {noi18n}
       else if ua.Kind = 'sftp' then
         it.SubItems.Add(ua.Server + ' › ' + ua.Extra)   {noi18n}
+      else if ua.Kind = 'dailymotion' then   // lượt đăng trong 24 giờ qua theo giới hạn Dailymotion (gói Standard / Premium)
+        it.SubItems.Add(ua.Server + ' · ' + DmqText(DmqUsage(ua)))
       else
         it.SubItems.Add(ua.Server);
       New(ps);
@@ -5376,7 +5378,17 @@ begin
       if (j.PostTitle <> '') and (j.State in [jsFailed, jsStopped]) then
         Add(Format(_('Tiêu đề đăng: “%s”'), [j.PostTitle]));
       r.Info := info;
-      if (j.Error <> '') and not j.Active then
+      if (j.HoldAt > 0) and not j.Active then
+      begin
+        // nơi đăng giới hạn / hết hạn mức: app tự đăng lại – cam, không phải lỗi
+        r.Hold := True;
+        if j.State = jsFailed then
+          r.Tint := ClrWarn;
+        r.Err := Format(_('Tự đăng lại lúc %s'), [IfThen(DateOf(j.HoldAt) = Date, FormatDateTime('hh":"nn', j.HoldAt),
+          FormatDateTime('hh":"nn dd"/"mm', j.HoldAt))]) + IfThen(j.Error <> '', ' · ' + JobErrText(j), '');
+        r.ErrHint := j.Error;
+      end
+      else if (j.Error <> '') and not j.Active then
       begin
         r.Err := JobErrText(j) + RetryNote(j);
         r.ErrHint := j.Error;
@@ -5731,8 +5743,8 @@ end;
 { TVA_DLG=queue: hàng đợi mẫu (kênh demo, không tải thật) + menu chuột phải – để chụp ảnh / kiểm thử giao diện }
 procedure TMainForm.ShotQueue;
 const
-  St: array[0..4] of TJobState = (jsRunning, jsRunning, jsWaiting, jsDone, jsFailed);
-  Kd: array[0..4] of TJobKind = (jkLive, jkVideo, jkVideo, jkVideo, jkLive);
+  St: array[0..5] of TJobState = (jsRunning, jsRunning, jsWaiting, jsDone, jsFailed, jsFailed);
+  Kd: array[0..5] of TJobKind = (jkLive, jkVideo, jkVideo, jkVideo, jkLive, jkVideo);
 var
   i: Integer;
   j: TJob;
@@ -5762,7 +5774,14 @@ begin
       j.UploadYt := j.Upload;
       j.Links := 'Dailymotion|https://www.dailymotion.com/video/x9demo';   {noi18n}
     end;
-    if St[i] = jsFailed then
+    if i = 5 then
+    begin
+      // đăng bị hoãn: Dailymotion đủ 15 video / 24 giờ → thẻ cam "Chờ đăng lại"
+      j.Kind := jkUpload;
+      j.HoldAt := IncMinute(Now, 4 * 60 + 12);
+      j.Error := 'Dailymotion: ' + DmqLimitErr(Default(TDmqUse));   {noi18n}
+    end
+    else if St[i] = jsFailed then
       j.Error := 'ERROR: [youtube] demo: Video unavailable. This video has been removed by the uploader';   {noi18n}
     j.ThumbFile := DataDir + 'demo-thumbs' + PathDelim + IntToStr(i) + '.png';
     JobMgr.Unlock;
@@ -8790,7 +8809,7 @@ begin
   case j.State of
     jsRunning, jsProcessing, jsUploading: Result := 0;
     jsWaiting, jsQueued: Result := 1;
-    jsFailed: Result := 2;
+    jsFailed: if j.HoldAt > 0 then Result := 1 else Result := 2;
     jsStopped, jsSkipped: Result := 3;
   else
     Result := 4;

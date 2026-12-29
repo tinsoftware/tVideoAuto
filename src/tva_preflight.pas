@@ -97,9 +97,12 @@ begin
       end;
     'telegram':
       Result.MaxBytes := 50 * 1024 * 1024;   // bot gửi file tối đa 50 MB
-    'dailymotion':
+    'dailymotion':   // developers.dailymotion.com/reference/rate-limiting – Extra "danh mục|premium" = Premium Creators & Edge
+      if EndsText('|premium', Extra) then
+        Result.MaxBytes := Int64(64) * 1024 * 1024 * 1024
+      else
       begin
-        Result.MaxSec := 4 * 3600;
+        Result.MaxSec := 2 * 3600;
         Result.MaxBytes := Int64(4) * 1024 * 1024 * 1024;
       end;
   end;

@@ -661,7 +661,7 @@ begin
   end;
   d := Api('POST', DM_API + '/rest/user/' + UrlEnc(A.Server) + '/videos', 'Authorization: Bearer ' + tok,
     ['--form-string', 'url=' + fileUrl, '--form-string', 'title=' + Cut(Title, 255), '--form-string', 'description=' + Desc,
-    '--form-string', 'tags=' + string.Join(',', TagList(Tags, 30)), '--form-string', 'channel=' + IfThen(A.Extra <> '', A.Extra, 'news'),
+    '--form-string', 'tags=' + string.Join(',', TagList(Tags, 30)), '--form-string', 'channel=' + IfThen(Copy(A.Extra, 1, Pos('|', A.Extra + '|') - 1) <> '', Copy(A.Extra, 1, Pos('|', A.Extra + '|') - 1), 'news'),   // Extra = "danh mục|premium"
     '--form-string', 'published=true', '--form-string', 'private=' + IfThen(Privacy = 'public', 'false', 'true'),
     '--form-string', 'is_created_for_kids=false'], code, body);
   try
