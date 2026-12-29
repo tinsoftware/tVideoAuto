@@ -30,6 +30,7 @@ type
     Premium: Boolean;
     FreeAt: TDateTime;     // lúc đăng được video tiếp theo (0 = được ngay)
     HitAt: TDateTime;      // lần Dailymotion báo chặn gần nhất trong 24 giờ (0 = không có)
+    ByDur: Boolean;        // hoãn vì tổng thời lượng (10 giờ / 24 giờ), không phải số video
   end;
 
 { danh mục trong Extra (bỏ phần "|premium") / tài khoản Premium Creators & Edge }
@@ -41,6 +42,12 @@ procedure DmqLog(const AccId: string; DurSec: Integer);
 procedure DmqHit(const AccId: string);
 { tình trạng 24 giờ qua; AddSec = thời lượng video sắp đăng (FreeAt tính để video này vừa) }
 function DmqUsage(const A: TUpAccount; AddSec: Integer = 0): TDmqUse;
+{ giữ chỗ trong lúc đang gửi (nhiều việc đăng song song cùng tài khoản không cùng thấy "còn 1 lượt");
+  DmqRelease khi xong (thành công thì DmqLog sau đó) }
+procedure DmqReserve(const AccId: string; DurSec: Integer);
+procedure DmqRelease(const AccId: string; DurSec: Integer);
+{ lý do hoãn đã dịch: "Dailymotion đã đủ 15/15 video trong 24 giờ" / "… đủ 10 giờ video trong 24 giờ" }
+function DmqWhy(const U: TDmqUse): string;
 { "7/15 video · 3 giờ 20 phút / 10 giờ trong 24 giờ qua" (+ "đăng tiếp được lúc …") }
 function DmqText(const U: TDmqUse): string;
 { lỗi gốc khi app tự hoãn (chưa gửi): chứa "rate limit" để IsUpRateErr nhận }
@@ -57,6 +64,7 @@ const
 
 var
   GLock: TRTLCriticalSection;
+  GPending: TStringList;   // "ID tài khoản|giây" của lần gửi đang chạy
 
 function LogFile: string;
 begin
@@ -140,6 +148,30 @@ begin
   Append(Iso(Now) + '|' + AccId + '|0|limit');
 end;
 
+procedure DmqReserve(const AccId: string; DurSec: Integer);
+begin
+  EnterCriticalSection(GLock);
+  try
+    GPending.Add(AccId + '|' + IntToStr(Max(0, DurSec)));
+  finally
+    LeaveCriticalSection(GLock);
+  end;
+end;
+
+procedure DmqRelease(const AccId: string; DurSec: Integer);
+var
+  i: Integer;
+begin
+  EnterCriticalSection(GLock);
+  try
+    i := GPending.IndexOf(AccId + '|' + IntToStr(Max(0, DurSec)));
+    if i >= 0 then
+      GPending.Delete(i);
+  finally
+    LeaveCriticalSection(GLock);
+  end;
+end;
+
 function DmqUsage(const A: TUpAccount; AddSec: Integer): TDmqUse;
 var
   sl: TStringList;
@@ -149,8 +181,10 @@ var
   ts: array of TDateTime;
   ds: array of Integer;
   i, j, n, sec: Integer;
-  tt: TDateTime;
+  tt, hitFree, oldest: TDateTime;
   dd: Integer;
+  olds: array of TDateTime;   // lần đăng 24 giờ trước lần báo chặn (cả khi đã rơi khỏi cửa sổ) – biết lúc chặn hết hiệu lực
+  pend: TStringArray;
 begin
   Result := Default(TDmqUse);
   Result.Premium := DmPremium(A.Extra);
@@ -168,6 +202,8 @@ begin
   lastOk := 0;
   ts := nil;
   ds := nil;
+  olds := nil;
+  pend := nil;
   sl := TStringList.Create;
   EnterCriticalSection(GLock);
   try
@@ -176,6 +212,7 @@ begin
         sl.LoadFromFile(LogFile);
     except
     end;
+    pend := GPending.ToStringArray;
   finally
     LeaveCriticalSection(GLock);
   end;
@@ -183,14 +220,17 @@ begin
     for ln in sl do
     begin
       p := ln.Split(['|']);
-      if (Length(p) < 4) or (p[1] <> A.Id) or not ParseIso(p[0], t) or (t <= since) then
+      if (Length(p) < 4) or (p[1] <> A.Id) or not ParseIso(p[0], t) or (t <= IncDay(since, -1)) then
         Continue;
       if p[3] = 'limit' then
       begin
-        if t > Result.HitAt then
+        if (t > since) and (t > Result.HitAt) then
           Result.HitAt := t;
         Continue;
       end;
+      olds := Concat(olds, [t]);
+      if t <= since then
+        Continue;
       ts := Concat(ts, [t]);
       ds := Concat(ds, [StrToIntDef(p[2], 0)]);
       if t > lastOk then
@@ -199,6 +239,13 @@ begin
   finally
     sl.Free;
   end;
+  // đang gửi (chưa ghi nhật ký) = đăng lúc này
+  for ln in pend do
+    if Copy(ln, 1, Length(A.Id) + 1) = A.Id + '|' then
+    begin
+      ts := Concat(ts, [Now]);
+      ds := Concat(ds, [StrToIntDef(Copy(ln, Length(A.Id) + 2, 12), 0)]);
+    end;
   // xếp theo giờ (file ghi theo thứ tự, nhưng nhiều luồng / máy đổi giờ)
   n := Length(ts);
   for i := 1 to n - 1 do
@@ -223,6 +270,7 @@ begin
   if (Result.MaxSec > 0) and (AddSec > Result.MaxSec) then
     AddSec := Result.MaxSec;   // một video dài hơn cả hạn mức ngày: chờ tới khi trống hẳn
   // bỏ dần lần đăng cũ nhất (rơi khỏi cửa sổ 24 giờ) tới khi video này vừa
+  Result.ByDur := (n + 1 <= Result.MaxCount) and (Result.MaxSec > 0) and (sec + AddSec > Result.MaxSec);
   i := 0;
   while (i < n) and ((n - i + 1 > Result.MaxCount) or ((Result.MaxSec > 0) and (sec + AddSec > Result.MaxSec))) do
   begin
@@ -231,15 +279,20 @@ begin
   end;
   if i > 0 then
     Result.FreeAt := IncMinute(IncDay(ts[i - 1], 1), 2);
-  // Dailymotion báo chặn sau lần đăng cuối app biết (đăng ở Studio / máy khác) → chưa đăng được ngay
+  // Dailymotion báo chặn sau lần đăng cuối app biết (đăng ở Studio / máy khác): chặn chỉ tới khi lần đăng cũ nhất
+  // trong 24 giờ trước lúc chặn rơi khỏi cửa sổ (lúc đó chắc chắn có chỗ) – sau đó không tính nữa, thử gửi
   if (Result.HitAt > lastOk) and (Result.FreeAt = 0) then
   begin
-    if n > 0 then
-      Result.FreeAt := Max(IncMinute(IncDay(ts[0], 1), 2), IncMinute(Result.HitAt, 30))
+    oldest := 0;
+    for tt in olds do
+      if (tt > IncDay(Result.HitAt, -1)) and (tt <= Result.HitAt) and ((oldest = 0) or (tt < oldest)) then
+        oldest := tt;
+    if oldest > 0 then
+      hitFree := Max(IncMinute(IncDay(oldest, 1), 2), IncMinute(Result.HitAt, 30))
     else
-      Result.FreeAt := IncMinute(Result.HitAt, DMQ_HIT_WAIT_MIN);
-    if Result.FreeAt > IncMinute(Result.HitAt, 24 * 60 + 2) then
-      Result.FreeAt := IncMinute(Result.HitAt, 24 * 60 + 2);
+      hitFree := IncMinute(Result.HitAt, DMQ_HIT_WAIT_MIN);
+    if hitFree > Now then
+      Result.FreeAt := hitFree;
   end;
   if Result.FreeAt <= Now then
     Result.FreeAt := 0;
@@ -276,6 +329,14 @@ begin
     Result := Result + ' · ' + Format(_('đăng tiếp được lúc %s'), [WhenText(U.FreeAt)]);
 end;
 
+function DmqWhy(const U: TDmqUse): string;
+begin
+  if U.ByDur then
+    Result := Format(_('Dailymotion đã đủ %s video trong 24 giờ'), [HM(U.MaxSec)])
+  else
+    Result := Format(_('Dailymotion đã đủ %d/%d video trong 24 giờ'), [U.Count, U.MaxCount]);
+end;
+
 function DmqLimitErr(const U: TDmqUse): string;
 begin
   // tiếng Anh như lỗi gốc của nơi đăng (FriendlyErr / UpErrText dịch khi hiển thị)
@@ -290,8 +351,10 @@ end;
 
 initialization
   InitCriticalSection(GLock);
+  GPending := TStringList.Create;
 
 finalization
+  FreeAndNil(GPending);
   DoneCriticalSection(GLock);
 
 end.

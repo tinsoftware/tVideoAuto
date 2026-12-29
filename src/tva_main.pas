@@ -3076,7 +3076,7 @@ begin
         jsUploading, jsProcessing: k := 0;
         jsWaiting, jsQueued: k := 2;
         jsDone: k := 3;
-        jsFailed: k := 4;
+        jsFailed: if j.HoldAt > 0 then k := 2 else k := 4;   // chờ đăng lại (nơi đăng giới hạn) – chấm cam, không đỏ
       else
         k := 5;
       end;
@@ -3105,6 +3105,9 @@ begin
         SetSub(6, '');
       if IsHeldJob(j, held) then
         SetSub(7, _('Đã tạm hoãn ghi live kênh này – tự theo dõi lại khi phiên live kết thúc'))
+      else if (j.HoldAt > 0) and not j.Active then
+        SetSub(7, Format(_('Tự đăng lại lúc %s'), [IfThen(DateOf(j.HoldAt) = Date, FormatDateTime('hh":"nn', j.HoldAt),
+          FormatDateTime('hh":"nn dd"/"mm', j.HoldAt))]) + IfThen(j.Error <> '', ' · ' + JobErrText(j), ''))
       else if j.Error <> '' then
         SetSub(7, JobErrText(j) + RetryNote(j))
       else if j.Msg <> '' then
@@ -4354,7 +4357,17 @@ begin
     end;
   end
   else if LvQueue.Selected <> nil then
-    Result := TJob(LvQueue.Selected.Data);
+  begin
+    // dòng bảng có thể còn trỏ tới việc vừa bị gỡ (tự rời Hàng đợi / thẻ live trùng) – chỉ trả việc còn trong danh sách
+    JobMgr.Lock;
+    try
+      Result := TJob(LvQueue.Selected.Data);
+      if (Result <> nil) and (JobMgr.Jobs.IndexOf(Result) < 0) then
+        Result := nil;
+    finally
+      JobMgr.Unlock;
+    end;
+  end;
 end;
 
 { kênh theo id thẻ (FChanKeys) – nil nếu kênh đã bị xóa }
@@ -4520,6 +4533,7 @@ var
   v: Integer;
   ev: string;
   bgDone: Boolean;
+  bt: TBgTask;
 begin
   Inc(FTick);
   UpdateSelBar;
@@ -4658,40 +4672,39 @@ begin
     bgDone := FBg.Finished;
     if bgDone then
     begin
-      case FBg.Kind of
-        1: begin
-             FreeAndNil(FBg);
-             StartBg(4);
-             Exit;
-           end;
-        2: begin
-             FreeAndNil(FBg);
-             StartBg(4);
-             Exit;
-           end;
-        3: begin
-             RefreshAccounts;
-             if not FBg.Ok then
-               MessageDlg(AppName, FBg.Text, mtWarning, [mbOK], 0)
-             else
-               Notify(AppName, FBg.Text);
-           end;
-        5: begin
-             YtqGoogleReset;
-             YtqRefreshAsync;
-             if not FBg.Ok then
-               MessageDlg(AppName, FBg.Text, mtWarning, [mbOK], 0)
-             else
-               Notify(AppName, FBg.Text);
-             ShowYtq;
-           end;
-        6: ShowSubs;
-        4: begin
-             LblTools.Caption := FBg.Text;
-             LblTools.Font.Color := IfThen(FBg.Ok, ClrOk, ClrDanger);
-           end;
+      // nhả FBg trước khi mở hộp thoại: Timer vẫn chạy trong lúc hộp thoại mở – không thì mỗi nhịp lại mở thêm một hộp
+      bt := FBg;
+      FBg := nil;
+      try
+        case bt.Kind of
+          1, 2: StartBg(4);
+          3: begin
+               RefreshAccounts;
+               if not bt.Ok then
+                 MessageDlg(AppName, bt.Text, mtWarning, [mbOK], 0)
+               else
+                 Notify(AppName, bt.Text);
+             end;
+          5: begin
+               YtqGoogleReset;
+               YtqRefreshAsync;
+               if not bt.Ok then
+                 MessageDlg(AppName, bt.Text, mtWarning, [mbOK], 0)
+               else
+                 Notify(AppName, bt.Text);
+               ShowYtq;
+             end;
+          6: ShowSubs;
+          4: begin
+               LblTools.Caption := bt.Text;
+               LblTools.Font.Color := IfThen(bt.Ok, ClrOk, ClrDanger);
+             end;
+        end;
+      finally
+        bt.Free;
       end;
-      FreeAndNil(FBg);
+      if FBg <> nil then
+        Exit;
     end;
   end;
   // thẻ Lịch sử: chỉ vẽ lại khi history.jsonl đổi (không nháy danh sách mỗi 5 giây)
@@ -5118,7 +5131,7 @@ begin
   begin
     JobMgr.Lock;
     try
-      if (JobMgr.Jobs.IndexOf(j) >= 0) and (j.State = jsFailed) then
+      if (JobMgr.Jobs.IndexOf(j) >= 0) and (j.State = jsFailed) and (j.HoldAt = 0) then   // thẻ chờ đăng lại: không bật thanh lỗi đỏ
       begin
         e := IfThen(j.Error <> '', JobErrText(j), _('Lỗi không rõ – xem Nhật ký.'));
         // đã dịch → kèm dòng gốc (để tra cứu / gửi hỗ trợ)
@@ -5317,11 +5330,11 @@ begin
       r.Thumb := ThumbIndex(j.ThumbFile);
       r.CanWatch := CanWatchJob(j, wk);
       r.CanCut := (j.Kind = jkLive) and (j.State in [jsRunning, jsWaiting]) and not j.StopReq;
-      r.CanHl := (j.Kind = jkLive) and (j.State = jsDone) and (j.Files.Count > 0) and FileExists(j.Files[0]);
+      r.CanHl := (j.Kind = jkLive) and (j.State = jsDone) and (j.Files.Count > 0) and FileExistsCached(j.Files[0]);   // không chạm ổ đĩa trong lúc giữ khoá (ổ mạng rớt → đơ)
       r.Held := IsHeldJob(j, held);
       r.YouTube := (j.Upload <> '') or (j.Links <> '');
       r.UpCap := PostedCap(j.UploadYt, j.Links);
-      r.NoFile := (j.Files.Count = 0) or not FileExists(j.Files[j.Files.Count - 1]);
+      r.NoFile := (j.Files.Count = 0) or not FileExistsCached(j.Files[j.Files.Count - 1]);
       // nhãn: định dạng · dung lượng · tự động
       b := JobFormat(j);
       // live đang ghi: dung lượng hiện ở dòng thông tin, cạnh thời lượng
@@ -9435,25 +9448,39 @@ procedure TMainForm.QueueCustomDraw(Sender: TCustomListView; Item: TListItem; Su
   State: TCustomDrawState; var DefaultDraw: Boolean);
 var
   j: TJob;
+  st: TJobState;
+  live, err, hold: Boolean;
 begin
   DefaultDraw := True;
-  j := TJob(Item.Data);
-  if j = nil then
-    Exit;
+  // đọc trạng thái trong khoá và chỉ khi việc còn trong danh sách (luồng nền có thể vừa gỡ việc – dòng bảng còn trỏ tới)
+  JobMgr.Lock;
+  try
+    j := TJob(Item.Data);
+    if (j = nil) or (JobMgr.Jobs.IndexOf(j) < 0) then
+      Exit;
+    st := j.State;
+    live := j.Kind = jkLive;
+    err := j.Error <> '';
+    hold := (j.HoldAt > 0) and not j.Active;
+  finally
+    JobMgr.Unlock;
+  end;
   Sender.Canvas.Font.Style := [];
   if SubItem = 0 then
   begin
-    case j.State of
-      jsRunning: if j.Kind = jkLive then Sender.Canvas.Font.Color := HexToColor(HexLive) else Sender.Canvas.Font.Color := ClrPrimary;
+    case st of
+      jsRunning: if live then Sender.Canvas.Font.Color := HexToColor(HexLive) else Sender.Canvas.Font.Color := ClrPrimary;
       jsWaiting: Sender.Canvas.Font.Color := ClrWarn;
       jsDone: Sender.Canvas.Font.Color := ClrOk;
-      jsFailed: Sender.Canvas.Font.Color := ClrDanger;
+      jsFailed: if hold then Sender.Canvas.Font.Color := ClrWarn else Sender.Canvas.Font.Color := ClrDanger;
     else
       Sender.Canvas.Font.Color := ClrText;
     end;
     Sender.Canvas.Font.Style := [fsBold];
   end
-  else if (SubItem = 8) and (j.Error <> '') then
+  else if (SubItem = 8) and hold then
+    Sender.Canvas.Font.Color := ClrWarn
+  else if (SubItem = 8) and err then
     Sender.Canvas.Font.Color := ClrDanger
   else
     Sender.Canvas.Font.Color := ClrText;

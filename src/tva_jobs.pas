@@ -112,6 +112,7 @@ type
     LiveTries: Integer;
     SortRank: Integer;        // vị trí trong Hàng đợi theo cách sắp xếp đang chọn (giao diện tính, không lưu)
     AutoTries: Integer;       // tải: số lần đã tự thử lại sau lỗi tạm thời (Settings.RetryMax)
+    ForceNow: Boolean;        // "Đăng ngay" trên thẻ hoãn: lần này bỏ qua bộ đếm giới hạn của app (nơi đăng vẫn tự chặn nếu thật sự hết)
     HoldAt: TDateTime;        // đăng bị hoãn (nơi đăng giới hạn / hết hạn mức): giờ app tự đăng lại – thẻ hiện "Chờ đăng lại" (0 = không)
     AutoRetryAt: TDateTime;   // tải lỗi: giờ sẽ tự thử lại (0 = không)       // live: số lần theo dõi kênh thử lại thẻ này vì chưa ghi được (giãn dần)
     LiveNoStream: Boolean;    // live TikTok: API báo đang live nhưng chưa đưa link luồng
@@ -553,14 +554,17 @@ begin
     dst := ChangeFileExt(tmp, '.png');
     a := ['-sSL', '-m', '30', '-A', 'Mozilla/5.0', '-o', tmp];
     if Store.Settings.Proxy <> '' then
-      a := Concat(a, ['-x', Store.Settings.Proxy]);
+      a := Concat(a, CurlProxyArgs(Store.Settings.Proxy));   // proxy có mật khẩu: qua file cấu hình, không lộ trên dòng lệnh
     a := Concat(a, [FUrl]);
-    if (CurlExe = '') or (RunCapture(CurlExe, a, o, 40000) <> 0) or not FileExists(tmp) then
-      Exit;
-    RunCapture(FindTool('ffmpeg'), ['-y', '-hide_banner', '-loglevel', 'error', '-i', tmp, '-vf',
-      'scale=192:108:force_original_aspect_ratio=decrease,pad=192:108:(ow-iw)/2:(oh-ih)/2:color=0x1F2937',
-      '-frames:v', '1', dst], o, 30000);
-    DeleteFile(tmp);
+    try
+      if (CurlExe = '') or (RunCapture(CurlExe, a, o, 40000) <> 0) or not FileExists(tmp) then
+        Exit;
+      RunCapture(FindTool('ffmpeg'), ['-y', '-hide_banner', '-loglevel', 'error', '-i', tmp, '-vf',
+        'scale=192:108:force_original_aspect_ratio=decrease,pad=192:108:(ow-iw)/2:(oh-ih)/2:color=0x1F2937',
+        '-frames:v', '1', dst], o, 30000);
+    finally
+      DeleteFile(tmp);   // cả khi tải lỗi giữa chừng (file dở)
+    end;
     if not FileExists(dst) then
       Exit;
     JobMgr.Lock;
@@ -860,7 +864,7 @@ begin
       end;
     // tới giờ đăng lại: thẻ "Chờ đăng lại" cũ của cùng file rời hàng đợi (việc mới thay nó)
     for i := Jobs.Count - 1 downto 0 do
-      if (Job(i).HoldAt > 0) and Job(i).Finished_ and ((Job(i).Thread = nil) or Job(i).Thread.Finished) and
+      if (Job(i).Kind = jkUpload) and (Job(i).HoldAt > 0) and Job(i).Finished_ and ((Job(i).Thread = nil) or Job(i).Thread.Finished) and
         (((Job(i).Inputs.Count > 0) and SameFileName(Job(i).Inputs[0], H.FilePath)) or
          ((Job(i).Files.Count > 0) and SameFileName(Job(i).Files[Job(i).Files.Count - 1], H.FilePath))) then
       begin
@@ -1538,6 +1542,7 @@ begin
     j.Files.Clear;
     j.AutoTries := 0;   // thử lại tay → đếm lại từ đầu (lần tự thử lại khôi phục số đếm sau khi gọi)
     j.AutoRetryAt := 0;
+    j.ForceNow := j.HoldAt > 0;
     j.HoldAt := 0;
   finally
     Unlock;
@@ -2042,6 +2047,7 @@ var
   pfDone: Boolean;
   dmDur: Double;
   dmu: TDmqUse;
+  upOk: Boolean;
   rateAll: Boolean;   // mọi nơi bị hoãn đều là Dailymotion hết lượt (lý do riêng ở sự kiện ⏸)
 
   function DmDuration: Integer;   // đo một lần (Dailymotion tính cả tổng thời lượng trong 24 giờ)
@@ -2304,7 +2310,7 @@ begin
     if FpDestChecks(acc.Kind) and PfBlocked(acc.Kind, acc.Extra) then
       Continue;   // nơi đăng sẽ từ chối (Kiểm tra trước khi đăng) – giữ file
     // Dailymotion: đã đủ số video / tổng thời lượng trong 24 giờ qua → không gửi (sẽ bị từ chối), hẹn đúng lúc đăng tiếp được
-    if acc.Kind = 'dailymotion' then
+    if (acc.Kind = 'dailymotion') and not FJob.ForceNow then
     begin
       dmu := DmqUsage(acc, DmDuration);
       if dmu.FreeAt > 0 then
@@ -2312,7 +2318,7 @@ begin
         Errs := Errs + IfThen(Errs <> '', LineEnding, '') + UpKindName(acc.Kind) + ': ' + DmqLimitErr(dmu);
         failed := failed + ',' + Trim(id) + ',';
         RateAt(dmu.FreeAt);
-        FRateWhy := Format(_('Dailymotion đã đủ %d/%d video trong 24 giờ'), [dmu.Count, dmu.MaxCount]);
+        FRateWhy := DmqWhy(dmu);
         Continue;
       end;
     end;
@@ -2350,8 +2356,16 @@ begin
     end;
     SetMsg(FJob, UpKindName(acc.Kind) + ': ' + IfThen(pt <> '', '“' + pt + '”', ExtractFileName(F)));
     UploadPct(0);
-    if UpUpload(acc, upF, Title, Desc, Tags, FRule.UploadPrivacy, @UploadPct, @UpAbort, url, err,
-      IfThen(UpTakesCoverFile(acc.Kind), coverJpg, ''), IfThen(UpTakesCoverTime(acc.Kind), coverMs, -1)) then
+    if acc.Kind = 'dailymotion' then
+      DmqReserve(acc.Id, DmDuration);   // việc đăng song song cùng tài khoản thấy lượt này đang dùng
+    try
+      upOk := UpUpload(acc, upF, Title, Desc, Tags, FRule.UploadPrivacy, @UploadPct, @UpAbort, url, err,
+        IfThen(UpTakesCoverFile(acc.Kind), coverJpg, ''), IfThen(UpTakesCoverTime(acc.Kind), coverMs, -1));
+    finally
+      if acc.Kind = 'dailymotion' then
+        DmqRelease(acc.Id, DmDuration);
+    end;
+    if upOk then
     begin
       Inc(ok);
       if acc.Kind = 'dailymotion' then
@@ -2444,6 +2458,9 @@ begin
   end;
   if not rateAll then
     FRateWhy := '';
+  JobMgr.Lock;
+  FJob.ForceNow := False;
+  JobMgr.Unlock;
   if (quota or FRateHold) and not Result then
     RetryDests := StringReplace(failed, ',,', ',', [rfReplaceAll]);
 end;
@@ -2469,7 +2486,7 @@ begin
   else if rate then
     at := IncMinute(Now, UP_RATE_WAIT_MIN + Random(15))
   else
-    at := YtqRetryTime;
+    at := Max(YtqRetryTime, FRateAt);   // hết hạn mức YouTube (+ Dailymotion chờ lượt cùng lúc → lấy giờ muộn hơn)
   JobMgr.Lock;
   FJob.HoldAt := at;   // thẻ hàng đợi: "Chờ đăng lại lúc …" (không hiện Lỗi đỏ)
   JobMgr.Unlock;
@@ -2526,8 +2543,9 @@ begin
     Lock;
     try
       for i := 0 to Jobs.Count - 1 do
-        if (Job(i).Kind = jkUpload) and (Job(i).HistTime = h.Time) and not Job(i).Finished_ then
-          busy := True;
+        if (Job(i).Kind = jkUpload) and not Job(i).Finished_ and ((Job(i).HistTime = h.Time) or
+          ((Job(i).Inputs.Count > 0) and SameFileName(Job(i).Inputs[0], h.FilePath))) then
+          busy := True;   // đang đăng file này (kể cả theo quy tắc khác) → lần sau mới xếp, không làm mất các nơi đang hẹn
     finally
       Unlock;
     end;
@@ -4193,6 +4211,9 @@ begin
     if FThumbText = '' then   // đăng tiếp lần trước: tiêu đề đã chốt, biến còn lại điền lại
       FThumbText := ThumbTextOf(FRule.ThumbText, utitle, vars);
     HistSetPost(FJob.HistTime, f, utitle, udesc, utags);
+    // bỏ hẹn đăng lại cũ (VD bấm Đăng ngay trên thẻ hoãn): lần này đăng được thì QueueDueUploads không đăng trùng;
+    // vẫn bị hoãn / chờ lịch → QuotaHold / FDeferred ghi lại
+    HistSetRetry(FJob.HistTime, f, '', '', '');
     ok := UploadAll(f, utitle, udesc, utags, FJob.DelAfter,
       yt, links, err, del, rdests);
     if (yt <> '') or (links <> '') or (err <> '') then

@@ -285,7 +285,7 @@ begin
     if FVertical then
     begin
       // cửa sổ thấp: co bớt chiều cao mỗi mục để vẫn thấy đủ các nhóm (khác bản tfa_subnav – đã báo để chép ngược)
-      rh := Max(S(28), Min(S(40), (FBar.Height - S(8)) div Max(1, Length(FItems))));
+      rh := Max(S(22), Min(S(40), (FBar.Height - S(8)) div Max(1, Length(FItems))));   // 1280×620: đủ 10 nhóm (≥ 22 px vẫn vừa biểu tượng 16 px + chữ)
       FItems[i].R := Rect(0, y, FBar.Width, y + rh - S(2));
       Inc(y, rh);
     end

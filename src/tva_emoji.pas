@@ -33,6 +33,8 @@ function PngAspect(const FN: string): Double;
 function IsFlagEmoji(const Name: string): Boolean;
 { bề rộng chữ theo phông TTF ở cỡ Size px; FontFile rỗng / đọc không được → ước lượng 0,56 × cỡ mỗi ký tự }
 function TtfTextWidth(const FontFile, S: string; Size: Integer): Integer;
+{ đọc được số đo phông (TTF / OTF đơn; .ttc, phông hệ thống chưa biết đường dẫn → False: không đặt emoji theo đo đạc được) }
+function TtfUsable(const FontFile: string): Boolean;
 
 implementation
 
@@ -310,6 +312,9 @@ begin
   try
     if FileExists(f) then
       Exit(f);
+    // luồng khác vừa thử và không tải được (đang chờ khoá) → không tải lại
+    if FileExists(f + '.none') and (Now - FileDateToDateTime(FileAge(f + '.none')) < IfThen(FileSizeOf(f + '.none') > 0, 7, 1 / 24)) then
+      Exit;
     ForceDirectories(dir);
     if DirectoryExists(base) then
     begin
@@ -321,6 +326,7 @@ begin
     begin
       cu := CurlExe;
       ok := False;
+      notFound := False;   // không có curl / lỗi mạng: thử lại sau 1 giờ
       if cu <> '' then
       begin
         tmp := f + '.part';
@@ -439,6 +445,7 @@ end;
 var
   GTtfFile: string;
   GTtf: TTtf;
+  GTtfLock: TRTLCriticalSection;   // riêng với khoá tải emoji: đo chữ không phải chờ lượt tải emoji (tới 30 giây)
 
 function LoadTtf(const FN: string): TTtf;
 var
@@ -508,6 +515,16 @@ begin
   Result := t;
 end;
 
+function TtfUsable(const FontFile: string): Boolean;
+begin
+  EnterCriticalSection(GTtfLock);
+  try
+    Result := LoadTtf(FontFile) <> nil;
+  finally
+    LeaveCriticalSection(GTtfLock);
+  end;
+end;
+
 function TtfTextWidth(const FontFile, S: string; Size: Integer): Integer;
 var
   t: TTtf;
@@ -519,7 +536,7 @@ begin
   SetLength(cps, Length(S) + 1);
   SetLength(st, Length(S) + 1);
   Decode(S, cps, st, n);
-  EnterCriticalSection(GEmojiLock);
+  EnterCriticalSection(GTtfLock);
   try
     t := LoadTtf(FontFile);
     if t = nil then
@@ -529,15 +546,17 @@ begin
       Inc(sum, t.Adv(t.Glyph(cps[i])));
     Result := Round(sum * Size / t.Upem);
   finally
-    LeaveCriticalSection(GEmojiLock);
+    LeaveCriticalSection(GTtfLock);
   end;
 end;
 
 initialization
   InitCriticalSection(GEmojiLock);
+  InitCriticalSection(GTtfLock);
 
 finalization
   FreeAndNil(GTtf);
+  DoneCriticalSection(GTtfLock);
   DoneCriticalSection(GEmojiLock);
 
 end.

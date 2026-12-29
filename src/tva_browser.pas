@@ -221,7 +221,7 @@ begin
   SysUtils.DeleteFile(fn);
   args := ['-sS', '-L', '-f', '-m', '600', '-o', fn];
   if Store.Settings.Proxy <> '' then
-    args := Concat(args, ['-x', Store.Settings.Proxy]);
+    args := Concat(args, CurlProxyArgs(Store.Settings.Proxy));   // proxy có mật khẩu: qua file cấu hình
   args := Concat(args, [RuntimeSetupUrl]);
   if (CurlExe = '') or (RunCapture(CurlExe, args, o, 620000) <> 0) or not FileExists(fn) then
   begin

@@ -194,7 +194,7 @@ begin
   end;
   a := ['-sS', '-m', IntToStr(TimeoutMs div 1000)];
   if Store.Settings.Proxy <> '' then
-    a := Concat(a, ['-x', Store.Settings.Proxy]);
+    a := Concat(a, CurlProxyArgs(Store.Settings.Proxy));   // proxy có mật khẩu: qua file cấu hình, không lộ trên dòng lệnh
   i := 0;
   while i < High(Params) do
   begin

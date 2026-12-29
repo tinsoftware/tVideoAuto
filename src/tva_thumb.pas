@@ -534,7 +534,7 @@ var
   center: Boolean;
   k: Integer;
   anyEmoji: Boolean;
-  eBox, eTxt: string;
+  eBox, eTxt, badge: string;
   ovl: array of record F: string; X, Y, W, H: Integer; end;
   args: array of string;
 
@@ -829,6 +829,13 @@ begin
       for i := 0 to n - 1 do
         if HasEmoji(lines[i]) then
           anyEmoji := True;
+      // phông không đo được (CLI dùng phông hệ thống, .ttc…) → không đặt được emoji đúng chỗ: bỏ emoji, vẽ chữ như thường
+      if anyEmoji and not TtfUsable(font) then
+      begin
+        anyEmoji := False;
+        for i := 0 to n - 1 do
+          lines[i] := StripEmoji(lines[i]);
+      end;
       acc := accL;
       // vị trí khối chữ
       case lay of
@@ -867,11 +874,12 @@ begin
       vf := vf + eBox + eTxt;
     end;
     // ---- nhãn góc (LIVE, MỚI…) – góc trên phải, nền màu nhấn
+    badge := '';
     if Trim(Opts.Badge) <> '' then
     begin
       ln := TextTmp(UpperCase(Trim(Opts.Badge)), tmps);
       k := IfThen(shape = THUMB_SHAPE_WIDE, 44, 60);
-      vf := vf + ',drawtext=expansion=none:textfile=''' + FilterEsc(ln) + '''' + IfThen(font <> '', ':fontfile=''' + FilterEsc(font) + '''', '') +
+      badge := ',drawtext=expansion=none:textfile=''' + FilterEsc(ln) + '''' + IfThen(font <> '', ':fontfile=''' + FilterEsc(font) + '''', '') +
         Format(':fontsize=%d:fontcolor=%s:box=1:boxcolor=%s:boxborderw=%d:x=w-text_w-%d:y=%d',
         [k, th.AccTxt, th.Acc, k div 3, mg + k div 3, mg div 2 + k div 3]);   {noi18n}
     end;
@@ -886,6 +894,7 @@ begin
         vf := vf + Format(';[%d:v]scale=%d:%d[ei%d];[e%d][ei%d]overlay=%d:%d', [k + 1, ovl[k].W, ovl[k].H, k, k, k, ovl[k].X, ovl[k].Y]) +
           IfThen(k < High(ovl), Format('[e%d]', [k + 1]), '');   {noi18n}
     end;
+    vf := vf + badge;   // nhãn góc vẽ sau cùng – emoji dòng trên không che nhãn LIVE / MỚI
     k := RunCapture(ff, Concat(args, ['-frames:v', '1', '-filter_complex', vf, '-q:v', '3', '-y', OutJpg]), o, 120000);
     if (k <> 0) and (Pos('y_align', vf) > 0) then   // ffmpeg < 6.1 chưa có y_align – vẽ lại không có (chữ có thể lệch nhẹ)
       k := RunCapture(ff, Concat(args, ['-frames:v', '1', '-filter_complex', StringReplace(vf, ':y_align=font', '', [rfReplaceAll]),

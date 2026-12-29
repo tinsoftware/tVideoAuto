@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4327] of string = (
+  EMB_EN: array[0..4329] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -1009,6 +1009,8 @@ const
     'Dailymotion refused to create the video: ',
     'Dailymotion đã đủ %d/%d video trong 24 giờ',
     'Dailymotion: %d/%d videos in 24 hours already',
+    'Dailymotion đã đủ %s video trong 24 giờ',
+    'Dailymotion: %s of video in 24 hours already',
     'Danh mục',
     'Category',
     'Danh sách',
