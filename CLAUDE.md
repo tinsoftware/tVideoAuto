@@ -109,7 +109,10 @@
   (máy chủ không ghép / render, không đăng nhập). **Ghép trên trình duyệt** (`public/merge.js`, tải bằng `import('/merge.js')` khi bấm – CSP `script-src 'self'`):
   file có `merge` (chỉ số bản tiếng) → resolve trả `mergeUrl` → trang tải 2 luồng qua `/api/v1/file` rồi `muxFmp4` (2 file MP4 phân mảnh → 1 MP4, không mã hoá lại;
   không phải fMP4 → lỗi `notfrag`, gợi ý bản HD / bản máy tính) – hiện dùng cho Facebook Full HD (`findFbDash`: Representation video/mp4 > 720p, mỗi độ cao bản bitrate lớn nhất,
-  chỉ khi có bản tiếng); nút **ÂM THANH (MP3)** cạnh bản M4A: `toMp3` (WebAudio giải mã + `public/vendor/lamejs.js` – @breezystack/lamejs, LGPL-3.0); tên file lưu bỏ dấu.
+  chỉ khi có bản tiếng); **máy không phát được AV1** (iPhone đời cũ – Facebook Full HD hay chỉ có AV1; `canPlayAv1` ở trang, `codec` trong resolve): video ≤ 3 phút → nút
+  *chuyển cho máy này* = `toH264` (`fmp4Track` tách mẫu fMP4 → giải AV1 bằng WebCodecs `VideoDecoder`, không có thì dav1d WebAssembly của ogv.js `public/vendor/ogv-av1.*`
+  (MIT + BSD, nạp bằng thẻ script) → WebCodecs `VideoEncoder` H.264 → `public/vendor/mp4-muxer.mjs` (MIT), tiếng AAC chép nguyên; CSP cần `'wasm-unsafe-eval'`), dài hơn thì nhãn
+  AV1 + ưu tiên bản HD; nút **ÂM THANH (MP3)** cạnh bản M4A: `toMp3` (WebAudio giải mã + `public/vendor/lamejs.js` – @breezystack/lamejs, LGPL-3.0); tên file lưu bỏ dấu.
   **`files[].index` = vị trí trong mảng** (`/api/v1/file` lấy theo vị trí) – thứ tự hiển thị do `resolve` xếp lại (video theo part, cao trước → âm thanh → ảnh):
   `tiktok.js` (`__UNIVERSAL_DATA_FOR_REHYDRATION__`, chỉ `downloadAddr` – giữ watermark), `x.js` (`cdn.syndication.twimg.com/tweet-result`),
   `fb.js` (trang `/watch/?v=`, `browser_native_hd_url`… quanh `"videoId":"<id>"`; link Chia sẻ `/share/v/` · `/share/r/` · fb.watch → theo chuyển hướng, bị đưa sang `/login/?next=` thì lấy số video trong `next`, trả trang thì đọc og:url / al:android:url; không thấy link quanh id → quét cả trang bằng `scanFb` (cả `progressive_urls` kiểu mới) → khung nhúng công khai `/plugins/video.php`; vẫn không có → `fbnourl` (log đếm khoá trên trang); bắt đăng nhập → `fblogin`), `meta.js` (Instagram `/p/<mã>/embed/captioned/`,

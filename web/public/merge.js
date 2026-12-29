@@ -191,3 +191,235 @@ export function saveBlob(blob, name) {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
 }
+
+/* ───────── chuyển AV1 → H.264 ngay trên trình duyệt (máy không phát được AV1 – iPhone đời cũ) ─────────
+   Facebook Full HD hay chỉ có AV1. Giải mã: WebCodecs VideoDecoder (Chrome / Edge / Android có sẵn AV1) hoặc dav1d WebAssembly của ogv.js
+   (public/vendor/ogv-av1.*, chỉ tải khi cần); mã hoá lại H.264 bằng WebCodecs VideoEncoder (Safari iOS 16.4+ dùng chip phần cứng);
+   tiếng AAC chép nguyên; đóng gói MP4 thường (mp4-muxer) – lưu vào ứng dụng Ảnh được. Không qua máy chủ. */
+
+const u16 = (b, o) => (b[o] << 8) | b[o + 1];
+
+/** một track của file MP4 phân mảnh: mã, cấu hình giải mã, các mẫu (khung hình / khung tiếng) theo thứ tự giải mã */
+export function fmp4Track(buf) {
+  const b = new Uint8Array(buf);
+  const p = parse(b, 'track');
+  const mdia = kid(b, p.trak, 'mdia');
+  const mdhd = kid(b, mdia, 'mdhd');
+  const ts = b[mdhd.s + mdhd.h] === 1 ? u32(b, mdhd.s + mdhd.h + 20) : u32(b, mdhd.s + mdhd.h + 12);
+  const stsd = kid(b, kid(b, kid(b, mdia, 'minf'), 'stbl'), 'stsd');
+  const ent = boxes(b, stsd.s + stsd.h + 8, stsd.e)[0];
+  const t = { type: ent.t, timescale: ts || 1, samples: [] };
+  const body = ent.s + 8;
+  if (ent.t === 'mp4a') {
+    t.channels = u16(b, body + 16);
+    t.sampleRate = u16(b, body + 24);
+    const esds = boxes(b, body + 28, ent.e).find((x) => x.t === 'esds');
+    if (esds) t.asc = findAsc(b.subarray(esds.s + esds.h + 4, esds.e));
+  } else {
+    t.width = u16(b, body + 24);
+    t.height = u16(b, body + 26);
+    for (const c of boxes(b, body + 78, ent.e)) if (/^(av1C|avcC|hvcC|vpcC)$/.test(c.t)) { t.cfgType = c.t; t.cfg = b.slice(c.s + 8, c.e); }
+  }
+  // giá trị mặc định của track (trex)
+  let dDur = 0, dSize = 0, dFlags = 0;
+  if (p.trex) { dDur = u32(b, p.trex.s + 20); dSize = u32(b, p.trex.s + 24); dFlags = u32(b, p.trex.s + 28); }
+  for (const f of p.frags) {
+    for (const traf of kids(b, f.moof, 'traf')) {
+      const tfhd = kid(b, traf, 'tfhd');
+      let o = tfhd.s + tfhd.h;
+      const fl = u32(b, o) & 0xffffff;
+      o += 8;
+      let base = f.moof.s, sDur = dDur, sSize = dSize, sFlags = dFlags;
+      if (fl & 1) { base = u32(b, o) * 2 ** 32 + u32(b, o + 4); o += 8; }
+      if (fl & 2) o += 4;
+      if (fl & 8) { sDur = u32(b, o); o += 4; }
+      if (fl & 0x10) { sSize = u32(b, o); o += 4; }
+      if (fl & 0x20) { sFlags = u32(b, o); o += 4; }
+      const tfdt = kid(b, traf, 'tfdt');
+      let dts = 0;
+      if (tfdt) dts = b[tfdt.s + tfdt.h] === 1 ? u32(b, tfdt.s + tfdt.h + 4) * 2 ** 32 + u32(b, tfdt.s + tfdt.h + 8) : u32(b, tfdt.s + tfdt.h + 4);
+      for (const trun of kids(b, traf, 'trun')) {
+        let q = trun.s + trun.h;
+        const tf = u32(b, q) & 0xffffff, ver = b[q], n = u32(b, q + 4);
+        q += 8;
+        let pos = base;
+        if (tf & 1) { pos = base + (u32(b, q) | 0); q += 4; }
+        let first = -1;
+        if (tf & 4) { first = u32(b, q); q += 4; }
+        for (let i = 0; i < n; i++) {
+          let dur = sDur, size = sSize, sf = sFlags, cto = 0;
+          if (tf & 0x100) { dur = u32(b, q); q += 4; }
+          if (tf & 0x200) { size = u32(b, q); q += 4; }
+          if (tf & 0x400) { sf = u32(b, q); q += 4; }
+          if (tf & 0x800) { cto = ver ? (u32(b, q) | 0) : u32(b, q); q += 4; }
+          if (i === 0 && first >= 0) sf = first;
+          t.samples.push({ data: b.subarray(pos, pos + size), dts, cts: dts + cto, dur, key: !((sf >> 16) & 1) });
+          pos += size;
+          dts += dur;
+        }
+      }
+    }
+  }
+  return t;
+}
+
+/** AudioSpecificConfig trong esds (ES_Descr 3 → DecoderConfig 4 → DecSpecificInfo 5) */
+function findAsc(d) {
+  let i = 0;
+  const len = () => { let n = 0; for (let k = 0; k < 4; k++) { const c = d[i++]; n = (n << 7) | (c & 0x7f); if (!(c & 0x80)) break; } return n; };
+  while (i < d.length) {
+    const tag = d[i++], n = len();
+    if (tag === 3) { const fl = d[i + 2]; i += 3; if (fl & 0x80) i += 2; if (fl & 0x40) i += 1 + d[i]; if (fl & 0x20) i += 2; continue; }
+    if (tag === 4) { i += 13; continue; }
+    if (tag === 5) return d.slice(i, i + n);
+    i += n;
+  }
+  return null;
+}
+
+/** chuỗi mã AV1 (av01.P.LLT.DD) từ hộp av1C */
+function av1Codec(c) {
+  if (!c || c.length < 4) return 'av01.0.08M.08';
+  const prof = c[1] >> 5, lvl = c[1] & 31, tier = c[2] >> 7, hbd = (c[2] >> 6) & 1, twelve = (c[2] >> 5) & 1;
+  return `av01.${prof}.${String(lvl).padStart(2, '0')}${tier ? 'H' : 'M'}.${hbd ? (twelve ? '12' : '10') : '08'}`;
+}
+
+/** nạp bộ giải AV1 WebAssembly (ogv.js – script thường, đặt hàm OGVDecoderVideoAV1W toàn cục) */
+async function ogvAv1(W, H) {
+  if (!globalThis.OGVDecoderVideoAV1W) {
+    await new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = new URL('./vendor/ogv-av1.js', import.meta.url).href;
+      sc.onload = res;
+      sc.onerror = () => rej(Object.assign(new Error('load ogv-av1'), { code: 'nodec' }));
+      document.head.appendChild(sc);
+    });
+  }
+  const d = await globalThis.OGVDecoderVideoAV1W({
+    videoFormat: { width: W, height: H, chromaWidth: (W + 1) >> 1, chromaHeight: (H + 1) >> 1, cropLeft: 0, cropTop: 0, cropWidth: W, cropHeight: H, displayWidth: W, displayHeight: H },
+    locateFile: () => new URL('./vendor/ogv-av1.wasm', import.meta.url).href,
+  });
+  await new Promise((r) => d.init(r));
+  return d;
+}
+
+/** máy phát được AV1 không (WebCodecs / thẻ video) */
+export function canPlayAv1() {
+  try {
+    if (globalThis.MediaSource && MediaSource.isTypeSupported('video/mp4; codecs="av01.0.08M.08"')) return true;
+    return !!document.createElement('video').canPlayType('video/mp4; codecs="av01.0.08M.08"');
+  } catch { return false; }
+}
+
+/** mã hoá H.264 trên trình duyệt được không (WebCodecs VideoEncoder) */
+export async function canEncodeH264(w = 1080, h = 1920) {
+  try {
+    if (!globalThis.VideoEncoder) return false;
+    const r = await VideoEncoder.isConfigSupported({ codec: avcCodec(w, h), width: w, height: h, bitrate: 6e6, framerate: 30 });
+    return !!r.supported;
+  } catch { return false; }
+}
+
+// H.264 High; mức theo số macroblock của khung (1080×1920 dọc = 4.0, 1440p / 2K = 5.0)
+const avcCodec = (w, h) => (Math.ceil(w / 16) * Math.ceil(h / 16) <= 8192 ? 'avc1.640028' : 'avc1.640032');
+
+/**
+ * Hình AV1 (fMP4) + tiếng AAC (fMP4) → MP4 H.264 + AAC. onProgress(0..1, 'decode'). opts.forceWasm: luôn dùng bộ giải WebAssembly (thử nghiệm).
+ * Lỗi có `code`: noenc (không mã hoá H.264 được) · nodec (không giải AV1 được) · notfrag …
+ */
+export async function toH264(videoBuf, audioBuf, onProgress = () => {}, opts = {}) {
+  const v = fmp4Track(videoBuf);
+  const a = audioBuf ? fmp4Track(audioBuf) : null;
+  if (v.type !== 'av01') throw Object.assign(new Error('not av1: ' + v.type), { code: 'notav1' });
+  const W = v.width, H = v.height, N = v.samples.length;
+  const us = (t, ts) => Math.round((t * 1e6) / ts);
+  const fps = N > 1 ? Math.max(1, Math.min(60, Math.round((N * v.timescale) / (v.samples[N - 1].dts - v.samples[0].dts + v.samples[N - 1].dur)))) : 30;
+  const codec = avcCodec(W, H);
+  const bitrate = Math.min(12e6, Math.max(2e6, Math.round(W * H * fps * 0.12)));
+  const ecfg = { codec, width: W, height: H, bitrate, framerate: fps, avc: { format: 'avc' }, latencyMode: 'quality' };
+  if (!globalThis.VideoEncoder || !(await VideoEncoder.isConfigSupported(ecfg)).supported) throw Object.assign(new Error('no h264 encoder'), { code: 'noenc' });
+  const { Muxer, ArrayBufferTarget } = await import('./vendor/mp4-muxer.mjs');
+  const mux = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: 'avc', width: W, height: H, frameRate: fps },
+    audio: a && a.asc ? { codec: 'aac', numberOfChannels: a.channels || 2, sampleRate: a.sampleRate || 44100 } : undefined,
+    fastStart: 'in-memory',
+    firstTimestampBehavior: 'offset',
+  });
+  let encErr = null;
+  const enc = new VideoEncoder({ output: (chunk, meta) => mux.addVideoChunk(chunk, meta), error: (e) => (encErr = e) });
+  enc.configure(ecfg);
+  let done = 0;
+  const encodeFrame = async (frame) => {
+    enc.encode(frame, { keyFrame: done % (fps * 2) === 0 });
+    frame.close();
+    done++;
+    onProgress(done / N, 'encode');
+    while (enc.encodeQueueSize > 4) await new Promise((r) => setTimeout(r, 2));
+    if (encErr) throw encErr;
+  };
+  // giải mã: WebCodecs nếu được, không thì dav1d WebAssembly (ogv.js)
+  const dcfg = { codec: av1Codec(v.cfg), codedWidth: W, codedHeight: H };
+  if (v.cfg) dcfg.description = v.cfg;
+  let useWc = !opts.forceWasm && !!globalThis.VideoDecoder;
+  if (useWc) { try { useWc = !!(await VideoDecoder.isConfigSupported(dcfg)).supported; } catch { useWc = false; } }
+  if (useWc) {
+    const pending = [];
+    let decErr = null;
+    const dec = new VideoDecoder({ output: (f) => pending.push(f), error: (e) => (decErr = e) });
+    dec.configure(dcfg);
+    for (const s of v.samples) {
+      dec.decode(new EncodedVideoChunk({ type: s.key ? 'key' : 'delta', timestamp: us(s.cts, v.timescale), duration: us(s.dur, v.timescale), data: s.data }));
+      while (dec.decodeQueueSize > 4 || pending.length > 4) {
+        while (pending.length) await encodeFrame(pending.shift());
+        await new Promise((r) => setTimeout(r, 1));
+      }
+      if (decErr) throw Object.assign(decErr, { code: 'nodec' });
+      while (pending.length) await encodeFrame(pending.shift());
+    }
+    await dec.flush();
+    while (pending.length) await encodeFrame(pending.shift());
+    dec.close();
+  } else {
+    // máy không có bộ giải AV1 (iPhone đời cũ…): dav1d WebAssembly của ogv.js (public/vendor/ogv-av1.*, MIT + dav1d BSD)
+    const d = await ogvAv1(W, H);
+    const order = v.samples.map((s) => s.cts).sort((x, y) => x - y);
+    let outN = 0, last = null;
+    for (const s of v.samples) {
+      const ok = await new Promise((r) => d.processFrame(s.data.slice().buffer, r));
+      const fb = d.frameBuffer;
+      if (!ok || !fb || fb === last) continue;
+      last = fb;
+      const fw = fb.format.width, fh = fb.format.height;
+      const ys = fb.y.stride, us_ = fb.u.stride, vs = fb.v.stride;
+      const buf = new Uint8Array(fb.y.bytes.length + fb.u.bytes.length + fb.v.bytes.length);
+      buf.set(fb.y.bytes, 0);
+      buf.set(fb.u.bytes, fb.y.bytes.length);
+      buf.set(fb.v.bytes, fb.y.bytes.length + fb.u.bytes.length);
+      const ts = order[Math.min(outN, order.length - 1)];
+      outN++;
+      const frame = new VideoFrame(buf, {
+        format: 'I420', codedWidth: fw, codedHeight: fh, timestamp: us(ts, v.timescale), duration: us(s.dur, v.timescale),
+        layout: [{ offset: 0, stride: ys }, { offset: fb.y.bytes.length, stride: us_ }, { offset: fb.y.bytes.length + fb.u.bytes.length, stride: vs }],
+      });
+      await encodeFrame(frame);
+      if (outN % 6 === 0) await new Promise((r) => setTimeout(r, 0));   // nhả luồng giao diện
+    }
+    if (!outN) throw Object.assign(new Error('av1 wasm: no frames'), { code: 'nodec' });
+  }
+  await enc.flush();
+  enc.close();
+  if (encErr) throw encErr;
+  // tiếng: chép nguyên khung AAC
+  if (a && a.asc) {
+    const meta = { decoderConfig: { codec: 'mp4a.40.2', numberOfChannels: a.channels || 2, sampleRate: a.sampleRate || 44100, description: a.asc } };
+    let first = true;
+    for (const s of a.samples) {
+      mux.addAudioChunkRaw(s.data, 'key', us(s.dts, a.timescale), us(s.dur, a.timescale), first ? meta : undefined);
+      first = false;
+    }
+  }
+  mux.finalize();
+  onProgress(1, 'done');
+  return new Blob([mux.target.buffer], { type: 'video/mp4' });
+}
