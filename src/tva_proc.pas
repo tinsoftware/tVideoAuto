@@ -16,7 +16,7 @@ uses
   Classes, SysUtils;
 
 type
-  TStepKind = (skTrim, skCrop, skScale, skRotate, skFlip, skSpeed, skMute, skAudio, skSplit, skJoin, skQuality, skSubs, skHighlight);
+  TStepKind = (skTrim, skCrop, skScale, skRotate, skFlip, skSpeed, skMute, skAudio, skSplit, skJoin, skQuality, skSubs, skHighlight, skBrand);
 
   TProcStep = record
     Kind: TStepKind;
@@ -29,7 +29,7 @@ type
 
 const
   STEP_KEYS: array[TStepKind] of string = ('trim', 'crop', 'scale', 'rotate', 'flip', 'speed', 'mute', 'audio', 'split',
-    'join', 'quality', 'subs', 'highlights');
+    'join', 'quality', 'subs', 'highlights', 'brand');
 
 { "crop=9:16; scale=1080" → các bước; sai cú pháp → False + Err (tiếng Việt / Anh theo ngôn ngữ) }
 function ParseSpec(const Spec: string; out Steps: TProcSteps; out Err: string): Boolean;
@@ -38,6 +38,9 @@ function NormalizeSpec(const Spec: string): string;
 function StepKindTitle(K: TStepKind): string;       // "Cắt khung hình (crop)"
 function StepTitle(const S: TProcStep): string;     // "Khung 9:16", "Tua nhanh ×2"
 function SpecSummary(const Spec: string): string;   // "Khung 9:16 › 1080p › Tua nhanh ×2"
+{ crop=9:16@auto: khung dọc tự giữ người nói (tva_reframe) – phần tỉ lệ / có tự canh không }
+function CropRatioOf(const V: string): string;
+function CropIsAuto(const V: string): Boolean;
 function StepChoices(K: TStepKind): TStringArray;   // giá trị gợi ý cho ô chọn
 function StepDefault(K: TStepKind): string;
 function StepNeedsValue(K: TStepKind): Boolean;
@@ -111,7 +114,22 @@ function FrameAt(T, Fps: Double): Int64;
 implementation
 
 uses
-  StrUtils, Math, Process, tva_sys, tva_ffmpeg, tva_i18n, tva_subs, tva_highlight;
+  StrUtils, Math, Process, tva_sys, tva_ffmpeg, tva_i18n, tva_subs, tva_highlight, tva_assets, tva_model, tva_reframe;
+
+function CropRatioOf(const V: string): string;
+begin
+  Result := V;
+  if Pos('@', Result) > 0 then
+    Result := Copy(Result, 1, Pos('@', Result) - 1);
+end;
+
+function CropIsAuto(const V: string): Boolean;
+begin
+  Result := EndsText('@auto', V);
+end;
+
+threadvar
+  GRefCmd, GRefCrop: string;   // khung dọc tự canh: lệnh sendcmd (file) + crop@sc đã tính cho lần xử lý đang chạy
 
 const
   FS: TFormatSettings = (CurrencyFormat: 1; NegCurrFormat: 5; ThousandSeparator: ','; DecimalSeparator: '.';
@@ -193,6 +211,7 @@ begin
     skQuality: Result := 'normal';
     skSubs: Result := 'srt';
     skHighlight: Result := '3x45';
+    skBrand: Result := 'lino';
   else
     Result := '';
   end;
@@ -202,7 +221,7 @@ function StepChoices(K: TStepKind): TStringArray;
 begin
   case K of
     skTrim: Result := ['0:00-1:00', '0:30-', '-5:00'];
-    skCrop: Result := ['9:16', '16:9', '1:1', '4:5', '4:3', '3:4', '21:9'];
+    skCrop: Result := ['9:16', '9:16@auto', '16:9', '1:1', '4:5', '4:3', '3:4', '21:9'];
     skScale: Result := ['480', '720', '1080', '1440', '2160'];
     skRotate: Result := ['90', '180', '270'];
     skFlip: Result := ['h', 'v', 'hv'];
@@ -210,11 +229,22 @@ begin
     skAudio: Result := ['mp3', 'm4a', 'wav'];
     skSplit: Result := ['5', '10', '15', '30', '60', '2x', '3x', '4x'];
     skQuality: Result := ['fast', 'normal', 'high'];
-    skSubs: Result := ['srt', 'burn'];
+    skSubs: Result := ['srt', 'burn', 'karaoke'];
     skHighlight: Result := ['3x45', '1x60', '3x30', '5x60', '10x30'];
+    skBrand: Result := ['lino', 'ln', 'l', 'io', 'n'];
   else
     Result := [];
   end;
+end;
+
+function BrandFlagsOk(const V: string): Boolean;
+var
+  c: Char;
+begin
+  Result := V <> '';
+  for c in V do
+    if not (c in ['l', 'i', 'n', 'o']) then
+      Exit(False);
 end;
 
 { kiểm tra & chuẩn hóa giá trị một bước; '' = sai }
@@ -243,10 +273,10 @@ begin
       end;
     skCrop:
       begin
-        // tỉ lệ a:b hoặc vùng tự chọn WxH+X+Y (điểm ảnh)
-        p := v1.Split([':']);
+        // tỉ lệ a:b (+ "@auto" = tự giữ người nói giữa khung) hoặc vùng tự chọn WxH+X+Y (điểm ảnh)
+        p := CropRatioOf(v1).Split([':']);
         if (Length(p) = 2) and (StrToIntDef(p[0], 0) > 0) and (StrToIntDef(p[1], 0) > 0) then
-          Exit(IntToStr(StrToInt(p[0])) + ':' + IntToStr(StrToInt(p[1])));
+          Exit(IntToStr(StrToInt(p[0])) + ':' + IntToStr(StrToInt(p[1])) + IfThen(CropIsAuto(v1), '@auto', ''));
         p := StringReplace(StringReplace(v1, 'x', '+', []), '*', '+', []).Split(['+']);
         if (Length(p) = 4) and (StrToIntDef(p[0], 0) > 0) and (StrToIntDef(p[1], 0) > 0) and (StrToIntDef(p[2], -1) >= 0) and
           (StrToIntDef(p[3], -1) >= 0) then
@@ -303,11 +333,15 @@ begin
       if (v1 = 'fast') or (v1 = 'normal') or (v1 = 'high') then
         Result := v1;
     skSubs:
-      if (v1 = 'srt') or (v1 = 'burn') then
+      if (v1 = 'srt') or (v1 = 'burn') or (v1 = 'karaoke') then
         Result := v1;
     skHighlight:
       if ParseHlSpec(v1, n, hlSec) then
         Result := IntToStr(n) + 'x' + IntToStr(hlSec);
+    skBrand:
+      // l = logo · i = mở đầu · n = thanh tên · o = kết thúc (chỉ phần đã thiết lập ở Nhận diện kênh mới được dùng)
+      if (v1 <> '') and (Length(v1) <= 4) and BrandFlagsOk(v1) then
+        Result := v1;
     skMute, skJoin:
       Result := '-';
   end;
@@ -427,6 +461,7 @@ begin
     skQuality: Result := _('Chất lượng nén');
     skSubs: Result := _('Phụ đề tự động (nhận dạng giọng nói)');
     skHighlight: Result := _('Cắt clip nổi bật (tự tìm đoạn hay)');
+    skBrand: Result := _('Nhận diện kênh (logo, mở đầu / kết thúc, thanh tên)');
   end;
 end;
 
@@ -437,7 +472,8 @@ begin
   v := S.Value;
   case S.Kind of
     skTrim: Result := Format(_('Cắt đoạn %s'), [StringReplace(v, '-', ' – ', [])]);
-    skCrop: Result := IfThen(Pos('+', v) > 0, Format(_('Khung %s'), [v]), Format(_('Khung %s'), [v]));
+    skCrop: if CropIsAuto(v) then Result := Format(_('Khung %s · tự giữ người nói'), [CropRatioOf(v)])
+      else Result := Format(_('Khung %s'), [v]);
     skScale: Result := v + 'p';
     skRotate:
       if v = '90' then Result := _('Xoay phải 90°')
@@ -466,9 +502,19 @@ begin
       else Result := _('Nén cân bằng');
     skSubs:
       if v = 'burn' then Result := _('Phụ đề in vào hình')
+      else if v = 'karaoke' then Result := _('Phụ đề chạy theo từng chữ')
       else Result := _('Phụ đề .srt');
     skHighlight:
       Result := Format(_('%s clip nổi bật × %s giây'), [Copy(v, 1, Pos('x', v) - 1), Copy(v, Pos('x', v) + 1, 9)]);
+    skBrand:
+      begin
+        Result := '';
+        if Pos('l', v) > 0 then Result := Result + IfThen(Result <> '', ' + ', '') + _('logo');
+        if Pos('i', v) > 0 then Result := Result + IfThen(Result <> '', ' + ', '') + _('mở đầu');
+        if Pos('n', v) > 0 then Result := Result + IfThen(Result <> '', ' + ', '') + _('thanh tên');
+        if Pos('o', v) > 0 then Result := Result + IfThen(Result <> '', ' + ', '') + _('kết thúc');
+        Result := Format(_('Nhận diện kênh: %s'), [Result]);
+      end;
   end;
 end;
 
@@ -514,15 +560,16 @@ begin
   begin
     case Steps[i].Kind of
       skTrim: t := 'trim';
-      skCrop: t := StringReplace(StringReplace(Steps[i].Value, ':', 'x', []), '+', '_', [rfReplaceAll]);
+      skCrop: t := StringReplace(StringReplace(CropRatioOf(Steps[i].Value), ':', 'x', []), '+', '_', [rfReplaceAll]);
       skScale: t := Steps[i].Value + 'p';
       skRotate: t := 'r' + Steps[i].Value;
       skFlip: t := 'flip' + UpperCase(Steps[i].Value);
       skSpeed: t := Steps[i].Value + 'x';
       skMute: t := 'mute';
       skJoin: t := 'join';
-      skSubs: t := IfThen(Steps[i].Value = 'burn', 'sub', '');
+      skSubs: t := IfThen((Steps[i].Value = 'burn') or (Steps[i].Value = 'karaoke'), 'sub', '');
       skHighlight: t := '';   // tên clip đã có " - clip N"
+      skBrand: t := '';
     else
       t := '';
     end;
@@ -727,6 +774,8 @@ end;
 
 { bộ lọc hình của một bước crop / scale / rotate / flip – dùng chung cho xử lý thật và khung xem trước.
   Ra, Rb: tỉ lệ khung đã cắt (crop a:b) để đổi độ phân giải ra đúng số chẵn; 0 = chưa cắt theo tỉ lệ }
+function FilterPath(const FN: string): string; forward;
+
 procedure AddVideoFilter(const St: TProcStep; VF: TStrings; var Ra, Rb: Integer);
 var
   v: string;
@@ -743,11 +792,18 @@ begin
       end
       else
       begin
-        p := v.Split([':']);
+        p := CropRatioOf(v).Split([':']);
         Ra := StrToInt(p[0]);
         Rb := StrToInt(p[1]);
-        // lấy vùng lớn nhất đúng tỉ lệ, ở giữa khung; số chẵn cho bộ mã hóa H.264
-        VF.Add(Esc(Format('crop=trunc(min(iw,ih*%s/%s)/2)*2:trunc(min(ih,iw*%s/%s)/2)*2', [p[0], p[1], p[1], p[0]])));
+        if CropIsAuto(v) and (GRefCrop <> '') then
+        begin
+          // khung đi theo người nói: sendcmd đổi x của crop@sc theo thời gian (ProcessCore đã tính – tva_reframe)
+          VF.Add('sendcmd=f=''' + FilterPath(GRefCmd) + '''');
+          VF.Add(GRefCrop);
+        end
+        else
+          // lấy vùng lớn nhất đúng tỉ lệ, ở giữa khung; số chẵn cho bộ mã hóa H.264
+          VF.Add(Esc(Format('crop=trunc(min(iw,ih*%s/%s)/2)*2:trunc(min(ih,iw*%s/%s)/2)*2', [p[0], p[1], p[1], p[0]])));
       end;
     skScale:
       if Ra > 0 then
@@ -784,7 +840,7 @@ end;
 function ProcessCore(const Src: string; const Steps: TProcSteps; const DstNoExt: string; Outs: TStrings;
   OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
 var
-  i, n, ra, rb: Integer;
+  i, n, ra, rb, cw, ch, cx, cy: Integer;
   dur, tS, tE, speed, expected, segSec: Double;
   vf: TStringList;
   args: TStringList;
@@ -812,7 +868,30 @@ begin
   vf := TStringList.Create;
   args := TStringList.Create;
   parts := TStringList.Create;
+  GRefCmd := '';
+  GRefCrop := '';
   try
+    // khung dọc tự giữ người nói: phân tích chuyển động trên đúng đoạn sẽ xuất (trim có thể đứng sau crop trong chuỗi)
+    for i := 0 to High(Steps) do
+      if Steps[i].Kind = skTrim then
+      begin
+        p := Steps[i].Value.Split(['-']);
+        tS := Max(0, IfThen(Trim(p[0]) = '', 0, ParseTime(p[0])));
+        tE := IfThen(Trim(p[1]) = '', 0, ParseTime(p[1]));
+      end;
+    for i := 0 to High(Steps) do
+      if (Steps[i].Kind = skCrop) and CropIsAuto(Steps[i].Value) then
+      begin
+        if Assigned(OnProg) then
+          OnProg(0, _('Tìm vị trí người nói (giữ giữa khung dọc)…'));
+        p := CropRatioOf(Steps[i].Value).Split([':']);
+        if ReframePlan(Src, tS, IfThen(tE > tS, tE - tS, 0), StrToInt(p[0]), StrToInt(p[1]), GRefCmd, cw, ch, cx, cy, Err) then
+          GRefCrop := Format('crop@sc=%d:%d:%d:%d', [cw, ch, cx, cy])   {noi18n}
+        else
+          GRefCmd := '';   // không cần / không phân tích được → khung giữa như "9:16"
+        Err := '';
+        Break;
+      end;
     for i := 0 to High(Steps) do
     begin
       v := Steps[i].Value;
@@ -990,6 +1069,10 @@ begin
     else
       Err := _('Không đổi tên được file kết quả: ') + dst;
   finally
+    if GRefCmd <> '' then
+      DeleteFile(GRefCmd);   // lệnh sendcmd của khung tự canh
+    GRefCmd := '';
+    GRefCrop := '';
     vf.Free;
     args.Free;
     parts.Free;
@@ -1030,8 +1113,284 @@ begin
   end;
 end;
 
+{ phụ đề chạy theo từng chữ: nhận dạng từng chữ → .ass karaoke + .srt câu thường (Srt) → in .ass vào hình (libass, phông Chakra Petch) }
+function BurnKaraoke(const Video, Srt, Dst: string; OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
+var
+  words, ass, font, fam, wsrt: string;
+  segs: TSubSegs;
+  mi: TMediaInfo;
+  args: TStringList;
+begin
+  Result := False;
+  wsrt := DataDir + 'kara-' + IntToHex(GetTickCount64 and $FFFFFF, 6) + IntToHex(Random($FFFF), 4) + '.srt';
+  ass := ChangeFileExt(wsrt, '.ass');
+  words := wsrt;
+  args := TStringList.Create;
+  try
+    if not Transcribe(Video, words, Err, False, True) then
+      Exit;
+    segs := ParseSrt(words);
+    if Length(segs) = 0 then
+    begin
+      Err := _('Không nhận dạng được lời nói trong video.');
+      Exit;
+    end;
+    WordsToSrt(segs, Srt);   // .srt câu thường cạnh video (chương tự động, tải phụ đề lên YouTube)
+    mi := ProbeMedia(Video);
+    font := AssetFile(ResFontHeadBold, 'ChakraPetch-Bold.ttf');
+    fam := IfThen(font <> '', 'Chakra Petch', 'Sans');
+    if not WordsToAss(segs, ass, Max(16, mi.W), Max(16, mi.H), fam) then
+    begin
+      Err := _('Không tạo được phụ đề.');
+      Exit;
+    end;
+    args.AddStrings(['-y', '-i', Video, '-map', '0:v:0', '-map', '0:a:0?', '-vf',
+      'ass=filename=''' + FilterPath(ass) + '''' + IfThen(font <> '', ':fontsdir=''' + FilterPath(ExtractFileDir(font)) + '''', ''),   {noi18n}
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', Dst]);
+    Result := RunFF(args, FFDuration(Video), _('In phụ đề chạy theo từng chữ…'), OnProg, ShouldStop, Err) and (FileSizeOf(Dst) > 0);
+    if not Result then
+      DeleteFile(Dst);
+  finally
+    args.Free;
+    DeleteFile(words);
+    DeleteFile(wsrt);
+    DeleteFile(ass);
+  end;
+end;
+
 { bước subs=srt|burn chạy SAU các bước khác (nhận dạng trên kết quả cuối – mốc thời gian khớp sau khi cắt / tua) }
+function FFEscText(const T: string): string;   // chữ trong tuỳ chọn bộ lọc (textfile dùng file nên chỉ cần đường dẫn)
+begin
+  Result := FilterPath(T);
+end;
+
+{ Nhận diện kênh (Settings.Brand*): Flags l = logo góc, n = thanh tên vài giây đầu, i / o = ghép video mở đầu / kết thúc
+  (đưa về đúng khung, khung hình / giây, tiếng 48 kHz stereo của video chính). Một lần ffmpeg, nén H.264 + AAC. }
+function ApplyBrand(const Video, Flags, Dst: string; OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
+var
+  mi, ii, oi: TMediaInfo;
+  args: TStringList;
+  fc, logo, intro, outro, nm, font, tf, v, a, corner: string;
+  n, li, w, h, mg, lw, k, fs: Integer;
+  fps: string;
+  total: Double;
+
+  procedure Seg(Idx: Integer; const M: TMediaInfo; const Tag: string);
+  begin
+    // đoạn mở đầu / kết thúc: vừa khung video chính (giữ tỉ lệ, viền đen), cùng fps; không tiếng → tiếng câm đúng độ dài
+    fc := fc + Format('[%d:v]scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=%s,format=yuv420p[%sv];',
+      [Idx, w, h, w, h, fps, Tag]);   {noi18n}
+    if M.HasA then
+      fc := fc + Format('[%d:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[%sa];', [Idx, Tag])   {noi18n}
+    else
+      fc := fc + Format('anullsrc=r=48000:cl=stereo,atrim=duration=%s,aformat=sample_fmts=fltp:channel_layouts=stereo[%sa];',
+        [FloatToStrF(Max(0.1, M.Dur), ffFixed, 8, 3, DotFmt), Tag]);   {noi18n}
+  end;
+
+begin
+  Result := False;
+  mi := ProbeMedia(Video);
+  if not (mi.Ok and mi.HasV) then
+  begin
+    Err := _('Không đọc được video: ') + mi.Err;
+    Exit;
+  end;
+  w := mi.W - mi.W mod 2;
+  h := mi.H - mi.H mod 2;
+  fps := FloatToStrF(IfThen(mi.Fps > 1, mi.Fps, 30), ffFixed, 8, 3, DotFmt);
+  logo := '';
+  intro := '';
+  outro := '';
+  nm := '';
+  Store.Lock;
+  try
+    if (Pos('l', Flags) > 0) and FileExists(Store.Settings.BrandLogo) then logo := Store.Settings.BrandLogo;
+    if (Pos('i', Flags) > 0) and FileExists(Store.Settings.BrandIntro) then intro := Store.Settings.BrandIntro;
+    if (Pos('o', Flags) > 0) and FileExists(Store.Settings.BrandOutro) then outro := Store.Settings.BrandOutro;
+    if Pos('n', Flags) > 0 then nm := Trim(Store.Settings.BrandName);
+    corner := IntToStr(Store.Settings.BrandPos);
+    lw := Round(w * EnsureRange(Store.Settings.BrandSize, 4, 40) / 100);
+    k := Store.Settings.BrandNameSec;
+  finally
+    Store.Unlock;
+  end;
+  if (logo = '') and (intro = '') and (outro = '') and (nm = '') then
+  begin
+    // chưa thiết lập gì (Cài đặt › Nhận diện kênh): giữ nguyên hình – chỉ chép sang vỏ MP4, không nén lại
+    Result := RunCapture(FindTool('ffmpeg'), ['-y', '-loglevel', 'error', '-i', Video, '-map', '0', '-c', 'copy',
+      '-movflags', '+faststart', Dst], tf, 0) = 0;
+    if not Result then
+      Err := _('ffmpeg lỗi: ') + Trim(tf);
+    Exit;
+  end;
+  args := TStringList.Create;
+  tf := '';
+  try
+    args.AddStrings(['-y']);
+    n := 0;
+    if intro <> '' then
+    begin
+      args.AddStrings(['-i', intro]);
+      ii := ProbeMedia(intro);
+      Inc(n);
+    end;
+    args.AddStrings(['-i', Video]);
+    li := n;   // vị trí video chính
+    Inc(n);
+    if outro <> '' then
+    begin
+      args.AddStrings(['-i', outro]);
+      oi := ProbeMedia(outro);
+      Inc(n);
+    end;
+    if logo <> '' then
+      args.AddStrings(['-loop', '1', '-i', logo]);
+    fc := '';
+    v := Format('[%d:v]', [li]);
+    mg := Max(8, w * 3 div 100);
+    if logo <> '' then
+    begin
+      // logo góc: bề rộng BrandSize% video, mờ 85%, cách mép 3%
+      fc := fc + Format('[%d:v]scale=%d:-1,format=rgba,colorchannelmixer=aa=0.85[lg];', [n, lw]);   {noi18n}
+      case corner of
+        '1': a := Format('%d:%d', [mg, mg]);
+        '2': a := Format('W-w-%d:H-h-%d', [mg, mg]);
+        '3': a := Format('%d:H-h-%d', [mg, mg]);
+      else
+        a := Format('W-w-%d:%d', [mg, mg]);
+      end;
+      fc := fc + v + '[lg]overlay=' + a + ':shortest=1[ml];';   {noi18n}
+      v := '[ml]';
+    end;
+    if nm <> '' then
+    begin
+      // thanh tên: chữ trên nền màu nhấn, hiện 0,5 → 0,5 + k giây (mờ dần vào / ra); dọc: góc trên trái, ngang: dưới trái
+      tf := DataDir + 'brand-' + IntToHex(GetTickCount64 and $FFFFFF, 6) + IntToHex(Random($FFFF), 4) + '.txt';
+      with TStringList.Create do
+      try
+        Text := nm;
+        SaveToFile(tf);
+      finally
+        Free;
+      end;
+      font := AssetFile(ResFontHeadBold, 'ChakraPetch-Bold.ttf');
+      fs := Max(18, Min(w, h) * 45 div 1000);
+      fc := fc + v + 'drawtext=expansion=none:textfile=''' + FFEscText(tf) + '''' +
+        IfThen(font <> '', ':fontfile=''' + FilterPath(font) + '''', '') +
+        Format(':fontsize=%d:fontcolor=white:box=1:boxcolor=0x1F4E9B@0.88:boxborderw=%d:x=%d:y=%s', [fs, fs div 2, mg,
+          IfThen(h > w, IntToStr(h * 9 div 100), 'h-th-' + IntToStr(h * 12 div 100))]) +
+        Format(':alpha=''if(lt(t,0.5),0,if(lt(t,0.8),(t-0.5)/0.3,if(lt(t,%d.5),1,if(lt(t,%d.8),(%d.8-t)/0.3,0))))''', [k, k, k]) +   {noi18n}
+        '[mn];';
+      v := '[mn]';
+    end;
+    if (intro <> '') or (outro <> '') then
+    begin
+      fc := fc + v + 'setsar=1,fps=' + fps + ',format=yuv420p[mv];';   {noi18n}
+      if mi.HasA then
+        fc := fc + Format('[%d:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[ma];', [li])   {noi18n}
+      else
+        fc := fc + Format('anullsrc=r=48000:cl=stereo,atrim=duration=%s,aformat=sample_fmts=fltp:channel_layouts=stereo[ma];',
+          [FloatToStrF(Max(0.1, mi.Dur), ffFixed, 8, 3, DotFmt)]);   {noi18n}
+      k := 0;
+      a := '';
+      if intro <> '' then
+      begin
+        Seg(0, ii, 'i');
+        a := a + '[iv][ia]';
+        Inc(k);
+      end;
+      a := a + '[mv][ma]';
+      Inc(k);
+      if outro <> '' then
+      begin
+        Seg(li + 1, oi, 'o');
+        a := a + '[ov][oa]';
+        Inc(k);
+      end;
+      fc := fc + a + Format('concat=n=%d:v=1:a=1[vout][aout]', [k]);   {noi18n}
+      args.AddStrings(['-filter_complex', fc, '-map', '[vout]', '-map', '[aout]', '-c:a', 'aac', '-b:a', '160k']);
+    end
+    else
+    begin
+      SetLength(fc, Length(fc) - 1);   // bỏ ';' cuối
+      fc := Copy(fc, 1, Length(fc) - Length(v)) ;   // nhãn ra cuối thành [vout]
+      fc := fc + '[vout]';
+      args.AddStrings(['-filter_complex', fc, '-map', '[vout]', '-map', Format('%d:a?', [li]), '-c:a', 'copy']);
+    end;
+    args.AddStrings(['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', Dst]);
+    total := mi.Dur;
+    if intro <> '' then total := total + ii.Dur;
+    if outro <> '' then total := total + oi.Dur;
+    Result := RunFF(args, total, _('Gắn nhận diện kênh…'), OnProg, ShouldStop, Err) and (FileSizeOf(Dst) > 0);
+    if not Result then
+      DeleteFile(Dst);
+  finally
+    args.Free;
+    if tf <> '' then
+      DeleteFile(tf);
+  end;
+end;
+
+function ProcessSubsCore(const Src: string; const Steps: TProcSteps; const DstNoExt: string; Outs: TStrings;
+  OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean; forward;
+
+{ bước brand=… chạy SAU CÙNG (sau cả phụ đề – mở đầu / kết thúc không làm lệch mốc phụ đề) trên từng file kết quả }
 function ProcessSubs(const Src: string; const Steps: TProcSteps; const DstNoExt: string; Outs: TStrings;
+  OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
+var
+  brand, tmp, dst: string;
+  rest: TProcSteps;
+  i, first: Integer;
+begin
+  brand := '';
+  rest := nil;
+  for i := 0 to High(Steps) do
+    if Steps[i].Kind = skBrand then
+      brand := Steps[i].Value
+    else
+      Insert(Steps[i], rest, Length(rest));
+  if brand = '' then
+    Exit(ProcessSubsCore(Src, Steps, DstNoExt, Outs, OnProg, ShouldStop, Err));
+  first := Outs.Count;
+  if Length(rest) > 0 then
+  begin
+    if not ProcessSubsCore(Src, rest, DstNoExt, Outs, OnProg, ShouldStop, Err) then
+      Exit(False);
+  end
+  else
+    Outs.Add(Src);
+  Result := False;
+  for i := first to Outs.Count - 1 do
+  begin
+    if Assigned(ShouldStop) and ShouldStop() then
+    begin
+      Err := _('Đã dừng.');
+      Exit;
+    end;
+    if not SameText(ExtractFileExt(Outs[i]), '.mp4') and not SameText(ExtractFileExt(Outs[i]), '.mov') and
+      not SameText(ExtractFileExt(Outs[i]), '.mkv') and (Outs[i] <> Src) then
+      Continue;   // kết quả chỉ có tiếng (audio=mp3…) – không có hình để gắn
+    if Outs[i] = Src then
+      tmp := UniqueOut(DstNoExt + '.mp4')
+    else
+      tmp := ChangeFileExt(Outs[i], '') + '.tva-brand.mp4';
+    if not ApplyBrand(Outs[i], brand, tmp, OnProg, ShouldStop, Err) then
+      Exit;
+    if Outs[i] <> Src then
+    begin
+      DeleteFile(Outs[i]);
+      dst := ChangeFileExt(Outs[i], '.mp4');
+      if not RenameFile(tmp, dst) then
+        dst := tmp;
+      Outs[i] := dst;
+    end
+    else
+      Outs[i] := tmp;
+  end;
+  Result := True;
+end;
+
+function ProcessSubsCore(const Src: string; const Steps: TProcSteps; const DstNoExt: string; Outs: TStrings;
   OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
 var
   subs, srt, tmp, o, dst: string;
@@ -1084,15 +1443,26 @@ begin
       srt := DstNoExt + '.srt'
     else
       srt := ChangeFileExt(Outs[i], '.srt');
-    if not Transcribe(Outs[i], srt, Err) then
+    if subs = 'karaoke' then
+    begin
+      // tên .srt có đuôi ngôn ngữ như Transcribe (để {chapters} / tải phụ đề nhận đúng ngôn ngữ)
+      if (SrtLangOf(srt) = '') and (Store.Settings.SubLang <> '') and (Store.Settings.SubLang <> 'auto') then
+        srt := ChangeFileExt(srt, '') + '.' + LowerCase(Store.Settings.SubLang) + '.srt';
+    end
+    else if not Transcribe(Outs[i], srt, Err) then
       Exit;
-    if subs = 'burn' then
+    if (subs = 'burn') or (subs = 'karaoke') then
     begin
       if Outs[i] = Src then
         tmp := UniqueOut(DstNoExt + '.mp4')
       else
         tmp := ChangeFileExt(Outs[i], '') + '.tva-sub.mp4';
-      if not BurnSubs(Outs[i], srt, tmp, OnProg, ShouldStop, Err) then
+      if subs = 'karaoke' then
+      begin
+        if not BurnKaraoke(Outs[i], srt, tmp, OnProg, ShouldStop, Err) then
+          Exit;
+      end
+      else if not BurnSubs(Outs[i], srt, tmp, OnProg, ShouldStop, Err) then
         Exit;
       if Outs[i] <> Src then
       begin
@@ -1461,12 +1831,15 @@ begin
             end
             else
             begin
-              p := v.Split([':']);
+              p := CropRatioOf(v).Split([':']);
               cw := Even(Min(w, h * StrToInt(p[0]) / StrToInt(p[1])));
               ch := Even(Min(h, w * StrToInt(p[1]) / StrToInt(p[0])));
               cx := (w - cw) div 2;
               cy := (h - ch) div 2;
-              if cx > 0 then
+              if CropIsAuto(v) and (cx > 0) then
+                notes.Add(#1 + Format(_('Cắt khung %s, tự giữ người nói: vùng %d×%d đi theo chỗ có chuyển động (lia mượt, gặp chuyển cảnh thì nhảy ngay) – xem trước hiện vùng giữa.'),
+                  [CropRatioOf(v), cw, ch]))
+              else if cx > 0 then
                 notes.Add(#1 + Format(_('Cắt khung %s: giữ vùng giữa %d×%d (x = %d) – bỏ %d px bên trái, %d px bên phải.'),
                   [v, cw, ch, cx, cx, w - cw - cx]))
               else if cy > 0 then
@@ -1545,6 +1918,8 @@ begin
         skSubs:
           if v = 'burn' then
             notes.Add(_('Phụ đề tự động: nhận dạng giọng nói (whisper.cpp, ngay trên máy) sau các bước khác rồi in chữ vào hình; giữ thêm file .srt.'))
+          else if v = 'karaoke' then
+            notes.Add(_('Phụ đề chạy theo từng chữ (kiểu Shorts / TikTok): mỗi dòng 3–4 chữ, chữ đang nói đổi màu vàng; giữ thêm file .srt.'))
           else
             notes.Add(_('Phụ đề tự động: nhận dạng giọng nói (whisper.cpp, ngay trên máy) sau các bước khác → file .srt cùng tên video.'));
       end;

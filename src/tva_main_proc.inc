@@ -60,7 +60,7 @@ begin
   for i := 0 to High(st) do
     if st[i].Kind = skCrop then
       for k := 0 to 2 do
-        if st[i].Value = PV_FMT_SPEC[k] then
+        if CropRatioOf(st[i].Value) = PV_FMT_SPEC[k] then   // "9:16@auto" (tự giữ người nói) vẫn là khung dọc
           Exit(k);
 end;
 
@@ -538,7 +538,7 @@ begin
   PnlPvFmt.Parent := sb3;
   PnlPvFmt.BevelOuter := bvNone;
   PnlPvFmt.Color := clWhite;
-  PnlPvFmt.SetBounds(0, 0, S(1000), S(144));
+  PnlPvFmt.SetBounds(0, 0, S(1000), S(180));
   // gọn (12/2026): bỏ dòng phụ, thẻ thấp, ô tích + Nâng cao một hàng → chỗ cho các bước xử lý / xem trước
   lbl := Q(PnlPvFmt, _('Bạn sẽ đăng ở đâu?'), True, S(20), S(10), S(700));
   lbl.Hint := _('App tự cắt khung và đổi kích thước cho đúng.');
@@ -555,10 +555,34 @@ begin
   XPvSpeed.Parent := PnlPvFmt;
   XPvSpeed.Caption := _('Tăng tốc ×1.5');
   XPvSpeed.OnChange := @PvOptChange;
-  XPvSubs := TCheckBox.Create(Self);
-  XPvSubs.Parent := PnlPvFmt;
-  XPvSubs.Caption := _('Phụ đề tự động (chèn vào hình)');
-  XPvSubs.OnChange := @PvOptChange;
+  XPvReframe := TCheckBox.Create(Self);
+  XPvReframe.Parent := PnlPvFmt;
+  XPvReframe.Caption := _('Tự giữ người nói giữa khung');
+  XPvReframe.Hint := _('Khung dọc / vuông đi theo chỗ có chuyển động (người nói, vật được giới thiệu) thay vì luôn cắt giữa.');
+  XPvReframe.ShowHint := True;
+  XPvReframe.OnChange := @PvOptChange;
+  XPvBrand := TCheckBox.Create(Self);
+  XPvBrand.Parent := PnlPvFmt;
+  XPvBrand.Caption := _('Nhận diện kênh');
+  XPvBrand.Hint := _('Logo góc, video mở đầu / kết thúc, thanh tên – thiết lập bằng nút bên cạnh.');
+  XPvBrand.ShowHint := True;
+  XPvBrand.OnChange := @PvOptChange;
+  BtnPvBrand := MkBtn(PnlPvFmt, '', 'settings-2', bkLight, @PvBrandClick);
+  BtnPvBrand.IconOnly := True;
+  BtnPvBrand.Hint := _('Thiết lập nhận diện kênh…');
+  BtnPvBrand.ShowHint := True;
+  LblPvSubs := Q(PnlPvFmt, _('Phụ đề'), False, S(20), S(150), S(80));
+  CPvSubs := TTvaCombo.Create(Self);
+  CPvSubs.Parent := PnlPvFmt;
+  CPvSubs.Style := csDropDownList;
+  CPvSubs.Items.Add(_('Không'));
+  CPvSubs.Items.Add(_('File .srt (không in vào hình)'));
+  CPvSubs.Items.Add(_('In vào hình'));
+  CPvSubs.Items.Add(_('Chạy theo từng chữ (kiểu Shorts)'));
+  CPvSubs.ItemIndex := 0;
+  CPvSubs.Hint := _('Nhận dạng giọng nói ngay trên máy (whisper.cpp). Chạy theo từng chữ: mỗi dòng 3–4 chữ, chữ đang nói đổi màu.');
+  CPvSubs.ShowHint := True;
+  CPvSubs.OnChange := @PvOptChange;
   BtnPvAdv := MkBtn(PnlPvFmt, _('Nâng cao: các bước xử lý, mẫu…'), 'settings-2', bkLight, @PvAdvClick);
   BtnPvAdv.FitWidth;
   PnlPvFmt.OnResize := @PvFmtResize;
@@ -754,15 +778,58 @@ end;
 
 procedure TMainForm.PvFmtResize(Sender: TObject);
 var
-  i, w: Integer;
+  i, w, x, y, cw: Integer;
+
+  { xếp lần lượt từ trái sang, hết chỗ thì xuống hàng (cửa sổ hẹp vẫn thấy đủ tuỳ chọn) }
+  procedure Flow(C: TControl; AW, AH, DY: Integer; Gap: Integer = 12);
+  begin
+    if (x > S(20)) and (x + AW > cw - S(20)) then
+    begin
+      x := S(20);
+      Inc(y, S(34));
+    end;
+    C.SetBounds(x, y + DY, AW, AH);
+    Inc(x, AW + S(Gap));
+  end;
+
+  function CbW(C: TCheckBox): Integer;
+  begin
+    PnlPvFmt.Canvas.Font := C.Font;
+    Result := PnlPvFmt.Canvas.TextWidth(C.Caption) + S(34);
+  end;
+
 begin
-  w := (TControl(Sender).ClientWidth - S(40) - 3 * S(12)) div 4;
+  cw := TControl(Sender).ClientWidth;
+  w := (cw - S(40) - 3 * S(12)) div 4;
   for i := 0 to 3 do
     CardPvFmt[i].SetBounds(S(20) + i * (w + S(12)), S(36), w, S(62));
-  XPv1080.SetBounds(S(20), S(110), S(130), S(24));
-  XPvSpeed.SetBounds(S(156), S(110), S(140), S(24));
-  XPvSubs.SetBounds(S(302), S(110), S(270), S(24));
-  BtnPvAdv.SetBounds(S(578), S(106), BtnPvAdv.Width, S(30));
+  // hàng tuỳ chọn hình: 1080p · tăng tốc · tự giữ người nói · nhận diện kênh (+ nút thiết lập)
+  x := S(20);
+  y := S(108);
+  Flow(XPv1080, CbW(XPv1080), S(24), S(2));
+  Flow(XPvSpeed, CbW(XPvSpeed), S(24), S(2));
+  Flow(XPvReframe, CbW(XPvReframe), S(24), S(2));
+  Flow(XPvBrand, CbW(XPvBrand), S(24), S(2), 2);
+  Flow(BtnPvBrand, S(30), S(28), 0);
+  // hàng phụ đề + Nâng cao
+  x := S(20);
+  Inc(y, S(36));
+  Flow(LblPvSubs, S(64), S(22), S(5), 4);
+  Flow(CPvSubs, S(280), S(28), 0, 16);
+  Flow(BtnPvAdv, BtnPvAdv.Width, S(30), -S(1));
+  i := y + S(42);
+  if PnlPvFmt.Height <> i then
+  begin
+    PnlPvFmt.Height := i;
+    if PnlPvAdv <> nil then
+      PnlPvAdv.Top := i;
+  end;
+end;
+
+procedure TMainForm.PvBrandClick(Sender: TObject);
+begin
+  if EditBrand(Self) and not XPvBrand.Checked then
+    XPvBrand.Checked := True;   // vừa thiết lập → bật luôn cho video đang chọn
 end;
 
 { danh sách trái: mục 0 = Cài đặt chung, sau đó từng video }
@@ -1037,7 +1104,7 @@ begin
   if k = 3 then
     PvSetSpec(PvSetStep(PvTargetSpec, skCrop, ''))
   else
-    PvSetSpec(PvSetStep(PvTargetSpec, skCrop, PV_FMT_SPEC[k]));
+    PvSetSpec(PvSetStep(PvTargetSpec, skCrop, PV_FMT_SPEC[k] + IfThen(XPvReframe.Checked and (k in [0, 2]), '@auto', '')));
 end;
 
 procedure TMainForm.PvOptChange(Sender: TObject);
@@ -1051,8 +1118,24 @@ begin
     sp := PvSetStep(sp, skScale, IfThen(XPv1080.Checked, '1080', ''))
   else if Sender = XPvSpeed then
     sp := PvSetStep(sp, skSpeed, IfThen(XPvSpeed.Checked, '1.5', ''))
-  else if Sender = XPvSubs then
-    sp := PvSetStep(sp, skSubs, IfThen(XPvSubs.Checked, 'burn', ''));
+  else if Sender = XPvReframe then
+  begin
+    // chỉ khung dọc / vuông (khung ngang hay giữ nguyên thì không có gì để lia)
+    case PvShapeOf(sp) of
+      0: sp := PvSetStep(sp, skCrop, PV_FMT_SPEC[0] + IfThen(XPvReframe.Checked, '@auto', ''));
+      2: sp := PvSetStep(sp, skCrop, PV_FMT_SPEC[2] + IfThen(XPvReframe.Checked, '@auto', ''));
+    end;
+  end
+  else if Sender = XPvBrand then
+    sp := PvSetStep(sp, skBrand, IfThen(XPvBrand.Checked, 'lino', ''))
+  else if Sender = CPvSubs then
+    case CPvSubs.ItemIndex of
+      1: sp := PvSetStep(sp, skSubs, 'srt');
+      2: sp := PvSetStep(sp, skSubs, 'burn');
+      3: sp := PvSetStep(sp, skSubs, 'karaoke');
+    else
+      sp := PvSetStep(sp, skSubs, '');
+    end;
   PvSetSpec(sp);
 end;
 
@@ -1073,13 +1156,16 @@ begin
   begin
     if ProcPreview.Align <> alRight then
       ProcPreview.Align := alRight;
+    ProcPreview.Visible := True;
     ProcPreview.Width := Max(S(420), pw * 34 div 100);
   end
   else
   begin
     if ProcPreview.Align <> alBottom then
       ProcPreview.Align := alBottom;
-    ProcPreview.Height := IfThen(PnlPvAdv.Visible, S(214), S(236));
+    // cửa sổ thấp (VD 1280×620): trang < 360 px → ẩn xem trước, nhường chỗ cho tuỳ chọn định dạng (phóng to cửa sổ là hiện lại)
+    ProcPreview.Visible := PnlPvPage[3].ClientHeight >= S(360);
+    ProcPreview.Height := Min(IfThen(PnlPvAdv.Visible, S(214), S(236)), PnlPvPage[3].ClientHeight * 55 div 100);
   end;
 end;
 
@@ -1295,7 +1381,13 @@ begin
       CardPvFmt[n].Checked := n = i;
     XPv1080.Checked := PvHas(e.Spec, skScale, '1080');
     XPvSpeed.Checked := PvHas(e.Spec, skSpeed, '');
-    XPvSubs.Checked := PvHas(e.Spec, skSubs, '');
+    XPvReframe.Checked := PvHas(e.Spec, skCrop, '9:16@auto') or PvHas(e.Spec, skCrop, '1:1@auto');
+    XPvReframe.Enabled := i in [0, 2];
+    XPvBrand.Checked := PvHas(e.Spec, skBrand, '');
+    if PvHas(e.Spec, skSubs, 'karaoke') then CPvSubs.ItemIndex := 3
+    else if PvHas(e.Spec, skSubs, 'burn') then CPvSubs.ItemIndex := 2
+    else if PvHas(e.Spec, skSubs, 'srt') then CPvSubs.ItemIndex := 1
+    else CPvSubs.ItemIndex := 0;
     if FPvStep = 3 then
     begin
       if p <> nil then

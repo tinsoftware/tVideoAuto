@@ -76,6 +76,17 @@ class H(BaseHTTPRequestHandler):
             return self.send(401, {"error": {"code": 401, "message": "Request had invalid authentication credentials."}})
         if u.path == "/youtube/v3/videos":
             ids = q.get("id", "").split(",")
+            if "status" in q.get("part", ""):
+                # Theo dõi sau khi đăng: 02 bị từ chối (bản quyền), 05 xử lý lỗi, 04 bị chặn ở VN + US, 07 đang xử lý, 08 không còn
+                def item(i):
+                    st = {"uploadStatus": "processed", "privacyStatus": "public"}
+                    cd = {}
+                    if i.endswith("02"): st = {"uploadStatus": "rejected", "rejectionReason": "claim", "privacyStatus": "public"}
+                    if i.endswith("05"): st = {"uploadStatus": "failed", "failureReason": "codec", "privacyStatus": "public"}
+                    if i.endswith("07"): st = {"uploadStatus": "uploaded", "privacyStatus": "public"}
+                    if i.endswith("04"): cd = {"regionRestriction": {"blocked": ["VN", "US"]}}
+                    return {"id": i, "status": st, "contentDetails": cd}
+                return self.send(200, {"items": [item(i) for i in ids if not i.endswith("08")]})
             return self.send(200, {"items": [{"id": i, "statistics": {"viewCount": str(VIEWS[i])}} for i in ids if i in VIEWS]})
         if not u.path.startswith("/v3/projects/123456789/timeSeries"):
             return self.send(404, {"error": {"code": 404, "message": "not found"}})

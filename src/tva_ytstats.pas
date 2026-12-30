@@ -29,7 +29,15 @@ const
 type
   TStatsLog = procedure(const S: string) of object;
 function YtViewsCheck(ANow: TDateTime; Log: TStatsLog): Integer;
-{ YtViewsCheck + Tự đổi ảnh bìa khi video kém (Settings.ThumbSwap) và báo kết quả sau 7 ngày }
+{ Theo dõi sau khi đăng: tình trạng các video đăng YouTube trong 14 ngày (videos.list part=status,contentDetails – 1 đơn vị / 50 video):
+  bị từ chối (bản quyền, trùng lặp, vi phạm…), xử lý lỗi, không còn (bị gỡ / xoá), bị đặt riêng tư, bị chặn ở một số nước, xử lý quá lâu →
+  ghi yt.st vào Lịch sử, báo một lần khi tình trạng đổi (Log). Trả số video có vấn đề mới }
+function YtHealthCheck(ANow: TDateTime; Log: TStatsLog): Integer;
+{ yt.st → câu hiển thị ('' = bình thường / chưa kiểm tra) }
+function YtStText(const St: string): string;
+{ yt.st là vấn đề cần người dùng xem (từ chối, lỗi, không còn, bị chặn…) }
+function YtStBad(const St: string): Boolean;
+{ YtViewsCheck + Theo dõi tình trạng + Tự đổi ảnh bìa khi video kém (Settings.ThumbSwap) và báo kết quả sau 7 ngày }
 function YtViewsCheckAll(ANow: TDateTime; Log: TStatsLog): Integer;
 { GUI: chạy YtViewsCheck ở luồng nền (bỏ qua nếu đang chạy / tắt ở Cài đặt) }
 procedure YtViewsCheckAsync;
@@ -357,9 +365,237 @@ begin
   end;
 end;
 
+const
+  HEALTH_DAYS = 14;        // theo dõi tình trạng video đăng trong 14 ngày gần nhất (cả video hẹn giờ công khai)
+  PROC_SLOW_HOURS = 3;     // YouTube xử lý quá 3 giờ → báo
+
+function YtStBad(const St: string): Boolean;
+begin
+  Result := (St = 'gone') or (St = 'priv') or (St = 'slow') or StartsStr('rej:', St) or StartsStr('fail:', St) or StartsStr('block:', St);
+end;
+
+function YtStText(const St: string): string;
+var
+  r: string;
+begin
+  Result := '';
+  r := Copy(St, Pos(':', St) + 1, MaxInt);
+  if St = 'gone' then
+    Result := _('Video không còn trên YouTube (đã bị gỡ hoặc xoá)')
+  else if St = 'priv' then
+    Result := _('Video đã bị chuyển sang Riêng tư')
+  else if St = 'slow' then
+    Result := _('YouTube xử lý video quá lâu – mở YouTube Studio xem')
+  else if StartsStr('rej:', St) then
+  begin
+    case r of
+      'claim', 'copyright': Result := _('bản quyền');
+      'duplicate': Result := _('trùng với video đã có');
+      'inappropriate': Result := _('nội dung không phù hợp');
+      'legal': Result := _('lý do pháp lý');
+      'length': Result := _('video quá dài');
+      'termsOfUse': Result := _('vi phạm điều khoản');
+      'trademark': Result := _('nhãn hiệu');
+      'uploaderAccountClosed', 'uploaderAccountSuspended': Result := _('tài khoản bị đóng / tạm khoá');
+    else
+      Result := r;
+    end;
+    Result := Format(_('YouTube từ chối video: %s'), [Result]);
+  end
+  else if StartsStr('fail:', St) then
+  begin
+    case r of
+      'codec': Result := _('mã hình / tiếng không hỗ trợ');
+      'conversion': Result := _('không chuyển đổi được');
+      'emptyFile', 'invalidFile', 'tooSmall': Result := _('file hỏng hoặc rỗng');
+      'uploadAborted': Result := _('tải lên bị ngắt');
+    else
+      Result := r;
+    end;
+    Result := Format(_('YouTube xử lý video lỗi: %s'), [Result]);
+  end
+  else if StartsStr('block:', St) then
+    Result := Format(_('Video bị chặn ở: %s'), [StringReplace(r, ',', ', ', [rfReplaceAll])]);
+end;
+
+{ tình trạng các id (≤ 50) → St[id] = mã yt.st; id không có trong kết quả → 'gone' }
+function FetchHealth(const Acc: string; Ids: TStrings; St: TStrings; out Err: string): Boolean;
+var
+  at, hdr, body, q, code_, us, pv, bl: string;
+  code, i, k: Integer;
+  d, items, cd, rr, arr: TJSONData;
+  it, so: TJSONObject;
+begin
+  Result := False;
+  at := AccessToken(Acc, Err);
+  if at = '' then
+    Exit;
+  q := '';
+  for i := 0 to Ids.Count - 1 do
+    q := q + IfThen(q <> '', ',', '') + Ids[i];
+  hdr := DataDir + 'yt-hdr-' + RandomToken(6) + '.txt';
+  WriteSecretFile(hdr, 'Authorization: Bearer ' + at);
+  try
+    d := CurlJson(['-H', '@' + hdr, ApiBase + '/videos?part=status,contentDetails&id=' + q], code, body);
+  finally
+    DeleteFile(hdr);
+  end;
+  try
+    if (code <> 200) or not (d is TJSONObject) then
+    begin
+      Err := GoogleApiError(d, code);
+      Exit;
+    end;
+    for i := 0 to Ids.Count - 1 do
+      St.Values[Ids[i]] := 'gone';
+    items := TJSONObject(d).Find('items');
+    if items is TJSONArray then
+      for i := 0 to TJSONArray(items).Count - 1 do
+        if TJSONArray(items).Items[i] is TJSONObject then
+        begin
+          it := TJSONObject(TJSONArray(items).Items[i]);
+          code_ := 'ok';
+          if it.Find('status') is TJSONObject then
+          begin
+            so := TJSONObject(it.Find('status'));
+            us := so.Get('uploadStatus', '');
+            pv := so.Get('privacyStatus', '');
+            if us = 'rejected' then
+              code_ := 'rej:' + so.Get('rejectionReason', '')
+            else if us = 'failed' then
+              code_ := 'fail:' + so.Get('failureReason', '')
+            else if us = 'deleted' then
+              code_ := 'gone'
+            else if us = 'uploaded' then
+              code_ := 'proc';
+            if (code_ = 'ok') and (pv = 'private') and (so.Get('publishAt', '') = '') then
+              code_ := 'private';   // xem lại ở YtHealthCheck: chỉ báo khi trước đó không riêng tư
+          end;
+          // bị chặn ở một số nước (thường do khiếu nại bản quyền)
+          cd := it.Find('contentDetails');
+          if (code_ = 'ok') and (cd is TJSONObject) then
+          begin
+            rr := TJSONObject(cd).Find('regionRestriction');
+            if rr is TJSONObject then
+            begin
+              arr := TJSONObject(rr).Find('blocked');
+              bl := '';
+              if arr is TJSONArray then
+                for k := 0 to Min(TJSONArray(arr).Count, 12) - 1 do
+                  bl := bl + IfThen(bl <> '', ',', '') + TJSONArray(arr).Strings[k];
+              if bl <> '' then
+                code_ := 'block:' + bl;
+            end;
+          end;
+          St.Values[it.Get('id', '')] := code_;
+        end;
+    Result := True;
+  finally
+    d.Free;
+  end;
+end;
+
+function YtHealthCheck(ANow: TDateTime; Log: TStatsLog): Integer;
+type
+  TItem = record
+    Time, FileName, Id, Acc, Title, Old: string;
+    At: TDateTime;
+  end;
+var
+  h: THistItems;
+  xs: array of TItem;
+  x: TItem;
+  i: Integer;
+  t: TDateTime;
+  accs, ids, st: TStringList;
+  err, nw: string;
+begin
+  Result := 0;
+  h := HistLoad(5000, '"yt"');
+  xs := nil;
+  for i := 0 to High(h) do
+  begin
+    if (h[i].YtAt = '') or (h[i].YtAcc = '') or not IsoToTime(h[i].YtAt, t) or h[i].Deleted then
+      Continue;
+    // đăng trong 14 ngày (giờ công khai có thể ở tương lai – video hẹn giờ cũng bị từ chối được); đã "không còn" thì thôi theo dõi
+    if (t < IncDay(ANow, -HEALTH_DAYS)) or (h[i].YtSt = 'gone') then
+      Continue;
+    x := Default(TItem);
+    x.Time := h[i].Time;
+    x.FileName := h[i].FilePath;
+    x.Id := YtId(h[i].Upload);
+    x.Acc := h[i].YtAcc;
+    x.Title := IfThen(h[i].PostTitle <> '', h[i].PostTitle, h[i].Title);
+    x.Old := h[i].YtSt;
+    x.At := t;
+    if x.Id <> '' then
+      Insert(x, xs, Length(xs));
+  end;
+  if Length(xs) = 0 then
+    Exit;
+  accs := TStringList.Create;
+  ids := TStringList.Create;
+  st := TStringList.Create;
+  try
+    accs.Sorted := True;
+    accs.Duplicates := dupIgnore;
+    for x in xs do
+      accs.Add(x.Acc);
+    for i := 0 to accs.Count - 1 do
+    begin
+      ids.Clear;
+      for x in xs do
+        if (x.Acc = accs[i]) and (ids.IndexOf(x.Id) < 0) then
+        begin
+          ids.Add(x.Id);
+          if ids.Count = 50 then
+          begin
+            if not FetchHealth(accs[i], ids, st, err) and Assigned(Log) then
+              Log('YouTube: ' + err);
+            ids.Clear;
+          end;
+        end;
+      if (ids.Count > 0) and not FetchHealth(accs[i], ids, st, err) and Assigned(Log) then
+        Log('YouTube: ' + err);
+    end;
+    for x in xs do
+    begin
+      nw := st.Values[x.Id];
+      if nw = '' then
+        Continue;   // chưa hỏi được (lỗi mạng / tài khoản) – lần sau
+      // riêng tư: chỉ là vấn đề khi trước đó đã công khai / không công khai (người dùng tự đặt riêng tư khi đăng thì thôi)
+      if nw = 'private' then
+        if (x.Old <> '') and (x.Old <> 'priv') and (x.Old <> 'private') then
+          nw := 'priv'
+        else
+          nw := 'private';
+      // đang xử lý quá lâu (tính từ lúc đăng – dùng giờ công khai nếu đã qua)
+      if (nw = 'proc') and (ANow > IncHour(Min(x.At, ANow), PROC_SLOW_HOURS)) then
+        nw := 'slow';
+      if nw = x.Old then
+        Continue;
+      HistSetYtSt(x.Time, x.FileName, nw);
+      if YtStBad(nw) then
+      begin
+        Inc(Result);
+        if Assigned(Log) then
+          Log('⚠ ' + YtStText(nw) + ': “' + x.Title + '”');
+      end;
+    end;
+  finally
+    accs.Free;
+    ids.Free;
+    st.Free;
+  end;
+end;
+
 function YtViewsCheckAll(ANow: TDateTime; Log: TStatsLog): Integer;
 begin
   Result := YtViewsCheck(ANow, Log);
+  try
+    YtHealthCheck(ANow, Log);   // Theo dõi sau khi đăng: bị từ chối / gỡ / chặn…
+  except
+  end;
   try
     ThumbAbCheck(Log);   // Tự đổi ảnh bìa (Cài đặt) + kết quả sau 7 ngày
   except

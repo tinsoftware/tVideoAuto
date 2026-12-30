@@ -7,6 +7,8 @@
 #  6b. Lượt xem sau khi đăng (--yt-views, YouTube API giả) + đánh giá giá trị biến ngẫu nhiên kém.
 #  6c. Phụ đề tự động (whisper giả) → .srt / in vào hình, {chapters} theo luật YouTube, tải phụ đề lên YouTube.
 #  7. Tự thêm vào cấu hình trợ lý AI (--mcp-install / --mcp-clients / --mcp-uninstall, HOME giả).
+#  13. Thống kê chung + CSV (--stats).
+#  12. Gợi ý tiêu đề & hashtag bằng AI (tests/fake_ai.py).
 #  6f. Live TikTok: link luồng H.264 / H.265 (tests/fake_tiktok.py + tests/tiktest.lpr).
 #  5c. Kiểm tra trùng nội dung: bản mã hoá lại bị chặn, video khác vẫn đăng, --allow-dup đăng được.
 #  10. Extension trình duyệt tKit tinsoftware: khung tin Native Messaging (hello, tva.download → inbox → --watch tải, tva.queue), --browser-install HOME giả.
@@ -619,7 +621,18 @@ grep -q "Đã ghi lượt xem cho 7 video" <<<"$OUT" || fail "số video đã đ
 echo "$OUT" | grep -E "Sáng nay +1\.100 +\(3 video\)" -q || fail "trung bình Sáng nay sai"
 echo "$OUT" | grep -E "Tối nay .*\(3 video\) +kém" -q || fail "Tối nay phải bị đánh dấu kém"
 grep -q '"path": "/youtube/v3/videos"' "$W/gc.jsonl" || fail "chưa hỏi videos.list"
-echo "✅ Lượt xem sau khi đăng OK"
+# Theo dõi sau khi đăng: tình trạng từng video (yt.st) + báo một lần
+python3 - "$VW/history.jsonl" <<'PY' || fail "tình trạng video sau khi đăng ghi sai"
+import json, sys
+h = {json.loads(l)["file"][3:5]: json.loads(l)["yt"].get("st", "") for l in open(sys.argv[1]) if l.strip()}
+assert h["01"] == "ok" and h["02"] == "rej:claim" and h["05"] == "fail:codec", h
+assert h["04"] == "block:VN,US" and h["07"] == "proc" and h["08"] == "gone", h
+PY
+grep -q "YouTube từ chối video: bản quyền" <<<"$OUT" || fail "không báo video bị từ chối"
+grep -q "Video bị chặn ở: VN, US" <<<"$OUT" || fail "không báo video bị chặn theo nước"
+OUT2=$(TVA_DATA=$VW TVA_LANG=vi TVA_YT_API=http://127.0.0.1:$GCP/youtube/v3 TVA_GOOGLE_TOKEN_URL=http://127.0.0.1:$GCP/token "$CLI" --yt-views)
+grep -q "YouTube từ chối video" <<<"$OUT2" && fail "tình trạng không đổi – không được báo lại"
+echo "✅ Lượt xem + theo dõi tình trạng sau khi đăng OK"
 
 echo "== 6c. Phụ đề tự động (whisper giả) + chương tự động {chapters} + tải phụ đề lên YouTube + Ảnh bìa tự động =="
 SB=$W/sb
@@ -668,6 +681,42 @@ if ffmpeg -hide_banner -filters 2>/dev/null | grep -qw subtitles; then
   TVA_DATA=$VW "$CLI" --process "scale=360;subs=burn" "$SB/talk.mp4" --out "$SB/burn" > "$SB/b.log" 2>&1 || { cat "$SB/b.log"; fail "subs=burn lỗi"; }
   [ "$(ls "$SB"/burn/*.mp4 | wc -l)" -eq 1 ] && ls "$SB"/burn/*.vi.srt >/dev/null || { ls -la "$SB/burn"; fail "in phụ đề: thiếu video / .srt"; }
 fi
+# phụ đề chạy theo từng chữ (subs=karaoke – whisper -ml 1, .ass karaoke qua libass) + nhận diện kênh (brand) + khung dọc tự canh (crop=9:16@auto)
+ffmpeg -loglevel error -y -i "$SB/talk.mp4" -t 12 -c copy "$SB/short.mp4"
+if ffmpeg -hide_banner -filters 2>/dev/null | grep -qw ass; then
+  TVA_DATA=$VW "$CLI" --process "subs=karaoke" "$SB/short.mp4" --out "$SB/kara" > "$SB/k.log" 2>&1 || { cat "$SB/k.log"; fail "subs=karaoke lỗi"; }
+  [ "$(ls "$SB"/kara/*.mp4 | wc -l)" -eq 1 ] && ls "$SB"/kara/*.vi.srt >/dev/null || { ls -la "$SB/kara"; fail "phụ đề từng chữ: thiếu video / .srt"; }
+  python3 - "$(ls "$SB"/kara/*.vi.srt)" <<'PY' || fail "phụ đề từng chữ: .srt câu thường sai"
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+assert "chào mọi người" in t.lower() and "-->" in t, t[:300]
+PY
+fi
+python3 - "$VW/settings.json" "$SB" <<'PY'
+import json, sys, subprocess
+p, d = sys.argv[1], sys.argv[2]
+subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=128x128", "-frames:v", "1", d + "/logo.png"], check=True)
+subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=1280x720:r=25", "-t", "2", "-c:v", "libx264", d + "/intro.mp4"], check=True)
+s = json.load(open(p))
+s["brand"] = {"logo": d + "/logo.png", "pos": 0, "size": 12, "intro": d + "/intro.mp4", "outro": "", "name": "@kenhmau", "nameSec": 3}
+json.dump(s, open(p, "w"))
+PY
+TVA_DATA=$VW "$CLI" --process "brand=lino" "$SB/short.mp4" --out "$SB/brand" > "$SB/br.log" 2>&1 || { cat "$SB/br.log"; fail "brand lỗi"; }
+BR=$(ls "$SB"/brand/*.mp4 | head -1)
+python3 - "$BR" <<'PY' || fail "nhận diện kênh: thiếu mở đầu / logo"
+import json, subprocess, sys
+f = sys.argv[1]
+d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f], capture_output=True, text=True).stdout)
+assert 13.5 < d < 14.6, d   # 2 giây mở đầu + 12 giây video
+raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", "5", "-i", f, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
+W = 640
+# logo đỏ góc trên phải
+red = sum(1 for y in range(10, 90) for x in range(W - 100, W - 10) if raw[(y * W + x) * 3] > 200 and raw[(y * W + x) * 3 + 1] < 80)
+assert red > 1500, red
+PY
+TVA_DATA=$VW "$CLI" --process "crop=9:16@auto" "$SB/short.mp4" --out "$SB/ref" > "$SB/rf.log" 2>&1 || { cat "$SB/rf.log"; fail "crop=9:16@auto lỗi"; }
+[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$(ls "$SB"/ref/*.mp4 | head -1)")" = "202,360" ] || fail "khung tự canh phải ra 9:16"
+grep -q "tự giữ người nói" "$SB/rf.log" || { cat "$SB/rf.log"; fail "không báo khung tự giữ người nói"; }
 # {chapters} trong mô tả khi đăng (video chưa có phụ đề → tự nhận dạng)
 CH=$W/ch
 mkdir -p "$CH/tools"
@@ -901,3 +950,66 @@ grep -q 'Thư mục nóng: nhận "a.webm"' $PF/w.log || { cat $PF/w.log; fail "
 [ "$(grep -c 'Thư mục nóng' $PF/w.log)" = 1 ] || { cat $PF/w.log; fail "thư mục nóng chỉ nhận mỗi file một lần"; }
 grep -q 'a.webm|' $PF/data/hotfolder-done.txt || fail "hotfolder-done.txt phải ghi file đã nhận"
 echo "✅ Kiểm tra trước khi đăng + thư mục nóng OK"
+
+echo "== 12. Gợi ý tiêu đề & hashtag bằng AI (máy chủ Claude giả – khoá API trong file header, đầu ra có cấu trúc, từ chối) =="
+AI=$W/ai; mkdir -p $AI/data
+python3 "$ROOT/tests/fake_ai.py" 48771 $AI/log.jsonl & AIPID=$!
+sleep 1
+ffmpeg -loglevel error -y -f lavfi -i testsrc=size=320x240:rate=10 -t 1 $AI/clip.mp4
+printf '1\n00:00:00,000 --> 00:00:02,000\nchào mọi người, hôm nay mình mở hộp sản phẩm mới\n' > $AI/clip.vi.srt
+set +e
+TVA_DATA=$AI/data TVA_AI_API=http://127.0.0.1:48771/v1/messages "$CLI" --ai-suggest $AI/clip.mp4 > $AI/o0.txt 2>&1; rc0=$?
+echo '{"aiKey":"b64:c2stdGVzdA=="}' > $AI/data/settings.json
+TVA_DATA=$AI/data TVA_AI_API=http://127.0.0.1:48771/v1/messages "$CLI" --ai-suggest $AI/clip.mp4 --title "Mở hộp máy mới" --target "YouTube Shorts" > $AI/o1.txt 2>&1; rc1=$?
+TVA_DATA=$AI/data TVA_AI_API=http://127.0.0.1:48771/v1/messages "$CLI" --ai-suggest $AI/clip.mp4 --title "REFUSE" > $AI/o2.txt 2>&1; rc2=$?
+echo '{"aiKey":"b64:c2stc2Fp"}' > $AI/data/settings.json
+TVA_DATA=$AI/data TVA_AI_API=http://127.0.0.1:48771/v1/messages "$CLI" --ai-suggest $AI/clip.mp4 > $AI/o3.txt 2>&1; rc3=$?
+set -e
+kill $AIPID 2>/dev/null || true
+[ $rc0 = 1 ] && grep -q 'Chưa có khoá API' $AI/o0.txt || { cat $AI/o0.txt; fail "--ai-suggest không có khoá phải báo"; }
+[ $rc1 = 0 ] && grep -q '^1\. Mở hộp sản phẩm mới' $AI/o1.txt && grep -q '#review' $AI/o1.txt || { cat $AI/o1.txt; fail "--ai-suggest phải in 5 tiêu đề + hashtag (thêm # khi thiếu)"; }
+python3 - $AI/log.jsonl <<'PY' || fail "yêu cầu gửi tới Claude sai dạng"
+import json, sys
+r = [json.loads(l) for l in open(sys.argv[1])][0]
+assert r["key"] == "sk-test" and r["ver"] == "2026-10-21" and r["beta"] == "server-side-fallback-2026-07-01", r
+assert r["model"] == "claude-opus-5-6" and r["fallbacks"] == "default", r
+assert r["oc"]["effort"] == "low" and r["oc"]["format"]["type"] == "json_schema", r
+assert "mở hộp sản phẩm mới" in r["text"] and "YouTube Shorts" in r["text"], r["text"]
+PY
+grep -q 'sk-test' $AI/data/*.txt 2>/dev/null && fail "file header chứa khoá phải bị xoá"
+ls $AI/data | grep -q '^ai-' && fail "file tạm ai-* phải bị xoá"
+[ $rc2 = 1 ] && grep -q 'AI từ chối' $AI/o2.txt || { cat $AI/o2.txt; fail "stop_reason refusal phải báo rõ"; }
+[ $rc3 = 1 ] && grep -q 'Khoá API không hợp lệ' $AI/o3.txt || { cat $AI/o3.txt; fail "401 phải báo khoá sai"; }
+echo "✅ Gợi ý AI OK"
+
+echo "== 13. Thống kê chung mọi nền tảng + xuất CSV (--stats) =="
+ST=$W/stats; mkdir -p $ST/data
+python3 - $ST/data/history.jsonl <<'PY'
+import json, sys, datetime
+now = datetime.datetime.now()
+t = lambda d: (now - datetime.timedelta(days=d)).strftime('%Y-%m-%dT%H:%M:%S')
+rows = [
+  dict(time=t(1), status='done', channel='@kenhmau', title='Món ngon Tập 1', upload='https://youtu.be/AAA',
+       links='Vimeo chính|https://vimeo.com/1\nTikTok mẫu|https://www.tiktok.com/@kenhmau/video/2\nDrive|gdrive:/a.mp4', yt=dict(at=t(1), acc='x', d1=120, d7=-1)),
+  dict(time=t(3), status='done', channel='@kenhmau', title='Món ngon Tập 2', upload='https://youtu.be/BBB', yt=dict(at=t(3), acc='x', d1=300, d7=900)),
+  dict(time=t(5), status='done', channel='Kênh B', title='Video "B, có phẩy"', links='Telegram|https://t.me/kenh/5'),
+  dict(time=t(6), status='failed', channel='Kênh B', title='lỗi'),
+  dict(time=t(40), status='done', channel='Kênh B', title='cũ', upload='https://youtu.be/CCC'),
+]
+open(sys.argv[1], 'w').write('\n'.join(json.dumps(r, ensure_ascii=False) for r in rows) + '\n')
+PY
+TVA_DATA=$ST/data "$CLI" --stats --csv $ST/o.csv > $ST/o.txt 2>&1 || { cat $ST/o.txt; fail "--stats lỗi"; }
+grep -q 'Đã tải: 3 · Đã đăng: 3 · Lỗi: 1' $ST/o.txt || { cat $ST/o.txt; fail "--stats: đếm sai (30 ngày)"; }
+grep -q 'trung bình 210 lượt xem sau 24 giờ (2 video) · 900 sau 7 ngày' $ST/o.txt || { cat $ST/o.txt; fail "--stats: lượt xem YouTube sai"; }
+grep -Eq '^  YouTube +2$' $ST/o.txt && grep -Eq '^  Vimeo +1$' $ST/o.txt || { cat $ST/o.txt; fail "--stats: đếm theo nền tảng sai"; }
+python3 - $ST/o.csv <<'PY' || fail "CSV sai"
+import csv, sys
+rows = list(csv.DictReader(open(sys.argv[1], encoding='utf-8-sig')))
+assert len(rows) == 3, rows
+b = [r for r in rows if r['channel'] == 'Kênh B'][0]
+assert b['title'] == 'Video "B, có phẩy"' and b['platforms'] == 'Telegram', b
+a = [r for r in rows if r['title'] == 'Món ngon Tập 1'][0]
+assert a['platforms'] == 'YouTube Vimeo TikTok Lưu trữ' and a['views_24h'] == '120' and a['views_7d'] == '', a
+PY
+TVA_DATA=$ST/data "$CLI" --stats --days 0 | grep -q 'Đã tải: 4' || fail "--stats --days 0 phải tính mọi thời gian"
+echo "✅ Thống kê + CSV OK"

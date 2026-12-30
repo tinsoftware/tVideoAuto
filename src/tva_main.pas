@@ -166,6 +166,7 @@ type
     FLibOrder: array of Integer;   // thứ tự hiển thị: vị trí trong FLib, -1-k = tiêu đề nhóm k
     LvQueue, LvChannels, LvHistory, LvRules: TListView;
     FHist: THistItems;
+    FStatsItems: THistItems;
     FHistKeyIds: TStringList;        // "thời gian|file" → mã thẻ Lịch sử ổn định (chọn không nhảy sang video khác khi Lịch sử thêm dòng)
     FHistRowId: array of Integer;    // FHist[i] → mã thẻ
     FHistNextId: Integer;
@@ -199,7 +200,7 @@ type
     // Lịch sử / Kênh theo dõi: kiểu xem thẻ (mặc định) hoặc bảng; Lịch sử nhóm theo ngày / kênh…
     FHistList, FChanList: TJobList;
     HViewMenu, HGroupMenu, CViewMenu: TPopupMenu;
-    BtnHView, BtnHGroup, BtnCView: TTvaButton;
+    BtnHView, BtnHGroup, BtnCView, BtnHStats: TTvaButton;
     FChanKeys: TStringList;          // id thẻ kênh − 1 → TChannel.Id (ổn định khi thêm / xóa kênh)
     FErrBtns: array[0..2] of TTvaButton;
     MiMonitor: TMenuItem;
@@ -246,6 +247,8 @@ type
     FMoveExe, FMoveOld: string;   // Di chuyển… chính app: mở exe ở chỗ mới (--moved-from) sau khi đóng hẳn
     MovedTimer: TTimer;   // Cài đặt › Ứng dụng liên kết – theo chỉ số KIT_APPS (tva = nil)
     ETgToken, ETgChats: TEdit;
+    EAiKey: TEdit;
+    CAiModel: TTvaCombo;
     LblTg, LblTgPair: TLabel;
     // cài đặt
     SetBox: TScrollBox;          // trang Cài đặt đang dựng / đang xem
@@ -299,7 +302,10 @@ type
     CardPvCut: array[0..2] of TChoiceCard;
     CardPvFmt: array[0..3] of TChoiceCard;
     SpPvCount, SpPvSec: TTvaSpin;
-    XPv1080, XPvSpeed, XPvSubs, XPvPost: TCheckBox;
+    XPv1080, XPvSpeed, XPvReframe, XPvBrand, XPvPost: TCheckBox;
+    CPvSubs: TTvaCombo;
+    LblPvSubs: TLabel;
+    BtnPvBrand: TTvaButton;
     CPvRule: TTvaCombo;
     SbPvOuts: TScrollBox;
     FPvTimer: TTimer;
@@ -399,6 +405,8 @@ type
     procedure CViewPick(Sender: TObject);
     procedure HistRowAction(Sender: TObject; AId: Integer; Act: TRowAction);
     procedure HCover(Sender: TObject);
+    procedure HAiSuggest(Sender: TObject);
+    procedure HStatsClick(Sender: TObject);
     procedure PvAdvLayout;
     procedure PvPage3Resize(Sender: TObject);
     procedure PvPage2Resize(Sender: TObject);
@@ -515,6 +523,7 @@ type
     function PvTargetSpec: string;
     procedure PvFmtClick(Sender: TObject);
     procedure PvOptChange(Sender: TObject);
+    procedure PvBrandClick(Sender: TObject);
     procedure PvAdvClick(Sender: TObject);
     procedure PvPostChange(Sender: TObject);
     procedure PvShow;
@@ -723,7 +732,7 @@ var
 implementation
 
 uses
-  {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_diag, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dmquota, tva_dialogs, tva_assets,
+  {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_diag, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dmquota, tva_ai, tva_statsdlg, tva_dialogs, tva_assets,
   tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients, tva_thumbdlg, tva_thumb, tkit_browser, tva_nativehost;
 
 {$IFDEF WINDOWS}
@@ -1498,11 +1507,11 @@ begin
   LvHistory.OnCustomDrawSubItem := @HistCustomDraw;
   HistMenu := MkMenu([_('Mở file'), _('Mở thư mục'), '-', _('Sao chép link'), _('Sao chép tiêu đề đã đăng'), _('Mở trong trình duyệt'),
     _('Mở link đã đăng'), _('Tải lên / đăng'), _('Tải lại'), '-', _('Theo dõi kênh'), _('Xử lý video'), _('Cắt và xử lý…'), _('Ảnh bìa…'),
-    _('Ảnh bìa đã đăng…')],
+    _('Ảnh bìa đã đăng…'), _('Gợi ý tiêu đề & hashtag (AI)…')],
     [@HOpenFile, @HOpenDir, nil, @HCopyLink, @HCopyPost, @HBrowser, @HOpenYt, @HUpload, @HRedownload, nil, @HWatch, @HProcess, @HHighlights, @HThumb,
-    @HCover]);
+    @HCover, @HAiSuggest]);
   MenuIcons(HistMenu, ['play', 'folder-open', '', 'copy', 'copy', 'external-link', 'square-play', 'file-up', 'refresh-cw', '', 'radio',
-    'wand-sparkles', 'clapperboard', 'image', 'image']);
+    'wand-sparkles', 'clapperboard', 'image', 'image', 'sparkles']);
   LvHistory.PopupMenu := HistMenu;
   LvHistory.OnMouseDown := @ListMouseDown;
   BtnHGroup := MkBtn(bar, _('Nhóm theo'), 'layers', bkLight, @HGroupClick);
@@ -1511,6 +1520,7 @@ begin
   BtnHView := MkBtn(bar, _('Kiểu xem'), 'layout-list', bkLight, @HViewClick);
   BtnHGroup.Tag := 1;
   BtnHView.Tag := 1;
+  BtnHStats := MkBtn(bar, _('Thống kê'), 'chart-column', bkLight, @HStatsClick);
   HViewMenu := MkMenu([_('Thẻ (ảnh bìa)'), _('Bảng')], [@HViewPick, @HViewPick]);
   FHistList := TJobList.Create(Self);
   FHistList.Parent := TsHistory;
@@ -1731,6 +1741,8 @@ begin
     Application.QueueAsyncCall(@ShotDialog, 7)
   else if GetEnvironmentVariable('TVA_DLG') = 'highlights' then
     Application.QueueAsyncCall(@ShotDialog, 40)
+  else if GetEnvironmentVariable('TVA_DLG') = 'stats' then
+    Application.QueueAsyncCall(@ShotDialog, 44)
   else if GetEnvironmentVariable('TVA_DLG') = 'thumb' then
     Application.QueueAsyncCall(@ShotDialog, 42)
   else if GetEnvironmentVariable('TVA_DLG') = 'cover' then
@@ -2181,9 +2193,10 @@ begin
   XYtSync := Cb(_('Đếm chung mọi máy dùng khoá Google này'),
     _('Mỗi lượt tải lên báo về tvideoauto.tinsoftware.net theo mã băm của Client ID + Secret (không gửi khoá), kèm tên kênh và tên máy.') + ' ' +
     _('Tắt = chỉ đếm trên máy này.'));
-  XTrackViews := Cb(_('Theo dõi lượt xem sau khi đăng (24 giờ, 7 ngày)'),
+  XTrackViews := Cb(_('Theo dõi sau khi đăng: lượt xem (24 giờ, 7 ngày) + tình trạng video'),
     _('Hỏi YouTube lượt xem của video đã đăng sau 24 giờ và 7 ngày (1 đơn vị hạn mức / 50 video), hiện ở Lịch sử.') + ' ' +
-    _('Quy tắc › Biến ngẫu nhiên cho biết giá trị nào kéo nhiều lượt xem để bỏ giá trị kém.'));
+    _('Quy tắc › Biến ngẫu nhiên cho biết giá trị nào kéo nhiều lượt xem để bỏ giá trị kém.') + ' ' +
+    _('Trong 14 ngày, báo ngay khi video bị YouTube từ chối (bản quyền…), xử lý lỗi, bị gỡ hoặc bị chặn ở một số nước.'));
   XThumbSwap := Cb(_('Tự đổi ảnh bìa khi video kém sau 24 giờ'),
     _('Lượt xem 24 giờ dưới 60% mức thường của kênh → dựng ảnh bìa khác (khung hình khác, bố cục khác) và thay trên YouTube (50 đơn vị hạn mức).') + ' ' +
     _('Sau 7 ngày so tốc độ lượt xem với các video khác để biết ảnh mới có hiệu quả hơn không. Cần file video còn trên máy và ≥ 5 video đã đo.'));
@@ -2215,6 +2228,13 @@ begin
   CHotRule := Co(_('Quy tắc cho thư mục nóng'), [],
     _('Video mới được xử lý theo "Xử lý thêm sau khi tải" của quy tắc rồi đăng lên các nơi đã chọn trong quy tắc.'));
   Note(_('Chỉ nhận file video nằm ngay trong thư mục, khi đã chép xong (cỡ không đổi). Mỗi file nhận một lần – file gốc giữ nguyên.'));
+
+  Sec(_('Gợi ý tiêu đề & hashtag (AI)'));
+  EAiKey := Ed(_('Khoá API Anthropic'), _('Tạo ở console.anthropic.com › API Keys (trả phí theo lượt dùng). Khoá lưu mã hoá trên máy, chỉ gửi tới api.anthropic.com. Trống = tắt.'));
+  EAiKey.PasswordChar := '*';
+  CAiModel := Co(_('Mô hình'), [_('Claude Opus 5.6 – viết hay nhất'), _('Claude Sonnet 5.6 – rẻ hơn'), _('Claude Haiku 5.5 – rẻ nhất, nhanh')], '');
+  Note(_('Lịch sử › chuột phải › Gợi ý tiêu đề & hashtag (AI)…: gửi tiêu đề gốc và phụ đề (nếu đã tạo) – không gửi file video.') + ' ' +
+    _('Chọn một tiêu đề → thành nội dung đăng của video đó.'));
 
   Page(_('Telegram'), 'send');
   Sec(_('Telegram – gửi link từ điện thoại'));
@@ -2827,6 +2847,10 @@ begin
   XTrackViews.Checked := s.TrackViews;
   XThumbSwap.Checked := s.ThumbSwap;
   EHotDir.Text := s.HotDir;
+  EAiKey.Text := IfThen(s.AiKey <> '', Unprotect(s.AiKey), '');
+  if s.AiModel = 'claude-sonnet-5-6' then CAiModel.ItemIndex := 1
+  else if s.AiModel = 'claude-haiku-5-5' then CAiModel.ItemIndex := 2
+  else CAiModel.ItemIndex := 0;
   CHotRule.Items.Clear;
   CHotRule.ItemIndex := -1;
   for i := 0 to Store.Rules.Count - 1 do
@@ -3694,6 +3718,12 @@ begin
             r.Err := UpErrText(h[i].Error);   // VD tải lên YouTube lỗi
             r.ErrHint := h[i].Error;
           end;
+        end;
+        // Theo dõi sau khi đăng: YouTube từ chối / gỡ / chặn theo nước… → dòng đỏ trên thẻ (ưu tiên hơn lỗi cũ)
+        if YtStBad(h[i].YtSt) then
+        begin
+          r.Err := YtStText(h[i].YtSt);
+          r.ErrHint := h[i].Upload;
         end;
         st := Copy(h[i].Time, 12, 5) + ' ' + Copy(h[i].Time, 9, 2) + '/' + Copy(h[i].Time, 6, 2);
         if h[i].Channel <> '' then
@@ -5955,6 +5985,12 @@ begin
     STgCustom(nil);
     Exit;
   end;
+  if Data = 44 then
+  begin
+    // TVA_DLG=stats: Lịch sử › Thống kê (đọc cả Lịch sử – kể cả bản ghi cũ hơn số dòng hiện ở thẻ)
+    HStatsClick(nil);
+    Exit;
+  end;
   if Data = 41 then
   begin
     // TVA_DLG=bulk: hộp Tải nhiều link với danh sách mẫu (kênh mẫu @kenhmau)
@@ -7286,6 +7322,104 @@ begin
     _('Ảnh bìa được giữ lại từ lần đăng có Ảnh bìa tự động hoặc ảnh chọn ở Ảnh bìa….'), mtInformation, [mbOK], 0);
 end;
 
+type
+  { Gợi ý AI chạy ở luồng nền (gọi mạng vài giây – không làm đơ giao diện) }
+  TAiThread = class(TThread)
+  public
+    Title, Channel, Target, Transcript, Lang: string;
+    Res: TAiSuggest;
+    Ok: Boolean;
+    Err: string;
+  protected
+    procedure Execute; override;
+  end;
+
+procedure TAiThread.Execute;
+begin
+  try
+    Ok := AiSuggest(Title, Channel, Target, Transcript, Lang, Res, Err);
+  except
+    on E: Exception do
+      Err := E.Message;
+  end;
+end;
+
+{ Lịch sử › Gợi ý tiêu đề & hashtag (AI)…: tiêu đề gốc + phụ đề .srt cạnh video (nếu có) → 5 tiêu đề, mô tả, hashtag;
+  chọn xong → nội dung đăng đã chốt (HistSetPost) cho lần Tải lên / đăng tiếp theo }
+procedure TMainForm.HAiSuggest(Sender: TObject);
+var
+  k: PtrInt;
+  h: THistItem;
+  th: TAiThread;
+  t, d, g: string;
+begin
+  if not AiReady then
+  begin
+    if MessageDlg(AppName, _('Gợi ý AI dùng khoá API Anthropic của bạn (trả phí theo lượt dùng, vài đồng mỗi lần gợi ý).') + LineEnding +
+      _('Mở Cài đặt › Tải lên & đăng để dán khoá?'), mtConfirmation, [mbYes, mbNo], 0) = mrYes then
+    begin
+      Pages.ActivePage := TsSettings;
+      SetNav.ActivePage := TPanel(SetPages[4].Parent);
+    end;
+    Exit;
+  end;
+  h := Default(THistItem);
+  for k in HistSelIdx do
+  begin
+    h := FHist[k];
+    Break;
+  end;
+  if h.Time = '' then
+    Exit;
+  th := TAiThread.Create(True);
+  th.FreeOnTerminate := False;
+  th.Title := IfThen(h.Title <> '', h.Title, ChangeFileExt(ExtractFileName(h.FilePath), ''));
+  th.Channel := h.Channel;
+  th.Target := 'YouTube, TikTok, Facebook';
+  th.Transcript := SrtPlainText(SidecarSrt(h.FilePath));
+  th.Lang := IfThen(CurLang = 'en', 'en', 'vi');
+  Screen.Cursor := crHourGlass;
+  try
+    th.Start;
+    while not th.Finished do
+    begin
+      Application.ProcessMessages;
+      Sleep(30);
+    end;
+  finally
+    Screen.Cursor := crDefault;
+  end;
+  try
+    if not th.Ok then
+    begin
+      MessageDlg(AppName, th.Err, mtWarning, [mbOK], 0);
+      Exit;
+    end;
+    if AiSuggestDialog(Self, th.Res.Titles, th.Res.Description, string.Join(' ', th.Res.Hashtags), t, d, g) and (t <> '') then
+    begin
+      HistSetPost(h.Time, h.FilePath, t, d, g);
+      HistPinPost(h.Time, h.FilePath);   // lần đăng đầu cũng dùng đúng nội dung này (không điền lại theo mẫu quy tắc)
+      JobMgr.Event(Format(_('Đã chốt nội dung đăng từ gợi ý AI: “%s”'), [t]));
+      RefreshHistory;
+    end;
+  finally
+    th.Free;
+  end;
+end;
+
+{ Lịch sử › Thống kê: tính từ toàn bộ Lịch sử (không chỉ số dòng đang hiện) – đọc file ở đây một lần khi bấm }
+procedure TMainForm.HStatsClick(Sender: TObject);
+begin
+  Screen.Cursor := crHourGlass;
+  try
+    FStatsItems := HistLoad(100000);
+  finally
+    Screen.Cursor := crDefault;
+  end;
+  StatsDialog(Self, FStatsItems);
+  FStatsItems := nil;
+end;
+
 procedure TMainForm.HProcess(Sender: TObject);
 begin
   if FileExists(HistPath) then
@@ -7957,6 +8091,13 @@ begin
     s.TrackViews := XTrackViews.Checked;
     s.ThumbSwap := XThumbSwap.Checked;
     s.HotDir := Trim(EHotDir.Text);
+    s.AiKey := IfThen(Trim(EAiKey.Text) <> '', Protect(Trim(EAiKey.Text)), '');
+    case CAiModel.ItemIndex of
+      1: s.AiModel := 'claude-sonnet-5-6';
+      2: s.AiModel := 'claude-haiku-5-5';
+    else
+      s.AiModel := 'claude-opus-5-6';
+    end;
     if (CHotRule.ItemIndex >= 0) and (CHotRule.ItemIndex < Store.Rules.Count) then
       s.HotRule := Store.Rule(CHotRule.ItemIndex).Name;
     s.SubModel := SUB_MODELS[Max(0, CSubModel.ItemIndex)];

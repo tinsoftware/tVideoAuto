@@ -190,6 +190,13 @@ type
     SubLang: string;           // ngôn ngữ nói: auto / vi / en…
     HotDir: string;            // Thư mục nóng (tva_hotdir): thả video vào → xử lý & đăng theo HotRule – '' = tắt
     HotRule: string;           // tên quy tắc của thư mục nóng
+    { Nhận diện kênh (bước xử lý brand=…, tva_proc.ApplyBrand): logo góc (PNG trong suốt), đoạn mở đầu / kết thúc, thanh tên }
+    BrandLogo: string;         // file ảnh logo ('' = không)
+    BrandPos: Integer;         // góc logo: 0 trên phải · 1 trên trái · 2 dưới phải · 3 dưới trái
+    BrandSize: Integer;        // bề rộng logo, % bề rộng video (mặc định 12)
+    BrandIntro, BrandOutro: string;   // video mở đầu / kết thúc ghép vào hai đầu ('' = không)
+    BrandName: string;         // chữ thanh tên (VD tên kênh / @tên) – hiện vài giây đầu ('' = không)
+    BrandNameSec: Integer;     // số giây hiện thanh tên (mặc định 5)
     ThumbSwap: Boolean;        // Tự đổi ảnh bìa khi video kém sau 24 giờ (tva_ytstats → ThumbAbCheck) – mặc định tắt
     TrackViews: Boolean;       // đo lượt xem YouTube sau 24 giờ / 7 ngày (tva_ytstats) – hiện ở Lịch sử + hiệu quả biến ngẫu nhiên
     YtQuotaSync: Boolean;      // đếm chung giữa các máy dùng cùng khoá Google (bộ đếm trên tvideoauto.tinsoftware.net)
@@ -203,6 +210,8 @@ type
     McpUpload: Boolean;        // cho phép trợ lý AI tải lên / đăng video (mặc định tắt)
     McpRemote: Boolean;        // MCP từ xa qua tvideoauto.tinsoftware.net (máy này nhận lệnh – PRO)
     McpToken: string;          // mã kết nối MCP từ xa (đã mã hóa bằng Protect)
+    AiKey: string;             // Gợi ý AI (tva_ai): khoá API Anthropic của người dùng – đã mã hoá bằng Protect, '' = chưa bật
+    AiModel: string;           // mô hình Claude (mặc định claude-opus-5-6)
     TgToken: string;           // mã bot (đã mã hóa – tva_youtube.Protect)
     TgChats: string;           // chat ID được phép, cách nhau dấu phẩy
     TgPair: string;            // mã ghép 6 số (/start <mã>)
@@ -1492,6 +1501,8 @@ begin
   TrackViews := True;
   SubModel := 'small';
   SubLang := 'auto';
+  BrandSize := 12;
+  BrandNameSec := 5;
   OutputDir := DefaultOutputDir;
   MaxParallel := 3;
   MaxPerSite := 2;
@@ -1652,6 +1663,8 @@ begin
     Result.Add('hotDir', HotDir);
   if HotRule <> '' then
     Result.Add('hotRule', HotRule);
+  Result.Add('brand', TJSONObject.Create(['logo', BrandLogo, 'pos', BrandPos, 'size', BrandSize, 'intro', BrandIntro,
+    'outro', BrandOutro, 'name', BrandName, 'nameSec', BrandNameSec]));
   Result.Add('subModel', SubModel);
   Result.Add('subLang', SubLang);
   Result.Add('procOutDir', ProcOutDir);
@@ -1675,6 +1688,10 @@ begin
   Result.Add('mcpRemote', McpRemote);
   if McpToken <> '' then
     Result.Add('mcpToken', McpToken);
+  if AiKey <> '' then
+    Result.Add('aiKey', AiKey);
+  if (AiModel <> '') and (AiModel <> 'claude-opus-5-6') then
+    Result.Add('aiModel', AiModel);
   Result.Add('telegramToken', TgToken);
   Result.Add('telegramChats', TgChats);
   Result.Add('telegramPair', TgPair);
@@ -1768,6 +1785,24 @@ begin
   ThumbSwap := JBool(O, 'thumbSwap', False);
   HotDir := JStr(O, 'hotDir', '');
   HotRule := JStr(O, 'hotRule', '');
+  BrandLogo := '';
+  BrandPos := 0;
+  BrandSize := 12;
+  BrandIntro := '';
+  BrandOutro := '';
+  BrandName := '';
+  BrandNameSec := 5;
+  if O.Find('brand') is TJSONObject then
+    with TJSONObject(O.Find('brand')) do
+    begin
+      BrandLogo := Get('logo', '');
+      BrandPos := EnsureRange(Get('pos', 0), 0, 3);
+      BrandSize := EnsureRange(Get('size', 12), 4, 40);
+      BrandIntro := Get('intro', '');
+      BrandOutro := Get('outro', '');
+      BrandName := Get('name', '');
+      BrandNameSec := EnsureRange(Get('nameSec', 5), 1, 60);
+    end;
   SubModel := JStr(O, 'subModel', 'small');
   SubLang := JStr(O, 'subLang', 'auto');
   ProcOutDir := JStr(O, 'procOutDir', '');
@@ -1801,6 +1836,8 @@ begin
   McpUpload := JBool(O, 'mcpUpload', False);
   McpRemote := JBool(O, 'mcpRemote', False);
   McpToken := JStr(O, 'mcpToken', '');
+  AiKey := JStr(O, 'aiKey', '');
+  AiModel := JStr(O, 'aiModel', 'claude-opus-5-6');
   TgToken := JStr(O, 'telegramToken', '');
   TgChats := JStr(O, 'telegramChats', '');
   TgPair := JStr(O, 'telegramPair', '');

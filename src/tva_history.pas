@@ -32,12 +32,15 @@ type
     RetryAt, RetryRule, RetryDests: string;
     { nội dung đăng đã chốt (JSON "post"): mẫu đã điền biến (cả {random…}) lúc bắt đầu đăng – mọi nơi + mọi lần thử lại dùng đúng bản này }
     PostTitle, PostDesc, PostTags: string;
+    PostPinned: Boolean;    // post.pin – người dùng tự chốt (VD chọn từ Gợi ý AI): lần đăng đầu cũng dùng, không điền lại theo quy tắc
     { YouTube (JSON "yt"): giờ video công khai (giờ máy ISO – lên lịch thì là giờ tự công khai), tài khoản đăng,
       lượt xem sau 24 giờ / 7 ngày (-1 = chưa đo, -2 = lỡ mốc – app tắt quá lâu) }
     YtAt, YtAcc: string;
     Views1, Views7: Int64;
     AbAt: string;           // Tự đổi ảnh bìa: lúc đã đổi ('' = chưa) – yt.ab
     AbWin: Integer;         // -1 chưa biết · 0 không hơn · 1 ảnh mới hiệu quả hơn – yt.abw
+    YtSt: string;           // tình trạng video trên YouTube lần kiểm tra gần nhất – yt.st (tva_ytstats.YtHealthCheck):
+                            // ok · proc (đang xử lý) · gone (không còn) · rej:<lý do> · fail:<lý do> · block:<mã nước,…> · priv (bị đặt riêng tư)
     { Lịch đăng (JSON "sched"): khung giờ đăng đã giao (giờ máy ISO) + quy tắc – giao một lần, đăng lại dùng đúng giờ này }
     SchedAt, SchedRule: string;
   end;
@@ -61,6 +64,8 @@ function HistSetUpload(const ATime, AFile, AUpload, ALinks, AErr: string; ADelet
 function HistSetRetry(const ATime, AFile, ARetryAt, ARule, ADests: string): Boolean;
 { ghi nội dung đăng đã chốt (tiêu đề / mô tả / thẻ) vào bản ghi khớp thời gian + đường dẫn file }
 function HistSetPost(const ATime, AFile, ATitle, ADesc, ATags: string): Boolean;
+{ đánh dấu nội dung đăng do người dùng tự chốt (post.pin) – lần đăng đầu cũng dùng đúng bản này }
+function HistPinPost(const ATime, AFile: string): Boolean;
 { ghi giờ công khai + tài khoản YouTube (đo lượt xem sau này) }
 function HistSetYt(const ATime, AFile, AAt, AAcc: string): Boolean;
 { ghi / xoá (AAt = '') khung giờ đăng theo lịch }
@@ -68,6 +73,7 @@ function HistSetSched(const ATime, AFile, AAt, ARule: string): Boolean;
 { ghi lượt xem 24 giờ / 7 ngày (giá trị < -2 = giữ nguyên) }
 function HistSetViews(const ATime, AFile: string; D1, D7: Int64): Boolean;
 function HistRenameFiles(const Olds, News: array of string): Integer;
+function HistSetYtSt(const ATime, AFile, ASt: string): Boolean;   // yt.st – tình trạng trên YouTube
 { Tự đổi ảnh bìa: ghi lúc đã đổi (AAt <> '') và / hoặc kết quả AWin (≥ 0) vào "yt" }
 function HistSetAb(const ATime, AFile, AAt: string; AWin: Integer): Boolean;
 { ảnh bìa đã tạo / đã đăng: chép ảnh vào DataDir/history-covers (ảnh tạm có thể bị xoá) → đường dẫn bản giữ lại ('' = lỗi) }
@@ -242,6 +248,7 @@ begin
           if o.Find('post') is TJSONObject then
           begin
             PostTitle := TJSONObject(o.Find('post')).Get('title', '');
+            PostPinned := TJSONObject(o.Find('post')).Get('pin', False);
             PostDesc := TJSONObject(o.Find('post')).Get('desc', '');
             PostTags := TJSONObject(o.Find('post')).Get('tags', '');
           end;
@@ -251,6 +258,7 @@ begin
           Views7 := -1;
           AbAt := '';
           AbWin := -1;
+          YtSt := '';
           if o.Find('yt') is TJSONObject then
           begin
             YtAt := TJSONObject(o.Find('yt')).Get('at', '');
@@ -259,6 +267,7 @@ begin
             Views7 := TJSONObject(o.Find('yt')).Get('d7', Int64(-1));
             AbAt := TJSONObject(o.Find('yt')).Get('ab', '');
             AbWin := TJSONObject(o.Find('yt')).Get('abw', -1);
+            YtSt := TJSONObject(o.Find('yt')).Get('st', '');
           end;
           SchedAt := '';
           SchedRule := '';
@@ -760,6 +769,22 @@ begin
   Result := HistEdit(ATime, AFile, @Ed);
 end;
 
+function HistSetYtSt(const ATime, AFile, ASt: string): Boolean;
+  procedure Ed(O: TJSONObject);
+  var
+    y: TJSONObject;
+  begin
+    if not (O.Find('yt') is TJSONObject) then
+      Exit;
+    y := TJSONObject(O.Find('yt'));
+    if y.Find('st') <> nil then
+      y.Delete('st');
+    y.Add('st', ASt);
+  end;
+begin
+  Result := HistEdit(ATime, AFile, @Ed);
+end;
+
 function HistSetAb(const ATime, AFile, AAt: string; AWin: Integer): Boolean;
   procedure Ed(O: TJSONObject);
   var
@@ -835,6 +860,20 @@ begin
     DeleteFile(oldTh);
   if (oldCv <> '') and (oldCv <> ACover) and SameText(ExtractFilePath(oldCv), HistCoverDir) then
     DeleteFile(oldCv);
+end;
+
+function HistPinPost(const ATime, AFile: string): Boolean;
+  procedure Ed(O: TJSONObject);
+  begin
+    if O.Find('post') is TJSONObject then
+    begin
+      if TJSONObject(O.Find('post')).Find('pin') <> nil then
+        TJSONObject(O.Find('post')).Delete('pin');
+      TJSONObject(O.Find('post')).Add('pin', True);
+    end;
+  end;
+begin
+  Result := HistEdit(ATime, AFile, @Ed);
 end;
 
 function HistSetPost(const ATime, AFile, ATitle, ADesc, ATags: string): Boolean;

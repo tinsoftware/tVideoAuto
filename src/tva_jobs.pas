@@ -846,7 +846,7 @@ begin
   Result.ThumbFile := H.Thumb;
   Result.Msg := ExtractFileName(H.FilePath);
   // đăng tiếp lần trước (đã lên một phần nơi / chờ hết hạn mức) → giữ đúng tiêu đề đã chốt, không bốc biến ngẫu nhiên lại
-  if (H.PostTitle <> '') and ((ADone <> '') or (H.RetryAt <> '') or (H.Upload <> '') or (H.Links <> '')) then
+  if (H.PostTitle <> '') and (H.PostPinned or (ADone <> '') or (H.RetryAt <> '') or (H.Upload <> '') or (H.Links <> '')) then
   begin
     Result.PostTitle := H.PostTitle;
     Result.PostDesc := H.PostDesc;

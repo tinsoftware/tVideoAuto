@@ -48,7 +48,8 @@ function InstallWhisper(Log: TSubLog; out Err: string): Boolean;
 function SubsReady(out Err: string): Boolean;
 // nhận dạng giọng nói Video → OutSrt (ngôn ngữ Settings.SubLang: auto / vi / en…); ngôn ngữ tự nhận ra được
 // → OutSrt đổi thành "<tên>.<mã>.srt" (VD video.vi.srt) để biết ngôn ngữ khi tải phụ đề lên YouTube
-function Transcribe(const Video: string; var OutSrt: string; out Err: string; Translate: Boolean = False): Boolean;
+function Transcribe(const Video: string; var OutSrt: string; out Err: string; Translate: Boolean = False; Words: Boolean = False): Boolean;
+{ Words = True: whisper tách từng chữ (-ml 1 -sow) – mỗi mục SRT là một chữ kèm mốc thời gian (cho phụ đề chạy theo từng chữ) }
 // phụ đề tiếng Anh dịch từ tiếng nói (whisper -tr) → "<tên>.en.srt" cạnh video (đã có thì dùng lại)
 function EnsureEnSrt(const Video: string; out Err: string): string;
 // file phụ đề đi kèm video: "<tên>.srt" hoặc "<tên>.<ngôn ngữ>.srt" (yt-dlp) – '' nếu không có
@@ -66,11 +67,162 @@ function SrtLang(const Srt: string): string;
 function SrtLangOf(const Srt: string): string;
 // file .srt đi kèm Video (mọi ngôn ngữ) – chuyển cùng khi đổi tên / chuyển thư mục video
 procedure MoveSrts(const OldVideo, NewVideo: string);
+{ phụ đề chạy theo từng chữ (kiểu Shorts / TikTok): từ danh sách chữ (Transcribe Words) →
+  gom dòng (≤ KARAOKE_WORDS chữ, ngắt khi ngừng nói > 0,7 giây) → .ass karaoke (\k: chữ đang nói đổi sang màu nhấn) cho khung W×H;
+  FontName / cỡ theo khung (dọc: chữ to ở 2/3 dưới, tránh nút của TikTok / Shorts) }
+function WordsToAss(const Words: TSubSegs; const AssFile: string; W, H: Integer; const FontName: string): Boolean;
+{ gom chữ thành câu phụ đề thường (≤ 42 ký tự / dòng) – .srt giữ cạnh video (chương tự động, tải phụ đề lên YouTube) }
+function WordsToSrt(const Words: TSubSegs; const SrtFile: string): Boolean;
+
+const
+  KARAOKE_WORDS = 4;
 
 implementation
 
 uses
   StrUtils, Math, tva_sys, tva_model, tva_i18n;
+
+function AssTime(T: Double): string;   // h:mm:ss.cc
+var
+  cs: Int64;
+begin
+  cs := Round(Max(0, T) * 100);
+  Result := Format('%d:%.2d:%.2d.%.2d', [cs div 360000, cs div 6000 mod 60, cs div 100 mod 60, cs mod 100]);
+end;
+
+function AssEsc(const S: string): string;
+begin
+  // ASS không có cách thoát dấu \ trong chữ (\N = xuống dòng…) → đổi thành /; { } (khối lệnh) → ( )
+  Result := StringReplace(StringReplace(StringReplace(Trim(S), '\', '/', [rfReplaceAll]), '{', '(', [rfReplaceAll]), '}', ')', [rfReplaceAll]);
+  Result := StringReplace(Result, LineEnding, ' ', [rfReplaceAll]);
+end;
+
+type
+  TIdx = array of Integer;
+
+procedure AddIdx(var A: TIdx; V: Integer);
+begin
+  SetLength(A, Length(A) + 1);
+  A[High(A)] := V;
+end;
+
+{ chia danh sách chữ thành dòng: [a, b) mỗi dòng }
+function WordLines(const Words: TSubSegs; MaxWords, MaxChars: Integer): TIdx;   // vị trí bắt đầu mỗi dòng + Length(Words)
+var
+  i, st, chars: Integer;
+begin
+  Result := nil;
+  if Length(Words) = 0 then
+    Exit;
+  st := 0;
+  chars := 0;
+  AddIdx(Result, 0);
+  for i := 0 to High(Words) do
+  begin
+    if (i > st) and ((i - st >= MaxWords) or (chars + Length(Words[i].Text) > MaxChars) or
+      (Words[i].T0 - Words[i - 1].T1 > 0.7) or (Words[i - 1].Text <> '') and (Words[i - 1].Text[Length(Words[i - 1].Text)] in ['.', '!', '?', ','])) then
+    begin
+      st := i;
+      chars := 0;
+      AddIdx(Result, i);
+    end;
+    Inc(chars, Length(Words[i].Text) + 1);
+  end;
+  AddIdx(Result, Length(Words));
+end;
+
+function WordsToAss(const Words: TSubSegs; const AssFile: string; W, H: Integer; const FontName: string): Boolean;
+var
+  sl: TStringList;
+  ln: TIdx;
+  i, k, fs, mv: Integer;
+  txt: string;
+  t0, t1: Double;
+begin
+  Result := False;
+  if (Length(Words) = 0) or (W <= 0) or (H <= 0) then
+    Exit;
+  // cỡ chữ theo cạnh ngắn: dọc 1080×1920 → ~92 px; ngang 1920×1080 → ~70 px (to, dễ đọc trên điện thoại)
+  fs := Round(Min(W, H) * IfThen(H > W, 0.085, 0.065));
+  mv := Round(H * IfThen(H > W, 0.24, 0.09));   // dọc: trên vùng nút / chú thích của TikTok, Shorts
+  ln := WordLines(Words, KARAOKE_WORDS, 22);
+  sl := TStringList.Create;
+  try
+    sl.Add('[Script Info]');
+    sl.Add('ScriptType: v4.00+');
+    sl.Add(Format('PlayResX: %d', [W]));
+    sl.Add(Format('PlayResY: %d', [H]));
+    sl.Add('WrapStyle: 2');
+    sl.Add('ScaledBorderAndShadow: yes');
+    sl.Add('');
+    sl.Add('[V4+ Styles]');
+    sl.Add('Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding');
+    // \k: chữ đã / đang nói = PrimaryColour (vàng thương hiệu #FDE047), chưa nói = SecondaryColour (trắng); viền đen dày, bóng nhẹ
+    sl.Add(Format('Style: Karaoke,%s,%d,&H0047E0FD,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,%d,%d,2,%d,%d,%d,1',
+      [FontName, fs, Max(3, fs div 12), Max(1, fs div 30), W div 12, W div 12, mv]));
+    sl.Add('');
+    sl.Add('[Events]');
+    sl.Add('Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text');
+    for i := 0 to High(ln) - 1 do
+    begin
+      t0 := Words[ln[i]].T0;
+      t1 := Words[ln[i + 1] - 1].T1;
+      txt := '';
+      for k := ln[i] to ln[i + 1] - 1 do
+      begin
+        // thời gian của chữ (tính cả khoảng nghỉ trước chữ sau) theo phần trăm giây
+        if k + 1 < ln[i + 1] then
+          txt := txt + Format('{\k%d}', [Max(1, Round((Words[k + 1].T0 - Words[k].T0) * 100))])
+        else
+          txt := txt + Format('{\k%d}', [Max(1, Round((Words[k].T1 - Words[k].T0) * 100))]);
+        txt := txt + AssEsc(Words[k].Text) + IfThen(k + 1 < ln[i + 1], ' ', '');
+      end;
+      sl.Add(Format('Dialogue: 0,%s,%s,Karaoke,,0,0,0,,%s', [AssTime(t0), AssTime(Max(t1, t0 + 0.3)), txt]));
+    end;
+    sl.SaveToFile(AssFile);
+    Result := True;
+  finally
+    sl.Free;
+  end;
+end;
+
+function SrtTime(T: Double): string;
+var
+  ms: Int64;
+begin
+  ms := Round(Max(0, T) * 1000);
+  Result := Format('%.2d:%.2d:%.2d,%.3d', [ms div 3600000, ms div 60000 mod 60, ms div 1000 mod 60, ms mod 1000]);
+end;
+
+function WordsToSrt(const Words: TSubSegs; const SrtFile: string): Boolean;
+var
+  sl: TStringList;
+  ln: TIdx;
+  i, k: Integer;
+  txt: string;
+begin
+  Result := False;
+  if Length(Words) = 0 then
+    Exit;
+  ln := WordLines(Words, 14, 42);
+  sl := TStringList.Create;
+  try
+    for i := 0 to High(ln) - 1 do
+    begin
+      txt := '';
+      for k := ln[i] to ln[i + 1] - 1 do
+        txt := txt + IfThen(txt <> '', ' ', '') + Trim(Words[k].Text);
+      sl.Add(IntToStr(i + 1));
+      sl.Add(SrtTime(Words[ln[i]].T0) + ' --> ' + SrtTime(Words[ln[i + 1] - 1].T1));
+      sl.Add(txt);
+      sl.Add('');
+    end;
+    sl.SaveToFile(SrtFile);
+    Result := True;
+  finally
+    sl.Free;
+  end;
+end;
 
 function SubModelTitle(I: Integer): string;
 begin
@@ -231,7 +383,7 @@ begin
   end;
 end;
 
-function Transcribe(const Video: string; var OutSrt: string; out Err: string; Translate: Boolean): Boolean;
+function Transcribe(const Video: string; var OutSrt: string; out Err: string; Translate: Boolean; Words: Boolean): Boolean;
 var
   wav, base, o, lang, det: string;
   p: Integer;
@@ -257,6 +409,8 @@ begin
     args := ['-m', SubModelPath(Store.Settings.SubModel), '-f', wav, '-l', lang, '-t', IntToStr(thr), '-osrt', '-of', base];
     if Translate then
       args := Concat(args, ['-tr']);   // dịch sang tiếng Anh (mô hình turbo không dịch – dùng base / small)
+    if Words then
+      args := Concat(args, ['-ml', '1', '-sow']);   // mỗi mục một chữ (tách ở khoảng trắng) kèm mốc thời gian
     if RunCapture(WhisperExe, args, o, 0) <> 0 then
     begin
       Err := _('whisper.cpp lỗi: ') + RightStr(Trim(o), 300);

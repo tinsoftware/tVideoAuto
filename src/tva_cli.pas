@@ -12,7 +12,7 @@ implementation
 
 uses
   Classes, SysUtils, StrUtils, DateUtils, tva_brand, tva_sys, tva_model, tva_ytdlp, tva_jobs, tva_monitor, tva_proc, tva_startup, tva_i18n, tva_telegram, tva_pagesrc, tva_update, tva_license, tva_library,
-  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients, tva_history, tva_ytstats, tva_highlight, tva_thumb, tva_cleanup, tva_diag, tva_preflight, tva_hotdir, tkit_browser, tva_nativehost;
+  process, fpjson, jsonparser, fphttpclient, tva_mcp, tva_mcpserver, tkit_link, tva_kitlink, tva_ytquota, tva_gcquota, tva_mcpclients, tva_history, tva_ytstats, tva_highlight, tva_thumb, tva_cleanup, tva_diag, tva_preflight, tva_hotdir, tkit_browser, tva_nativehost, tva_ai, tva_subs, tva_stats;
 
 type
   TCliLog = class
@@ -199,7 +199,7 @@ function IsCliMode: Boolean;
 begin
   Result := HasOpt('--download') or HasOpt('--watch') or HasOpt('--check-live') or HasOpt('--channels') or HasOpt('--yt-quota') or
     HasOpt('--install-tools') or HasOpt('--version') or HasOpt('--help') or HasOpt('-h') or HasOpt('--add-channel') or
-    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--upload') or HasOpt('--highlights') or HasOpt('--thumb') or HasOpt('--preflight') or HasOpt('--cleanup') or HasOpt('--diag') or HasOpt('--yt-views') or HasOpt('--presets') or HasOpt('--startup') or
+    HasOpt('--import') or HasOpt('--export') or HasOpt('--all') or HasOpt('--process') or HasOpt('--upload') or HasOpt('--highlights') or HasOpt('--thumb') or HasOpt('--preflight') or HasOpt('--cleanup') or HasOpt('--diag') or HasOpt('--yt-views') or HasOpt('--ai-suggest') or HasOpt('--stats') or HasOpt('--presets') or HasOpt('--startup') or
     HasOpt('--profiles') or HasOpt('--scan-html') or HasOpt('--check-update') or HasOpt('--find-videos') or HasOpt('--mcp') or HasOpt('--mcp-config') or HasOpt('--mcp-clients') or HasOpt('--mcp-install') or HasOpt('--mcp-uninstall') or HasOpt('--mcp-remote-url') or
     HasOpt('--capabilities') or HasOpt('--find-app') or HasOpt('--browser-status') or HasOpt('--browser-install') or HasOpt('--browser-uninstall');
 end;
@@ -309,6 +309,10 @@ begin
   WriteLn(_('  tVideoAuto --process <chuỗi xử lý | tên mẫu xử lý> <file> [file…] [--out <thư mục>]'));
   WriteLn(_('      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý'));
   WriteLn('  tVideoAuto --yt-views                     ' + _('đo ngay lượt xem 24 giờ / 7 ngày của video đã đăng YouTube + hiệu quả biến ngẫu nhiên'));
+  WriteLn(_('  tVideoAuto --stats [--days N] [--csv <file>]'));
+  WriteLn('      ' + _('thống kê chung mọi nền tảng từ Lịch sử (0 = mọi thời gian, mặc định 30 ngày); --csv xuất mỗi video một dòng'));
+  WriteLn(_('  tVideoAuto --ai-suggest <file> [--title <tiêu đề>] [--target <nơi đăng>]'));
+  WriteLn('      ' + _('gợi ý 5 tiêu đề, mô tả, hashtag bằng AI (khoá API Anthropic ở Cài đặt; dùng phụ đề .srt cạnh video nếu có)'));
   WriteLn(_('  tVideoAuto --upload <file> --rule <tên quy tắc> [--title <tiêu đề>] [--allow-dup]'));
   WriteLn(_('      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng'));
   WriteLn('  tVideoAuto --presets                       ' + _('liệt kê mẫu xử lý video đã lưu'));
@@ -696,6 +700,9 @@ function RunCli: Integer;
 var
   lg: TCliLog;
   dfn, derr: string;
+  ais: TAiSuggest;
+  sthist: THistItems;
+  stdays: Integer;
   li: TLiveInfo;
   c: TChannel;
   yq: TYtqState;
@@ -992,6 +999,43 @@ begin
     begin
       for i := 0 to Store.Presets.Count - 1 do
         WriteLn(Format('%-40s  %s', [Store.Presets.Names[i], Store.Presets.ValueFromIndex[i]]));
+    end
+    else if HasOpt('--stats') then
+    begin
+      // --stats [--days N] [--csv <file>]: thống kê chung mọi nền tảng từ Lịch sử; --csv xuất mỗi video một dòng
+      sthist := HistLoad(100000);
+      stdays := StrToIntDef(OptVal('--days', '30'), 30);
+      Write(StatsText(StatsBuild(sthist, stdays, Now)));
+      Result := 0;
+      if OptVal('--csv', '') <> '' then
+        if StatsCsv(sthist, stdays, Now, OptVal('--csv', ''), derr) < 0 then
+        begin
+          WriteLn(derr);
+          Result := 1;
+        end
+        else
+          WriteLn(Format(_('Đã xuất CSV: %s'), [OptVal('--csv', '')]));
+    end
+    else if HasOpt('--ai-suggest') then
+    begin
+      // --ai-suggest <file> [--title <tiêu đề>] [--target <nơi đăng>]: gợi ý tiêu đề / mô tả / hashtag (phụ đề .srt cạnh video nếu có)
+      dfn := OptVal('--ai-suggest', '');
+      if not AiSuggest(OptVal('--title', ChangeFileExt(ExtractFileName(dfn), '')), '', OptVal('--target', 'YouTube'),
+        SrtPlainText(SidecarSrt(dfn)), IfThen(CurLang = 'en', 'en', 'vi'), ais, derr) then
+      begin
+        WriteLn(derr);
+        Result := 1;
+      end
+      else
+      begin
+        for u := 0 to High(ais.Titles) do
+          WriteLn(Format('%d. %s', [u + 1, ais.Titles[u]]));   {noi18n}
+        WriteLn('');
+        WriteLn(ais.Description);
+        WriteLn('');
+        WriteLn(string.Join(' ', ais.Hashtags));
+        Result := 0;
+      end;
     end
     else if HasOpt('--yt-views') then
     begin

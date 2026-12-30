@@ -31,8 +31,17 @@ while t + 2 < dur:
     text = TOPICS[min(block, len(TOPICS) - 1)] + "." if first else "Nội dung tiếp theo của phần này."
     first = False
     end = min(t + 5, dur)
-    n += 1
-    lines += [str(n), ts(t) + " --> " + ts(end), text, ""]
+    if opt("-ml") == "1":
+        # -ml 1 -sow: mỗi mục một chữ, chia đều thời gian câu
+        ws = text.split()
+        for k, wd in enumerate(ws):
+            a0 = t + (end - t) * k / len(ws)
+            a1 = t + (end - t) * (k + 1) / len(ws)
+            n += 1
+            lines += [str(n), ts(a0) + " --> " + ts(a1), (" " if k else "") + wd, ""]
+    else:
+        n += 1
+        lines += [str(n), ts(t) + " --> " + ts(end), text, ""]
     t += 6
     if int(t // 40) != block:
         t = end + 3   # khoảng lặng 3 giây

@@ -37,9 +37,11 @@ type
     { nút "Kích hoạt Pro…" (mở màn hình Kích hoạt Pro) dưới ghi chú tính năng PRO }
     procedure AddProButton;
     procedure ProBtnClick(Sender: TObject);
+    procedure AiPickChange(Sender: TObject);   // Gợi ý AI: chọn tiêu đề → điền ô Tiêu đề đăng (Tag = TEdit)
     procedure Finish;
     property LastNote: TLabel read FLastNote;
     property OkButton: TControl read FBtnOk;
+    property CancelButton: TControl read FBtnCancel;
     { cho hộp thoại ở unit khác dựng thêm điều khiển tự do (VD bảng xem trước – tva_bulkdlg) }
     property Box: TScrollBox read FBox;
     property CurY: Integer read FY write FY;
@@ -54,6 +56,11 @@ function LastOkText(C: TChannel): string;
 function EditRule(AOwner: TComponent; R: TRule; IsNew: Boolean): Boolean;
 { Tùy chọn tải: loại (video / MP3 / M4A / WAV), chất lượng, định dạng, ảnh bìa, phụ đề, lưu tại, tự cập nhật – sửa Store.Settings }
 function EditDownloadOptions(AOwner: TComponent): Boolean;
+{ Nhận diện kênh (bước xử lý brand=…): logo góc, video mở đầu / kết thúc, thanh tên – sửa Store.Settings.Brand* (đã lưu) }
+function EditBrand(AOwner: TComponent): Boolean;
+{ kết quả Gợi ý AI: chọn một tiêu đề, sửa mô tả / hashtag → True = dùng cho lần đăng (Title / Desc / Tags) }
+function AiSuggestDialog(AOwner: TComponent; const Titles: TStringArray; const ADesc, ATags: string;
+  out Title, Desc, Tags: string): Boolean;
 function DownloadOptionsSummary: string;
 { "Full HD (1080p) · MP4 · H.264 · ảnh bìa · phụ đề Tiếng Việt" }
 function OptsSummary(const O: TDlOpts): string;
@@ -208,6 +215,12 @@ begin
   b.SetBounds(S(20) + FLabelW, FY, b.Width, S(30));
   b.OnClick := @ProBtnClick;
   Inc(FY, S(40));
+end;
+
+procedure TFieldForm.AiPickChange(Sender: TObject);
+begin
+  if (TTvaCombo(Sender).Tag <> 0) and (TTvaCombo(Sender).ItemIndex >= 0) then
+    TEdit(TTvaCombo(Sender).Tag).Text := TTvaCombo(Sender).Items[TTvaCombo(Sender).ItemIndex];
 end;
 
 procedure TFieldForm.ProBtnClick(Sender: TObject);
@@ -1521,6 +1534,133 @@ end;
 function DownloadOptionsSummary: string;
 begin
   Result := OptsSummary(Store.CurrentOpts);
+end;
+
+type
+  TBrandForm = class(TFieldForm)
+  public
+    ELogo, EIntro, EOutro: TEdit;
+    function FileRow(const Cap, Value, ANote: string; Img: Boolean): TEdit;
+    procedure BrowseClick(Sender: TObject);
+  end;
+
+function TBrandForm.FileRow(const Cap, Value, ANote: string; Img: Boolean): TEdit;
+var
+  b: TTvaButton;
+begin
+  FFieldW := FFieldW - S(46);
+  Result := AddEdit(Cap, Value, ANote);
+  FFieldW := FFieldW + S(46);
+  b := TTvaButton.Create(Self);
+  b.Parent := Box;
+  b.Kind := bkLight;
+  b.Icon := 'folder-open';
+  b.IconOnly := True;
+  b.Hint := _('Chọn file');
+  b.ShowHint := True;
+  b.Tag := PtrInt(Result);
+  b.HelpKeyword := IfThen(Img, 'img', 'vid');
+  b.SetBounds(Result.OuterRect.Right + S(8), Result.OuterRect.Top - S(3), S(36), S(34));
+  b.OnClick := @BrowseClick;
+end;
+
+procedure TBrandForm.BrowseClick(Sender: TObject);
+var
+  od: TOpenDialog;
+  e: TEdit;
+begin
+  e := TEdit(TComponent(Sender).Tag);
+  od := TOpenDialog.Create(Self);
+  try
+    if TControl(Sender).HelpKeyword = 'img' then
+      od.Filter := _('Ảnh PNG (nền trong suốt)') + '|*.png|' + _('Ảnh') + '|*.png;*.jpg;*.jpeg;*.webp'   {noi18n}
+    else
+      od.Filter := _('Video') + '|*.mp4;*.mov;*.mkv;*.webm';   {noi18n}
+    if e.Text <> '' then
+      od.InitialDir := ExtractFileDir(e.Text);
+    if od.Execute then
+      e.Text := od.FileName;
+  finally
+    od.Free;
+  end;
+end;
+
+function EditBrand(AOwner: TComponent): Boolean;
+var
+  f: TBrandForm;
+  cPos: TTvaCombo;
+  sSize, sSec: TTvaSpin;
+  eName: TEdit;
+begin
+  f := TBrandForm.CreateDlg(AOwner, _('Nhận diện kênh'), 720);
+  try
+    f.AddNote(_('Gắn khi xuất video có bước Nhận diện kênh (Xử lý video › Định dạng, hoặc chuỗi xử lý của quy tắc). Ô để trống = không dùng phần đó.'), ClrMuted);
+    f.Section(_('Logo góc'));
+    f.ELogo := f.FileRow(_('File logo'), Store.Settings.BrandLogo, _('PNG nền trong suốt cho đẹp nhất; mờ nhẹ 85% để không che nội dung.'), True);
+    cPos := f.AddCombo(_('Vị trí'), [_('Góc trên phải'), _('Góc trên trái'), _('Góc dưới phải'), _('Góc dưới trái')],
+      EnsureRange(Store.Settings.BrandPos, 0, 3), _('Video dọc nên đặt góc trên – góc dưới hay bị nút của TikTok, Shorts che.'));
+    sSize := f.AddSpin(_('Bề rộng (% khung hình)'), Store.Settings.BrandSize, 4, 40);
+    f.Section(_('Mở đầu / kết thúc'));
+    f.EIntro := f.FileRow(_('Video mở đầu'), Store.Settings.BrandIntro, _('Ngắn 1–3 giây là đủ – khán giả video ngắn lướt đi rất nhanh.'), False);
+    f.EOutro := f.FileRow(_('Video kết thúc'), Store.Settings.BrandOutro, _('VD lời mời đăng ký kênh. Khác khung / kích thước vẫn được tự đưa về đúng khung video.'), False);
+    f.Section(_('Thanh tên'));
+    eName := f.AddEdit(_('Chữ hiện'), Store.Settings.BrandName, _('VD @kenhcuaban hoặc tên kênh – hiện ở góc trên (video dọc) / góc dưới (video ngang) vài giây đầu.'));
+    sSec := f.AddSpin(_('Số giây hiện'), Store.Settings.BrandNameSec, 1, 60);
+    f.Finish;
+    Result := f.ShowModal = mrOk;
+    if Result then
+    begin
+      Store.Lock;
+      try
+        Store.Settings.BrandLogo := Trim(f.ELogo.Text);
+        Store.Settings.BrandPos := Max(0, cPos.ItemIndex);
+        Store.Settings.BrandSize := sSize.Value;
+        Store.Settings.BrandIntro := Trim(f.EIntro.Text);
+        Store.Settings.BrandOutro := Trim(f.EOutro.Text);
+        Store.Settings.BrandName := Trim(eName.Text);
+        Store.Settings.BrandNameSec := sSec.Value;
+      finally
+        Store.Unlock;
+      end;
+      Store.Save;
+    end;
+  finally
+    f.Free;
+  end;
+end;
+
+function AiSuggestDialog(AOwner: TComponent; const Titles: TStringArray; const ADesc, ATags: string;
+  out Title, Desc, Tags: string): Boolean;
+var
+  f: TFieldForm;
+  cT: TTvaCombo;
+  eT, eTags: TEdit;
+  mD: TMemo;
+begin
+  Title := '';
+  Desc := '';
+  Tags := '';
+  f := TFieldForm.CreateDlg(AOwner, _('Gợi ý tiêu đề & hashtag (AI)'), 760);
+  try
+    f.AddNote(_('AI có thể sai – đọc lại trước khi đăng. Chọn một tiêu đề rồi sửa thoải mái.'), ClrMuted);
+    cT := f.AddCombo(_('Tiêu đề gợi ý'), Titles, 0);
+    eT := f.AddEdit(_('Tiêu đề đăng'), IfThen(Length(Titles) > 0, Titles[0], ''), _('YouTube tối đa 100 ký tự.'));
+    cT.Tag := PtrInt(eT);
+    cT.OnChange := @f.AiPickChange;
+    mD := f.AddMemo(_('Mô tả'), ADesc, 4);
+    eTags := f.AddEdit(_('Hashtag'), ATags, _('Ghi vào thẻ khi đăng (YouTube, TikTok…).'));
+    f.Finish;
+    TTvaButton(f.OkButton).Caption := _('DÙNG CHO LẦN ĐĂNG');
+    Result := f.ShowModal = mrOk;
+    if Result then
+    begin
+      Title := Trim(eT.Text);
+      Desc := Trim(mD.Text);
+      Tags := Trim(eTags.Text);
+    end;
+  finally
+    f.Free;
+  end;
 end;
 
 function EditDownloadOptions(AOwner: TComponent): Boolean;
