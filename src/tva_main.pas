@@ -99,6 +99,11 @@ type
 
   TMainForm = class(TForm)
   private
+    { ===== TRƯỜNG GIAO DIỆN: mọi trường trỏ tới component do BuildUI tạo – CHỈ khai báo giữa FUiFirst và FUiLast,
+      và CHỈ kiểu lớp TComponent (hoặc mảng tĩnh của chúng). Không string / mảng động / số / record / đối tượng không
+      phải component ở đây. DestroyUi (đổi ngôn ngữ / cỡ chữ) chỉ quét từ @FUiFirst tới @FUiLast và gán nil ô nào trỏ vào
+      component vừa huỷ; CheckUiFields (chạy thử TVA_RELIVE_LOG) kiểm tra mọi ô là nil hoặc component còn sống. ===== }
+    FUiFirst: Pointer;
     Header: TTvaHeader;
     QuickBar: TPanel;
     EUrl: TEdit;
@@ -110,14 +115,11 @@ type
     BtnSaveTo: TTvaButton;
     LblType, LblQual, LblFmt, LblSub, LblProf: TLabel;
     CProf: TTvaCombo;                // hồ sơ tải (chọn → điền các ô bên cạnh)
-    FProfMap: array of Integer;      // dòng của CProf → vị trí trong Store.Profiles (-1 tùy chỉnh · -2 quản lý hồ sơ)
-    FSyncing: Boolean;
     BtnGo, BtnAll, BtnPaste, BtnOpts, BtnSrc, BtnWeb, BtnBulk, BtnSort: TTvaButton;
     SortMenu: TPopupMenu;
     SelBar: TPanel;            // Hàng đợi: thanh thao tác khi chọn từ 2 mục
     LblSel: TLabel;
     FSelBtns: array[0..6] of TTvaButton;
-    FSelN: Integer;
     LblDlOpts: TLabel;
     Pages: TPageControl;
     TabBar: TTabBar;
@@ -126,17 +128,10 @@ type
     TsSched: TTabSheet;
     LvSched: TListView;
     LblSched: TLabel;
-    FSched: TSchedItems;
     BestPb: TPaintBox;
     WeekPb: TPaintBox;                     // Lịch đăng › Lịch tuần (tva_main_week.inc)
     BtnSchView: TTvaButton;
-    FSchWeek: Boolean;
-    FSchedSel, FWkDrag, FWkHover, FWkDropD, FWkDropH: Integer;
-    FWkDown: TPoint;
     BestCombo: TTvaCombo;
-    FBest: TBestGrid;
-    FBestAccs: TYtAccounts;
-    FSchedStamp: string;
     // ---- Thư viện (tva_main_lib.inc)
     TsLibrary: TTabSheet;
     LvLib: TListView;
@@ -147,53 +142,25 @@ type
     LblLib: TLabel;
     BtnLibScan, BtnLibSort, BtnLibDirs: TTvaButton;
     LibMenu, LibSortMenu, LibDirMenu: TPopupMenu;
-    FLibScan: TLibScan;
-    FLib: TLibItems;
-    FLibRows: array of Integer;    // vị trí trong FLib của từng dòng đang hiện
-    FLibDirs: TStringArray;        // thư mục đã quét
-    FLibHist: TStringList;         // đường dẫn file (chữ thường trên Windows / macOS) → vị trí trong FHist
-    FLibScope: Integer;            // 0 tất cả · 1 đã tải bằng tVideoAuto · 2 thư mục lưu · 3 thư mục khác
-    FLibScanned: Boolean;
     FLibList: TJobList;            // kiểu xem thẻ (ảnh bìa)
     BtnLibView, BtnLibGroup, BtnLibMore, BtnHMore: TTvaButton;
     LibMoreMenu, HMoreMenu: TPopupMenu;   // nút "Khác ▾" – thao tác ít dùng
     LibViewMenu, LibGroupMenu: TPopupMenu;
-    FLibThumbs: TLibThumbs;        // luồng tạo ảnh bìa (chỉ chạy khi xem thẻ)
-    FLibThumbMade: Integer;
-    FLibMover: TLibMover;          // đang đổi tên / chuyển thư mục
-    FLibMoveWhat: string;
-    FLibGroups: TStringList;       // tên nhóm (Objects = số video)
-    FLibOrder: array of Integer;   // thứ tự hiển thị: vị trí trong FLib, -1-k = tiêu đề nhóm k
     LvQueue, LvChannels, LvHistory, LvRules: TListView;
-    FHist: THistItems;
-    FStatsItems: THistItems;
-    FHistKeyIds: TStringList;        // "thời gian|file" → mã thẻ Lịch sử ổn định (chọn không nhảy sang video khác khi Lịch sử thêm dòng)
-    FHistRowId: array of Integer;    // FHist[i] → mã thẻ
-    FHistNextId: Integer;
     FLibFilterT: TTimer;             // Thư viện: lọc sau khi ngừng gõ
-    FHistFcVer: Integer;             // FileCheckVersion lúc dựng Lịch sử
     FLinkMenu: TTvaPopup;          // menu chọn link đã đăng (YouTube + nền tảng khác)
-    FLinkUrls, FLinkNames: array of string;
-    FUpRule: string;          // quy tắc chọn lần trước ở Lịch sử › Tải lên YouTube
-    FHistStamp: string;
     StatusBar: TPanel;
     LblStatus: TLabel;
     BtnMonitor, BtnOut: TTvaButton;
     Usage: TTvaUsageBar;
     Promo: TTvaPromo;                 // giới thiệu app tinsoftware khác – tFolderAudit, tNetKit xoay vòng (cạnh dung lượng ổ)
-    Timer: TTimer;
-    Tray: TTrayIcon;
-    TrayMenu: TPopupMenu;
     QueueMenu, HistMenu, ChanMenu: TPopupMenu;
     QueueImages, QueueImagesSm, ThumbImages: TImageList;
-    FThumbIdx: TStringList;          // ảnh bìa đã nạp: file → vị trí trong ThumbImages
-    FQColW: array of Integer;        // bề rộng cột gốc của hàng đợi
     ViewMenu: TPopupMenu;
     BtnView: TTvaButton;
     // hàng đợi: lọc theo trạng thái (chip có số đếm) + dải báo lỗi của dòng đang chọn
     FilterBar: TPanel;
     FChips: array[0..5] of TTvaButton;
-    FQFilter: Integer;
     ErrBar: TPanel;
     LblErr: TLabel;
     FJobList: TJobList;              // kiểu xem "Thẻ": ảnh bìa, tiêu đề đậm, thanh tiến độ, dòng lỗi, nút thao tác
@@ -201,51 +168,26 @@ type
     FHistList, FChanList: TJobList;
     HViewMenu, HGroupMenu, CViewMenu: TPopupMenu;
     BtnHView, BtnHGroup, BtnCView, BtnHStats: TTvaButton;
-    FChanKeys: TStringList;          // id thẻ kênh − 1 → TChannel.Id (ổn định khi thêm / xóa kênh)
     FErrBtns: array[0..2] of TTvaButton;
-    MiMonitor: TMenuItem;
-    FLastVer, FTick: Integer;
     // Lịch sử: lọc theo dạng (bấm chú giải màu – rỗng = tất cả), số bản ghi mỗi dạng, vùng từng nút lọc
-    FHistFilter: set of 0..7;
-    FHistCnt: array[0..7] of Integer;
-    FHistChipR: array of TRect;
     FHistLegend: TPaintBox;
-    FQuitting: Boolean;
-    FBg: TBgTask;
     // thanh đầu: ngôn ngữ, cỡ chữ, cập nhật
     HdrBar: TPanel;
     BtnLang, BtnZoom, BtnUpd, BtnHelp, BtnSettings, BtnAbout: TTvaButton;
     LangMenu, ZoomMenu: TPopupMenu;
-    FRelaunch: Boolean;
-    FSaveErrSeen: TDateTime;
-    FUpd: TUpdTask;
-    FUpdInfo: TUpdateInfo;
-    FUpdZip, FApplyZip: string;
     XUpdCheck: TCheckBox;
     XClip: TCheckBox;
     SClipMax: TTvaSpin;
     ClipNotes: TClipNotes;
-    FClipLast: string;
-    FClipInit: Boolean;
-    FClipSeq: LongWord;
-    FClipSeen: TStringList;   // link đã gợi ý (bỏ qua rồi thì không gợi ý lại)
-    FClipExp: TList;          // TExpandThread đang mở link rút gọn
-    FHistKeys: TStringList;   // VideoKey của Lịch sử (nhận ra video đã tải dù khác dạng link)
-    FHistKeysOf: string;
     LblUpd, LblClean, LblPro: TLabel;
     // Telegram
     XTg, XTgLive, XTgAuto, XTgFile: TCheckBox;
     // Cài đặt › Trợ lý AI (MCP): đoạn cấu hình Claude Desktop / Claude Code / VS Code, trạng thái, MCP từ xa
     XMcpOn, XMcpWrite, XMcpUpload, XMcpRemote: TCheckBox;
     MemoMcp: array[0..3] of TMemo;
-    LblMcpCli: array of TLabel;   // Thêm nhanh vào trợ lý AI: một dòng mỗi trợ lý (tva_mcpclients)
     LblMcp, LblMcpRemote, LblMcpUrl: TLabel;
-    LblLink: array of TLabel;
     LblExtBrowser: TLabel;                 // Ứng dụng liên kết › Trình duyệt (extension tKit tinsoftware – tkit_browser)
-    LnkMove, LnkAbout: array of TTvaButton;   // Ứng dụng liên kết: nút Di chuyển… (chỉ hiện khi app đã có) · Giới thiệu
     LblInstDir: TLabel;
-    FMoveExe, FMoveOld: string;   // Di chuyển… chính app: mở exe ở chỗ mới (--moved-from) sau khi đóng hẳn
-    MovedTimer: TTimer;   // Cài đặt › Ứng dụng liên kết – theo chỉ số KIT_APPS (tva = nil)
     ETgToken, ETgChats: TEdit;
     EAiKey: TEdit;
     CAiModel: TTvaCombo;
@@ -253,20 +195,16 @@ type
     // cài đặt
     SetBox: TScrollBox;          // trang Cài đặt đang dựng / đang xem
     SetNav: TTvaSubNav;
-    SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Ứng dụng liên kết · 8 Công cụ · 9 Bản quyền & cập nhật
     EOut, ERate, EProxy, EWindow, ECookieFile, EClientId, EClientSecret: TEdit;
     SPar, SLive, SPerSite, SReqGap, SLiveBudget, SRetry: TTvaSpin;
     BtnCaution: array[0..3] of TTvaButton;   // Mức thận trọng: Tắt · Cân bằng · Cẩn thận · Tuỳ chỉnh
     LblCaution: TLabel;
-    FCaution: Integer;
     XH264, XMonitor, XTray, XStartMin, XNotify, XAutoStart, XArchive: TCheckBox;
     EMonWin, ELiveDelay: TEdit;
     CTikCodec: TTvaCombo;
     SMinFree: TTvaSpin;
     CClean, CCleanArc: TTvaCombo;
     SCleanDays, SCleanGB: TTvaSpin;
-    FCleanAccIds: array of string;
-    FCleanTop: Integer;   // vị trí mục Tự dọn ổ đĩa trên trang Tải xuống (bấm thanh Ổ lưu → cuộn tới)
     CCookie, CLang, CZoom: TTvaCombo;
     LblTools, LblYtq: TLabel;
     LvYt, LvUp: TListView;           // Cài đặt › Tải lên & đăng: tài khoản YouTube / nền tảng khác
@@ -279,7 +217,6 @@ type
     CHotRule: TTvaCombo;
     CSubModel, CSubLang: TTvaCombo;
     LblSubs: TLabel;
-    FYtqVer: Integer;
     BtnUpAdd: TTvaButton;
     UpKindMenu: TPopupMenu;
     MemoLog: TMemo;
@@ -290,8 +227,6 @@ type
     CPreset, CStepKind, CStepVal: TTvaCombo;
     ESpec, EProcOut: TEdit;
     LblSpec: TLabel;
-    FSteps: TProcSteps;
-    FProcLoading: Boolean;
     // Xử lý video kiểu mới (tva_main_proc.inc)
     PvList: TListBox;
     LblPvCount, LblPvScope, LblPvSum, LblPvSrc, LblPvCutNote, LblPvCutEmpty, LblPvPostNote: TLabel;
@@ -309,14 +244,102 @@ type
     CPvRule: TTvaCombo;
     SbPvOuts: TScrollBox;
     FPvTimer: TTimer;
+    FPvEd: TForm;
+    FUiLast: Pointer;
+    // ===== hết khối trường giao diện – dưới đây là trạng thái (giữ nguyên khi dựng lại giao diện) =====
+    FProfMap: array of Integer;      // dòng của CProf → vị trí trong Store.Profiles (-1 tùy chỉnh · -2 quản lý hồ sơ)
+    FSyncing: Boolean;
+    FSelN: Integer;
+    FSched: TSchedItems;
+    FSchWeek: Boolean;
+    FSchedSel, FWkDrag, FWkHover, FWkDropD, FWkDropH: Integer;
+    FWkDown: TPoint;
+    FBest: TBestGrid;
+    FBestAccs: TYtAccounts;
+    FSchedStamp: string;
+    FLibScan: TLibScan;
+    FLib: TLibItems;
+    FLibRows: array of Integer;    // vị trí trong FLib của từng dòng đang hiện
+    FLibDirs: TStringArray;        // thư mục đã quét
+    FLibHist: TStringList;         // đường dẫn file (chữ thường trên Windows / macOS) → vị trí trong FHist
+    FLibScope: Integer;            // 0 tất cả · 1 đã tải bằng tVideoAuto · 2 thư mục lưu · 3 thư mục khác
+    FLibScanned: Boolean;
+    FLibThumbs: TLibThumbs;        // luồng tạo ảnh bìa (chỉ chạy khi xem thẻ)
+    FLibThumbMade: Integer;
+    FLibMover: TLibMover;          // đang đổi tên / chuyển thư mục
+    FLibMoveWhat: string;
+    FLibGroups: TStringList;       // tên nhóm (Objects = số video)
+    FLibOrder: array of Integer;   // thứ tự hiển thị: vị trí trong FLib, -1-k = tiêu đề nhóm k
+    FHist: THistItems;
+    FStatsItems: THistItems;
+    FHistKeyIds: TStringList;        // "thời gian|file" → mã thẻ Lịch sử ổn định (chọn không nhảy sang video khác khi Lịch sử thêm dòng)
+    FHistRowId: array of Integer;    // FHist[i] → mã thẻ
+    FHistNextId: Integer;
+    FHistFcVer: Integer;             // FileCheckVersion lúc dựng Lịch sử
+    FLinkUrls, FLinkNames: array of string;
+    FUpRule: string;          // quy tắc chọn lần trước ở Lịch sử › Tải lên YouTube
+    FHistStamp: string;
+    Timer: TTimer;
+    Tray: TTrayIcon;
+    TrayMenu: TPopupMenu;
+    FThumbIdx: TStringList;          // ảnh bìa đã nạp: file → vị trí trong ThumbImages
+    FQColW: array of Integer;        // bề rộng cột gốc của hàng đợi
+    FQFilter: Integer;
+    FChanKeys: TStringList;          // id thẻ kênh − 1 → TChannel.Id (ổn định khi thêm / xóa kênh)
+    MiMonitor: TMenuItem;
+    FLastVer, FTick: Integer;
+    FHistFilter: set of 0..7;
+    FHistCnt: array[0..7] of Integer;
+    FHistChipR: array of TRect;
+    FQuitting: Boolean;
+    FBg: TBgTask;
+    FRelaunch: Boolean;
+    FSaveErrSeen: TDateTime;
+    FUpd: TUpdTask;
+    FUpdInfo: TUpdateInfo;
+    FUpdZip, FApplyZip: string;
+    FClipLast: string;
+    FClipInit: Boolean;
+    FClipSeq: LongWord;
+    FClipSeen: TStringList;   // link đã gợi ý (bỏ qua rồi thì không gợi ý lại)
+    FClipExp: TList;          // TExpandThread đang mở link rút gọn
+    FHistKeys: TStringList;   // VideoKey của Lịch sử (nhận ra video đã tải dù khác dạng link)
+    FHistKeysOf: string;
+    LblMcpCli: array of TLabel;   // Thêm nhanh vào trợ lý AI: một dòng mỗi trợ lý (tva_mcpclients)
+    LblLink: array of TLabel;
+    LnkMove, LnkAbout: array of TTvaButton;   // Ứng dụng liên kết: nút Di chuyển… (chỉ hiện khi app đã có) · Giới thiệu
+    FMoveExe, FMoveOld: string;   // Di chuyển… chính app: mở exe ở chỗ mới (--moved-from) sau khi đóng hẳn
+    MovedTimer: TTimer;   // Cài đặt › Ứng dụng liên kết – theo chỉ số KIT_APPS (tva = nil)
+    SetPages: array of TScrollBox;   // 0 Chung · 1 Tải xuống · 2 Theo dõi & live · 3 Đăng nhập · 4 Tải lên · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Ứng dụng liên kết · 8 Công cụ · 9 Bản quyền & cập nhật
+    FCaution: Integer;
+    FCleanAccIds: array of string;
+    FCleanTop: Integer;   // vị trí mục Tự dọn ổ đĩa trên trang Tải xuống (bấm thanh Ổ lưu → cuộn tới)
+    FYtqVer: Integer;
+    FSteps: TProcSteps;
+    FProcLoading: Boolean;
     FPvCommon: TProcItem;
     FPvSel, FPvStep, FPvEdIdx, FPvThumbNext: Integer;
-    FPvEd: TForm;
     FPvLoading: Boolean;
     FPvOuts: TStringList;
     FPvImgs: TList;
     FPvThumb, FPvTrial: TPvFrameJob;     // đang nạp chuỗi của file vừa chọn – không ghi ngược
     FProbe: TProbeThread;
+    // đổi ngôn ngữ / cỡ chữ áp dụng ngay: dựng lại giao diện trong cùng cửa sổ (RebuildUI), việc nền chạy tiếp
+    FBuilt: Boolean;              // đã dựng giao diện lần đầu (BuildUI lần sau không đặt lại vị trí / kích thước, không tạo lại khay / đồng hồ)
+    FRebuilding, FReliveQueued: Boolean;
+    FReliveSteps: TStringList;    // chạy thử: TVA_RELANG / TVA_REZOOM – mỗi dòng "ngôn ngữ|cỡ chữ"
+    FReliveAt: QWord;
+    FReliveLog: string;
+    procedure QueueRelive;
+    procedure ReliveAsync(Data: PtrInt);
+    function CanRebuild: Boolean;
+    function RebuildUI: Integer;
+    procedure DestroyUi;
+    function CheckUiFields: string;
+    procedure SetTrayCaptions;
+    procedure LoadLangZoomUI;
+    procedure ReliveTestTick;
+    procedure ReliveRepaint(Data: PtrInt);
     procedure BuildUI;
     procedure BuildProc;
     procedure FillPresets;
@@ -733,7 +756,8 @@ implementation
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF} DateUtils, Process, tva_bulkdlg, tva_diag, tva_startup, tva_brand, tva_sys, tva_i18n, tva_ytdlp, tva_monitor, tva_ytquota, tva_ytstats, tva_subs, tva_uploaders, tva_dmquota, tva_ai, tva_statsdlg, tva_dialogs, tva_assets,
-  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients, tva_thumbdlg, tva_thumb, tkit_browser, tva_nativehost;
+  tva_telegram, tva_proform, tva_mcp, tva_mcpserver, tva_license, tkit_link, tva_kitlink, tva_gcquota, tva_mcpclients, tva_thumbdlg, tva_thumb, tkit_browser, tva_nativehost,
+  tva_uistate;
 
 {$IFDEF WINDOWS}
 function GetClipboardSequenceNumber: LongWord; stdcall; external 'user32.dll';
@@ -899,6 +923,7 @@ begin
     if Store.Settings.AutoUpdateTools then
       ; // cập nhật yt-dlp khi rảnh: làm ở TimerTick sau 30 giây
   end;
+  FBuilt := True;
 end;
 
 function TMainForm.MkBar(AParent: TWinControl): TPanel;
@@ -1040,9 +1065,12 @@ var
   rs: TStream;
 begin
   Caption := AppName + ' – ' + _(AppTagline);
-  Width := Min(S(1180), Screen.WorkAreaWidth - 40);
-  Height := Min(S(760), Screen.WorkAreaHeight - 60);
-  Position := poScreenCenter;
+  if not FBuilt then   // dựng lại (đổi ngôn ngữ / cỡ chữ): giữ vị trí, kích thước, trạng thái cửa sổ
+  begin
+    Width := Min(S(1180), Screen.WorkAreaWidth - 40);
+    Height := Min(S(760), Screen.WorkAreaHeight - 60);
+    Position := poScreenCenter;
+  end;
   Font.Name := UIFontBody;
   Font.Size := FS(9);
   Color := ClrBg;
@@ -1272,12 +1300,15 @@ begin
   ClipNotes.BottomGap := StatusBar.Height;
   ClipNotes.SetMax(Store.Settings.ClipMax);
   ClipNotes.OnDownload := @ClipDownload;
-  FClipSeen := TStringList.Create;
-  FClipExp := TList.Create;
-  FHistKeys := TStringList.Create;
-  FHistKeys.Sorted := True;
-  FHistKeys.Duplicates := dupIgnore;
-  AddHandlerOnResize(@ClipLayout);
+  if not FBuilt then   // trạng thái – giữ nguyên khi dựng lại giao diện
+  begin
+    FClipSeen := TStringList.Create;
+    FClipExp := TList.Create;
+    FHistKeys := TStringList.Create;
+    FHistKeys.Sorted := True;
+    FHistKeys.Duplicates := dupIgnore;
+    AddHandlerOnResize(@ClipLayout);
+  end;
 
   Pages := TPageControl.Create(Self);
   Pages.Parent := Self;
@@ -1460,6 +1491,7 @@ begin
   FChanList.OnDblClick := @CEdit;
   FChanList.OnKeyDown := @ChanKeyDown;
   FChanList.PopupMenu := ChanMenu;
+  FreeAndNil(FChanKeys);   // dựng lại giao diện: RefreshChannels điền lại
   FChanKeys := TStringList.Create;
   ApplyChanView;
 
@@ -1617,7 +1649,8 @@ begin
   FWkDrag := -1;
   FWkHover := -1;
   FWkDropD := -1;
-  FSchWeek := GetEnvironmentVariable('TVA_SCHED_LIST') <> '1';
+  if not FBuilt then   // dựng lại: giữ kiểu xem người dùng đã chọn
+    FSchWeek := GetEnvironmentVariable('TVA_SCHED_LIST') <> '1';
   ApplySchView;
 
   // ---- Thư viện: video có trên máy (sau Lịch sử)
@@ -1662,6 +1695,8 @@ begin
   RefreshSched;
 
   Pages.ActivePage := TsQueue;
+  if not FBuilt then   // biến chụp ảnh / thử & tham số --page chỉ áp dụng lần dựng đầu (không mở lại hộp thoại khi đổi ngôn ngữ)
+  begin
   // chụp ảnh / kiểm thử thẻ Xử lý video: TVA_PROC="<chuỗi xử lý>|<file>[|giây đang xem]"
   // TVA_PROC_FILES="a.mp4;b.mp4" (+ TVA_PROC_SEL=n, TVA_PROC_STEP=1..4, TVA_PROC_OWN=1): nạp sẵn thẻ Xử lý video khi chụp ảnh / thử
   if GetEnvironmentVariable('TVA_PROC_FILES') <> '' then
@@ -1755,25 +1790,29 @@ begin
     Application.QueueAsyncCall(@ShotDialog, 10)
   else if GetEnvironmentVariable('TVA_DLG') = 'about' then
     Application.QueueAsyncCall(@ShotDialog, 11);
+  end;   // if not FBuilt
   FillRuleCombo;
+  if FBuilt then   // dựng lại: khay hệ thống & đồng hồ giữ nguyên (không chớp biểu tượng), chỉ đổi chữ menu khay
+  begin
+    SetTrayCaptions;
+    Exit;
+  end;
 
   // khay hệ thống
   TrayMenu := TPopupMenu.Create(Self);
   mi := TMenuItem.Create(TrayMenu);
-  mi.Caption := _('Mở tVideoAuto');
   mi.OnClick := @TrayShow;
   TrayMenu.Items.Add(mi);
   MiMonitor := TMenuItem.Create(TrayMenu);
-  MiMonitor.Caption := _('Theo dõi kênh');
   MiMonitor.OnClick := @MonitorClick;
   TrayMenu.Items.Add(MiMonitor);
   mi := TMenuItem.Create(TrayMenu);
   mi.Caption := '-';
   TrayMenu.Items.Add(mi);
   mi := TMenuItem.Create(TrayMenu);
-  mi.Caption := _('Thoát (dừng ghi live)');
   mi.OnClick := @TrayQuit;
   TrayMenu.Items.Add(mi);
+  SetTrayCaptions;
   MenuIcons(TrayMenu, ['app-window', 'radio', '', 'power']);
   Tray := TTrayIcon.Create(Self);
   Tray.Hint := AppName;
@@ -2017,7 +2056,7 @@ begin
 
   Page(_('Chung'), 'settings-2');
   Sec(_('Giao diện'));
-  CLang := Co(_('Ngôn ngữ'), [_('Theo hệ thống'), 'Tiếng Việt', 'English'], _('Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng.')); {noi18n}
+  CLang := Co(_('Ngôn ngữ'), [_('Theo hệ thống'), 'Tiếng Việt', 'English'], _('Đổi nhanh bằng nút trên thanh đầu. Áp dụng ngay, không cần mở lại app.')); {noi18n}
   CZoom := Co(_('Cỡ chữ & giao diện'), []);
   for i := 0 to High(UI_ZOOMS) do
     CZoom.Items.Add(IntToStr(UI_ZOOMS[i]) + '%');
@@ -2898,7 +2937,17 @@ begin
     [TelegramPairCode, TelegramPairCode]);
   XStartMin.Checked := s.StartMinimized;
   XNotify.Checked := s.NotifyLive;
-  case s.Lang of
+  LoadLangZoomUI;
+  XClip.Checked := s.ClipWatch;
+  SClipMax.Value := s.ClipMax;
+end;
+
+{ ô Ngôn ngữ / Cỡ chữ ở Cài đặt › Chung theo cài đặt đã lưu (cũng gọi sau khi dựng lại giao diện – không theo ô cũ) }
+procedure TMainForm.LoadLangZoomUI;
+var
+  i: Integer;
+begin
+  case Store.Settings.Lang of
     'vi': CLang.ItemIndex := 1;
     'en': CLang.ItemIndex := 2;
   else
@@ -2906,10 +2955,8 @@ begin
   end;
   CZoom.ItemIndex := 1;
   for i := 0 to High(UI_ZOOMS) do
-    if UI_ZOOMS[i] = s.Zoom then
+    if UI_ZOOMS[i] = Store.Settings.Zoom then
       CZoom.ItemIndex := i;
-  XClip.Checked := s.ClipWatch;
-  SClipMax.Value := s.ClipMax;
 end;
 
 procedure TMainForm.FillRuleCombo;
@@ -4770,6 +4817,8 @@ begin
   // Lịch đăng: cả khi thẻ không mở – giữ số chờ đăng trên thẻ (chỉ đọc lại khi history.jsonl đổi / mỗi phút)
   if FTick mod 4 = 0 then
     RefreshSched;
+  if (FReliveSteps = nil) or (FReliveSteps.Count > 0) or (FReliveAt > 0) then
+    ReliveTestTick;
 end;
 
 procedure TMainForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -4844,6 +4893,7 @@ var
   i: Integer;
   sr: TSearchRec;
 begin
+  FreeAndNil(FReliveSteps);
   if FPvThumb <> nil then
   begin
     FPvThumb.WaitFor;
@@ -5016,6 +5066,7 @@ begin
   finally
     bmp.Free;
   end;
+  FreeAndNil(FThumbIdx);   // dựng lại giao diện: danh sách ảnh mới → vị trí cũ không còn đúng
   FThumbIdx := TStringList.Create;
   FThumbIdx.Sorted := True;
 end;
@@ -8160,7 +8211,7 @@ begin
   ShowMcpUrl;
   RefreshStatus;
   if (s.Lang <> oldLang) or (s.Zoom <> oldZoom) then
-    AskRelaunch
+    QueueRelive   // áp dụng ngay, không mở lại app
   else
     MessageDlg(AppName, _('Đã lưu cài đặt.'), mtInformation, [mbOK], 0);
 end;
@@ -8408,8 +8459,7 @@ begin
   Store.Settings.Lang := v;
   Store.Unlock;
   Store.Save;
-  LoadSettingsUI;
-  AskRelaunch;
+  QueueRelive;   // áp dụng ngay – dựng lại giao diện sau khi menu đóng
 end;
 
 procedure TMainForm.ZoomClick(Sender: TObject);
@@ -8432,11 +8482,11 @@ begin
   Store.Settings.Zoom := z;
   Store.Unlock;
   Store.Save;
-  LoadSettingsUI;
-  AskRelaunch;
+  QueueRelive;
 end;
 
-{ ngôn ngữ / cỡ chữ áp dụng khi dựng cửa sổ → mở lại app (việc đang chạy được dừng an toàn, phần đã ghi vẫn giữ) }
+{ cách cũ – chỉ khi không dựng lại ngay được (đang mở hộp thoại modal): hỏi mở lại app (việc đang chạy được dừng an toàn,
+  phần đã ghi vẫn giữ) }
 procedure TMainForm.AskRelaunch;
 var
   msg: string;
@@ -8449,6 +8499,484 @@ begin
   FRelaunch := True;
   FQuitting := True;
   Close;
+end;
+
+{ ---------- đổi ngôn ngữ / cỡ chữ áp dụng ngay (dựng lại giao diện, không mở lại app) ----------
+  Giao diện dựng bằng mã một lần theo ngôn ngữ (_()) và cỡ chữ (S() / FS()) → đổi thì dựng lại TOÀN BỘ giao diện
+  trong CÙNG cửa sổ (giữ vị trí, kích thước, phóng to, khay hệ thống, Application.MainForm) – cùng cách tNetKit:
+    1. chụp trạng thái người dùng chọn / gõ (TUiSnap – thẻ, trang Cài đặt, ô nhập, ô chọn) + dữ liệu chỉ có trong
+       bộ nhớ của giao diện: danh sách video thẻ Xử lý video (TProcItem ở bảng ẩn LvProc – tách khỏi dòng trước khi huỷ),
+       thẻ gợi ý từ bảng tạm (ClipNotes), nhật ký công cụ (MemoLog), đoạn đang chỉnh ở trình cắt (PvSaveEditor);
+    2. huỷ mọi component của form trừ Timer / MovedTimer / khay (+ menu khay);
+    3. xoá con trỏ cũ trỏ tới component đã huỷ (chỉ quét khối trường giao diện FUiFirst … FUiLast), I18nInit / UiZoom đã
+       đổi, BuildUI lại (FBuilt: không đặt lại cửa sổ, không tạo lại khay / đồng hồ, không chạy biến chụp ảnh);
+    4. nạp lại từ dữ liệu & trạng thái nằm ngoài giao diện rồi khôi phục.
+  Việc dài KHÔNG dừng vì không nằm trong component nào: Hàng đợi (JobMgr – yt-dlp / ffmpeg / ghi live / xử lý / tải lên),
+  theo dõi kênh (ChanMonitor), Telegram, MCP 127.0.0.1 + từ xa, Lịch đăng / thư mục nóng / inbox extension (Timer giữ
+  nguyên), và các luồng trong trường của form: quét / ảnh bìa / chuyển file Thư viện (FLibScan, FLibThumbs, FLibMover),
+  việc nền (FBg – cài công cụ, đăng nhập Google…), kiểm tra / tải bản mới (FUpd), đọc thông tin video (FProbe), khung hình /
+  phát thử thẻ Xuất (FPvThumb / FPvTrial), mở link rút gọn (FClipExp). Việc thoát app (dừng dịch vụ, lưu, cài bản mới,
+  nhả khoá một phiên) ở FormCloseQuery / FormDestroy – không chạy. }
+
+{$IFDEF WINDOWS}
+const
+  WM_SETREDRAW_ = $000B;   // WM_SETREDRAW (không dùng unit Windows – trùng tên DeleteFile / CopyFile…)
+{$ENDIF}
+
+procedure TMainForm.QueueRelive;
+begin
+  if FReliveQueued then
+    Exit;
+  FReliveQueued := True;
+  // chạy sau khi menu / nút gọi đã xong – huỷ chính menu đang bấm trong lúc xử lý sự kiện của nó là lỗi
+  Application.QueueAsyncCall(@ReliveAsync, 0);
+end;
+
+{ hộp thoại modal đang mở (Sửa quy tắc, chọn tệp…) hoặc cửa sổ chính đang bị khoá (hộp kết nối tài khoản) – không thể huỷ
+  chủ của nó → dùng cách cũ }
+function TMainForm.CanRebuild: Boolean;
+var
+  i: Integer;
+begin
+  Result := not FRebuilding and Enabled;
+  if not Result then
+    Exit;
+  for i := 0 to Screen.FormCount - 1 do
+    if (Screen.Forms[i] <> Self) and (fsModal in Screen.Forms[i].FormState) then
+      Exit(False);
+  if Screen.ActiveForm <> nil then
+    if (Screen.ActiveForm <> Self) and (fsModal in Screen.ActiveForm.FormState) then
+      Exit(False);
+end;
+
+procedure TMainForm.ReliveAsync(Data: PtrInt);
+var
+  phase: Integer;
+begin
+  FReliveQueued := False;
+  if FQuitting then
+    Exit;
+  if not CanRebuild then
+  begin
+    AskRelaunch;   // cách cũ: hỏi mở lại
+    Exit;
+  end;
+  phase := 0;
+  try
+    I18nInit(Store.Settings.Lang);
+    TranslateLclStrings;
+    UiZoom := Store.Settings.Zoom;
+    phase := RebuildUI;   // 2 = đã huỷ giao diện cũ
+  except
+    on E: Exception do
+    begin
+      if phase < 2 then
+        phase := 2;   // RebuildUI ném lỗi thì không biết đã huỷ tới đâu – coi như giao diện hỏng
+      MessageDlg(AppName, _('Không áp dụng ngay được ngôn ngữ / cỡ chữ mới: ') + E.Message + LineEnding + LineEnding +
+        _('tVideoAuto sẽ mở lại để áp dụng.'), mtWarning, [mbOK], 0);
+      FRelaunch := True;
+      FQuitting := True;
+      Close;
+    end;
+  end;
+end;
+
+{ mục menu tạo bằng NewItem (Owner = nil) không nằm trong cây sở hữu – chỉ nằm trong cây Items của menu }
+procedure AddMenuItems(L: TFPList; M: TMenuItem);
+var
+  j: Integer;
+begin
+  for j := 0 to M.Count - 1 do
+  begin
+    if L.IndexOf(M.Items[j]) < 0 then
+      L.Add(M.Items[j]);
+    AddMenuItems(L, M.Items[j]);
+  end;
+end;
+
+{ huỷ mọi component của form trừ Timer / MovedTimer / khay; xong thì gán nil mọi trường giao diện còn trỏ vào cái đã huỷ }
+procedure TMainForm.DestroyUi;
+var
+  freed: TFPList;
+  keep: TFPList;
+
+  procedure Collect(C: TComponent);
+  var
+    j: Integer;
+  begin
+    freed.Add(C);
+    for j := 0 to C.ComponentCount - 1 do
+      Collect(C.Components[j]);
+    if C is TMenu then
+      AddMenuItems(freed, TMenu(C).Items);
+    if C is TWinControl then
+      for j := 0 to TWinControl(C).ControlCount - 1 do
+        if freed.IndexOf(TWinControl(C).Controls[j]) < 0 then
+          Collect(TWinControl(C).Controls[j]);
+  end;
+
+  function Kept(C: TComponent): Boolean;
+  begin
+    Result := keep.IndexOf(C) >= 0;
+  end;
+
+var
+  i: Integer;
+  p: PPointer;
+  c: TComponent;
+begin
+  freed := TFPList.Create;
+  keep := TFPList.Create;
+  try
+    keep.Add(Timer);
+    keep.Add(MovedTimer);
+    if Tray <> nil then
+      keep.Add(Tray);
+    if TrayMenu <> nil then
+    begin
+      keep.Add(TrayMenu);
+      AddMenuItems(keep, TrayMenu.Items);
+    end;
+    for i := 0 to ComponentCount - 1 do
+      if not Kept(Components[i]) then
+        Collect(Components[i]);
+    // huỷ từ cuối – component huỷ thì tự rời danh sách của chủ (và có thể kéo theo con), nên tìm lại mỗi lượt
+    repeat
+      c := nil;
+      for i := ComponentCount - 1 downto 0 do
+        if not Kept(Components[i]) then
+        begin
+          c := Components[i];
+          Break;
+        end;
+      if c <> nil then
+        c.Free;
+    until c = nil;
+    // control còn gắn vào form mà không thuộc form (hiếm) cũng huỷ
+    for i := ControlCount - 1 downto 0 do
+      if not Kept(Controls[i]) then
+        Controls[i].Free;
+    { xoá con trỏ cũ: trường giao diện (khối FUiFirst…FUiLast – chỉ trường kiểu component) còn trỏ vào component vừa
+      huỷ thì gán nil – BuildUI gán lại cái nó tạo; cái tạo có điều kiện / khi cần (menu link đã đăng, trình cắt…) thành
+      nil thay vì trỏ vào vùng nhớ đã giải phóng. Không quét ngoài khối: số / chuỗi / mảng động không bao giờ bị ghi đè }
+    p := PPointer(@FUiFirst);
+    Inc(p);
+    while PtrUInt(p) < PtrUInt(@FUiLast) do
+    begin
+      if (p^ <> nil) and (freed.IndexOf(p^) >= 0) then
+        p^ := nil;
+      Inc(p);
+    end;
+  finally
+    keep.Free;
+    freed.Free;
+  end;
+  // mảng động chứa component (ngoài khối) – BuildSettings tạo lại; SetPages dựng bằng cách nối thêm nên phải về rỗng
+  SetPages := nil;
+  LblMcpCli := nil;
+  LblLink := nil;
+  LnkMove := nil;
+  LnkAbout := nil;
+end;
+
+{ kiểm tra khối trường giao diện (chạy thử – TVA_RELIVE_LOG): mọi ô giữa FUiFirst và FUiLast là nil hoặc trỏ tới một
+  component còn sống thuộc form – phát hiện trường không phải component lọt vào khối, hoặc con trỏ treo (mục menu tính
+  theo cây Items). Trả về '' nếu ổn, không thì mô tả ô sai đầu tiên }
+function TMainForm.CheckUiFields: string;
+var
+  live: TFPList;
+  p: PPointer;
+  n: Integer;
+
+  procedure Collect(C: TComponent);
+  var
+    j: Integer;
+  begin
+    live.Add(C);
+    for j := 0 to C.ComponentCount - 1 do
+      Collect(C.Components[j]);
+    if C is TMenu then
+      AddMenuItems(live, TMenu(C).Items);
+  end;
+
+begin
+  Result := '';
+  if PtrUInt(@FUiLast) <= PtrUInt(@FUiFirst) then
+    Exit('FUiLast <= FUiFirst');  {noi18n}
+  live := TFPList.Create;
+  try
+    Collect(Self);
+    p := PPointer(@FUiFirst);
+    Inc(p);
+    n := 0;
+    while PtrUInt(p) < PtrUInt(@FUiLast) do
+    begin
+      if (p^ <> nil) and (live.IndexOf(p^) < 0) then
+        Exit(Format('slot %d (offset %d): %p not a live component', [n,  {noi18n}
+          PtrUInt(p) - PtrUInt(Self), p^]));
+      Inc(p);
+      Inc(n);
+    end;
+  finally
+    live.Free;
+  end;
+end;
+
+{ dựng lại giao diện theo ngôn ngữ / cỡ chữ hiện tại; trả về 2 khi xong }
+function TMainForm.RebuildUI: Integer;
+var
+  snap: TUiSnap;
+  ws: TWindowState;
+  procs: TList;
+  clips: TStringList;
+  logTxt, toolsCap: string;
+  toolsClr: TColor;
+  pvSel, pvStep, libScope, i: Integer;
+  pi: TProcItem;
+  it: TListItem;
+begin
+  Result := 0;
+  FRebuilding := True;
+  Timer.Enabled := False;
+  snap := TUiSnap.Create;
+  procs := TList.Create;
+  clips := TStringList.Create;
+  try
+    // 1. chụp trạng thái
+    snap.Capture(Self);
+    ws := WindowState;
+    PvSaveEditor;   // đoạn đang chỉnh ở trình cắt → TProcItem
+    pvSel := FPvSel;
+    pvStep := FPvStep;
+    // danh sách video thẻ Xử lý video chỉ có trong bảng ẩn LvProc: tách TProcItem khỏi dòng (OnDeletion không giải phóng)
+    LvProc.OnDeletion := nil;
+    for i := 0 to LvProc.Items.Count - 1 do
+    begin
+      procs.Add(LvProc.Items[i].Data);
+      LvProc.Items[i].Data := nil;
+    end;
+    ClipNotes.SaveTo(clips);
+    logTxt := MemoLog.Text;
+    toolsCap := LblTools.Caption;
+    toolsClr := LblTools.Font.Color;
+    libScope := FLibScope;
+    Result := 1;
+
+    // 2. huỷ giao diện cũ
+    DisableAutoSizing;
+    {$IFDEF WINDOWS}
+    SendMessage(Handle, WM_SETREDRAW_, 0, 0);   // Windows: không vẽ dở dang trong lúc huỷ / dựng (đỡ nháy)
+    {$ENDIF}
+    try
+      Result := 2;
+      DestroyUi;
+      FPvEdIdx := -1;
+      FSchedStamp := '';   // Lịch đăng: dựng lại danh sách dù Lịch sử chưa đổi
+      FHistStamp := '';
+
+      // 3. dựng lại
+      BuildUI;
+      LoadSettingsUI;
+      // Xử lý video: trả các video vào bảng ẩn (cùng cột như ProcAddFiles)
+      for i := 0 to procs.Count - 1 do
+      begin
+        pi := TProcItem(procs[i]);
+        if pi = nil then
+          Continue;
+        it := LvProc.Items.Add;
+        it.Data := pi;
+        it.Caption := ExtractFileName(pi.Path);
+        it.SubItems.Add(ExtractFilePath(pi.Path));
+        it.SubItems.Add(HumanBytes(pi.Size));
+        it.SubItems.Add('');
+        it.SubItems.Add('');
+        ProcRowUpdate(it);
+      end;
+      procs.Clear;
+      FPvSel := pvSel;
+      FPvStep := pvStep;
+      PvRefreshList;
+      PvShow;
+      ClipNotes.LoadFrom(clips);
+      MemoLog.Text := logTxt;
+      if FBg <> nil then   // việc nền đang chạy: giữ chữ trạng thái; không thì đọc lại phiên bản công cụ (chữ theo ngôn ngữ mới)
+      begin
+        LblTools.Caption := toolsCap;
+        LblTools.Font.Color := toolsClr;
+      end
+      else
+        StartBg(4);
+      RefreshChannels;
+      RefreshRules;
+      RefreshHistory;
+      RefreshAccounts;
+      RefreshVerBtn;
+      FLibScope := libScope;
+      if FLibScan <> nil then   // đang quét Thư viện – luồng chạy tiếp, LibPoll cập nhật
+      begin
+        BtnLibScan.Caption := _('Dừng quét');
+        BtnLibScan.Icon := 'square';
+        BarResize(BtnLibScan.Parent);
+      end
+      else if FLibScanned then
+        LibFill;
+      BtnMonitor.Caption := IfThen((ChanMonitor <> nil) and ChanMonitor.Enabled, _('Theo dõi: BẬT'), _('Theo dõi: TẮT'));
+      if (ChanMonitor <> nil) and ChanMonitor.Enabled then BtnMonitor.Kind := bkOk else BtnMonitor.Kind := bkLight;
+      SetTrayCaptions;
+    finally
+      EnableAutoSizing;
+      {$IFDEF WINDOWS}
+      SendMessage(Handle, WM_SETREDRAW_, 1, 0);
+      RedrawWindow(Handle, nil, 0, RDW_ERASE or RDW_FRAME or RDW_INVALIDATE or RDW_ALLCHILDREN);
+      {$ENDIF}
+    end;
+
+    // 4. khôi phục trạng thái
+    snap.Restore(Self);
+    LoadLangZoomUI;   // ô Ngôn ngữ / Cỡ chữ ở Cài đặt theo giá trị mới, không theo ô cũ
+    FLastVer := -1;   // Hàng đợi vẽ lại ngay ở nhịp đồng hồ kế
+    FYtqVer := -1;
+    PagesChange(nil);
+    TabBar.Sync;
+    RefreshStatus;
+    if WindowState <> ws then
+      WindowState := ws;
+    Application.QueueAsyncCall(@ReliveRepaint, 0);
+    Result := 2;
+  finally
+    for i := 0 to procs.Count - 1 do   // lỗi giữa chừng trước khi trả lại bảng – không rò
+      TObject(procs[i]).Free;
+    procs.Free;
+    clips.Free;
+    snap.Free;
+    FRebuilding := False;
+    Timer.Enabled := True;
+  end;
+end;
+
+{ GTK2: ô nhập / ô chữ nhiều dòng tạo trong lúc cửa sổ đang hiện thì khung bo tròn (TFieldFrame) có thể giữ cỡ mặc
+  và nằm trên ô – đặt lại sau khi bố cục đã xong }
+procedure TMainForm.ReliveRepaint(Data: PtrInt);
+begin
+  if FRebuilding or (Pages = nil) then
+    Exit;
+  SyncFieldFrames(Self);
+  ClipLayout(nil);   // thẻ gợi ý từ bảng tạm lên trên cùng (thẻ Xử lý video đưa khung của nó lên trước khi bố cục xong)
+end;
+
+{ chữ menu khay theo ngôn ngữ hiện tại – khay giữ nguyên khi dựng lại cửa sổ (không chớp biểu tượng) }
+procedure TMainForm.SetTrayCaptions;
+begin
+  if (TrayMenu = nil) or (TrayMenu.Items.Count < 4) then
+    Exit;
+  TrayMenu.Items[0].Caption := _('Mở tVideoAuto');
+  TrayMenu.Items[1].Caption := _('Theo dõi kênh');
+  TrayMenu.Items[3].Caption := _('Thoát (dừng ghi live)');
+  if Tray <> nil then
+    Tray.Hint := AppName;
+end;
+
+{ chạy thử (chỉ khi đặt biến môi trường): TVA_RELANG=en,vi,en · TVA_REZOOM=125,100 · TVA_RELIVE_EVERY=<ms> (mặc định
+  2000) · TVA_RELIVE_LOG=<tệp> ghi mỗi lượt: thời gian dựng, RSS, số việc đang chạy, uifields · TVA_RELIVE_QUIT=<ms>
+  đóng app sau lượt cuối (đo rò bộ nhớ bằng bản -gh) }
+procedure TMainForm.ReliveTestTick;
+var
+  ln, lg, zm, rss: string;
+  p, k: Integer;
+  t0: QWord;
+  sl: TStringList;
+  f: TextFile;
+begin
+  if FReliveSteps = nil then
+  begin
+    lg := GetEnvironmentVariable('TVA_RELANG');
+    zm := GetEnvironmentVariable('TVA_REZOOM');
+    FReliveSteps := TStringList.Create;
+    if (lg = '') and (zm = '') then
+      Exit;
+    sl := TStringList.Create;
+    try
+      sl.CommaText := lg;
+      for k := 0 to sl.Count - 1 do
+        FReliveSteps.Add(sl[k] + '|');
+      sl.CommaText := zm;
+      for k := 0 to sl.Count - 1 do
+        if k < FReliveSteps.Count then
+          FReliveSteps[k] := FReliveSteps[k] + sl[k]
+        else
+          FReliveSteps.Add('|' + sl[k]);
+    finally
+      sl.Free;
+    end;
+    FReliveLog := GetEnvironmentVariable('TVA_RELIVE_LOG');
+    if FReliveLog <> '' then   // khối trường giao diện sau BuildUI lần đầu
+      with TStringList.Create do
+        try
+          Add(Format('start win=%d,%d,%dx%d uifields=%s', [Left, Top, Width, Height, IfThen(CheckUiFields = '', 'ok', CheckUiFields)]));  {noi18n}
+          try
+            SaveToFile(FReliveLog);
+          except
+          end;
+        finally
+          Free;
+        end;
+    FReliveAt := GetTickCount64 + QWord(StrToIntDef(GetEnvironmentVariable('TVA_RELIVE_EVERY'), 2000)) + 3000;
+    Exit;
+  end;
+  if (FReliveSteps.Count = 0) or (GetTickCount64 < FReliveAt) then
+  begin
+    if (FReliveSteps.Count = 0) and (FReliveAt > 0) and (GetEnvironmentVariable('TVA_RELIVE_QUIT') <> '') and
+      (GetTickCount64 > FReliveAt + QWord(StrToIntDef(GetEnvironmentVariable('TVA_RELIVE_QUIT'), 3000))) then
+    begin
+      FReliveAt := 0;
+      FQuitting := True;
+      Close;
+    end;
+    Exit;
+  end;
+  ln := FReliveSteps[0];
+  FReliveSteps.Delete(0);
+  p := Pos('|', ln);
+  lg := Copy(ln, 1, p - 1);
+  zm := Copy(ln, p + 1, MaxInt);
+  if lg <> '' then
+    Store.Settings.Lang := lg;
+  if zm <> '' then
+    Store.Settings.Zoom := StrToIntDef(zm, Store.Settings.Zoom);
+  t0 := GetTickCount64;
+  ReliveAsync(0);
+  rss := '';
+  {$IFDEF LINUX}
+  sl := TStringList.Create;
+  try
+    try
+      sl.LoadFromFile('/proc/self/status');  {noi18n}
+      for k := 0 to sl.Count - 1 do
+        if Copy(sl[k], 1, 6) = 'VmRSS:' then  {noi18n}
+          rss := Trim(Copy(sl[k], 7, MaxInt));
+    except
+    end;
+  finally
+    sl.Free;
+  end;
+  {$ENDIF}
+  if FReliveLog <> '' then
+  begin
+    AssignFile(f, FReliveLog);
+    try
+      if FileExists(FReliveLog) then
+        Append(f)
+      else
+        Rewrite(f);
+      WriteLn(f, Format('step lang=%s zoom=%d ms=%d rss=%s running=%d live=%d done=%d procs=%d clips=%d comps=%d win=%d,%d,%dx%d uifields=%s',  {noi18n}
+        [CurLang, UiZoom, GetTickCount64 - t0, rss, JobMgr.CountState([jsRunning, jsProcessing, jsUploading]),
+        JobMgr.CountLive, JobMgr.CountState([jsDone]), LvProc.Items.Count, ClipNotes.Count, ComponentCount, Left, Top, Width, Height,
+        IfThen(CheckUiFields = '', 'ok', CheckUiFields)]));
+      CloseFile(f);
+    except
+    end;
+  end;
+  FReliveAt := GetTickCount64 + QWord(StrToIntDef(GetEnvironmentVariable('TVA_RELIVE_EVERY'), 2000));
 end;
 
 procedure TMainForm.StartUpdCheck(Manual: Boolean);
@@ -8590,6 +9118,8 @@ end;
 
 procedure TMainForm.ClipLayout(Sender: TObject);
 begin
+  if FRebuilding then
+    Exit;   // đang dựng lại giao diện – thanh trạng thái / thẻ gợi ý có thể đã huỷ
   if ClipNotes <> nil then
   begin
     ClipNotes.BottomGap := StatusBar.Height;

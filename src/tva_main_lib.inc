@@ -11,10 +11,13 @@ var
   bar: TPanel;
   i: Integer;
 begin
-  FLibHist := TStringList.Create;
-  FLibHist.Sorted := True;
-  FLibHist.Duplicates := dupIgnore;
-  FLibGroups := TStringList.Create;
+  if FLibHist = nil then   // trạng thái – giữ nguyên khi dựng lại giao diện (đổi ngôn ngữ / cỡ chữ)
+  begin
+    FLibHist := TStringList.Create;
+    FLibHist.Sorted := True;
+    FLibHist.Duplicates := dupIgnore;
+    FLibGroups := TStringList.Create;
+  end;
   bar := MkBar(TsLibrary);
   BtnLibScan := MkBtn(bar, _('Quét lại'), 'scan-search', bkPrimary, @LibScan);
   BtnLibScan.Hint := _('Tìm lại file video trong các thư mục quét (chạy nền, chỉ đọc tên, dung lượng, ngày)');
@@ -140,7 +143,8 @@ begin
   for i := 0 to LibSortMenu.Items.Count - 1 do
     LibSortMenu.Items[i].RadioItem := LibSortMenu.Items[i].Caption <> '-';
   LibDirMenu := TTvaPopup.Create(Self);
-  FLibScope := 0;
+  if not FBuilt then
+    FLibScope := 0;
   ApplyLibView;
 end;
 

@@ -54,8 +54,8 @@ English interface names.
 **Portable mode (USB stick):** create an empty file named `portable.txt` next to `tVideoAuto.exe` → all data (channels,
 settings, history, tools) is kept in the `data\` folder right beside it.
 
-**Language / text size:** the two buttons in the top bar (**VI / EN** and the **Aa** button, from 90 to 175%). The app
-restarts itself to apply the change.
+**Language / text size:** the two buttons in the top bar (**VI / EN** and the **Aa** button, from 90 to 175%). Applies
+instantly, no restart – downloads, live recordings and uploads keep running, and the current tab and anything you typed stay as they are.
 
 ## 2. Main window
 

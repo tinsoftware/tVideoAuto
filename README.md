@@ -82,7 +82,7 @@ Phát triển bởi **tinsoftware** · https://tinsoftware.net · tinsoftware89@
 - **Lịch theo dõi kênh** chung theo thứ & giờ, VD `T2-T6 18:00-23:59; T7+CN` (hoặc `Mon-Fri 19:00-23:00`) – ngoài lịch app
   tạm nghỉ, không kiểm tra kênh; mỗi kênh vẫn có khung giờ riêng (cùng cú pháp), video mới có lịch tải riêng.
 - **Chạy nền** ở khay hệ thống, hàng đợi có giới hạn song song, lịch sử tải, cửa sổ chỉ cho chạy một phiên.
-- **Tiếng Việt / English** và **cỡ chữ** (90–175%) đổi ngay bằng 2 nút trên thanh đầu – app tự mở lại để áp dụng; nút / tiêu đề
+- **Tiếng Việt / English** và **cỡ chữ** (90–175%) đổi bằng 2 nút trên thanh đầu – áp dụng ngay, không mở lại app (việc đang tải / ghi live vẫn chạy); nút / tiêu đề
   hộp thoại hệ thống cũng theo ngôn ngữ đã chọn. Giao diện theo nhận diện tinsoftware, hiển thị đúng ở màn hình 125–150%.
 - **Lịch sự với nền tảng** (tránh bị giới hạn tạm thời): tối đa N việc tải cùng lúc trên *một* nền tảng (mặc định 2), các việc
   bắt đầu so le 2–5 giây, video của kênh theo dõi được ưu tiên trước việc thêm tay, giãn cách các lần hỏi cùng nền tảng (mặc định 2 giây), tải cả kênh có nghỉ giữa các video; nền tảng

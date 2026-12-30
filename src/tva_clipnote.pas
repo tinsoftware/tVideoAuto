@@ -68,6 +68,9 @@ type
     function Count: Integer;
     { ghi link thật của thẻ có link rút gọn / chia sẻ }
     procedure SetAlt(const AUrl, AAlt: string);
+    { chụp / dựng lại các thẻ đang hiện (dựng lại cửa sổ chính khi đổi ngôn ngữ / cỡ chữ): mỗi dòng "link<TAB>nền tảng<TAB>link thật<TAB>lúc thêm" }
+    procedure SaveTo(L: TStrings);
+    procedure LoadFrom(L: TStrings);
     property BottomGap: Integer read FBottomGap write FBottomGap;   // khoảng cách tới đáy vùng chứa (thanh trạng thái)
     property OnDownload: TClipUrlEvent read FOnDownload write FOnDownload;
   end;
@@ -432,6 +435,39 @@ begin
   for i := 0 to FCards.Count - 1 do
     if SameText(TClipCard(FCards[i]).Url, AUrl) then
       TClipCard(FCards[i]).FAlt := AAlt;
+end;
+
+procedure TClipNotes.SaveTo(L: TStrings);
+var
+  i: Integer;
+  c: TClipCard;
+begin
+  L.Clear;
+  for i := 0 to FCards.Count - 1 do
+  begin
+    c := TClipCard(FCards[i]);
+    if not c.FDone then
+      L.Add(c.FUrl + #9 + c.FSite + #9 + c.FAlt + #9 + FloatToStr(c.FAdded));
+  end;
+end;
+
+procedure TClipNotes.LoadFrom(L: TStrings);
+var
+  i: Integer;
+  f: TStringArray;
+  c: TClipCard;
+begin
+  for i := 0 to L.Count - 1 do
+  begin
+    f := L[i].Split([#9]);
+    if (Length(f) < 4) or Has(f[0]) then
+      Continue;
+    c := TClipCard.CreateCard(Self, FHost, f[0], f[1]);
+    c.FAlt := f[2];
+    c.FAdded := StrToFloatDef(f[3], Now);
+    FCards.Add(c);
+  end;
+  Layout;
 end;
 
 function TClipNotes.Count: Integer;

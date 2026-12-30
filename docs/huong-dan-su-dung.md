@@ -50,7 +50,7 @@ Trang sản phẩm: https://tinsoftware.net/app/tvideoauto · Hỗ trợ: tinsof
 **Bản portable (mang theo USB):** tạo file trống tên `portable.txt` cạnh `tVideoAuto.exe` → mọi dữ liệu (kênh, cài đặt,
 lịch sử, công cụ) nằm trong thư mục `data\` ngay bên cạnh.
 
-**Đổi ngôn ngữ / cỡ chữ:** 2 nút trên thanh đầu (**VI / EN** và nút **Aa**, từ 90 tới 175%). App tự mở lại để áp dụng.
+**Đổi ngôn ngữ / cỡ chữ:** 2 nút trên thanh đầu (**VI / EN** và nút **Aa**, từ 90 tới 175%). Áp dụng ngay, không cần mở lại app – việc đang tải / ghi live / tải lên vẫn chạy tiếp, thẻ và ô đang gõ giữ nguyên.
 
 ## 2. Màn hình chính
 

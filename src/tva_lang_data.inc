@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4603] of string = (
+  EMB_EN: array[0..4607] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -1669,6 +1669,8 @@ const
     'No extra processing.',
     'Không xử lý thử được: ',
     'Could not process the test: ',
+    'Không áp dụng ngay được ngôn ngữ / cỡ chữ mới: ',
+    'Couldn''t apply the new language / text size right away: ',
     'Không đăng video trùng nội dung đã đăng lên cùng kênh',
     'Don''t post videos that duplicate content already posted to the same channel',
     'Không đăng – chỉ lưu (xem ở Lịch sử)',
@@ -3829,6 +3831,8 @@ const
     'tVideoAuto runs entirely on this computer. Your channel list, history and YouTube accounts stay on this computer and are never sent to tinsoftware.',
     'tVideoAuto sẽ mở lại bản đang dùng. Bạn có thể tải bản mới từ trang phát hành.',
     'tVideoAuto will reopen the current version. You can download the new version from the release page.',
+    'tVideoAuto sẽ mở lại để áp dụng.',
+    'tVideoAuto will restart to apply it.',
     'tVideoAuto sẽ tự tải bộ cài của Microsoft, cài (không cần quyền quản trị) rồi mở lại app.',
     'tVideoAuto will download Microsoft''s installer, install it (no admin rights needed) and restart.',
     'tVideoAuto trả lỗi HTTP %d.',
@@ -4441,8 +4445,8 @@ const
     'Video format',
     'Đối tượng sử dụng (Audience)',
     'Audience',
-    'Đổi nhanh bằng nút trên thanh đầu. App tự mở lại để áp dụng.',
-    'Quick switch in the top bar. The app restarts to apply.',
+    'Đổi nhanh bằng nút trên thanh đầu. Áp dụng ngay, không cần mở lại app.',
+    'Quick switch in the top bar. Applies instantly – no restart needed.',
     'Đổi sang MP4 (không nén lại, giữ nguyên chất lượng)',
     'Convert to MP4 (no re-encoding, original quality)',
     'Đổi sang MP4…',
