@@ -7490,7 +7490,7 @@ msgstr ""
 msgid "video không có tiếng"
 msgstr ""
 
-#: src/tva_preflight.pas:206 src/tva_thumb.pas:179 src/tva_thumb.pas:310 src/tva_thumb.pas:826
+#: src/tva_preflight.pas:206 src/tva_thumb.pas:179 src/tva_thumb.pas:310 src/tva_thumb.pas:883
 msgid "Chưa có ffmpeg."
 msgstr ""
 
@@ -8454,7 +8454,7 @@ msgstr ""
 msgid "Không lấy được khung hình từ video."
 msgstr ""
 
-#: src/tva_thumb.pas:340 src/tva_thumb.pas:349 src/tva_thumb.pas:1016 src/tva_thumb.pas:1027
+#: src/tva_thumb.pas:340 src/tva_thumb.pas:349 src/tva_thumb.pas:1087 src/tva_thumb.pas:1098
 msgid "ffmpeg không tạo được ảnh bìa."
 msgstr ""
 

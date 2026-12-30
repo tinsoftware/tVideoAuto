@@ -623,12 +623,69 @@ begin
   Result := Format('0x%.2X%.2X%.2X', [rr, gg, bb]);   {noi18n}
 end;
 
+{ nền bố cục 1: một khung hình KHÁC khung chính (cách ≥ 10% thời lượng / 2 giây), lấy 4 mốc ngẫu nhiên trong 8–92% video,
+  chọn mốc có FrameScore cao nhất (nét, không tối đen / trắng xoá) → làm mờ + phủ tối. Video quá ngắn / không đọc được → -1 }
+function BgFrameTime(const Ff, Video: string; At: Double): Double;
+var
+  dur, t, sc, best: Double;
+  i, tries: Integer;
+begin
+  Result := -1;
+  dur := FFDuration(Video);
+  if dur < 4 then
+    Exit;
+  best := 0.05;
+  tries := 0;
+  for i := 1 to 12 do
+  begin
+    t := dur * (0.08 + Random * 0.84);
+    if Abs(t - At) < Max(2, dur * 0.1) then
+      Continue;
+    Inc(tries);
+    sc := FrameScore(Ff, Video, t);
+    if sc > best then
+    begin
+      best := sc;
+      Result := t;
+    end;
+    if tries >= 4 then
+      Break;
+  end;
+end;
+
+{ bản dòng lệnh không có phông của app (chưa từng mở bản giao diện) → phông đậm của hệ thống, để đo chữ cho emoji và vẽ đúng.
+  Linux / BSD: fc-match; Windows: Arial Bold / Segoe UI Bold; macOS: Arial Bold. Không có → '' (drawtext tự chọn, emoji bỏ). }
+function SysBoldFont: string;
+const
+  CANDS: array[0..5] of string = ('C:\Windows\Fonts\arialbd.ttf', 'C:\Windows\Fonts\segoeuib.ttf',
+    '/System/Library/Fonts/Supplemental/Arial Bold.ttf', '/Library/Fonts/Arial Bold.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf');   {noi18n}
+var
+  o, fc: string;
+  c: string;
+begin
+  Result := '';
+  fc := ExeSearch('fc-match', GetEnvironmentVariable('PATH'));   {noi18n}
+  if fc <> '' then
+    if RunCapture(fc, ['-f', '%{file}', 'sans-serif:bold'], o, 10000) = 0 then   {noi18n}
+    begin
+      o := Trim(o);
+      if FileExists(o) and (AnsiEndsText('.ttf', o) or AnsiEndsText('.otf', o)) then
+        Exit(o);
+    end;
+  for c in CANDS do
+    if FileExists(c) then
+      Exit(c);
+end;
+
 function ThumbRenderEx(const Video: string; At: Double; const Text: string; const Opts: TThumbOpts; const OutJpg: string;
   out Err: string): Boolean;
 const
   FSIZES: array[0..9] of Integer = (124, 112, 100, 92, 84, 76, 68, 60, 54, 48);
 var
-  ff, o, vf, font, fontB, t, ln, tx, lineClr: string;
+  ff, o, vf, font, fontB, t, ln, tx, lineClr, BgChain: string;
+  bgAt: Double;
+  bgIn: Boolean;
   th: TThumbTheme;
   w, h, lay, shape, rx, rw, fs, maxc, maxl, i, n, lh, y0, mg, bandH: Integer;
   lines, tmps: TStringList;
@@ -838,6 +895,8 @@ begin
   lay := Opts.Layout;
   if (lay < 0) or (lay >= THUMB_LAYOUTS) then
     lay := IfThen(t <> '', 1, 0);
+  bgIn := False;
+  bgAt := -1;
   // vạch ngăn cách (bố cục 1): màu chủ đạo của chính khung hình, chọn ngẫu nhiên trong vài màu nổi bật – khung không màu thì màu nhấn của chủ đề
   lineClr := th.Acc;
   if lay = 1 then
@@ -845,8 +904,16 @@ begin
     lineClr := FrameAccent(ff, Video, At);
     if lineClr = '' then
       lineClr := th.Acc;
+    // nền: khung hình khác của video, làm mờ + phủ tối (không còn nền một màu); không có khung khác → chính khung này
+    bgAt := BgFrameTime(ff, Video, At);
+    if bgAt < 0 then
+      bgAt := At;
+    bgIn := True;
   end;
   mg := IfThen(shape = THUMB_SHAPE_WIDE, 48, 64);
+  // nền mờ tối từ khung hình thứ 2 (input 1): mờ mạnh, giảm bão hoà, phủ đen 45% – chữ trắng viền đen vẫn rõ
+  BgChain := Format('[1:v]setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,boxblur=28:3,' +
+    'eq=brightness=-0.12:saturation=0.75,drawbox=x=0:y=0:w=iw:h=ih:color=black@0.45:t=fill,setsar=1[bg];', [w, h, w, h]);   {noi18n}
   // ---- nền + khung hình theo bố cục; vùng chữ (rx, rw) – chữ đặt dưới (y0 < 0) hoặc trên
   center := False;
   case lay of
@@ -856,18 +923,18 @@ begin
         // chữ lớn bên trái trên nền màu, khung hình chiếm 54% bên phải, vạch màu nhấn ngăn cách
         // setpts=PTS-STARTPTS: nền màu bắt đầu ở 0, khung hình (bản ghi live TS / FLV) có mốc lệch → không đưa về 0 thì
         // khung xuất ra là nền trống, chưa có hình
-        vf := Format('color=c=%s:s=%dx%d:d=1[bg];[0:v]setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
+        vf := Format(BgChain + '[0:v]setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
           '[bg][fg]overlay=%d:0,drawbox=x=%d:y=0:w=10:h=%d:color=%s:t=fill',
-          [th.Panel, w, h, w * 54 div 100, h, w * 54 div 100, h, w - w * 54 div 100, w - w * 54 div 100 - 10, h, lineClr]);   {noi18n}
+          [ w * 54 div 100, h, w * 54 div 100, h, w - w * 54 div 100, w - w * 54 div 100 - 10, h, lineClr]);   {noi18n}
         rx := mg;
         rw := w - w * 54 div 100 - 10 - 2 * mg;
       end
       else
       begin
         // dọc / vuông: chữ trên nền màu, khung hình phía dưới
-        vf := Format('color=c=%s:s=%dx%d:d=1[bg];[0:v]setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
+        vf := Format(BgChain + '[0:v]setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
           '[bg][fg]overlay=0:%d,drawbox=x=0:y=%d:w=%d:h=10:color=%s:t=fill',
-          [th.Panel, w, h, w, h * 64 div 100, w, h * 64 div 100, h - h * 64 div 100, h - h * 64 div 100 - 10, w, lineClr]);   {noi18n}
+          [ w, h * 64 div 100, w, h * 64 div 100, h - h * 64 div 100, h - h * 64 div 100 - 10, w, lineClr]);   {noi18n}
         rx := mg;
         rw := w - 2 * mg;
         center := True;
@@ -897,6 +964,8 @@ begin
   fontB := AssetFile(ResFontBodyBold, 'Exo2-Bold.ttf');
   if font = '' then
     font := fontB;
+  if font = '' then
+    font := SysBoldFont;
   lines := TStringList.Create;
   tmps := TStringList.Create;
   try
@@ -995,13 +1064,15 @@ begin
     end;
     // hình emoji: thêm đầu vào ảnh + overlay đúng chỗ
     args := ['-hide_banner', '-loglevel', 'error', '-ss', FormatFloat('0.###', At, DotFmt), '-i', Video];
+    if bgIn then   // input 1 = khung hình nền (bố cục 1)
+      args := Concat(args, ['-ss', FormatFloat('0.###', bgAt, DotFmt), '-i', Video]);
     for k := 0 to High(ovl) do
       args := Concat(args, ['-i', ovl[k].F]);
     if Length(ovl) > 0 then
     begin
       vf := vf + '[e0]';
       for k := 0 to High(ovl) do
-        vf := vf + Format(';[%d:v]scale=%d:%d[ei%d];[e%d][ei%d]overlay=%d:%d', [k + 1, ovl[k].W, ovl[k].H, k, k, k, ovl[k].X, ovl[k].Y]) +
+        vf := vf + Format(';[%d:v]scale=%d:%d[ei%d];[e%d][ei%d]overlay=%d:%d', [k + 1 + Ord(bgIn), ovl[k].W, ovl[k].H, k, k, k, ovl[k].X, ovl[k].Y]) +
           IfThen(k < High(ovl), Format('[e%d]', [k + 1]), '');   {noi18n}
     end;
     vf := vf + badge;   // nhãn góc vẽ sau cùng – emoji dòng trên không che nhãn LIVE / MỚI

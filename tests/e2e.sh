@@ -18,6 +18,8 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CLI=$ROOT/bin/tvacli
 W=$(mktemp -d)
+# thư mục tạm riêng: không dùng phông app đã giải nén từ lần mở bản giao diện trước (máy CI sạch không có) – AssetDir theo TMPDIR
+mkdir -p "$W/tmp"; export TMPDIR="$W/tmp"
 PORT=${TVA_TEST_PORT:-8790}
 export NO_PROXY=127.0.0.1 no_proxy=127.0.0.1
 export TVA_DATA=$W/data TVA_LANG=vi

@@ -7489,7 +7489,7 @@ msgstr "landscape video – this destination shows vertical 9:16 (add a Vertical
 msgid "video không có tiếng"
 msgstr "video has no audio"
 
-#: src/tva_preflight.pas:206 src/tva_thumb.pas:179 src/tva_thumb.pas:310 src/tva_thumb.pas:826
+#: src/tva_preflight.pas:206 src/tva_thumb.pas:179 src/tva_thumb.pas:310 src/tva_thumb.pas:883
 msgid "Chưa có ffmpeg."
 msgstr "ffmpeg isn't installed yet."
 
@@ -8453,7 +8453,7 @@ msgstr "no public video found – the post is private, deleted or requires sign-
 msgid "Không lấy được khung hình từ video."
 msgstr "Couldn't read frames from the video."
 
-#: src/tva_thumb.pas:340 src/tva_thumb.pas:349 src/tva_thumb.pas:1016 src/tva_thumb.pas:1027
+#: src/tva_thumb.pas:340 src/tva_thumb.pas:349 src/tva_thumb.pas:1087 src/tva_thumb.pas:1098
 msgid "ffmpeg không tạo được ảnh bìa."
 msgstr "ffmpeg couldn't create the thumbnail."
 
