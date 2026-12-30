@@ -521,12 +521,114 @@ begin
   Files.Add(Result);
 end;
 
+{ màu vạch ngăn cách lấy từ khung hình: ảnh 48×27 RGB → gom theo sắc độ (12 nhóm × 30°), mỗi điểm nặng theo độ bão hoà × độ sáng;
+  chọn NGẪU NHIÊN một trong ≤ 3 sắc độ nổi bật (≥ 35% nhóm mạnh nhất) rồi đẩy thành màu tươi (bão hoà 0,8, sáng 0,96) cho nổi trên nền.
+  Khung gần như xám / đen trắng → '' (giữ màu nhấn của chủ đề). }
+function FrameAccent(const Ff, Video: string; At: Double): string;
+const
+  AW = 48; AH = 27;
+var
+  tmp, o: string;
+  fs: TFileStream;
+  buf: array of Byte;
+  wsum, hsum: array[0..11] of Double;
+  i, b, n, best, pick: Integer;
+  r, g, bl, mx, mn, d, hh, wt, top: Double;
+  cand: array of Integer;
+  rr, gg, bb: Integer;
+
+  procedure HsvToRgb(Hd, S0, V0: Double);
+  var
+    c, x, m, r1, g1, b1: Double;
+  begin
+    c := V0 * S0;
+    x := c * (1 - Abs(Frac(Hd / 120) * 2 - 1));
+    m := V0 - c;
+    case Trunc(Hd / 60) mod 6 of
+      0: begin r1 := c; g1 := x; b1 := 0; end;
+      1: begin r1 := x; g1 := c; b1 := 0; end;
+      2: begin r1 := 0; g1 := c; b1 := x; end;
+      3: begin r1 := 0; g1 := x; b1 := c; end;
+      4: begin r1 := x; g1 := 0; b1 := c; end;
+    else
+      begin r1 := c; g1 := 0; b1 := x; end;
+    end;
+    rr := EnsureRange(Round((r1 + m) * 255), 0, 255);
+    gg := EnsureRange(Round((g1 + m) * 255), 0, 255);
+    bb := EnsureRange(Round((b1 + m) * 255), 0, 255);
+  end;
+
+begin
+  Result := '';
+  buf := nil;
+  tmp := DataDir + 'thumb-acc-' + IntToHex(Random($FFFFFF), 6) + '.rgb';
+  try
+    if RunCapture(Ff, ['-hide_banner', '-loglevel', 'error', '-ss', FormatFloat('0.###', At, DotFmt), '-i', Video, '-frames:v', '1',
+      '-vf', Format('scale=%d:%d,format=rgb24', [AW, AH]), '-f', 'rawvideo', '-y', tmp], o, 60000) <> 0 then   {noi18n}
+      Exit;
+    if not FileExists(tmp) then
+      Exit;
+    fs := TFileStream.Create(tmp, fmOpenRead or fmShareDenyNone);
+    try
+      SetLength(buf, fs.Size);
+      if Length(buf) > 0 then
+        fs.ReadBuffer(buf[0], Length(buf));
+    finally
+      fs.Free;
+    end;
+  finally
+    DeleteFile(tmp);
+  end;
+  n := Length(buf) div 3;
+  if n < AW * AH div 2 then
+    Exit;
+  FillChar(wsum, SizeOf(wsum), 0);
+  FillChar(hsum, SizeOf(hsum), 0);
+  for i := 0 to n - 1 do
+  begin
+    r := buf[i * 3] / 255; g := buf[i * 3 + 1] / 255; bl := buf[i * 3 + 2] / 255;
+    mx := Max(r, Max(g, bl)); mn := Min(r, Min(g, bl)); d := mx - mn;
+    if (mx < 0.15) or (d < 0.12) then
+      Continue;   // tối quá / gần xám – không có sắc độ rõ
+    if mx = r then hh := 60 * (g - bl) / d
+    else if mx = g then hh := 60 * ((bl - r) / d + 2)
+    else hh := 60 * ((r - g) / d + 4);
+    if hh < 0 then hh := hh + 360;
+    wt := (d / mx) * mx;   // bão hoà × độ sáng
+    b := Trunc(hh / 30) mod 12;
+    wsum[b] := wsum[b] + wt;
+    hsum[b] := hsum[b] + wt * hh;
+  end;
+  best := 0;
+  for b := 1 to 11 do
+    if wsum[b] > wsum[best] then
+      best := b;
+  top := wsum[best];
+  if top < n * 0.04 then
+    Exit;   // khung gần như không màu
+  cand := nil;
+  for b := 0 to 11 do
+    if wsum[b] >= top * 0.35 then
+      cand := Concat(cand, [b]);
+  while Length(cand) > 3 do   // giữ 3 nhóm mạnh nhất
+  begin
+    pick := 0;
+    for i := 1 to High(cand) do
+      if wsum[cand[i]] < wsum[cand[pick]] then
+        pick := i;
+    Delete(cand, pick, 1);
+  end;
+  pick := cand[Random(Length(cand))];
+  HsvToRgb(hsum[pick] / wsum[pick], 0.8, 0.96);
+  Result := Format('0x%.2X%.2X%.2X', [rr, gg, bb]);   {noi18n}
+end;
+
 function ThumbRenderEx(const Video: string; At: Double; const Text: string; const Opts: TThumbOpts; const OutJpg: string;
   out Err: string): Boolean;
 const
   FSIZES: array[0..9] of Integer = (124, 112, 100, 92, 84, 76, 68, 60, 54, 48);
 var
-  ff, o, vf, font, fontB, t, ln, tx: string;
+  ff, o, vf, font, fontB, t, ln, tx, lineClr: string;
   th: TThumbTheme;
   w, h, lay, shape, rx, rw, fs, maxc, maxl, i, n, lh, y0, mg, bandH: Integer;
   lines, tmps: TStringList;
@@ -736,6 +838,14 @@ begin
   lay := Opts.Layout;
   if (lay < 0) or (lay >= THUMB_LAYOUTS) then
     lay := IfThen(t <> '', 1, 0);
+  // vạch ngăn cách (bố cục 1): màu chủ đạo của chính khung hình, chọn ngẫu nhiên trong vài màu nổi bật – khung không màu thì màu nhấn của chủ đề
+  lineClr := th.Acc;
+  if lay = 1 then
+  begin
+    lineClr := FrameAccent(ff, Video, At);
+    if lineClr = '' then
+      lineClr := th.Acc;
+  end;
   mg := IfThen(shape = THUMB_SHAPE_WIDE, 48, 64);
   // ---- nền + khung hình theo bố cục; vùng chữ (rx, rw) – chữ đặt dưới (y0 < 0) hoặc trên
   center := False;
@@ -748,7 +858,7 @@ begin
         // khung xuất ra là nền trống, chưa có hình
         vf := Format('color=c=%s:s=%dx%d:d=1[bg];[0:v]setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
           '[bg][fg]overlay=%d:0,drawbox=x=%d:y=0:w=10:h=%d:color=%s:t=fill',
-          [th.Panel, w, h, w * 54 div 100, h, w * 54 div 100, h, w - w * 54 div 100, w - w * 54 div 100 - 10, h, th.Acc]);   {noi18n}
+          [th.Panel, w, h, w * 54 div 100, h, w * 54 div 100, h, w - w * 54 div 100, w - w * 54 div 100 - 10, h, lineClr]);   {noi18n}
         rx := mg;
         rw := w - w * 54 div 100 - 10 - 2 * mg;
       end
@@ -757,7 +867,7 @@ begin
         // dọc / vuông: chữ trên nền màu, khung hình phía dưới
         vf := Format('color=c=%s:s=%dx%d:d=1[bg];[0:v]setpts=PTS-STARTPTS,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d[fg];' +
           '[bg][fg]overlay=0:%d,drawbox=x=0:y=%d:w=%d:h=10:color=%s:t=fill',
-          [th.Panel, w, h, w, h * 64 div 100, w, h * 64 div 100, h - h * 64 div 100, h - h * 64 div 100 - 10, w, th.Acc]);   {noi18n}
+          [th.Panel, w, h, w, h * 64 div 100, w, h * 64 div 100, h - h * 64 div 100, h - h * 64 div 100 - 10, w, lineClr]);   {noi18n}
         rx := mg;
         rw := w - 2 * mg;
         center := True;
