@@ -8,6 +8,7 @@ program tva;
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
+  {$IFDEF WINDOWS}Windows,{$ENDIF}
   Interfaces, Forms, Dialogs, SysUtils, tva_sys,
   tva_brand, tva_cli, tva_startup, tva_ui, tva_i18n, tva_model, tva_update, tva_license, tva_kitlink, tva_nativehost, tva_main;
 
@@ -33,6 +34,10 @@ begin
   end;
 end;
 
+{$IFDEF WINDOWS}
+function AllowSetForegroundWindow(dwProcessId: DWORD): BOOL; stdcall; external 'user32.dll';   {noi18n}
+{$ENDIF}
+
 { ghi yêu cầu "hiện cửa sổ" vào hộp thư rồi chờ phiên đang chạy nhận (xoá tệp) }
 function ForwardToRunning: Boolean;
 var
@@ -46,6 +51,11 @@ begin
   f := InboxPut('', '', True, pg);
   if f = '' then
     Exit;
+  {$IFDEF WINDOWS}
+  // ASFW_ANY: phiên này (vừa được mở, đang ở trước) cho phiên đang chạy đưa cửa sổ lên trước – không có thì Windows chỉ nháy
+  // nút trên thanh tác vụ, cửa sổ vẫn nằm dưới trình duyệt khi bấm "Mở trong app"
+  AllowSetForegroundWindow(DWORD(-1));
+  {$ENDIF}
   for i := 1 to 40 do
   begin
     Sleep(100);
