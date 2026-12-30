@@ -826,9 +826,9 @@ begin
     own := p.Own;
     t1 := ExtractFileName(p.Path);
     if p.Probed and p.Info.Ok then
-      t2 := ShortDur(p.Info.Dur) + ' · ' + HumanBytes(FileSizeOf(p.Path))
+      t2 := ShortDur(p.Info.Dur) + ' · ' + HumanBytes(p.Size)
     else
-      t2 := HumanBytes(FileSizeOf(p.Path));
+      t2 := HumanBytes(p.Size);
     if own then
       t3 := PvCutText(p) + ' · ' + PvFmtText(p) + ' · ' + PvPostText(p)
     else
@@ -1234,7 +1234,7 @@ begin
     end
     else
     begin
-      t := ExtractFileName(p.Path) + LineEnding + ExtractFileDir(p.Path) + LineEnding + HumanBytes(FileSizeOf(p.Path));
+      t := ExtractFileName(p.Path) + LineEnding + ExtractFileDir(p.Path) + LineEnding + HumanBytes(p.Size);
       if p.Probed and p.Info.Ok then
         t := t + ' · ' + ShortDur(p.Info.Dur) + IfThen(p.Info.W > 0, Format(' · %d×%d', [p.Info.W, p.Info.H]), '');
       LblPvSrc.Caption := t;

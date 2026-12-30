@@ -2511,18 +2511,40 @@ begin
       Format(_('tự tải lên lại lúc %s.'), [FormatDateTime('hh":"nn dd"/"mm', at)]));
 end;
 
+var
+  GDueStamp: string;        // history.jsonl (giờ sửa + cỡ) lần quét hẹn đăng lại trước
+  GDueNext: TDateTime;      // hẹn sớm nhất còn ở tương lai – chưa tới thì không đọc lại Lịch sử
+
+function HistStampOf: string;
+var
+  sr: TSearchRec;
+begin
+  Result := '';
+  if FindFirst(HistFile, faAnyFile, sr) = 0 then
+  begin
+    Result := IntToStr(sr.Time) + ':' + IntToStr(sr.Size);
+    FindClose(sr);
+  end;
+end;
+
 function TJobMgr.QueueDueUploads: Integer;
 var
   items: THistItems;
   h: THistItem;
-  at: TDateTime;
+  at, nxt: TDateTime;
   r: TRule;
-  rname, done, id: string;
+  rname, done, id, st: string;
   del, busy: Boolean;
   i: Integer;
 begin
   Result := 0;
-  items := HistLoad(2000, '"retry"');   // chạy mỗi phút trên luồng giao diện – chỉ phân tích dòng có hẹn đăng lại
+  // chạy mỗi phút trên luồng giao diện: Lịch sử không đổi và chưa tới hẹn sớm nhất → không đọc lại (file tới 8 MB)
+  st := HistStampOf;
+  if (st <> '') and (st = GDueStamp) and (Now < GDueNext) then
+    Exit;
+  nxt := IncDay(Now, 1);   // không có hẹn nào: vẫn xem lại mỗi ngày (giờ máy đổi…)
+  items := HistLoad(2000, '"retry"');   // chỉ phân tích dòng có hẹn đăng lại
+  try
   for h in items do
   begin
     if (h.RetryAt = '') or h.Deleted then
@@ -2533,7 +2555,11 @@ begin
       StrToIntDef(Copy(h.RetryAt, 18, 2), 0), 0, at) then
       at := Now;   // hỏng → thử ngay
     if at > Now then
+    begin
+      if at < nxt then
+        nxt := at;
       Continue;
+    end;
     if not FileExists(h.FilePath) then
     begin
       HistSetRetry(h.Time, h.FilePath, '', '', '');   // file đã bị xoá / chuyển đi → bỏ hẹn
@@ -2550,7 +2576,10 @@ begin
       Unlock;
     end;
     if busy then
+    begin
+      nxt := Min(nxt, IncMinute(Now, 1));   // đang đăng file này – phút sau xem lại
       Continue;
+    end;
     rname := h.RetryRule;
     done := '';
     del := False;
@@ -2582,6 +2611,11 @@ begin
     else
       Event(Format(_('Đã qua giờ đặt lại hạn mức YouTube – tự tải lên lại: %s'), [IfThen(h.Title <> '', h.Title, ExtractFileName(h.FilePath))]));
     Inc(Result);
+  end;
+  finally
+    // việc vừa xếp sẽ tự ghi hẹn mới (QuotaHold) → Lịch sử đổi → lần sau đọc lại
+    GDueStamp := HistStampOf;
+    GDueNext := nxt;
   end;
 end;
 

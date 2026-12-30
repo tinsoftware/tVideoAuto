@@ -62,6 +62,8 @@ type
     CutMode: Integer;       // 0 cả video · 1 đoạn hay nhất · 2 tự chọn đoạn
     Cut: TCutState;         // số / độ dài đoạn hay nhất + các đoạn đã chọn (tva_hldlg)
     PostRule: string;       // xong thì đăng theo quy tắc ('' = chỉ lưu)
+    SizeB: Int64;           // cỡ file đã đọc (-1 = chưa) – không hỏi ổ đĩa mỗi lần vẽ danh sách
+    function Size: Int64;
   end;
 
   { Xử lý video › Xuất: khung hình thẻ thành phẩm / bản chạy thử vài giây (tva_main_proc.inc) }
@@ -3490,8 +3492,31 @@ var
   rows: TJobRows;
   r: TJobRow;
   fileOk, cards: Boolean;
-  st: string;
+  st, topKey: string;
+  selKeys: TStringList;
+
+  function KeyOf(Data: Pointer): string;   // dòng bảng → "thời gian|file" (theo FHist cũ, trước khi nạp lại)
+  var
+    k: PtrInt;
+  begin
+    Result := '';
+    k := PtrInt(Data) - 1;
+    if (Data <> nil) and (k >= 0) and (k <= High(FHist)) then
+      Result := FHist[k].Time + '|' + FHist[k].FilePath;
+  end;
+
 begin
+  // kiểu bảng: giữ các dòng đang chọn + vị trí cuộn qua lần dựng lại (theo thời gian + file, không theo vị trí)
+  selKeys := TStringList.Create;
+  topKey := '';
+  if LvHistory.Visible then
+  begin
+    for it in LvHistory.Items do
+      if it.Selected and (KeyOf(it.Data) <> '') then
+        selKeys.Add(KeyOf(it.Data));
+    if LvHistory.TopItem <> nil then
+      topKey := KeyOf(LvHistory.TopItem.Data);
+  end;
   h := HistLoad(2000);
   FHist := h;
   SetLength(FHistRowId, Length(h));
@@ -3718,9 +3743,26 @@ begin
         LvHistory.Items.EndUpdate;
     end;
     if cards then
-      FHistList.SetRows(rows);
+      FHistList.SetRows(rows)
+    else if (selKeys.Count > 0) or (topKey <> '') then
+    begin
+      for it in LvHistory.Items do
+        if it.Data <> nil then
+        begin
+          st := FHist[PtrInt(it.Data) - 1].Time + '|' + FHist[PtrInt(it.Data) - 1].FilePath;
+          if selKeys.IndexOf(st) >= 0 then
+            it.Selected := True;
+          if (topKey <> '') and (st = topKey) then
+          begin
+            // cuộn về dòng trên cùng cũ: đưa dòng cuối trang rồi dòng đó vào tầm nhìn
+            LvHistory.Items[Min(LvHistory.Items.Count - 1, it.Index + LvHistory.VisibleRowCount - 1)].MakeVisible(False);
+            it.MakeVisible(False);
+          end;
+        end;
+    end;
   finally
     keys.Free;
+    selKeys.Free;
   end;
 end;
 
@@ -4013,21 +4055,9 @@ begin
     LblStatus.Font.Color := ClrText;
   LblStatus.Caption := s;
   TsQueue.Caption := _('Hàng đợi') + IfThen(live + vod + wait > 0, Format(' (%d)', [live + Max(0, vod) + wait]), '');
-  ForceDirectories(Store.Settings.OutputDir);
-  freeB := DiskFreeOf(Store.Settings.OutputDir, total);   // macOS / Linux: cả dung lượng ổ
-  if freeB <= 0 then
-  begin
-    freeB := DiskFree(0);
-    total := 0;
-  end;
-  {$IFDEF WINDOWS}
-  i := Ord(UpCase(Store.Settings.OutputDir[1])) - Ord('A') + 1;
-  if (i >= 1) and (i <= 26) then
-  begin
-    freeB := DiskFree(i);
-    total := DiskSize(i);
-  end;
-  {$ENDIF}
+  // số đo của luồng nền (tva_library) – không chạm ổ lưu trên luồng giao diện; chưa đo xong thì bỏ qua lần này
+  if not DiskSpaceCached(Store.Settings.OutputDir, freeB, total) then
+    Exit;
   // ổ còn dưới 10% (hoặc dưới 2 lần ngưỡng giữ trống) → ô tFolderAudit nổi bật, gợi ý dọn ổ
   if (total > 0) and ((freeB * 10 < total) or (freeB < Int64(Max(1024, Store.Settings.MinFreeMB)) * 2 * 1024 * 1024)) then
     Promo.SetWarn(True, _('Ổ sắp đầy – tìm thư mục chiếm chỗ'))
@@ -4622,9 +4652,6 @@ begin
       RefreshChannels;
     RefreshStatus;
   end;
-  if FTick mod 20 = 0 then
-    if JobMgr.CountState([jsDone]) > 0 then
-      ; // giữ trong hàng đợi để người dùng xem – lịch sử làm mới khi chuyển thẻ
   PollUpdate;
   // TVA_SCROLL=<px>: cuộn trang Cài đặt khi chụp ảnh (VD xem mục Telegram) – sau khi cửa sổ đã hiện
   if (FTick = 3) and (GetEnvironmentVariable('TVA_SCROLL') <> '') and (SetNav.ActivePage <> nil) then
@@ -4633,8 +4660,8 @@ begin
   begin
     LblMcp.Caption := _('Trên máy này: ') + McpLocalStatus + IfThen(ProActive, '', ' · ' + _('cần PRO'));
     LblMcpRemote.Caption := _('Từ xa: ') + McpRemoteStatus;
-    if FTick mod 10 = 0 then
-      McpCliRefresh;   // người dùng vừa cài / sửa cấu hình trợ lý AI bên ngoài
+    if (FTick mod 10 = 0) and (SetNav.ActivePage = TPanel(SetPages[6].Parent)) then
+      McpCliRefresh;   // chỉ khi đang xem trang Trợ lý AI (đọc ~10 file cấu hình, có file vài MB)
   end;
   if (LblTg <> nil) and (Pages.ActivePage = TsSettings) then
   begin
@@ -4843,8 +4870,12 @@ begin
   end;
   if FBg <> nil then
   begin
-    FBg.WaitFor;
-    FreeAndNil(FBg);
+    // việc nền còn chạy (chờ đăng nhập Google tới 5 phút, tải công cụ / mô hình lớn): không chờ khi thoát –
+    // tiến trình kết thúc sẽ dừng luồng; không giải phóng đối tượng luồng vẫn đang dùng
+    if FBg.Finished then
+      FreeAndNil(FBg)
+    else
+      FBg := nil;
   end;
 end;
 
@@ -4971,7 +5002,8 @@ begin
   k := FThumbIdx.IndexOf(FN);   // đã nạp → không hỏi ổ đĩa nữa
   if k >= 0 then
     Exit(PtrInt(FThumbIdx.Objects[k]));
-  if not FileExists(FN) then
+  // không hỏi ổ mỗi lần làm mới: kết quả đã biết của luồng kiểm tra nền (chưa biết → thử nạp, lỗi thì lần sau thử lại)
+  if not FileExistsCached(FN) then
     Exit;
   png := TPortableNetworkGraphic.Create;
   bmp := TBitmap.Create;
@@ -4982,13 +5014,20 @@ begin
       bmp.Canvas.StretchDraw(Rect(0, 0, bmp.Width, bmp.Height), png);
       Result := ThumbImages.Add(bmp, nil);
     except
-      Result := 0;
+      Exit(0);   // chưa có / đang ghi dở (ảnh bìa vừa tải) – không nhớ lỗi, lần sau nạp lại
     end;
   finally
     bmp.Free;
     png.Free;
   end;
   FThumbIdx.AddObject(FN, TObject(PtrInt(Result)));
+end;
+
+function TProcItem.Size: Int64;
+begin
+  if SizeB = 0 then   // 0 = chưa đọc (đối tượng mới); file rỗng thật thì đọc lại – không đáng kể
+    SizeB := FileSizeOf(Path);
+  Result := SizeB;
 end;
 
 { kiểu xem hàng đợi: 0 chi tiết (dòng cao + chấm trạng thái) · 1 rút gọn (ít cột, dòng thấp) · 2 ảnh bìa }
@@ -7007,7 +7046,9 @@ var
   selKeys: TStringList;
 begin
   if FileExists(HistFile) then
-    stamp := IntToStr(FileAge(HistFile)) + ':' + IntToStr(FileSizeOf(HistFile)) + ':' + FormatDateTime('hhnn', Now)
+    // thẻ đang mở: dựng lại mỗi phút (vạch "bây giờ", mục vừa qua giờ); thẻ ẩn: chỉ khi Lịch sử đổi / mỗi giờ (số chờ đăng trên thẻ)
+    stamp := IntToStr(FileAge(HistFile)) + ':' + IntToStr(FileSizeOf(HistFile)) + ':' +
+      IfThen(Pages.ActivePage = TsSched, FormatDateTime('hhnn', Now), FormatDateTime('hh', Now))
   else
     stamp := '-';
   if (stamp = FSchedStamp) or (FWkDrag >= 0) then   // đang kéo thẻ ở lịch tuần: không dựng lại (chỉ số thẻ phải giữ nguyên)
@@ -9353,7 +9394,8 @@ end;
 procedure TMainForm.TrayShow(Sender: TObject);
 begin
   Show;
-  WindowState := wsNormal;
+  if WindowState = wsMinimized then   // đang phóng to thì giữ nguyên (mở app lần 2 / extension gọi hiện cửa sổ)
+    WindowState := wsNormal;
   BringToFront;
 end;
 

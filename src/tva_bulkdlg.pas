@@ -115,6 +115,7 @@ begin
       it.SubItems.Add(u);
       it.SubItems.Add(st);
       it.Checked := on;
+      it.Data := Pointer(PtrInt(n + 1));   // nhớ tình trạng – bấm ô tích không phải dò lại Hàng đợi / Lịch sử
       FKeys.Add(k);
     end;
     LblSum.Tag := dup;
@@ -148,11 +149,10 @@ begin
   begin
     if Lv.Items[i].Checked then
       Inc(n);
-    if Assigned(StateFn) then
-      case StateFn(Lv.Items[i].SubItems[1]) of
-        1: Inc(q);
-        2: Inc(h);
-      end;
+    case PtrInt(Lv.Items[i].Data) - 1 of
+      1: Inc(q);
+      2: Inc(h);
+    end;
   end;
   LblSum.Caption := Format(_('Sẵn sàng %d · trùng %d · đang trong Hàng đợi %d · đã tải %d'), [n, LblSum.Tag, q, h]);
   (OkButton as TTvaButton).Caption := Format(_('Tải %d video'), [n]);

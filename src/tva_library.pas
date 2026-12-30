@@ -137,6 +137,9 @@ type
 function FileExistsCached(const FN: string): Boolean;
 { tăng mỗi khi luồng nền biết thêm kết quả khác với điều đã trả – giao diện so số này để vẽ lại }
 function FileCheckVersion: Integer;
+{ dung lượng ổ của thư mục – số đo gần nhất (luồng nền đo lại mỗi 15 giây, đổi thư mục thì đo ngay); False = chưa đo xong.
+  Không tạo thư mục, không chạm ổ trên luồng giao diện (ổ mạng / USB rớt → không đơ) }
+function DiskSpaceCached(const Dir: string; out FreeB, Total: Int64): Boolean;
 
 implementation
 
@@ -942,7 +945,101 @@ begin
   end;
 end;
 
+type
+  TDiskThread = class(TThread)
+  protected
+    procedure Execute; override;
+  end;
+
+var
+  GDsLock: TRTLCriticalSection;
+  GDsDir: string;          // thư mục đang theo dõi
+  GDsFor: string;          // thư mục của số đo hiện có
+  GDsFree, GDsTotal: Int64;
+  GDsEvent: PRTLEvent;
+  GDsThread: TDiskThread;
+
+procedure DiskMeasure(const Dir: string; out FreeB, Total: Int64);
+var
+  d: string;
+  {$IFDEF WINDOWS}i: Integer;{$ENDIF}
+begin
+  d := Dir;
+  FreeB := DiskFreeOf(d, Total);   // macOS / Linux: cả dung lượng ổ
+  // thư mục chưa có: đo thư mục cha gần nhất còn tồn tại
+  while (FreeB <= 0) and (d <> '') and (ExtractFileDir(ExcludeTrailingPathDelimiter(d)) <> d) do
+  begin
+    d := ExtractFileDir(ExcludeTrailingPathDelimiter(d));
+    FreeB := DiskFreeOf(d, Total);
+  end;
+  if FreeB <= 0 then
+  begin
+    FreeB := DiskFree(0);
+    Total := 0;
+  end;
+  {$IFDEF WINDOWS}
+  if Dir <> '' then
+  begin
+    i := Ord(UpCase(Dir[1])) - Ord('A') + 1;
+    if (i >= 1) and (i <= 26) then
+    begin
+      FreeB := DiskFree(i);
+      Total := DiskSize(i);
+    end;
+  end;
+  {$ENDIF}
+end;
+
+procedure TDiskThread.Execute;
+var
+  d: string;
+  f, t: Int64;
+begin
+  while not Terminated do
+  begin
+    EnterCriticalSection(GDsLock);
+    d := GDsDir;
+    LeaveCriticalSection(GDsLock);
+    if d <> '' then
+    begin
+      DiskMeasure(d, f, t);
+      EnterCriticalSection(GDsLock);
+      GDsFor := d;
+      GDsFree := f;
+      GDsTotal := t;
+      LeaveCriticalSection(GDsLock);
+    end;
+    RTLEventWaitFor(GDsEvent, 15000);
+    RTLEventResetEvent(GDsEvent);
+  end;
+end;
+
+function DiskSpaceCached(const Dir: string; out FreeB, Total: Int64): Boolean;
+var
+  changed: Boolean;
+begin
+  EnterCriticalSection(GDsLock);
+  try
+    changed := Dir <> GDsDir;
+    GDsDir := Dir;
+    Result := GDsFor = Dir;
+    FreeB := GDsFree;
+    Total := GDsTotal;
+    if GDsThread = nil then
+    begin
+      GDsEvent := RTLEventCreate;
+      GDsThread := TDiskThread.Create(False);
+      GDsThread.FreeOnTerminate := False;
+    end;
+  finally
+    LeaveCriticalSection(GDsLock);
+  end;
+  if changed then
+    RTLEventSetEvent(GDsEvent);
+end;
+
 initialization
+  InitCriticalSection(GDsLock);
   InitCriticalSection(GFcLock);
   GFcKnown := TStringList.Create;
   GFcKnown.Sorted := True;

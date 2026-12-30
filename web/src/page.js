@@ -93,7 +93,7 @@ export const T = {
     save: 'TẢI MP4',
     saveImg: 'ẢNH BÌA',
     saveAud: 'ÂM THANH',
-    mx: { av1: 'AV1 – máy này có thể không mở được, nên tải bản HD', conv: 'chuyển cho máy này (lâu hơn)', convIng: 'Đang chuyển cho máy này', convFail: 'Không chuyển được trên máy này – hãy tải bản HD hoặc dùng bản máy tính.', tag: 'ghép trên trình duyệt', get: 'Đang tải', join: 'Đang ghép hình + tiếng…', enc: 'Đang chuyển MP3', done: 'Đã lưu', fail: 'Không ghép được trên trình duyệt này – hãy tải bản HD hoặc dùng bản máy tính.', mp3fail: 'Trình duyệt này không chuyển được MP3 – hãy tải bản M4A.', hint: 'Bản Full HD: Facebook để hình và tiếng riêng – trang tải cả hai rồi ghép ngay trên máy bạn (không mã hoá lại, máy chủ không lưu). Video dài cần nhiều bộ nhớ.' },
+    mx: { av1: 'AV1 – máy này có thể không mở được, nên tải bản HD', conv: 'chuyển cho máy này (lâu hơn)', convIng: 'Đang chuyển cho máy này', convFail: 'Không chuyển được trên máy này – hãy tải bản HD hoặc dùng bản máy tính.', tag: 'ghép trên trình duyệt', get: 'Đang tải', join: 'Đang ghép hình + tiếng…', enc: 'Đang chuyển MP3', done: 'Đã lưu', fail: 'Không ghép được trên trình duyệt này – hãy tải bản HD hoặc dùng bản máy tính.', mp3fail: 'Trình duyệt này không chuyển được MP3 – hãy tải bản M4A.', big: 'Video lớn (%s) – ghép trên iPhone / iPad có thể hết bộ nhớ và đóng trang. Vẫn thử?', hint: 'Bản Full HD: Facebook để hình và tiếng riêng – trang tải cả hai rồi ghép ngay trên máy bạn (không mã hoá lại, máy chủ không lưu). Video dài cần nhiều bộ nhớ.' },
     hd: 'TẢI MP4 HD',
     notes: { ythd: 'Đây là chất lượng YouTube có sẵn liền tiếng. Full HD / 4K cần ghép hình + tiếng → dùng bản máy tính.', ytnovid: 'YouTube chưa cho máy chủ tải video này – tải ảnh bìa ở đây, video dùng bản máy tính.', ytlive: 'Đang phát trực tiếp – ghi live bằng bản máy tính.' },
     langBtn: 'English',
@@ -202,7 +202,7 @@ export const T = {
     save: 'DOWNLOAD MP4',
     saveImg: 'THUMBNAIL',
     saveAud: 'AUDIO',
-    mx: { av1: 'AV1 – this device may not play it, get the HD version', conv: 'converted for this device (slower)', convIng: 'Converting for this device', convFail: 'Couldn’t convert on this device – get the HD version or use the desktop app.', tag: 'merged in your browser', get: 'Downloading', join: 'Merging video + audio…', enc: 'Converting to MP3', done: 'Saved', fail: 'Couldn’t merge in this browser – download the HD version or use the desktop app.', mp3fail: 'This browser can’t convert to MP3 – download the M4A.', hint: 'Full HD: Facebook keeps video and audio separate – the page downloads both and merges them on your device (no re-encoding, nothing stored on the server). Long videos need more memory.' },
+    mx: { av1: 'AV1 – this device may not play it, get the HD version', conv: 'converted for this device (slower)', convIng: 'Converting for this device', convFail: 'Couldn’t convert on this device – get the HD version or use the desktop app.', tag: 'merged in your browser', get: 'Downloading', join: 'Merging video + audio…', enc: 'Converting to MP3', done: 'Saved', fail: 'Couldn’t merge in this browser – download the HD version or use the desktop app.', mp3fail: 'This browser can’t convert to MP3 – download the M4A.', big: 'Large video (%s) – merging on iPhone / iPad may run out of memory and close the page. Try anyway?', hint: 'Full HD: Facebook keeps video and audio separate – the page downloads both and merges them on your device (no re-encoding, nothing stored on the server). Long videos need more memory.' },
     hd: 'DOWNLOAD MP4 HD',
     notes: { ythd: 'This is the quality YouTube serves with sound built in. Full HD / 4K needs video + audio merged → use the desktop app.', ytnovid: 'YouTube didn’t let our server download this video – grab the thumbnail here, use the desktop app for the video.', ytlive: 'This is a live stream – record it with the desktop app.' },
     langBtn: 'Tiếng Việt',
@@ -438,7 +438,9 @@ export function renderPage(lang, slug = '') {
   const home = pathOf(t.lang, '');
   const other = pathOf(t.lang === 'en' ? 'vi' : 'en', slug);
   const title = pl ? t.lpTitle(pl.name) : t.title;
-  const desc = pl ? t.lpDesc(pl.name, pt.note) : t.desc;
+  // mô tả SEO ≤ 155 ký tự (Google cắt phần dư): cắt ở khoảng trắng gần nhất, thêm …
+  const fit = (x) => (x.length <= 155 ? x : x.slice(0, x.lastIndexOf(' ', 152)).replace(/[\s,.;:–-]+$/, '') + '…');
+  const desc = fit(pl ? t.lpDesc(pl.name, pt.note) : t.desc);
   const h1 = pl ? t.lpH1(pl.name) : t.h1;
   const lead = pl ? pt.note : t.lead;
   const fbs = slug === 'facebook' ? t.fbs : null;
@@ -521,11 +523,12 @@ const sp=new URLSearchParams(location.search),q=sp.get('url'),qe=sp.get('e');if(
 const AV1=(()=>{try{if(window.MediaSource&&MediaSource.isTypeSupported('video/mp4; codecs="av01.0.08M.08"'))return true;return !!document.createElement('video').canPlayType('video/mp4; codecs="av01.0.08M.08"')}catch(e){return false}})();
 const fname=(j,sfx)=>(String(j.title||j.id).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\\x20-\\x7e]+/g,' ').replace(/[\\/:*?"<>|\\n\\r]+/g,' ').trim().slice(0,80)||'video')+' ['+j.id+']'+sfx;
 const lbl=(a,t)=>{a.lastChild.textContent=t};
-const mx=async(a,x,j)=>{if(a.dataset.busy)return;a.dataset.busy=1;const old=a.lastChild.textContent;try{const M=await import('/merge.js');let gv=0,ga=0,tv=0,ta=0;const pr=()=>lbl(a,C.mx.get+(tv+ta?' '+Math.min(99,Math.round((gv+ga)*100/(tv+ta)))+'%':' '+Math.round((gv+ga)/1e6)+' MB')+'…');
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),big=x=>IOS&&(x.size||0)>350e6&&!confirm(C.mx.big.replace('%s',Math.round(x.size/1e6)+' MB'));
+const mx=async(a,x,j)=>{if(a.dataset.busy||big(x))return;a.dataset.busy=1;const old=a.lastChild.textContent;try{const M=await import('/merge.js');let gv=0,ga=0,tv=0,ta=0;const pr=()=>lbl(a,C.mx.get+(tv+ta?' '+Math.min(99,Math.round((gv+ga)*100/(tv+ta)))+'%':' '+Math.round((gv+ga)/1e6)+' MB')+'…');
 const [vb,ab]=await Promise.all([M.fetchBuf(x.url,(g,t)=>{gv=g;tv=t;pr()}),M.fetchBuf(x.mergeUrl,(g,t)=>{ga=g;ta=t;pr()})]);lbl(a,C.mx.join);await new Promise(r=>setTimeout(r,30));
 M.saveBlob(new Blob([M.muxFmp4(vb,ab)],{type:'video/mp4'}),fname(j,'-'+(x.q||'hd')+'.mp4'));lbl(a,C.mx.done+' ✓')}catch(e){console.log(e);say('err',C.mx.fail);lbl(a,old)}finally{delete a.dataset.busy}};
 // máy không phát được AV1 (iPhone…): tải hình + tiếng rồi chuyển AV1 → H.264 ngay trên máy (WebCodecs, giải AV1 bằng WebAssembly khi cần)
-const tc=async(a,x,j)=>{if(a.dataset.busy)return;a.dataset.busy=1;const old=a.lastChild.textContent;try{const M=await import('/merge.js');let gv=0,ga=0,tv=0,ta=0;const pr=()=>lbl(a,C.mx.get+(tv+ta?' '+Math.min(99,Math.round((gv+ga)*100/(tv+ta)))+'%':' '+Math.round((gv+ga)/1e6)+' MB')+'…');
+const tc=async(a,x,j)=>{if(a.dataset.busy||big(x))return;a.dataset.busy=1;const old=a.lastChild.textContent;try{const M=await import('/merge.js');let gv=0,ga=0,tv=0,ta=0;const pr=()=>lbl(a,C.mx.get+(tv+ta?' '+Math.min(99,Math.round((gv+ga)*100/(tv+ta)))+'%':' '+Math.round((gv+ga)/1e6)+' MB')+'…');
 const [vb,ab]=await Promise.all([M.fetchBuf(x.url,(g,t)=>{gv=g;tv=t;pr()}),M.fetchBuf(x.mergeUrl,(g,t)=>{ga=g;ta=t;pr()})]);
 const blob=await M.toH264(vb,ab,p=>lbl(a,C.mx.convIng+' '+Math.round(p*100)+'%…'));M.saveBlob(blob,fname(j,'-'+(x.q||'hd')+'.mp4'));lbl(a,C.mx.done+' ✓')}catch(e){console.log(e);say('err',C.mx.convFail);lbl(a,old)}finally{delete a.dataset.busy}};
 const mp3=async(a,x,j)=>{if(a.dataset.busy)return;a.dataset.busy=1;const old=a.lastChild.textContent;try{const M=await import('/merge.js');const b=await M.fetchBuf(x.url,(g,t)=>lbl(a,C.mx.get+(t?' '+Math.round(g*100/t)+'%':'')+'…'));

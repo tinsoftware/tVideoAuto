@@ -8,6 +8,52 @@
 const
   WK_MIN_AHEAD = 15;   // phút
 
+type
+  { đổi giờ công khai trên YouTube ở luồng nền (mạng chậm / bị chặn không làm đơ app); xong thì ghi Lịch sử –
+    thẻ Lịch đăng tự dựng lại khi history.jsonl đổi }
+  TSchMoveThread = class(TThread)
+  private
+    FX: TSchedItem;
+    FAt: TDateTime;
+    FVid: string;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(const X: TSchedItem; const Vid: string; At: TDateTime);
+  end;
+
+constructor TSchMoveThread.Create(const X: TSchedItem; const Vid: string; At: TDateTime);
+begin
+  FX := X;
+  FVid := Vid;
+  FAt := At;
+  FreeOnTerminate := True;
+  inherited Create(False);
+end;
+
+procedure TSchMoveThread.Execute;
+var
+  err, iso, t: string;
+begin
+  try
+    t := IfThen(FX.H.PostTitle <> '', FX.H.PostTitle, FX.H.Title);
+    if not YtSetPublishAt(FX.H.YtAcc, FVid, FAt, err) then
+    begin
+      JobMgr.Event('⚠ ' + _('Không đổi được giờ công khai trên YouTube: ') + err + ' – ' + t);
+      Exit;
+    end;
+    iso := SchedIso(FAt);
+    HistSetYt(FX.H.Time, FX.H.FilePath, FormatDateTime('yyyy-mm-dd"T"hh":"nn":"ss', FAt), FX.H.YtAcc);
+    if FX.Waiting then
+      HistSetRetry(FX.H.Time, FX.H.FilePath, iso, FX.H.RetryRule, FX.H.RetryDests);
+    HistSetSched(FX.H.Time, FX.H.FilePath, iso, FX.H.SchedRule);
+    JobMgr.Event(Format(_('Đã dời lịch đăng “%s” sang %s'), [t, FormatDateTime('hh:nn dd/mm', FAt)]));
+  except
+    on E: Exception do
+      JobMgr.Event('⚠ ' + _('Không đổi được giờ công khai trên YouTube: ') + E.Message);
+  end;
+end;
+
 function TMainForm.WeekX0: Integer;
 begin
   Result := S(56);
@@ -363,13 +409,18 @@ begin
           Inc(i);
         vid := Copy(x.H.Upload, p + 9, i - p - 9);
       end;
-      if (vid = '') or not YtSetPublishAt(x.H.YtAcc, vid, At, err) then
+      if vid = '' then
       begin
         Screen.Cursor := crDefault;
-        MessageDlg(AppName, _('Không đổi được giờ công khai trên YouTube: ') + IfThen(vid = '', x.H.Upload, err), mtWarning, [mbOK], 0);
+        MessageDlg(AppName, _('Không đổi được giờ công khai trên YouTube: ') + x.H.Upload, mtWarning, [mbOK], 0);
         Exit;
       end;
-      HistSetYt(x.H.Time, x.H.FilePath, FormatDateTime('yyyy-mm-dd"T"hh":"nn":"ss', At), x.H.YtAcc);
+      // gọi YouTube ở luồng nền rồi mới ghi Lịch sử (đổi được thì cả nơi còn chờ cũng dời theo)
+      TSchMoveThread.Create(x, vid, At);
+      JobMgr.Event(Format(_('Đang đổi giờ công khai trên YouTube: “%s” → %s'), [IfThen(x.H.PostTitle <> '', x.H.PostTitle, x.H.Title),
+        FormatDateTime('hh:nn dd/mm', At)]));
+      FSchedSel := -1;   // Lịch sử đổi khi YouTube trả lời → danh sách xếp lại
+      Exit;
     end;
     if x.Waiting then
       HistSetRetry(x.H.Time, x.H.FilePath, iso, x.H.RetryRule, x.H.RetryDests);
