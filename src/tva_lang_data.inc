@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4593] of string = (
+  EMB_EN: array[0..4603] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -2067,6 +2067,8 @@ const
     'Buy a license',
     'Muốn YouTube tự thử 3 ảnh: Ctrl + bấm đánh dấu 3 ảnh rồi bấm Lưu 3 ảnh cho Test & Compare.',
     'To let YouTube test 3 thumbnails: Ctrl + click to mark 3, then click Save 3 for Test & Compare.',
+    'Màu đổi theo từng video.',
+    'Colors change for each video.',
     'Máy chưa có Microsoft Edge WebView2 Runtime – thành phần Windows mà Trình duyệt trong app cần.',
     'Microsoft Edge WebView2 Runtime is not installed – the Windows component the in-app browser needs.',
     'Máy chủ',
@@ -2577,6 +2579,8 @@ const
     'After 7 days it compares the view growth with other videos to tell whether the new thumbnail did better. Needs the video file still on this computer and ≥ 5 measured videos.',
     'Sau … giờ: số giờ 1–720, VD 3. Vào lúc: giờ:phút theo giờ máy, VD 20:00 – còn dưới 15 phút thì sang hôm sau.',
     'After … hours: 1–720, e.g. 3. At: hour:minute in this computer''s time, e.g. 20:00 – less than 15 minutes away moves to the next day.',
+    'Short dọc ra ảnh dọc.',
+    'Vertical Shorts get a vertical image.',
     'Shorts / Reels / TikTok: 15–60 giây.',
     'Shorts / Reels / TikTok: 15–60 seconds.',
     'So dấu vân tay hình ảnh với video đã đăng qua tVideoAuto lên cùng tài khoản – nhận ra cả khi đã cắt bớt, đổi độ phân giải.',
@@ -3249,8 +3253,12 @@ const
     'Runs 2 minutes after the app starts, then every 6 hours (also --watch); log: cleanup-log.csv in the data folder.',
     'Tự chọn',
     'Manual',
+    'Tự chọn (ngẫu nhiên)',
+    'Random',
     'Tự chọn đoạn',
     'Pick segments',
+    'Tự chọn: mỗi video bốc một bộ màu khác nhau.',
+    'Random: each video gets a different color set.',
     'Tự cài menu lệnh "/" cho bot',
     'Set the bot''s "/" command menu automatically',
     'Tự cập nhật yt-dlp',
@@ -3467,6 +3475,8 @@ const
     'Preview & clean up now',
     'Xem trước kết quả',
     'Result preview',
+    'Xem trước minh hoạ – ảnh thật dùng khung hình đẹp nhất của video.',
+    'Illustrative preview – the real thumbnail uses the video''s best frame.',
     'Xem, tìm, ghi hình camera mọi hãng trên một màn hình (ONVIF / RTSP), sức khoẻ camera & đầu ghi.',
     'View, search and record cameras of any brand on one screen (ONVIF / RTSP), camera & NVR health.',
     'Xoay 180°',

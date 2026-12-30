@@ -395,8 +395,8 @@ begin
     f.Section(_('Chữ, chủ đề, khổ'));
     f.EText := f.AddEdit(_('Chữ trên ảnh'), Title, _('Viết *chữ* để tô màu nhấn. Trống = không chữ. Cỡ chữ tự co cho vừa (≤ 3 dòng).') + ' ' +
       _('Dấu > là xuống hàng: Món ngon>Mỗi ngày>Tập 1 → 3 dòng đúng như viết.'));
-    SetLength(th, THUMB_THEMES);
-    for i := 0 to THUMB_THEMES - 1 do
+    SetLength(th, THUMB_THEME_CHOICES);
+    for i := 0 to THUMB_THEME_CHOICES - 1 do
       th[i] := ThumbThemeName(i);
     f.CTheme := f.AddCombo(_('Chủ đề'), th, 0);
     f.CShape := f.AddCombo(_('Khổ ảnh'), [ThumbShapeName(0), ThumbShapeName(1), ThumbShapeName(2), ThumbShapeName(3)], 0,

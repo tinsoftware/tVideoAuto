@@ -685,7 +685,8 @@ themselves (no stretching, no black bars).
   **Line breaks with `>`**: `Daily>Recipes>Part 1` → 3 lines *Daily* / *Recipes* / *Part 1* exactly as written (up to 5 lines; the app only shrinks the font,
   it doesn't re-wrap); a line with `*…*` gets the accent color.
   **Emoji** (🐸 🔥 ❤️ ✅ 🇻🇳…) are drawn **in color** in place – Noto emoji images (Google) are downloaded once when needed and reused; with no internet at render time the emoji are left out (no empty boxes).
-- **Thumbnail theme** – color set: *Default* · *Live selling* · *Food* · *Gaming / entertainment* · *Vlog / travel* · *News*.
+- **Layout preview**: right below the thumbnail fields an illustrative preview shows how the image will look – change the theme, layout, shape, text or corner badge and it updates instantly (the real thumbnail uses the video's best frame).
+- **Thumbnail theme** – color set: *Default* · *Live selling* · *Food* · *Gaming / entertainment* · *Vlog / travel* · *News* · *Random* – each video gets a different color set, so thumbnails don't all look alike.
 - **Thumbnail layout**: *Auto* (with text → Big text + frame) · *Full frame, text below* · *Big text + frame* (text column on a color panel,
   frame on the right – vertical: text on top, frame below) · *Full frame, text on color* · *Color border, text on top*.
 - **Thumbnail shape**: *Auto (by video)* – **short vertical / square** videos (≤ 3 min – Shorts, Reels, TikTok) → **vertical 1080×1920**, long / landscape
@@ -729,7 +730,7 @@ units), with a notification. **7 days** later the app compares its day 2–7 vie
 the new thumbnail *did better* or *no better*. Each video is swapped once; the video file must still be on this computer (not with *Delete
 the local file after a successful upload*).
 
-Command line: `tVideoAuto-cli --thumb <video> [--text "text *accent*"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out image.jpg]`;
+Command line: `tVideoAuto-cli --thumb <video> [--text "text *accent*"] [--theme 0-6] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out image.jpg]` (`--theme 6` = random);
 add `--variants 8` = 8 options into the `--out` folder.
 
 ### Duplicate content check
@@ -1003,7 +1004,7 @@ tVideoAuto-cli --stats [--days 30] [--csv stats.csv]  # cross-platform stats (0 
 tVideoAuto-cli --ai-suggest <file> [--title ".."] [--target "YouTube Shorts"]   # suggest 5 titles, a description, hashtags (Anthropic API key in Settings)
 tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # suggest highlights (to cut: --process "highlights=3x45;crop=9:16")
 tVideoAuto-cli --preflight <file> [--loudness]                # pre-upload check: each destination's rules (+ LUFS loudness); exit 1 = refused somewhere
-tVideoAuto-cli --thumb <file> [--text "text"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--variants 8] [--out …]   # Thumbnail: best frame, several layouts
+tVideoAuto-cli --thumb <file> [--text "text"] [--theme 0-6] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--variants 8] [--out …]   # Thumbnail: best frame, several layouts
 tVideoAuto-cli --cleanup [--dry-run]                  # Auto disk cleanup per Settings (--dry-run: list only)
 tVideoAuto-cli --diag [file.zip] [--no-links]         # Diagnostics file for support (no tokens, cookies or passwords)
 tVideoAuto-cli --import channels.csv | --export channels.csv

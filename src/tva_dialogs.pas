@@ -100,7 +100,7 @@ function LibRenameDialog(AOwner: TComponent; Count: Integer; var Tpl: string; Pr
 implementation
 
 uses
-  tva_brand, tva_ui, tva_sys, tva_i18n, tva_update, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, tva_proform, tva_history, tva_ytstats, tva_postsched, tva_highlight, tva_thumb, tva_dmquota, LazUTF8;
+  tva_brand, tva_ui, tva_sys, tva_i18n, tva_update, tva_youtube, tva_uploaders, tva_proc, tva_telegram, tva_license, tva_proform, tva_history, tva_ytstats, tva_postsched, tva_highlight, tva_thumb, tva_thumbmock, tva_dmquota, LazUTF8;
 
 { TFieldForm }
 
@@ -724,7 +724,12 @@ type
     Specs: TStringList;
     EFolder, EFile, ETitle, FTarget: TEdit;
     LPrev: TLabel;
+    { xem trước bố cục ảnh bìa: đổi chủ đề / bố cục / khổ / chữ / nhãn → vẽ lại ngay }
+    Mock: TThumbMock;
+    MkTheme, MkLay, MkShape: TTvaCombo;
+    MkText, MkBadge: TEdit;
     destructor Destroy; override;
+    procedure MockChange(Sender: TObject);
     procedure ProcPick(Sender: TObject);
     procedure ProcEdit(Sender: TObject);
     procedure TplChange(Sender: TObject);
@@ -739,6 +744,12 @@ destructor TRuleForm.Destroy;
 begin
   Specs.Free;
   inherited Destroy;
+end;
+
+procedure TRuleForm.MockChange(Sender: TObject);
+begin
+  if Mock <> nil then
+    Mock.SetOpts(MkTheme.ItemIndex, MkLay.ItemIndex - 1, MkShape.ItemIndex, MkText.Text, MkBadge.Text);
 end;
 
 procedure TRuleForm.ProcPick(Sender: TObject);
@@ -1360,10 +1371,11 @@ begin
       _('Trống = không chữ. {title} = tiêu đề đăng; *chữ* = tô màu nhấn. Cỡ chữ tự co cho vừa.') + ' ' +
         _('Dùng được mọi biến như tiêu đề đăng: {channel}, {date}, {random1}… (cùng giá trị với tiêu đề lần đăng đó).') + ' ' +
         _('Dấu > là xuống hàng: Món ngon>Mỗi ngày>Tập 1 → 3 dòng đúng như viết.'));
-    SetLength(thItems, THUMB_THEMES);
-    for i := 0 to THUMB_THEMES - 1 do
+    SetLength(thItems, THUMB_THEME_CHOICES);
+    for i := 0 to THUMB_THEME_CHOICES - 1 do
       thItems[i] := ThumbThemeName(i);
-    cThTheme := f.AddCombo(_('Chủ đề ảnh bìa'), thItems, EnsureRange(R.ThumbTheme, 0, THUMB_THEMES - 1));
+    cThTheme := f.AddCombo(_('Chủ đề ảnh bìa'), thItems, EnsureRange(R.ThumbTheme, 0, THUMB_THEME_CHOICES - 1),
+      _('Tự chọn: mỗi video bốc một bộ màu khác nhau.'));
     SetLength(thItems, THUMB_LAYOUTS + 1);
     for i := -1 to THUMB_LAYOUTS - 1 do
       thItems[i + 1] := ThumbLayoutName(i);
@@ -1371,6 +1383,22 @@ begin
     cThShape := f.AddCombo(_('Khổ ảnh bìa'), [ThumbShapeName(0), ThumbShapeName(1), ThumbShapeName(2), ThumbShapeName(3)],
       EnsureRange(R.ThumbShape, 0, 3), _('Tự động: Short (video dọc / vuông ≤ 3 phút) → ảnh dọc 9:16, video dài → ảnh ngang 16:9.'));
     eThBadge := f.AddEdit(_('Nhãn góc ảnh bìa'), R.ThumbBadge, _('VD LIVE, MỚI, PHẦN 2 – trống = không nhãn.'));
+    // xem trước bố cục ảnh bìa (vẽ minh hoạ – đổi lựa chọn là thấy ngay)
+    f.Mock := TThumbMock.Create(f);
+    f.Mock.Parent := f.Box;
+    f.Mock.SetBounds(eThBadge.OuterRect.Left, f.CurY + S(4), Max(S(300), Min(S(460), eThBadge.OuterRect.Right - eThBadge.OuterRect.Left)), S(250));
+    f.CurY := f.Mock.Top + f.Mock.Height + S(10);
+    f.MkTheme := cThTheme;
+    f.MkLay := cThLay;
+    f.MkShape := cThShape;
+    f.MkText := eThumb;
+    f.MkBadge := eThBadge;
+    cThTheme.OnChange := @f.MockChange;
+    cThLay.OnChange := @f.MockChange;
+    cThShape.OnChange := @f.MockChange;
+    eThumb.OnChange := @f.MockChange;
+    eThBadge.OnChange := @f.MockChange;
+    f.MockChange(nil);
     f.Section(_('Đăng lên nền tảng khác'));
     SetLength(xDest, Length(ups));
     for i := 0 to High(ups) do

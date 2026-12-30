@@ -129,7 +129,7 @@ type
     Loudnorm: Boolean;      // chuẩn âm lượng -14 LUFS trước khi đăng (bản tạm, hình giữ nguyên)
     AutoThumb: Boolean;     // Ảnh bìa tự động cho YouTube (tva_thumb: khung hình đẹp nhất + chữ ThumbText)
     ThumbText: string;      // chữ trên ảnh bìa ({title} = tiêu đề đăng; trống = không chữ; *chữ* = tô màu nhấn)
-    ThumbTheme: Integer;    // tva_thumb: 0 Mặc định · 1 Bán hàng live · 2 Ẩm thực · 3 Game · 4 Vlog · 5 Tin tức
+    ThumbTheme: Integer;    // tva_thumb: 0 Mặc định · 1 Bán hàng live · 2 Ẩm thực · 3 Game · 4 Vlog · 5 Tin tức · 6 Tự chọn (ngẫu nhiên)
     ThumbLayout: Integer;   // -1 tự chọn · 0 Toàn khung, chữ dưới · 1 Chữ lớn + khung hình · 2 Khung đầy, chữ nền màu · 3 Viền màu, chữ trên
     ThumbShape: Integer;    // 0 tự động (video dọc ≤ 3 phút → dọc, còn lại ngang) · 1 ngang · 2 dọc · 3 vuông
     ThumbBadge: string;     // nhãn góc ("LIVE", "MỚI"…) – trống = không

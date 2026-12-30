@@ -32,6 +32,8 @@ function MakeAutoThumb(const Video, Text, OutJpg: string; out Err: string): Bool
 
 const
   THUMB_THEMES = 6;    // 0 Mặc định · 1 Bán hàng live · 2 Ẩm thực · 3 Game / giải trí · 4 Vlog / du lịch · 5 Tin tức
+  THUMB_THEME_RANDOM = THUMB_THEMES;   // 6 = Tự chọn (ngẫu nhiên) – mỗi ảnh bìa bốc một chủ đề
+  THUMB_THEME_CHOICES = THUMB_THEMES + 1;   // số mục ô chọn chủ đề (gồm Tự chọn)
   THUMB_LAYOUTS = 4;   // 0 Toàn khung, chữ dưới · 1 Chữ lớn + khung hình · 2 Khung đầy, chữ nền màu · 3 Viền màu, chữ trên
   THUMB_SHAPE_AUTO = 0; THUMB_SHAPE_WIDE = 1; THUMB_SHAPE_TALL = 2; THUMB_SHAPE_SQUARE = 3;
 
@@ -45,6 +47,8 @@ type
 
 function ThumbOptsDefault: TThumbOpts;
 function ThumbThemeName(I: Integer): string;
+{ màu của chủ đề (dạng 0xRRGGBB) cho ô xem trước bố cục ở giao diện }
+procedure ThumbThemeColors(I: Integer; out Txt, Acc, Panel: string);
 function ThumbLayoutName(I: Integer): string;
 function ThumbShapeName(I: Integer): string;
 { khổ thực tế của Opts.Shape cho video (tự động: video dọc ngắn → dọc, video dài / ngang → ngang) }
@@ -388,9 +392,23 @@ begin
     3: Result := _('Game / giải trí');
     4: Result := _('Vlog / du lịch');
     5: Result := _('Tin tức');
+    THUMB_THEME_RANDOM:
+      // hiển thị "Tự chọn" (mỗi ảnh bìa bốc một chủ đề); chữ "Tự chọn" chung đã dịch "Manual" (trình cắt) → ngôn ngữ khác dùng chuỗi riêng ("Random")
+      if CurLang = 'vi' then
+        Result := 'Tự chọn'   {noi18n}
+      else
+        Result := _('Tự chọn (ngẫu nhiên)');
   else
     Result := _('Mặc định');
   end;
+end;
+
+procedure ThumbThemeColors(I: Integer; out Txt, Acc, Panel: string);
+begin
+  I := EnsureRange(I, 0, THUMB_THEMES - 1);
+  Txt := THEMES[I].Txt;
+  Acc := THEMES[I].Acc;
+  Panel := THEMES[I].Panel;
 end;
 
 function ThumbLayoutName(I: Integer): string;
@@ -883,7 +901,11 @@ begin
     Err := _('Chưa có ffmpeg.');
     Exit;
   end;
-  th := THEMES[EnsureRange(Opts.Theme, 0, THUMB_THEMES - 1)];
+  // Tự chọn (ngẫu nhiên): mỗi lần tạo ảnh bìa bốc một chủ đề màu
+  if Opts.Theme = THUMB_THEME_RANDOM then
+    th := THEMES[Random(THUMB_THEMES)]
+  else
+    th := THEMES[EnsureRange(Opts.Theme, 0, THUMB_THEMES - 1)];
   shape := ThumbResolveShape(Video, Opts.Shape);
   case shape of
     THUMB_SHAPE_TALL: begin w := 1080; h := 1920; end;

@@ -645,7 +645,8 @@ Video dọc / vuông được đặt giữa trên nền chính nó làm mờ (kh
   **Tự xuống hàng bằng dấu `>`**: `Món ngon>Mỗi ngày>Tập 1` → 3 dòng *Món ngon* / *Mỗi ngày* / *Tập 1* đúng như viết (tối đa 5 dòng, app chỉ co cỡ chữ,
   không tự ngắt khác đi); dòng có `*…*` tô màu nhấn cả dòng.
   **Emoji** (🐸 🔥 ❤️ ✅ 🇻🇳…) hiện **có màu** đúng chỗ trong chữ – hình emoji Noto (Google) tải một lần khi cần rồi dùng lại; máy không có mạng lúc tạo ảnh thì emoji được bỏ đi (không hiện ô vuông).
-- **Chủ đề ảnh bìa** – bộ màu: *Mặc định* · *Bán hàng live* · *Ẩm thực* · *Game / giải trí* · *Vlog / du lịch* · *Tin tức*.
+- **Xem trước bố cục**: ngay dưới các ô ảnh bìa có ô xem trước minh hoạ – đổi chủ đề, bố cục, khổ ảnh, chữ hay nhãn góc là thấy ngay ảnh sẽ trông thế nào (ảnh thật dùng khung hình đẹp nhất của video).
+- **Chủ đề ảnh bìa** – bộ màu: *Mặc định* · *Bán hàng live* · *Ẩm thực* · *Game / giải trí* · *Vlog / du lịch* · *Tin tức* · *Tự chọn* – mỗi video bốc ngẫu nhiên một bộ màu, ảnh bìa các video không giống nhau.
 - **Bố cục ảnh bìa**: *Tự chọn* (có chữ → Chữ lớn + khung hình) · *Toàn khung, chữ dưới* · *Chữ lớn + khung hình* (cột chữ trên nền màu, khung
   hình bên phải – ảnh dọc: chữ trên, khung hình dưới) · *Khung đầy, chữ nền màu* · *Viền màu, chữ trên*.
 - **Khổ ảnh bìa**: *Tự động theo video* – video **dọc / vuông và ngắn** (≤ 3 phút – Short: Shorts, Reels, TikTok) → ảnh **dọc 1080×1920**, video dài / ngang → ảnh **ngang
@@ -688,7 +689,7 @@ video YouTube có **lượt xem 24 giờ dưới 60% mức thường của kênh
 so mức tăng lượt xem ngày 2–7 với các video khác của kênh và báo ảnh mới *hiệu quả hơn* hay *chưa hơn*. Mỗi video chỉ đổi một lần; file
 video phải còn trên máy (đã bật *Xóa file sau khi tải lên* thì không đổi được).
 
-Dòng lệnh: `tVideoAuto-cli --thumb <video> [--text "chữ *nhấn*"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out ảnh.jpg]`;
+Dòng lệnh: `tVideoAuto-cli --thumb <video> [--text "chữ *nhấn*"] [--theme 0-6] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--out ảnh.jpg]` (`--theme 6` = Tự chọn);
 thêm `--variants 8` = 8 phương án vào thư mục `--out`.
 
 ### Kiểm tra trùng nội dung
@@ -946,7 +947,7 @@ tVideoAuto-cli --stats [--days 30] [--csv thong-ke.csv]   # thống kê chung m�
 tVideoAuto-cli --ai-suggest <file> [--title ".."] [--target "YouTube Shorts"]   # gợi ý 5 tiêu đề, mô tả, hashtag (khoá API Anthropic ở Cài đặt)
 tVideoAuto-cli --highlights <file> [--count 3] [--sec 45]   # gợi ý đoạn nổi bật (cắt: --process "highlights=3x45;crop=9:16")
 tVideoAuto-cli --preflight <file> [--loudness]                # kiểm tra trước khi đăng: luật từng nơi đăng (+ độ to LUFS); mã 1 = có nơi từ chối
-tVideoAuto-cli --thumb <file> [--text "chữ"] [--theme 0-5] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--variants 8] [--out …]   # Ảnh bìa: khung hình đẹp nhất, nhiều bố cục
+tVideoAuto-cli --thumb <file> [--text "chữ"] [--theme 0-6] [--layout 0-3] [--shape auto|16x9|9x16|1x1] [--badge LIVE] [--variants 8] [--out …]   # Ảnh bìa: khung hình đẹp nhất, nhiều bố cục
 tVideoAuto-cli --cleanup [--dry-run]                  # Tự dọn ổ đĩa theo Cài đặt (--dry-run: chỉ liệt kê)
 tVideoAuto-cli --diag [file.zip] [--no-links]         # File chẩn đoán gửi hỗ trợ (không chứa token, cookie, mật khẩu)
 tVideoAuto-cli --import kenh.csv | --export kenh.csv
