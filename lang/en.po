@@ -2921,11 +2921,11 @@ msgstr "Enter / F3: next match"
 msgid "Không tìm thấy."
 msgstr "Not found."
 
-#: src/tva_highlight.pas:155 src/tva_jobs.pas:4302 src/tva_proc.pas:649 src/tva_proc.pas:1686
+#: src/tva_highlight.pas:155 src/tva_jobs.pas:4302 src/tva_proc.pas:649 src/tva_proc.pas:1689
 msgid "Chưa có ffmpeg – vào Cài đặt › Công cụ để cài."
 msgstr "ffmpeg is missing – go to Settings › Tools to install it."
 
-#: src/tva_highlight.pas:166 src/tva_highlight.pas:197 src/tva_proc.pas:673 src/tva_proc.pas:1367
+#: src/tva_highlight.pas:166 src/tva_highlight.pas:197 src/tva_proc.pas:673 src/tva_proc.pas:1370
 msgid "Đã dừng."
 msgstr "Stopped."
 
@@ -3557,7 +3557,7 @@ msgstr "@%s is not live right now. Add it to Watched channels to record automati
 msgid "Link là phiên live %s – chuyển sang ghi live."
 msgstr "The link is a live session of %s – switched to live recording."
 
-#: src/tva_jobs.pas:2711 src/tva_proc.pas:1441
+#: src/tva_jobs.pas:2711 src/tva_proc.pas:1444
 msgid "Nhận dạng giọng nói (whisper.cpp)…"
 msgstr "Speech recognition (whisper.cpp)…"
 
@@ -3741,7 +3741,7 @@ msgstr "Rule \"%s\" has no destination (Rules › Edit › Upload to YouTube / P
 msgid " (nối %d file)"
 msgstr " (%d files merged)"
 
-#: src/tva_jobs.pas:4335 src/tva_proc.pas:1557 src/tva_proc.pas:1609
+#: src/tva_jobs.pas:4335 src/tva_proc.pas:1560 src/tva_proc.pas:1612
 msgid "Nối các file…"
 msgstr "Merging files…"
 
@@ -7497,7 +7497,7 @@ msgstr "ffmpeg isn't installed yet."
 msgid "Bước xử lý không hợp lệ: \"%s\""
 msgstr "Invalid processing step: \"%s\""
 
-#: src/tva_proc.pas:400 src/tva_proc.pas:1508
+#: src/tva_proc.pas:400 src/tva_proc.pas:1511
 msgid "Giá trị không hợp lệ ở bước \"%s\": %s"
 msgstr "Invalid value in step \"%s\": %s"
 
@@ -7653,7 +7653,7 @@ msgstr "Channel branding: %s"
 msgid "Tìm vị trí người nói (giữ giữa khung dọc)…"
 msgstr "Finding the speaker (keeping them in the vertical frame)…"
 
-#: src/tva_proc.pas:917 src/tva_proc.pas:1931
+#: src/tva_proc.pas:917 src/tva_proc.pas:1934
 msgid "Không thể vừa tắt tiếng vừa chuyển thành âm thanh."
 msgstr "Cannot mute and convert to audio at the same time."
 
@@ -7661,7 +7661,7 @@ msgstr "Cannot mute and convert to audio at the same time."
 msgid "Điểm bắt đầu cắt đoạn nằm sau cuối video."
 msgstr "The trim start is past the end of the video."
 
-#: src/tva_proc.pas:934 src/tva_proc.pas:1936
+#: src/tva_proc.pas:934 src/tva_proc.pas:1939
 msgid "Video không có tiếng – không chuyển thành âm thanh được."
 msgstr "The video has no sound – cannot convert to audio."
 
@@ -7693,183 +7693,183 @@ msgstr "Cannot rename the output file: "
 msgid "In phụ đề vào hình…"
 msgstr "Burning in subtitles…"
 
-#: src/tva_proc.pas:1135
+#: src/tva_proc.pas:1138
 msgid "Không nhận dạng được lời nói trong video."
 msgstr "No speech recognized in the video."
 
-#: src/tva_proc.pas:1144
+#: src/tva_proc.pas:1147
 msgid "Không tạo được phụ đề."
 msgstr "Could not create subtitles."
 
-#: src/tva_proc.pas:1150
+#: src/tva_proc.pas:1153
 msgid "In phụ đề chạy theo từng chữ…"
 msgstr "Burning word-by-word subtitles…"
 
-#: src/tva_proc.pas:1195
+#: src/tva_proc.pas:1198
 msgid "Không đọc được video: "
 msgstr "Cannot read video: "
 
-#: src/tva_proc.pas:1223 src/tva_proc.pas:1425
+#: src/tva_proc.pas:1226 src/tva_proc.pas:1428
 msgid "ffmpeg lỗi: "
 msgstr "ffmpeg error: "
 
-#: src/tva_proc.pas:1324
+#: src/tva_proc.pas:1327
 msgid "Gắn nhận diện kênh…"
 msgstr "Adding channel branding…"
 
-#: src/tva_proc.pas:1512
+#: src/tva_proc.pas:1515
 msgid "Tìm đoạn nổi bật (độ ồn, chuyển cảnh)…"
 msgstr "Finding highlights (loudness, scene changes)…"
 
-#: src/tva_proc.pas:1522
+#: src/tva_proc.pas:1525
 msgid "Cắt clip nổi bật %d / %d"
 msgstr "Cutting highlight %d / %d"
 
-#: src/tva_proc.pas:1542
+#: src/tva_proc.pas:1545
 msgid "Cần ít nhất 2 file để nối."
 msgstr "At least 2 files are needed to merge."
 
-#: src/tva_proc.pas:1601
+#: src/tva_proc.pas:1604
 msgid "Chuẩn hóa file %d/%d…"
 msgstr "Normalizing file %d/%d…"
 
-#: src/tva_proc.pas:1699
+#: src/tva_proc.pas:1702
 msgid "Không đọc được thông tin file (không phải video / âm thanh?)."
 msgstr "Cannot read the file info (not a video / audio file?)."
 
-#: src/tva_proc.pas:1762
+#: src/tva_proc.pas:1765
 msgid "File không có hình và tiếng."
 msgstr "The file has no video and no audio."
 
-#: src/tva_proc.pas:1784
+#: src/tva_proc.pas:1787
 msgid "%s (khung #%d)"
 msgstr "%s (frame #%d)"
 
-#: src/tva_proc.pas:1829
+#: src/tva_proc.pas:1832
 msgid "Cắt khung hình: giữ vùng %d×%d tại x = %d, y = %d (trên khung %d×%d)."
 msgstr "Crop: keep a %d×%d area at x = %d, y = %d (of the %d×%d frame)."
 
-#: src/tva_proc.pas:1840
+#: src/tva_proc.pas:1843
 msgid "Cắt khung %s, tự giữ người nói: vùng %d×%d đi theo chỗ có chuyển động (lia mượt, gặp chuyển cảnh thì nhảy ngay) – xem trước hiện vùng giữa."
 msgstr "Crop to %s, keeping the speaker in frame: a %d×%d area follows the motion (smooth pan, jumps at scene cuts) – the preview shows the center area."
 
-#: src/tva_proc.pas:1843
+#: src/tva_proc.pas:1846
 msgid "Cắt khung %s: giữ vùng giữa %d×%d (x = %d) – bỏ %d px bên trái, %d px bên phải."
 msgstr "Crop %s: keep the centre %d×%d (x = %d) – removes %d px on the left, %d px on the right."
 
-#: src/tva_proc.pas:1846
+#: src/tva_proc.pas:1849
 msgid "Cắt khung %s: giữ vùng giữa %d×%d (y = %d) – bỏ %d px phía trên, %d px phía dưới."
 msgstr "Crop %s: keep the centre %d×%d (y = %d) – removes %d px at the top, %d px at the bottom."
 
-#: src/tva_proc.pas:1849
+#: src/tva_proc.pas:1852
 msgid "Cắt khung %s: khung đã đúng tỉ lệ – không bỏ phần nào (%d×%d)."
 msgstr "Crop %s: the frame already has this aspect ratio – nothing removed (%d×%d)."
 
-#: src/tva_proc.pas:1883
+#: src/tva_proc.pas:1886
 msgid "Đổi độ phân giải: %d×%d → %d×%d (phóng to ×%s – không nét hơn bản gốc)."
 msgstr "Resolution: %d×%d → %d×%d (upscaled ×%s – not sharper than the source)."
 
-#: src/tva_proc.pas:1886
+#: src/tva_proc.pas:1889
 msgid "Đổi độ phân giải: giữ %d×%d (đã đúng cỡ)."
 msgstr "Resolution: keep %d×%d (already this size)."
 
-#: src/tva_proc.pas:1888
+#: src/tva_proc.pas:1891
 msgid "Đổi độ phân giải: %d×%d → %d×%d (thu nhỏ)."
 msgstr "Resolution: %d×%d → %d×%d (downscaled)."
 
-#: src/tva_proc.pas:1898
+#: src/tva_proc.pas:1901
 msgid "%s: %d×%d → %d×%d."
 msgstr "%s: %d×%d → %d×%d."
 
-#: src/tva_proc.pas:1902
+#: src/tva_proc.pas:1905
 msgid "%s: lộn ngược khung hình, giữ %d×%d."
 msgstr "%s: frame turned upside down, keeps %d×%d."
 
-#: src/tva_proc.pas:1907
+#: src/tva_proc.pas:1910
 msgid "Lật ngang: ảnh gương trái ↔ phải (chữ trong video sẽ bị ngược)."
 msgstr "Flip horizontal: mirror left ↔ right (text in the video will be reversed)."
 
-#: src/tva_proc.pas:1908
+#: src/tva_proc.pas:1911
 msgid "Lật dọc: trên ↔ dưới."
 msgstr "Flip vertical: top ↔ bottom."
 
-#: src/tva_proc.pas:1909
+#: src/tva_proc.pas:1912
 msgid "Lật ngang + dọc (giống xoay 180°)."
 msgstr "Flip horizontal + vertical (same as rotate 180°)."
 
-#: src/tva_proc.pas:1917
+#: src/tva_proc.pas:1920
 msgid "Nối file: các file trong danh sách được nối thành một trước khi xử lý (xem trước theo file đang chọn)."
 msgstr "Join files: the files in the list are joined into one before processing (the preview shows the selected file)."
 
-#: src/tva_proc.pas:1920
+#: src/tva_proc.pas:1923
 msgid "Phụ đề tự động: nhận dạng giọng nói (whisper.cpp, ngay trên máy) sau các bước khác rồi in chữ vào hình; giữ thêm file .srt."
 msgstr "Auto subtitles: speech recognition (whisper.cpp, on this computer) after the other steps, then burned into the picture; the .srt file is kept too."
 
-#: src/tva_proc.pas:1922
+#: src/tva_proc.pas:1925
 msgid "Phụ đề chạy theo từng chữ (kiểu Shorts / TikTok): mỗi dòng 3–4 chữ, chữ đang nói đổi màu vàng; giữ thêm file .srt."
 msgstr "Word-by-word subtitles (Shorts / TikTok style): 3–4 words per line, the spoken word turns yellow; an .srt file is kept too."
 
-#: src/tva_proc.pas:1924
+#: src/tva_proc.pas:1927
 msgid "Phụ đề tự động: nhận dạng giọng nói (whisper.cpp, ngay trên máy) sau các bước khác → file .srt cùng tên video."
 msgstr "Auto subtitles: speech recognition (whisper.cpp, on this computer) after the other steps → .srt file with the video's name."
 
-#: src/tva_proc.pas:1946
+#: src/tva_proc.pas:1949
 msgid "Điểm bắt đầu cắt đoạn (%s) nằm sau cuối video (%s)."
 msgstr "The trim start (%s) is past the end of the video (%s)."
 
-#: src/tva_proc.pas:1951
+#: src/tva_proc.pas:1954
 msgid "Cắt đoạn: giữ từ %s đến %s – dài %s; bỏ %s ở đầu, %s ở cuối."
 msgstr "Trim: keep %s to %s – %s long; removes %s at the start, %s at the end."
 
-#: src/tva_proc.pas:1959
+#: src/tva_proc.pas:1962
 msgid "Clip nổi bật: tự tìm tối đa %d đoạn dài %d giây có tiếng to / reo hò, chuyển cảnh nhiều; mỗi đoạn ra một file \"… - clip N\"."
 msgstr "Highlight clips: finds up to %d clips of %d seconds with loud / cheering sound and busy scene changes; each becomes a file \"… - clip N\"."
 
-#: src/tva_proc.pas:1960
+#: src/tva_proc.pas:1963
 msgid "Các bước sau áp cho từng clip. Xem trước theo cả video."
 msgstr "The following steps apply to each clip. The preview shows the whole video."
 
-#: src/tva_proc.pas:1963
+#: src/tva_proc.pas:1966
 msgid "Tốc độ ×%s: %s → %s; tiếng đổi nhịp, giữ cao độ (atempo)."
 msgstr "Speed ×%s: %s → %s; audio tempo changes, pitch kept (atempo)."
 
-#: src/tva_proc.pas:1966
+#: src/tva_proc.pas:1969
 msgid "Tắt tiếng: bỏ hẳn luồng âm thanh."
 msgstr "Mute: the audio stream is removed."
 
-#: src/tva_proc.pas:1974
+#: src/tva_proc.pas:1977
 msgid "Chuyển thành âm thanh: MP3 (VBR chất lượng cao ~190 kbps), bỏ hình."
 msgstr "Convert to audio: MP3 (high-quality VBR ~190 kbps), video removed."
 
-#: src/tva_proc.pas:1975
+#: src/tva_proc.pas:1978
 msgid "Chuyển thành âm thanh: M4A (AAC 192 kbps), bỏ hình."
 msgstr "Convert to audio: M4A (AAC 192 kbps), video removed."
 
-#: src/tva_proc.pas:1977
+#: src/tva_proc.pas:1980
 msgid "Chuyển thành âm thanh: WAV (PCM 16-bit, không nén – file lớn), bỏ hình."
 msgstr "Convert to audio: WAV (16-bit PCM, uncompressed – large file), video removed."
 
-#: src/tva_proc.pas:2000
+#: src/tva_proc.pas:2003
 msgid "Nén lại một lần: H.264 CRF %s, preset %s%s."
 msgstr "Re-encode once: H.264 CRF %s, preset %s%s."
 
-#: src/tva_proc.pas:2004
+#: src/tva_proc.pas:2007
 msgid "Không nén lại: giữ nguyên luồng hình / tiếng (-c copy) – nhanh, không giảm chất lượng."
 msgstr "No re-encode: video / audio streams are copied (-c copy) – fast, no quality loss."
 
-#: src/tva_proc.pas:2031
+#: src/tva_proc.pas:2034
 msgid "Chia thành %d phần, mỗi phần ~%s%s."
 msgstr "Split into %d parts, ~%s each%s."
 
-#: src/tva_proc.pas:2032
+#: src/tva_proc.pas:2035
 msgid "(cắt ở khung hình khóa – mỗi phần có thể lệch vài giây)"
 msgstr "(cut at keyframes – each part may be off by a few seconds)"
 
-#: src/tva_proc.pas:2075
+#: src/tva_proc.pas:2078
 msgid "Không lấy được khung hình."
 msgstr "Cannot grab the frame."
 
-#: src/tva_proc.pas:2116
+#: src/tva_proc.pas:2119
 msgid "Chưa có trình phát tua được (ffplay, mpv hoặc VLC) – cài VLC rồi thử lại."
 msgstr "No player that can seek was found (ffplay, mpv or VLC) – install VLC and try again."
 

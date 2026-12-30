@@ -1114,7 +1114,7 @@ begin
 end;
 
 { phụ đề chạy theo từng chữ: nhận dạng từng chữ → .ass karaoke + .srt câu thường (Srt) → in .ass vào hình (libass, phông Chakra Petch) }
-function BurnKaraoke(const Video, Srt, Dst: string; OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
+function BurnKaraoke(const Video: string; var Srt: string; const Dst: string; OnProg: TProcProgress; ShouldStop: TProcStopFn; out Err: string): Boolean;
 var
   words, ass, font, fam, wsrt: string;
   segs: TSubSegs;
@@ -1129,6 +1129,9 @@ begin
   try
     if not Transcribe(Video, words, Err, False, True) then
       Exit;
+    // whisper tự nhận ra ngôn ngữ (Transcribe đổi tên thành ….vi.srt) → .srt câu thường cũng mang đuôi ngôn ngữ đó
+    if (SrtLangOf(Srt) = '') and (SrtLangOf(words) <> '') then
+      Srt := ChangeFileExt(Srt, '') + '.' + SrtLangOf(words) + '.srt';
     segs := ParseSrt(words);
     if Length(segs) = 0 then
     begin
