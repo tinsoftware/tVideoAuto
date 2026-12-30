@@ -15,8 +15,10 @@ if [ -z "$prev" ] || ! git rev-parse -q --verify "refs/tags/$prev" >/dev/null ||
 fi
 range="${prev:+$prev..}HEAD"
 max=40
-mapfile -t lines < <(git log "$range" --no-merges --format='%s' -- . ':!web' ':!.claude' ':!CLAUDE.md' ':!docs/gd2-web.md' |
-  grep -viE '^(merge|gộp |revert "|wip\b|bump|\[skip ci\])' | awk '!seen[$0]++' || true)
+# chỉ TÍNH NĂNG / SỬA LỖI (tGKIT mục 11): commit chạm mã app (src/, lang/, tệp dự án) qua bộ lọc chung tKit
+# scripts/tkit-notes-filter.sh (chép y nguyên từ tFolderAudit) – bỏ CI, bản dịch, tài nguyên, CLAUDE.md, tên unit / tệp, thông tin cá nhân
+mapfile -t lines < <(git log "$range" --no-merges --format='%s' -- src lang '*.lpr' '*.lpi' |
+  grep -viE '^(merge|gộp |revert "|wip\b|bump|\[skip ci\])' | bash "$(dirname "$0")/tkit-notes-filter.sh" || true)
 echo "## Có gì mới trong tVideoAuto $tag"
 echo
 if [ "${#lines[@]}" -eq 0 ]; then
