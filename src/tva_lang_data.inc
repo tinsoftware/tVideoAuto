@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4607] of string = (
+  EMB_EN: array[0..4605] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -895,8 +895,6 @@ const
     'All of these channels are already in Watched channels:',
     'Các video đã ở sẵn trong thư mục này.',
     'The videos are already in this folder.',
-    'Các việc đang tải sẽ dừng và tiếp tục được sau khi mở lại.',
-    'Running downloads will stop and can be resumed after the restart.',
     'Cách dùng:',
     'Usage:',
     'Cách đăng',
@@ -2289,6 +2287,8 @@ const
     'Upload date (video) or recording start date (live): 2026-12-04',
     'Ngôn ngữ',
     'Language',
+    'Ngôn ngữ / cỡ chữ mới sẽ áp dụng ngay khi đóng hộp thoại đang mở.',
+    'The new language / text size will apply as soon as the open dialog is closed.',
     'Ngôn ngữ hướng dẫn',
     'Guide language',
     'Ngôn ngữ nói',
@@ -4257,8 +4257,6 @@ const
     'Settings saved.',
     'Đã lưu file chẩn đoán: %s',
     'Diagnostics file saved: %s',
-    'Đã lưu. Mở lại tVideoAuto ngay để áp dụng?',
-    'Saved. Restart tVideoAuto now to apply?',
     'Đã mở bằng ứng dụng mặc định – tua tới %s.',
     'Opened with the default app – seek to %s.',
     'Đã mở khóa PRO – đóng rồi mở lại hộp thoại này để dùng.',

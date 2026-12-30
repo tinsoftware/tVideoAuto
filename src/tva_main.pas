@@ -327,6 +327,7 @@ type
     // đổi ngôn ngữ / cỡ chữ áp dụng ngay: dựng lại giao diện trong cùng cửa sổ (RebuildUI), việc nền chạy tiếp
     FBuilt: Boolean;              // đã dựng giao diện lần đầu (BuildUI lần sau không đặt lại vị trí / kích thước, không tạo lại khay / đồng hồ)
     FRebuilding, FReliveQueued: Boolean;
+    FRelivePending: Boolean;      // đổi ngôn ngữ / cỡ chữ hoãn vì đang mở hộp thoại – tự áp dụng khi hộp thoại đóng (TimerTick)
     FReliveSteps: TStringList;    // chạy thử: TVA_RELANG / TVA_REZOOM – mỗi dòng "ngôn ngữ|cỡ chữ"
     FReliveAt: QWord;
     FReliveLog: string;
@@ -495,7 +496,6 @@ type
     procedure LangPick(Sender: TObject);
     procedure ZoomClick(Sender: TObject);
     procedure ZoomPick(Sender: TObject);
-    procedure AskRelaunch;
     procedure StartUpdCheck(Manual: Boolean);
     procedure PollUpdate;
     procedure ShowUpdate;
@@ -4130,6 +4130,8 @@ begin
   end
   else
     LblStatus.Font.Color := ClrText;
+  if FRelivePending then
+    s := _('Ngôn ngữ / cỡ chữ mới sẽ áp dụng ngay khi đóng hộp thoại đang mở.') + ' · ' + s;
   LblStatus.Caption := s;
   TsQueue.Caption := _('Hàng đợi') + IfThen(live + vod + wait > 0, Format(' (%d)', [live + Max(0, vod) + wait]), '');
   // số đo của luồng nền (tva_library) – không chạm ổ lưu trên luồng giao diện; chưa đo xong thì bỏ qua lần này
@@ -4817,6 +4819,8 @@ begin
   // Lịch đăng: cả khi thẻ không mở – giữ số chờ đăng trên thẻ (chỉ đọc lại khi history.jsonl đổi / mỗi phút)
   if FTick mod 4 = 0 then
     RefreshSched;
+  if FRelivePending and not FReliveQueued and CanRebuild then
+    QueueRelive;   // hộp thoại đã đóng → áp dụng ngôn ngữ / cỡ chữ đã hoãn
   if (FReliveSteps = nil) or (FReliveSteps.Count > 0) or (FReliveAt > 0) then
     ReliveTestTick;
 end;
@@ -8485,22 +8489,6 @@ begin
   QueueRelive;
 end;
 
-{ cách cũ – chỉ khi không dựng lại ngay được (đang mở hộp thoại modal): hỏi mở lại app (việc đang chạy được dừng an toàn,
-  phần đã ghi vẫn giữ) }
-procedure TMainForm.AskRelaunch;
-var
-  msg: string;
-begin
-  msg := _('Đã lưu. Mở lại tVideoAuto ngay để áp dụng?');
-  if JobMgr.CountState([jsRunning]) > 0 then
-    msg := msg + LineEnding + LineEnding + _('Các việc đang tải sẽ dừng và tiếp tục được sau khi mở lại.');
-  if MessageDlg(AppName, msg, mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
-    Exit;
-  FRelaunch := True;
-  FQuitting := True;
-  Close;
-end;
-
 { ---------- đổi ngôn ngữ / cỡ chữ áp dụng ngay (dựng lại giao diện, không mở lại app) ----------
   Giao diện dựng bằng mã một lần theo ngôn ngữ (_()) và cỡ chữ (S() / FS()) → đổi thì dựng lại TOÀN BỘ giao diện
   trong CÙNG cửa sổ (giữ vị trí, kích thước, phóng to, khay hệ thống, Application.MainForm) – cùng cách tNetKit:
@@ -8533,7 +8521,7 @@ begin
 end;
 
 { hộp thoại modal đang mở (Sửa quy tắc, chọn tệp…) hoặc cửa sổ chính đang bị khoá (hộp kết nối tài khoản) – không thể huỷ
-  chủ của nó → dùng cách cũ }
+  chủ của nó → hoãn tới khi hộp thoại đóng (FRelivePending) }
 function TMainForm.CanRebuild: Boolean;
 var
   i: Integer;
@@ -8558,9 +8546,13 @@ begin
     Exit;
   if not CanRebuild then
   begin
-    AskRelaunch;   // cách cũ: hỏi mở lại
+    // đang mở hộp thoại (sửa quy tắc, chọn tệp, kết nối tài khoản…): không hỏi mở lại – hoãn, TimerTick tự áp dụng khi hộp thoại đóng
+    FRelivePending := True;
+    if LblStatus <> nil then
+      LblStatus.Caption := _('Ngôn ngữ / cỡ chữ mới sẽ áp dụng ngay khi đóng hộp thoại đang mở.');
     Exit;
   end;
+  FRelivePending := False;
   phase := 0;
   try
     I18nInit(Store.Settings.Lang);

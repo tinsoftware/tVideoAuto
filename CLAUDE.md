@@ -121,7 +121,9 @@
   `TMainForm` trỏ tới component do `BuildUI` tạo khai báo **trong khối `FUiFirst` / `FUiLast`**, chỉ kiểu lớp TComponent (hoặc mảng tĩnh của chúng) –
   string / mảng động / số / record / `TStringList` / luồng / `TProcItem` để ngoài khối. Thêm trạng thái tạo trong `BuildUI` → bọc `if not FBuilt` /
   `if X = nil`; thêm dữ liệu chỉ ở bộ nhớ của một control → chụp & trả lại trong `RebuildUI`. Đang mở hộp thoại modal / cửa sổ chính bị khoá (`CanRebuild`)
-  → cách cũ `AskRelaunch`; lỗi giữa chừng → báo rồi mở lại app. `tva_i18n.I18nInit` dựng bảng mới rồi mới thay, giữ bảng cũ một lượt (`GOldTbl`) – luồng
+  → **hoãn** (`FRelivePending`, thanh trạng thái báo; `TimerTick` tự áp dụng khi hộp thoại đóng – không hỏi mở lại); lỗi giữa chừng → báo rồi mở lại app.
+  Không đổi chủ sở hữu (`RemoveComponent` / `InsertComponent`) của form / cửa sổ nổi đang hiện (GTK2 thôi vẽ lại – kinh nghiệm tDesKit); cửa sổ
+  Hướng dẫn / Trình duyệt trong app có chủ riêng, không bị huỷ. `tva_i18n.I18nInit` dựng bảng mới rồi mới thay, giữ bảng cũ một lượt (`GOldTbl`) – luồng
   nền đang gọi `_()` không đụng vùng đã giải phóng.
 - Không giữ khóa trong lúc chờ mạng / tiến trình con.
 
