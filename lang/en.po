@@ -1433,7 +1433,7 @@ msgstr "Sample channel"
 msgid "Bán hàng"
 msgstr "Sales"
 
-#: src/tva_dialogs.pas:1113 src/tva_thumbmock.pas:248
+#: src/tva_dialogs.pas:1113 src/tva_thumbmock.pas:323
 msgid "Tiêu đề video"
 msgstr "Video title"
 
@@ -1733,7 +1733,7 @@ msgstr "Empty = no text. {title} = posted title; *text* = accent color. Font siz
 msgid "Dùng được mọi biến như tiêu đề đăng: {channel}, {date}, {random1}… (cùng giá trị với tiêu đề lần đăng đó)."
 msgstr "Every variable of the posted title works: {channel}, {date}, {random1}… (same values as that post's title)."
 
-#: src/tva_dialogs.pas:1373 src/tva_thumbdlg.pas:397
+#: src/tva_dialogs.pas:1373 src/tva_thumbdlg.pas:474
 msgid "Dấu > là xuống hàng: Món ngon>Mỗi ngày>Tập 1 → 3 dòng đúng như viết."
 msgstr "A > starts a new line: Daily>Recipes>Part 1 → exactly 3 lines as written."
 
@@ -1753,7 +1753,7 @@ msgstr "Thumbnail layout"
 msgid "Khổ ảnh bìa"
 msgstr "Thumbnail shape"
 
-#: src/tva_dialogs.pas:1384 src/tva_thumbdlg.pas:403
+#: src/tva_dialogs.pas:1384 src/tva_thumbdlg.pas:480
 msgid "Tự động: Short (video dọc / vuông ≤ 3 phút) → ảnh dọc 9:16, video dài → ảnh ngang 16:9."
 msgstr "Auto: Shorts (vertical / square video ≤ 3 min) → vertical 9:16, long videos → landscape 16:9."
 
@@ -1761,7 +1761,7 @@ msgstr "Auto: Shorts (vertical / square video ≤ 3 min) → vertical 9:16, long
 msgid "Nhãn góc ảnh bìa"
 msgstr "Thumbnail corner label"
 
-#: src/tva_dialogs.pas:1385 src/tva_thumbdlg.pas:404
+#: src/tva_dialogs.pas:1385 src/tva_thumbdlg.pas:481
 msgid "VD LIVE, MỚI, PHẦN 2 – trống = không nhãn."
 msgstr "e.g. LIVE, NEW, PART 2 – empty = no label."
 
@@ -4045,7 +4045,7 @@ msgstr "Format"
 msgid "Tự động (MP4)"
 msgstr "Auto (MP4)"
 
-#: src/tva_main.pas:1237 src/tva_thumbdlg.pas:389
+#: src/tva_main.pas:1237 src/tva_thumbdlg.pas:466
 msgid "Ảnh bìa"
 msgstr "Thumbnail"
 
@@ -8509,143 +8509,147 @@ msgstr "Color border, text on top"
 msgid "Tự động theo video"
 msgstr "Auto (by video)"
 
-#: src/tva_thumbdlg.pas:144
+#: src/tva_thumbdlg.pas:221
 msgid "Đang chọn khung hình đẹp nhất và dựng các phương án… (video dài mất khoảng nửa phút)"
 msgstr "Picking the best frames and building the options… (long videos take about half a minute)"
 
-#: src/tva_thumbdlg.pas:158
+#: src/tva_thumbdlg.pas:235
 msgid "%d phương án – bấm chọn một ảnh rồi bấm Lưu ảnh bìa."
 msgstr "%d options – click one, then click Save thumbnail."
 
-#: src/tva_thumbdlg.pas:163
+#: src/tva_thumbdlg.pas:240
 msgid "Không tạo được ảnh bìa: "
 msgstr "Could not create the thumbnail: "
 
-#: src/tva_thumbdlg.pas:255
+#: src/tva_thumbdlg.pas:332
 msgid "Đã đánh dấu %d / 3 ảnh cho Test & Compare (Ctrl + bấm để đánh dấu / bỏ)."
 msgstr "%d / 3 thumbnails marked for Test & Compare (Ctrl + click to mark / unmark)."
 
-#: src/tva_thumbdlg.pas:292
+#: src/tva_thumbdlg.pas:369
 msgid "Cần ít nhất 3 phương án – bấm Tạo phương án trước."
 msgstr "You need at least 3 options – click Create options first."
 
-#: src/tva_thumbdlg.pas:330
+#: src/tva_thumbdlg.pas:407
 msgid "Không lưu được ảnh: "
 msgstr "Couldn't save the images: "
 
-#: src/tva_thumbdlg.pas:337
+#: src/tva_thumbdlg.pas:414
 msgid "Đã lưu 3 ảnh vào \"%s\". YouTube Studio › video › Ảnh bìa › Thử nghiệm và so sánh → chọn 3 ảnh này."
 msgstr "Saved 3 images to \"%s\". YouTube Studio › video › Thumbnail › Test & compare → pick these 3 images."
 
-#: src/tva_thumbdlg.pas:348
+#: src/tva_thumbdlg.pas:425
 msgid "Đã bỏ ảnh bìa đã chọn – khi đăng sẽ dùng ảnh bìa tự động của quy tắc (nếu bật)."
 msgstr "Chosen thumbnail removed – posting will use the rule's auto thumbnail (if on)."
 
-#: src/tva_thumbdlg.pas:360
+#: src/tva_thumbdlg.pas:437
 msgid "Chưa có ảnh nào được chọn – bấm Tạo phương án rồi chọn một ảnh."
 msgstr "No picture chosen – click Create options, then pick one."
 
-#: src/tva_thumbdlg.pas:371
+#: src/tva_thumbdlg.pas:448
 msgid "Không lưu được ảnh bìa: "
 msgstr "Could not save the thumbnail: "
 
-#: src/tva_thumbdlg.pas:395
+#: src/tva_thumbdlg.pas:472
 msgid "Chữ, chủ đề, khổ"
 msgstr "Text, theme, shape"
 
-#: src/tva_thumbdlg.pas:396
+#: src/tva_thumbdlg.pas:473
 msgid "Chữ trên ảnh"
 msgstr "Text on picture"
 
-#: src/tva_thumbdlg.pas:396
+#: src/tva_thumbdlg.pas:473
 msgid "Viết *chữ* để tô màu nhấn. Trống = không chữ. Cỡ chữ tự co cho vừa (≤ 3 dòng)."
 msgstr "Write *text* for the accent color. Empty = no text. Font size shrinks to fit (≤ 3 lines)."
 
-#: src/tva_thumbdlg.pas:401
+#: src/tva_thumbdlg.pas:478
 msgid "Chủ đề"
 msgstr "Theme"
 
-#: src/tva_thumbdlg.pas:402
+#: src/tva_thumbdlg.pas:479
 msgid "Khổ ảnh"
 msgstr "Shape"
 
-#: src/tva_thumbdlg.pas:404
+#: src/tva_thumbdlg.pas:481
 msgid "Nhãn góc"
 msgstr "Corner label"
 
-#: src/tva_thumbdlg.pas:409
+#: src/tva_thumbdlg.pas:492
+msgid "Xem nhanh 4 bố cục với khung hình của video – bấm Tạo phương án để có ảnh thật (khung hình đẹp nhất)."
+msgstr "Quick look at the 4 layouts with a frame from the video – click Create options for real images (best frame)."
+
+#: src/tva_thumbdlg.pas:510
 msgid "Tạo phương án"
 msgstr "Create options"
 
-#: src/tva_thumbdlg.pas:420
+#: src/tva_thumbdlg.pas:521
 msgid "Bỏ ảnh bìa đã chọn"
 msgstr "Remove chosen thumbnail"
 
-#: src/tva_thumbdlg.pas:431
+#: src/tva_thumbdlg.pas:532
 msgid "Lưu 3 ảnh cho Test & Compare"
 msgstr "Save 3 for Test & Compare"
 
-#: src/tva_thumbdlg.pas:432
+#: src/tva_thumbdlg.pas:533
 msgid "Thử nghiệm và so sánh của YouTube Studio: YouTube thử tối đa 3 ảnh bìa, chọn ảnh có thời gian xem tốt nhất."
 msgstr "YouTube Studio's Test & compare: YouTube tries up to 3 thumbnails and keeps the one with the best watch time."
 
-#: src/tva_thumbdlg.pas:433
+#: src/tva_thumbdlg.pas:534
 msgid "Ctrl + bấm để đánh dấu 3 ảnh; không đánh dấu thì app chọn ảnh đang chọn + 2 ảnh khác hẳn."
 msgstr "Ctrl + click to mark 3 images; without marks the app takes the selected one + 2 clearly different ones."
 
-#: src/tva_thumbdlg.pas:448
+#: src/tva_thumbdlg.pas:549
 msgid "Phương án"
 msgstr "Options"
 
-#: src/tva_thumbdlg.pas:456
+#: src/tva_thumbdlg.pas:557
 msgid "Ảnh lưu thành “<tên video>.thumb.jpg” cạnh video (đi theo khi đổi tên / chuyển thư mục)."
 msgstr "The picture is saved as “<video name>.thumb.jpg” next to the video (it follows renames / moves)."
 
-#: src/tva_thumbdlg.pas:457
+#: src/tva_thumbdlg.pas:558
 msgid "Khi đăng YouTube app dùng ảnh này thay ảnh bìa tự động; kênh phải đã xác minh số điện thoại."
 msgstr "When posting to YouTube the app uses this picture instead of the auto thumbnail; the channel must be phone-verified."
 
-#: src/tva_thumbdlg.pas:458
+#: src/tva_thumbdlg.pas:559
 msgid "Muốn YouTube tự thử 3 ảnh: Ctrl + bấm đánh dấu 3 ảnh rồi bấm Lưu 3 ảnh cho Test & Compare."
 msgstr "To let YouTube test 3 thumbnails: Ctrl + click to mark 3, then click Save 3 for Test & Compare."
 
-#: src/tva_thumbdlg.pas:461 src/tva_thumbdlg.pas:489
+#: src/tva_thumbdlg.pas:562 src/tva_thumbdlg.pas:590
 msgid "Lưu ảnh bìa"
 msgstr "Save thumbnail"
 
-#: src/tva_thumbdlg.pas:490
+#: src/tva_thumbdlg.pas:591
 msgid "Ảnh JPG"
 msgstr "JPG image"
 
-#: src/tva_thumbdlg.pas:501
+#: src/tva_thumbdlg.pas:602
 msgid "Không lưu được ảnh vào: "
 msgstr "Couldn't save the image to: "
 
-#: src/tva_thumbdlg.pas:518
+#: src/tva_thumbdlg.pas:619
 msgid "Không còn file ảnh bìa trên máy."
 msgstr "The thumbnail file is no longer on this computer."
 
-#: src/tva_thumbdlg.pas:521
+#: src/tva_thumbdlg.pas:622
 msgid "Ảnh bìa đã đăng"
 msgstr "Posted thumbnail"
 
-#: src/tva_thumbdlg.pas:551
+#: src/tva_thumbdlg.pas:652
 msgid "Mở ảnh"
 msgstr "Open image"
 
-#: src/tva_thumbdlg.pas:560
+#: src/tva_thumbdlg.pas:661
 msgid "Lưu ảnh…"
 msgstr "Save image…"
 
-#: src/tva_thumbmock.pas:330
+#: src/tva_thumbmock.pas:409
 msgid "Xem trước minh hoạ – ảnh thật dùng khung hình đẹp nhất của video."
 msgstr "Illustrative preview – the real thumbnail uses the video's best frame."
 
-#: src/tva_thumbmock.pas:332
+#: src/tva_thumbmock.pas:411
 msgid "Màu đổi theo từng video."
 msgstr "Colors change for each video."
 
-#: src/tva_thumbmock.pas:334
+#: src/tva_thumbmock.pas:413
 msgid "Short dọc ra ảnh dọc."
 msgstr "Vertical Shorts get a vertical image."
 

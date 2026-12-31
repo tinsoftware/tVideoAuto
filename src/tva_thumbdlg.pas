@@ -19,7 +19,7 @@ procedure CoverViewDialog(AOwner: TComponent; const Cover, Title: string);
 implementation
 
 uses
-  LCLIntf, FileUtil, tva_ui, tva_i18n, tva_sys, tva_brand, tva_thumb;
+  LCLIntf, FileUtil, tva_ui, tva_i18n, tva_sys, tva_brand, tva_thumb, tva_thumbmock, tva_ffmpeg, tva_proc;
 
 type
   TThumbJob = class(TThread)
@@ -29,6 +29,16 @@ type
     Files: TStringArray;
     Ok: Boolean;
     Abandoned: Boolean;   // hộp đã đóng khi đang chạy: luồng tự dọn ảnh + thư mục rồi tự giải phóng
+  protected
+    procedure Execute; override;
+  end;
+
+  { khung hình thật cho dải xem trước (ffmpeg ở nền – không đơ khi mở hộp) + khổ tự động của video }
+  TMockFrameJob = class(TThread)
+  public
+    Video, Dst: string;
+    Shape: Integer;
+    Ok, Abandoned: Boolean;
   protected
     procedure Execute; override;
   end;
@@ -55,6 +65,13 @@ type
     Timer: TTimer;
     Dir, CurDir: string;   // CurDir = thư mục của các ảnh đang hiện
     Saved: Boolean;
+    { dải xem trước 4 bố cục (khung hình thật, đổi ngay theo chủ đề / khổ / chữ / nhãn) }
+    Mocks: array[0..THUMB_LAYOUTS - 1] of TThumbMock;
+    MockJob: TMockFrameJob;
+    MockTimer: TTimer;
+    AutoShape: Integer;
+    procedure MockChange(Sender: TObject);
+    procedure MockTick(Sender: TObject);
     procedure DropFiles;
     procedure MakeClick(Sender: TObject);
     procedure TileClick(Sender: TObject);
@@ -101,8 +118,68 @@ begin
   Files := nil;
 end;
 
+procedure TMockFrameJob.Execute;
+var
+  d: Double;
+  e: string;
+begin
+  try
+    Shape := ThumbResolveShape(Video, 0);
+    d := FFDuration(Video);
+    Ok := GrabFrame(Video, IfThen(d > 0, d * 0.3, 0), '', 640, 640, Dst, e) and FileExists(Dst);
+  except
+    Ok := False;
+  end;
+  if Abandoned then
+    DeleteFile(Dst);
+end;
+
+procedure TThumbForm.MockChange(Sender: TObject);
+var
+  i, sh: Integer;
+begin
+  sh := CShape.ItemIndex;
+  if (sh = 0) and (AutoShape > 0) then
+    sh := AutoShape;   // Tự động: khổ thật của video (Short dọc → dọc)
+  for i := 0 to High(Mocks) do
+    if Mocks[i] <> nil then
+      Mocks[i].SetOpts(CTheme.ItemIndex, i, sh, EText.Text, EBadge.Text);
+end;
+
+procedure TThumbForm.MockTick(Sender: TObject);
+var
+  i: Integer;
+begin
+  if (MockJob = nil) or not MockJob.Finished then
+    Exit;
+  MockTimer.Enabled := False;
+  if MockJob.Ok then
+  begin
+    AutoShape := MockJob.Shape;
+    for i := 0 to High(Mocks) do
+      Mocks[i].SetFrameFile(MockJob.Dst);
+  end;
+  DeleteFile(MockJob.Dst);
+  FreeAndNil(MockJob);
+  MockChange(nil);
+end;
+
 destructor TThumbForm.Destroy;
 begin
+  if MockJob <> nil then
+  begin
+    MockJob.Abandoned := True;
+    if MockJob.Finished then
+    begin
+      DeleteFile(MockJob.Dst);
+      FreeAndNil(MockJob);
+    end
+    else
+    begin
+      MockJob.FreeOnTerminate := True;
+      MockJob := nil;
+    end;
+  end;
   if Job <> nil then
   begin
     if Job.Finished then
@@ -383,7 +460,7 @@ function ThumbDialog(AOwner: TComponent; const Video, Title: string): Boolean;
 var
   f: TThumbForm;
   b: TTvaButton;
-  w, i: Integer;
+  w, i, mw: Integer;
   th: array of string;
 begin
   f := TThumbForm.CreateDlg(AOwner, _('Ảnh bìa') + ' – ' + ExtractFileName(Video), 900);
@@ -402,6 +479,30 @@ begin
     f.CShape := f.AddCombo(_('Khổ ảnh'), [ThumbShapeName(0), ThumbShapeName(1), ThumbShapeName(2), ThumbShapeName(3)], 0,
       _('Tự động: Short (video dọc / vuông ≤ 3 phút) → ảnh dọc 9:16, video dài → ảnh ngang 16:9.'));
     f.EBadge := f.AddEdit(_('Nhãn góc'), '', _('VD LIVE, MỚI, PHẦN 2 – trống = không nhãn.'));
+    // dải xem trước 4 bố cục – đổi chữ / chủ đề / khổ / nhãn là thấy ngay (khung hình thật lấy ở nền)
+    mw := (w - 3 * S(10)) div 4;
+    for i := 0 to THUMB_LAYOUTS - 1 do
+    begin
+      f.Mocks[i] := TThumbMock.Create(f);
+      f.Mocks[i].Parent := f.Box;
+      f.Mocks[i].SetBounds(S(20) + i * (mw + S(10)), f.CurY, mw, mw * 9 div 16 + S(36));
+      f.Mocks[i].Note := ThumbLayoutName(i);
+    end;
+    f.CurY := f.CurY + mw * 9 div 16 + S(40);
+    f.AddNote(_('Xem nhanh 4 bố cục với khung hình của video – bấm Tạo phương án để có ảnh thật (khung hình đẹp nhất).'), ClrMuted);
+    f.EText.OnChange := @f.MockChange;
+    f.EBadge.OnChange := @f.MockChange;
+    f.CTheme.OnChange := @f.MockChange;
+    f.CShape.OnChange := @f.MockChange;
+    f.MockChange(nil);
+    f.MockJob := TMockFrameJob.Create(True);
+    f.MockJob.Video := Video;
+    f.MockJob.Dst := DataDir + 'thumbmock-' + IntToHex(Random($FFFFFF), 6) + '.jpg';
+    f.MockJob.Start;
+    f.MockTimer := TTimer.Create(f);
+    f.MockTimer.Interval := 200;
+    f.MockTimer.OnTimer := @f.MockTick;
+    f.MockTimer.Enabled := True;
     b := TTvaButton.Create(f);
     b.Parent := f.Box;
     b.Kind := bkPrimary;

@@ -3,7 +3,7 @@
 const
   EMB_LANGS = 'en';
 
-  EMB_EN: array[0..4605] of string = (
+  EMB_EN: array[0..4607] of string = (
     '      --dry-run: chỉ xem trước kết quả (kích thước, đoạn giữ lại, từng phần) – không xử lý',
     '      --dry-run: preview the result only (size, kept segment, parts) – no processing',
     '      đăng file có sẵn theo phần Tải lên của quy tắc; --allow-dup: vẫn đăng dù trùng nội dung đã đăng',
@@ -3471,6 +3471,8 @@ const
     'Show the best time to post for one channel',
     'Xem hạn mức trên Google Cloud',
     'View quota on Google Cloud',
+    'Xem nhanh 4 bố cục với khung hình của video – bấm Tạo phương án để có ảnh thật (khung hình đẹp nhất).',
+    'Quick look at the 4 layouts with a frame from the video – click Create options for real images (best frame).',
     'Xem trước',
     'Preview',
     'Xem trước & dọn ngay',

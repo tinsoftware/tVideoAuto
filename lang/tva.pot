@@ -1434,7 +1434,7 @@ msgstr ""
 msgid "Bán hàng"
 msgstr ""
 
-#: src/tva_dialogs.pas:1113 src/tva_thumbmock.pas:248
+#: src/tva_dialogs.pas:1113 src/tva_thumbmock.pas:323
 msgid "Tiêu đề video"
 msgstr ""
 
@@ -1734,7 +1734,7 @@ msgstr ""
 msgid "Dùng được mọi biến như tiêu đề đăng: {channel}, {date}, {random1}… (cùng giá trị với tiêu đề lần đăng đó)."
 msgstr ""
 
-#: src/tva_dialogs.pas:1373 src/tva_thumbdlg.pas:397
+#: src/tva_dialogs.pas:1373 src/tva_thumbdlg.pas:474
 msgid "Dấu > là xuống hàng: Món ngon>Mỗi ngày>Tập 1 → 3 dòng đúng như viết."
 msgstr ""
 
@@ -1754,7 +1754,7 @@ msgstr ""
 msgid "Khổ ảnh bìa"
 msgstr ""
 
-#: src/tva_dialogs.pas:1384 src/tva_thumbdlg.pas:403
+#: src/tva_dialogs.pas:1384 src/tva_thumbdlg.pas:480
 msgid "Tự động: Short (video dọc / vuông ≤ 3 phút) → ảnh dọc 9:16, video dài → ảnh ngang 16:9."
 msgstr ""
 
@@ -1762,7 +1762,7 @@ msgstr ""
 msgid "Nhãn góc ảnh bìa"
 msgstr ""
 
-#: src/tva_dialogs.pas:1385 src/tva_thumbdlg.pas:404
+#: src/tva_dialogs.pas:1385 src/tva_thumbdlg.pas:481
 msgid "VD LIVE, MỚI, PHẦN 2 – trống = không nhãn."
 msgstr ""
 
@@ -4046,7 +4046,7 @@ msgstr ""
 msgid "Tự động (MP4)"
 msgstr ""
 
-#: src/tva_main.pas:1237 src/tva_thumbdlg.pas:389
+#: src/tva_main.pas:1237 src/tva_thumbdlg.pas:466
 msgid "Ảnh bìa"
 msgstr ""
 
@@ -8510,143 +8510,147 @@ msgstr ""
 msgid "Tự động theo video"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:144
+#: src/tva_thumbdlg.pas:221
 msgid "Đang chọn khung hình đẹp nhất và dựng các phương án… (video dài mất khoảng nửa phút)"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:158
+#: src/tva_thumbdlg.pas:235
 msgid "%d phương án – bấm chọn một ảnh rồi bấm Lưu ảnh bìa."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:163
+#: src/tva_thumbdlg.pas:240
 msgid "Không tạo được ảnh bìa: "
 msgstr ""
 
-#: src/tva_thumbdlg.pas:255
+#: src/tva_thumbdlg.pas:332
 msgid "Đã đánh dấu %d / 3 ảnh cho Test & Compare (Ctrl + bấm để đánh dấu / bỏ)."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:292
+#: src/tva_thumbdlg.pas:369
 msgid "Cần ít nhất 3 phương án – bấm Tạo phương án trước."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:330
+#: src/tva_thumbdlg.pas:407
 msgid "Không lưu được ảnh: "
 msgstr ""
 
-#: src/tva_thumbdlg.pas:337
+#: src/tva_thumbdlg.pas:414
 msgid "Đã lưu 3 ảnh vào \"%s\". YouTube Studio › video › Ảnh bìa › Thử nghiệm và so sánh → chọn 3 ảnh này."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:348
+#: src/tva_thumbdlg.pas:425
 msgid "Đã bỏ ảnh bìa đã chọn – khi đăng sẽ dùng ảnh bìa tự động của quy tắc (nếu bật)."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:360
+#: src/tva_thumbdlg.pas:437
 msgid "Chưa có ảnh nào được chọn – bấm Tạo phương án rồi chọn một ảnh."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:371
+#: src/tva_thumbdlg.pas:448
 msgid "Không lưu được ảnh bìa: "
 msgstr ""
 
-#: src/tva_thumbdlg.pas:395
+#: src/tva_thumbdlg.pas:472
 msgid "Chữ, chủ đề, khổ"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:396
+#: src/tva_thumbdlg.pas:473
 msgid "Chữ trên ảnh"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:396
+#: src/tva_thumbdlg.pas:473
 msgid "Viết *chữ* để tô màu nhấn. Trống = không chữ. Cỡ chữ tự co cho vừa (≤ 3 dòng)."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:401
+#: src/tva_thumbdlg.pas:478
 msgid "Chủ đề"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:402
+#: src/tva_thumbdlg.pas:479
 msgid "Khổ ảnh"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:404
+#: src/tva_thumbdlg.pas:481
 msgid "Nhãn góc"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:409
+#: src/tva_thumbdlg.pas:492
+msgid "Xem nhanh 4 bố cục với khung hình của video – bấm Tạo phương án để có ảnh thật (khung hình đẹp nhất)."
+msgstr ""
+
+#: src/tva_thumbdlg.pas:510
 msgid "Tạo phương án"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:420
+#: src/tva_thumbdlg.pas:521
 msgid "Bỏ ảnh bìa đã chọn"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:431
+#: src/tva_thumbdlg.pas:532
 msgid "Lưu 3 ảnh cho Test & Compare"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:432
+#: src/tva_thumbdlg.pas:533
 msgid "Thử nghiệm và so sánh của YouTube Studio: YouTube thử tối đa 3 ảnh bìa, chọn ảnh có thời gian xem tốt nhất."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:433
+#: src/tva_thumbdlg.pas:534
 msgid "Ctrl + bấm để đánh dấu 3 ảnh; không đánh dấu thì app chọn ảnh đang chọn + 2 ảnh khác hẳn."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:448
+#: src/tva_thumbdlg.pas:549
 msgid "Phương án"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:456
+#: src/tva_thumbdlg.pas:557
 msgid "Ảnh lưu thành “<tên video>.thumb.jpg” cạnh video (đi theo khi đổi tên / chuyển thư mục)."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:457
+#: src/tva_thumbdlg.pas:558
 msgid "Khi đăng YouTube app dùng ảnh này thay ảnh bìa tự động; kênh phải đã xác minh số điện thoại."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:458
+#: src/tva_thumbdlg.pas:559
 msgid "Muốn YouTube tự thử 3 ảnh: Ctrl + bấm đánh dấu 3 ảnh rồi bấm Lưu 3 ảnh cho Test & Compare."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:461 src/tva_thumbdlg.pas:489
+#: src/tva_thumbdlg.pas:562 src/tva_thumbdlg.pas:590
 msgid "Lưu ảnh bìa"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:490
+#: src/tva_thumbdlg.pas:591
 msgid "Ảnh JPG"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:501
+#: src/tva_thumbdlg.pas:602
 msgid "Không lưu được ảnh vào: "
 msgstr ""
 
-#: src/tva_thumbdlg.pas:518
+#: src/tva_thumbdlg.pas:619
 msgid "Không còn file ảnh bìa trên máy."
 msgstr ""
 
-#: src/tva_thumbdlg.pas:521
+#: src/tva_thumbdlg.pas:622
 msgid "Ảnh bìa đã đăng"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:551
+#: src/tva_thumbdlg.pas:652
 msgid "Mở ảnh"
 msgstr ""
 
-#: src/tva_thumbdlg.pas:560
+#: src/tva_thumbdlg.pas:661
 msgid "Lưu ảnh…"
 msgstr ""
 
-#: src/tva_thumbmock.pas:330
+#: src/tva_thumbmock.pas:409
 msgid "Xem trước minh hoạ – ảnh thật dùng khung hình đẹp nhất của video."
 msgstr ""
 
-#: src/tva_thumbmock.pas:332
+#: src/tva_thumbmock.pas:411
 msgid "Màu đổi theo từng video."
 msgstr ""
 
-#: src/tva_thumbmock.pas:334
+#: src/tva_thumbmock.pas:413
 msgid "Short dọc ra ảnh dọc."
 msgstr ""
 

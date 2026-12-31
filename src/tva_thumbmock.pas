@@ -16,9 +16,16 @@ type
     FTheme, FLayout, FShape: Integer;
     FText, FBadge: string;
     FRandTheme: Integer;
+    FFrame, FDark: TBitmap;   // khung hình thật (tuỳ chọn) + bản nhỏ mờ tối cho nền
+    FNote: string;
     procedure DoPaint(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    { dùng khung hình thật của video (ảnh JPG / PNG) thay hình minh hoạ; '' = bỏ }
+    procedure SetFrameFile(const F: string);
+    { chữ dưới ô – '' = chú thích mặc định }
+    property Note: string read FNote write FNote;
     { Theme: 0…THUMB_THEMES (= Tự chọn); Layout: -1 tự chọn, 0…3; Shape: 0 tự động · 1 ngang · 2 dọc · 3 vuông }
     procedure SetOpts(ATheme, ALayout, AShape: Integer; const AText, ABadge: string);
   end;
@@ -53,6 +60,47 @@ begin
   OnPaint := @DoPaint;
 end;
 
+destructor TThumbMock.Destroy;
+begin
+  FFrame.Free;
+  FDark.Free;
+  inherited Destroy;
+end;
+
+procedure TThumbMock.SetFrameFile(const F: string);
+var
+  pic: TPicture;
+  x, y: Integer;
+begin
+  FreeAndNil(FFrame);
+  FreeAndNil(FDark);
+  if (F <> '') and FileExists(F) then
+  begin
+    pic := TPicture.Create;
+    try
+      try
+        pic.LoadFromFile(F);
+        FFrame := TBitmap.Create;
+        FFrame.SetSize(pic.Width, pic.Height);
+        FFrame.Canvas.Draw(0, 0, pic.Graphic);
+        // nền "khung khác làm mờ tối": thu rất nhỏ (phóng lại thành mờ) + giảm màu + tối như ảnh thật (phủ đen 45%)
+        FDark := TBitmap.Create;
+        FDark.SetSize(24, 14);
+        FDark.Canvas.StretchDraw(Rect(0, 0, 24, 14), FFrame);
+        for y := 0 to 13 do
+          for x := 0 to 23 do
+            FDark.Canvas.Pixels[x, y] := Mix(Mix(FDark.Canvas.Pixels[x, y], RGBToColor(110, 110, 110), 0.25), clBlack, 0.55);
+      except
+        FreeAndNil(FFrame);
+        FreeAndNil(FDark);
+      end;
+    finally
+      pic.Free;
+    end;
+  end;
+  Invalidate;
+end;
+
 procedure TThumbMock.SetOpts(ATheme, ALayout, AShape: Integer; const AText, ABadge: string);
 begin
   if (ATheme = THUMB_THEME_RANDOM) and ((ATheme <> FTheme) or (ALayout <> FLayout) or (AShape <> FShape)) then
@@ -74,8 +122,27 @@ var
   r, img, txtR: TRect;
   lines: TStringList;
   acc: array of Boolean;
-  t, note, wd: string;
+  t, cap, wd: string;
   center: Boolean;
+
+  { vùng cắt giữa của ảnh nguồn SW×SH để phủ kín khung DW×DH (giữ tỉ lệ) }
+  function CoverSrc(SW, SH, DW, DH: Integer): TRect;
+  var
+    cw, ch: Integer;
+  begin
+    if (DW <= 0) or (DH <= 0) then
+      Exit(Rect(0, 0, SW, SH));
+    if SW * DH > SH * DW then
+    begin
+      cw := SH * DW div DH;
+      Result := Rect((SW - cw) div 2, 0, (SW - cw) div 2 + cw, SH);
+    end
+    else
+    begin
+      ch := SW * DH div DW;
+      Result := Rect(0, (SH - ch) div 2, SW, (SH - ch) div 2 + ch);
+    end;
+  end;
 
   { khung hình minh hoạ trong R: trời → đồi → người; Dark = làm mờ tối (nền) }
   procedure Scene(const R: TRect; Dark: Boolean);
@@ -84,6 +151,14 @@ var
     c: TColor;
   begin
     hh := Max(1, R.Bottom - R.Top);
+    if FFrame <> nil then
+    begin
+      if Dark then
+        cv.StretchDraw(R, FDark)
+      else
+        cv.CopyRect(R, FFrame.Canvas, CoverSrc(FFrame.Width, FFrame.Height, R.Right - R.Left, hh));
+      Exit;
+    end;
     for yy := R.Top to R.Bottom - 1 do
     begin
       if yy < R.Top + hh * 62 div 100 then
@@ -327,11 +402,16 @@ begin
     cv.Pen.Color := HexToColor(HexLine);
     cv.Rectangle(img);
     cv.Brush.Style := bsSolid;
-    note := _('Xem trước minh hoạ – ảnh thật dùng khung hình đẹp nhất của video.');
-    if FTheme = THUMB_THEME_RANDOM then
-      note := note + ' ' + _('Màu đổi theo từng video.');
-    if FShape = 0 then
-      note := note + ' ' + _('Short dọc ra ảnh dọc.');
+    if FNote <> '' then
+      cap := FNote
+    else
+    begin
+      cap := _('Xem trước minh hoạ – ảnh thật dùng khung hình đẹp nhất của video.');
+      if FTheme = THUMB_THEME_RANDOM then
+        cap := cap + ' ' + _('Màu đổi theo từng video.');
+      if FShape = 0 then
+        cap := cap + ' ' + _('Short dọc ra ảnh dọc.');
+    end;
     cv.Font.Name := UIFontBody;
     cv.Font.Style := [];
     cv.Font.Height := -S(11);
@@ -340,7 +420,7 @@ begin
     // tự xuống dòng theo bề rộng ô (≤ 2 dòng)
     lines.Clear;
     t := '';
-    for wd in note.Split([' ']) do
+    for wd in cap.Split([' ']) do
       if (t <> '') and (cv.TextWidth(t + ' ' + wd) > Width) then
       begin
         lines.Add(t);
