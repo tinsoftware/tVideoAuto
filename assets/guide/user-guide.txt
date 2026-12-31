@@ -10,7 +10,7 @@ OL	2.	Unzip it to a folder (e.g. `D:\tVideoAuto`) → run **`tVideoAuto.exe`**. 
 OL	3.	Windows SmartScreen may warn because the file is not code-signed: click **More info › Run anyway**.
 OL	4.	On first start the app downloads the tools it needs into its data folder: **yt-dlp** (downloader), **ffmpeg** (merging / processing video and audio), **deno** (needed for YouTube). Wait until the status line says it is done.
 P	**Portable mode (USB stick):** create an empty file named `portable.txt` next to `tVideoAuto.exe` → all data (channels, settings, history, tools) is kept in the `data\` folder right beside it.
-P	**Language / text size:** the two buttons in the top bar (**VI / EN** and the **Aa** button, from 90 to 175%). The app restarts itself to apply the change.
+P	**Language / text size:** the two buttons in the top bar (**VI / EN** and the **Aa** button, from 90 to 175%). Applies instantly, no restart – downloads, live recordings and uploads keep running, and the current tab and anything you typed stay as they are.
 H2	2-main-window	2. Main window
 TR	Area	Contents
 TR	Top bar	Logo (click the logo / app name = **About**), **version button** (always shown, colour = update status – [Updating the app](#16-updating-the-app)), icon buttons (hover to see the name): language **VI / EN**, text size, **Guide** (opens this guide inside the app – works offline: contents, search, *Open in browser (print)* button; **F1** jumps to the section for the current tab), **About** (version, **Check for updates**, shortcuts, contact), **Settings** (far right – opens the Settings tab, **Ctrl+,**)

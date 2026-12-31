@@ -9,7 +9,7 @@ OL	2.	Giải nén ra một thư mục (VD `D:\tVideoAuto`) → chạy **`tVideoA
 OL	3.	Windows SmartScreen có thể cảnh báo vì file chưa ký số: bấm **More info › Run anyway**.
 OL	4.	Lần đầu mở, app tự tải các công cụ cần thiết vào thư mục dữ liệu: **yt-dlp** (bộ tải), **ffmpeg** (ghép / xử lý hình – tiếng), **deno** (cần cho YouTube). Chờ dòng trạng thái báo xong là dùng được.
 P	**Bản portable (mang theo USB):** tạo file trống tên `portable.txt` cạnh `tVideoAuto.exe` → mọi dữ liệu (kênh, cài đặt, lịch sử, công cụ) nằm trong thư mục `data\` ngay bên cạnh.
-P	**Đổi ngôn ngữ / cỡ chữ:** 2 nút trên thanh đầu (**VI / EN** và nút **Aa**, từ 90 tới 175%). App tự mở lại để áp dụng.
+P	**Đổi ngôn ngữ / cỡ chữ:** 2 nút trên thanh đầu (**VI / EN** và nút **Aa**, từ 90 tới 175%). Áp dụng ngay, không cần mở lại app – việc đang tải / ghi live / tải lên vẫn chạy tiếp, thẻ và ô đang gõ giữ nguyên.
 H2	2-màn-hình-chính	2. Màn hình chính
 TR	Vùng	Nội dung
 TR	Thanh đầu	Logo (bấm logo / tên app = **Giới thiệu**), **nút phiên bản** (luôn hiện, màu = tình trạng cập nhật – [Cập nhật app](#16-cập-nhật-app)), các nút biểu tượng (rê chuột xem tên): ngôn ngữ **VI / EN**, cỡ chữ, **Hướng dẫn** (mở hướng dẫn này ngay trong app – không cần mạng: mục lục, ô tìm không cần gõ dấu, nút *Mở trong trình duyệt (in)*; phím **F1** mở đúng mục của thẻ đang xem), **Giới thiệu** (phiên bản, **Kiểm tra bản mới**, phím tắt, liên hệ), **Cài đặt** (ngoài cùng bên phải – mở thẻ Cài đặt, **Ctrl+,**)

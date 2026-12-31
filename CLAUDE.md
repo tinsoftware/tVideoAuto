@@ -102,8 +102,29 @@
 | `tva_diag` | **file chẩn đoán** `MakeDiagZip` (zip: `chan-doan.txt` – phiên bản, ổ dữ liệu / ổ lưu, cài đặt chính, tóm tắt kênh (không tên), công cụ, Hàng đợi + 15 lỗi kèm nhật ký yt-dlp, 30 lỗi Lịch sử, `JobMgr.RecentEvents`; `settings.json` qua `Scrub` – khoá chứa token / secret / pass / cookie / key / client / chat / bot / mail / auth / refresh / proxy → `***`); tên người dùng → `<user>`, không kèm link → `<link>`. Cài đặt › Bản quyền & cập nhật › Hỗ trợ (`SDiagClick`), CLI `--diag [file] [--no-links]` (e2e mục 8) | không |
 | `tva_pagedlg` | hộp thoại *Tìm video trong mã nguồn trang* (nút `file-code` cạnh Dán link; Dán link tự nhận HTML; kéo thả .html) | có |
 | `tva_ui`, `tva_dialogs`, `tva_main` | giao diện | có |
+| `tva_uistate` | `TUiSnap` (chép mẫu tNetKit `tnk_uistate`): chụp / khôi phục trạng thái người dùng chọn / gõ theo **đường dẫn component** (`<lớp>#<thứ tự trong anh em cùng lớp>` từ form xuống) – `TPageControl`, `TTvaSubNav`, `TTvaCombo` (cùng số mục), `TTvaSpin`, `TEdit`; không đụng chữ đã dịch – dùng khi đổi ngôn ngữ / cỡ chữ ngay | có |
 
 - Luồng nền **không gọi ngược** vào giao diện: giao diện hỏi `JobMgr.Version` mỗi 500 ms rồi vẽ lại. Thứ tự khóa: `Store` → `JobMgr`.
+- **Đổi ngôn ngữ / cỡ chữ áp dụng ngay, không mở lại app** (Chuẩn tKit 12/2026, mẫu tNetKit): `LangPick` / `ZoomPick` / Lưu cài đặt →
+  `QueueRelive` (QueueAsyncCall – không huỷ menu đang xử lý click) → `ReliveAsync`: `I18nInit` + `TranslateLclStrings` + `UiZoom` → `RebuildUI`, dựng lại
+  **trong cùng cửa sổ** (giữ vị trí / kích thước / phóng to, `Application.MainForm`, khay – chỉ đổi chữ menu khay `SetTrayCaptions`):
+  chụp `TUiSnap` + dữ liệu chỉ có trong giao diện (TProcItem của bảng ẩn `LvProc` – tách khỏi dòng trước khi huỷ, đoạn đang chỉnh ở trình cắt
+  `PvSaveEditor`, thẻ gợi ý bảng tạm `ClipNotes.SaveTo/LoadFrom`, `MemoLog`, `FPvSel` / `FPvStep`, `FLibScope`) → `DestroyUi` (huỷ mọi component trừ
+  `Timer` / `MovedTimer` / `Tray` + `TrayMenu`; gán nil trường giao diện còn trỏ vào component đã huỷ – **chỉ quét khối `FUiFirst` … `FUiLast`**; mảng động
+  chứa component `SetPages` / `LblMcpCli` / `LblLink` / `LnkMove` / `LnkAbout` về rỗng) → `BuildUI` (`FBuilt`: không đặt lại cửa sổ, không tạo lại khay /
+  đồng hồ, bỏ qua biến chụp ảnh `TVA_TAB` / `TVA_DLG` / `TVA_PROC_*` / `--page`; trạng thái tạo trong BuildUI / BuildLibrary / BuildProc chỉ tạo khi
+  chưa có – `FClipSeen`, `FHistKeys`, `FLibHist`, `FPvCommon`…) → nạp lại (kênh, quy tắc, Lịch sử, tài khoản, Thư viện `LibFill`, Lịch đăng) → khôi phục →
+  `ReliveRepaint` (`tva_field.SyncFieldFrames` – GTK2 để khung ô tạo khi cửa sổ đang hiện ở cỡ mặc định; thẻ gợi ý lên trên). **Việc dài không dừng** vì
+  không nằm trong component: Hàng đợi `JobMgr` (yt-dlp / ffmpeg / ghi live / xử lý / tải lên), `ChanMonitor`, Telegram, MCP 127.0.0.1 + từ xa, Lịch đăng /
+  thư mục nóng / inbox extension (trong `Timer`), luồng trong trường của form (`FLibScan`, `FLibThumbs`, `FLibMover`, `FBg`, `FUpd`, `FProbe`, `FPvThumb` /
+  `FPvTrial`, `FClipExp`). Việc thoát app (`FormCloseQuery` / `FormDestroy`) **không** chạy khi dựng lại. **Quy tắc trường giao diện:** mọi trường của
+  `TMainForm` trỏ tới component do `BuildUI` tạo khai báo **trong khối `FUiFirst` / `FUiLast`**, chỉ kiểu lớp TComponent (hoặc mảng tĩnh của chúng) –
+  string / mảng động / số / record / `TStringList` / luồng / `TProcItem` để ngoài khối. Thêm trạng thái tạo trong `BuildUI` → bọc `if not FBuilt` /
+  `if X = nil`; thêm dữ liệu chỉ ở bộ nhớ của một control → chụp & trả lại trong `RebuildUI`. Đang mở hộp thoại modal / cửa sổ chính bị khoá (`CanRebuild`)
+  → **hoãn** (`FRelivePending`, thanh trạng thái báo; `TimerTick` tự áp dụng khi hộp thoại đóng – không hỏi mở lại); lỗi giữa chừng → báo rồi mở lại app.
+  Không đổi chủ sở hữu (`RemoveComponent` / `InsertComponent`) của form / cửa sổ nổi đang hiện (GTK2 thôi vẽ lại – kinh nghiệm tDesKit); cửa sổ
+  Hướng dẫn / Trình duyệt trong app có chủ riêng, không bị huỷ. `tva_i18n.I18nInit` dựng bảng mới rồi mới thay, giữ bảng cũ một lượt (`GOldTbl`) – luồng
+  nền đang gọi `_()` không đụng vùng đã giải phóng.
 - Không giữ khóa trong lúc chờ mạng / tiến trình con.
 
 ## Bản web (`web/`)
@@ -215,6 +236,12 @@
 - Thẻ **Cài đặt**: cột trái + mỗi nhóm một trang cuộn riêng (`tva_subnav` – chép từ tFolderAudit `tfa_subnav`, thêm co chiều cao mục khi cửa sổ thấp);
   trang: 0 Chung · 1 Tải xuống · 2 Theo dõi kênh & live · 3 Đăng nhập & cookies · 4 Tải lên & đăng · 5 Telegram · 6 Trợ lý AI (MCP) · 7 Ứng dụng liên kết · 8 Công cụ · 9 **Bản quyền & cập nhật** (Kích hoạt Pro, Mua bản quyền, cập nhật app – như tFolderAudit; trang MCP có nhãn PRO)
   (`SetPages`, chụp ảnh `TVA_SETPAGE=n`). Thêm ô cài đặt: đặt vào đúng trang trong `BuildSettings` (sau `Page(…)`).
+- **Thử đổi ngôn ngữ / cỡ chữ ngay** (`ReliveTestTick`, chỉ khi đặt biến): `TVA_RELANG=en,vi,en` · `TVA_REZOOM=125,110` (lượt thứ i dùng mục thứ i
+  của mỗi danh sách) · `TVA_RELIVE_EVERY=<ms>` (mặc định 2000, lượt đầu sau ~5 giây) · `TVA_RELIVE_LOG=<tệp>` (dòng `start` + mỗi lượt: thời gian dựng,
+  RSS, số việc đang chạy / ghi live / xong, số video thẻ Xử lý video, số thẻ gợi ý, vị trí cửa sổ, `uifields=ok` – `CheckUiFields`) ·
+  `TVA_RELIVE_QUIT=<ms>` (đóng app sau lượt cuối). Mở bằng `lang: vi` rồi đổi sang `en`; đổi khi đang chạy việc dài: thư mục dữ liệu riêng có
+  tools/ (symlink yt-dlp, ffmpeg), máy chủ HTTP + live HLS giả (như e2e mục 2), kênh live, `rateLimit` thấp, tệp inbox, `hotDir`, `mcpOn` + `mcpRemote`
+  (`TVA_MCP_BASE` máy chủ giả). Chuột thật: `xdotool` bấm nút VI / EN và Aa trên thanh đầu.
 - `TVA_DATA=<thư mục>` tách dữ liệu thử khỏi dữ liệu thật (cũng tắt tự kiểm tra cập nhật); `TVA_LANG=vi|en`; `TVA_HFILTER=5,6` – Lịch sử lọc sẵn theo dạng (`HistCat`: 0 Đã tải … 5 Chờ đăng · 6 Lỗi).
 - `Application.Scaled := False` (tva.lpr): kích thước đã nhân DPI qua `S()` – bật lại sẽ phóng 2 lần ở màn hình 125–150%.
   Chụp thử DPI cao: thêm `-dpi 120` vào `xvfb-run -s`.

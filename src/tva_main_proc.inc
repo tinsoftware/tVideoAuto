@@ -329,9 +329,14 @@ var
   end;
 
 begin
-  PvLoadCommon;
-  FPvOuts := TStringList.Create;
-  FPvImgs := TList.Create;
+  if FPvCommon = nil then   // dựng lại giao diện (đổi ngôn ngữ / cỡ chữ): giữ cài đặt chung đang chỉnh, thẻ thành phẩm dựng lại
+  begin
+    PvLoadCommon;
+    FPvOuts := TStringList.Create;
+    FPvImgs := TList.Create;
+  end;
+  FPvOuts.Clear;
+  FPvImgs.Clear;
   FPvEdIdx := -1;
   // ---- trái: Cài đặt chung + từng video
   lft := TPanel.Create(Self);
